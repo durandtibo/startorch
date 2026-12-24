@@ -4,14 +4,16 @@
 
 - Use the virtual environment in `.venv`: `.venv/bin/python`, `.venv/bin/pytest`, `.venv/bin/ruff`.
   There is no `python` on the `PATH`.
-- Lint and format before committing: `.venv/bin/ruff check src tests` and `.venv/bin/ruff format src tests`.
-  Fix the issues raised by ruff. Ignoring an issue (`noqa`, a changed rule set) is not fixing it.
+- Lint and format before committing: `.venv/bin/ruff check src tests` and
+  `.venv/bin/ruff format src tests`. Fix the issues raised by ruff. Ignoring an issue (`noqa`, a
+  changed rule set) is not fixing it.
 - Type check with `.venv/bin/ty check`. Fix the issues raised by ty. Ignoring an issue
   (`type: ignore`, `ty: ignore`, a cast that hides the problem) is not fixing it.
 - Docstring examples run as doctests (`inv test.doctest`) and import contracts are checked with
   `import-linter` (configured in `pyproject.toml`).
-- Run the unit tests of the packages you changed (for example `.venv/bin/pytest tests/unit/utils -q`).
-  Some tests fail on `main`; check with `git stash` before blaming your change.
+- Run the unit tests of the packages you changed (for example
+  `.venv/bin/pytest tests/unit/utils -q`). Some tests fail on `main`; check with `git stash`
+  before blaming your change.
 
 ## Workflow
 
@@ -72,8 +74,8 @@
 
 ## Tests
 
-- Always write tests for the code in `src/`, including every private function. Unit tests must be fast and efficient; move big or
-  slow tests to `tests/integration/` if needed.
+- Always write tests for the code in `src/`, including every private function. Unit tests must be
+  fast and efficient; move big or slow tests to `tests/integration/` if needed.
 - Unit tests mirror the source tree (`tests/unit/<package>/test_<module>.py`). Slow tests and tests
   that exercise the real collaborators without patching go in `tests/integration/`.
 - Do not use local imports inside tests (for example `import plotly` in a test body). Import
@@ -82,6 +84,19 @@
 - One behaviour per test: a test has one `assert` or one `pytest.raises`. Split a test that checks
   several things (equal, different, negative, ...) into several tests. Thread-safety tests may
   assert the count and the uniqueness together, as the existing ones do.
+- A test may combine `pytest.raises` (or `pytest.warns`) with an `assert` that checks the state
+  after the error (for example that the input was not mutated). This is one behaviour: the call
+  fails and leaves the state unchanged.
+
+  ```python
+  with pytest.raises(ValueError, match=r"already exists"):
+      registry.add("key", value)
+  assert registry == {"key": "old"}
+  ```
+
+- Do not use `contextlib.suppress` in place of `pytest.raises` to swallow an expected exception:
+  it passes when no exception is raised, so the test does not prove the error happens. Use
+  `pytest.raises` with `match`, then assert on the state afterwards if needed.
 - Keep the unit tests simple and fast: no sleeps, no large data, no real network or heavy I/O,
   and no logic (loops, branches) in the test body. Anything slow or concurrent belongs in
   `tests/integration/`.
