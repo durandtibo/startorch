@@ -7,19 +7,21 @@ on:
   workflow_call:
     inputs:
       install-cmd:
+        default: "uv pip install startorch"
         description: "Command to install the package"
-        required: true
+        required: false
         type: string
       test-matrix:
         description: "JSON test matrix from lib-get-test-matrix.yaml, loaded once by the caller"
         required: true
         type: string
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   test:
+    permissions:
+      contents: read
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     strategy:

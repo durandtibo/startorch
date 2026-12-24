@@ -176,18 +176,25 @@ and keep it up to date when you add, rename or remove a workflow.
   - `nightly-`: scheduled tests of the _published_ PyPI package, not of the source.
     `nightly-package.yaml` is the entry point; the other `nightly-test-*` are called by it.
   - `bot-`: scheduled automation that opens pull requests (dependency updates, pinning
-    actions, formatting, ...).
+    actions, formatting, ...) with the `ci-bot` GitHub App token.
   - `release-`: publishing to PyPI and the documentation, triggered by version tags
-    (`v*.*.*`) or manually.
+    (`v*.*.*`) or manually. `release-pypi.yaml` runs `ci.yaml` before it publishes.
   - `security-`: dependency review of PRs, scheduled dependency audit and scorecard.
-- `ci.yaml` is the single entry point of the checks. To add a check, create a `ci-<name>.yaml`
+- `ci.yaml` is the single entry point of the checks (pull request, push to `main`, nightly).
+  It calls `lib-get-test-matrix.yaml` once and passes the matrix (`test-matrix` input) to the
+  test workflows, so the Python versions and OS are defined in one place
+  (`durandtibo/workflow-config-action`). The name and the extras of the package are read from
+  `pyproject.toml` with `durandtibo/extract-pyproject-metadata-action`
+  (`lib-get-package-extras.yaml`), not hardcoded. To add a check, create a `ci-<name>.yaml`
   reusable workflow and add a job in `ci.yaml`.
-- Conventions: a header comment that says what the workflow does and when it runs; the minimum
-  `permissions` per job (set them on every job, including jobs that call a reusable workflow);
-  `timeout-minutes` on every job; actions pinned to a commit SHA with a `# ratchet:` comment
-  (`bot-pin-action.yaml` maintains them).
+- Conventions: a header comment that says what the workflow does and when it runs; `permissions: {}`
+  at the workflow level and the minimum permissions per job; `timeout-minutes`
+  on every job; actions pinned to a commit SHA with a `# ratchet:` comment (`bot-pin-action.yaml`
+  maintains them).
 - `ci-verify-workflows.yaml` lints the workflows: check your changes with `actionlint` when
   available.
+- Set `permissions` on every job (including jobs that call a reusable workflow). Every workflow
+  has `permissions: {}` at the workflow level (it grants nothing), never a grant.
 
 ## Releases
 
