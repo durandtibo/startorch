@@ -101,6 +101,7 @@ def test_circles_classification_generate_different_random_seeds(noise_std: float
     ],
 )
 def test_circles_classification_generate_mock(
+    *,
     batch_size: int,
     noise_std: float,
     factor: float,
