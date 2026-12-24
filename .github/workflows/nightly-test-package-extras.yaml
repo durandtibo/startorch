@@ -12,18 +12,21 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   # Load the extras from pyproject.toml's [project.optional-dependencies],
   # plus "all" to also test installing every extra at once.
   get-extras:
+    permissions:
+      contents: read
     uses: ./.github/workflows/lib-get-package-extras.yaml
     with:
       extra-values: '["all"]'
 
   test:
+    permissions:
+      contents: read
     needs: get-extras
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
@@ -46,11 +49,13 @@ jobs:
       - name: Install package
         env:
           INSTALL_ARGS: ${{ inputs.install-args }}
-          PACKAGE_NAME: ${{ needs.get-extras.outputs.name }}
           EXTRA: ${{ matrix.extra }}
+          PACKAGE_NAME: ${{ needs.get-extras.outputs.name }}
         run: |
           read -ra install_args <<< "$INSTALL_ARGS"
           uv pip install "${install_args[@]}" "${PACKAGE_NAME}[$EXTRA]"
       # Display dependency tree and run basic package checks
       - name: Verify installed package
         uses: ./.github/actions/verify-installed-package
+        with:
+          extra: ${{ matrix.extra }}
