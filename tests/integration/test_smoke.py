@@ -161,6 +161,7 @@ EXAMPLE_GENERATORS = {
     "example.Lorenz": {},
     "example.NGram": {},
     "example.Interactions": {},
+    "example.VectorAutoRegressive": {"coefficients": [[0.5, 0.1], [0.0, 0.5]]},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -694,6 +695,7 @@ POSITIONAL_PARAMETERS = {
     "example.Lorenz": [],
     "example.NGram": [],
     "example.Interactions": [],
+    "example.VectorAutoRegressive": ["coefficients"],
 }
 
 
