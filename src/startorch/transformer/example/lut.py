@@ -2,6 +2,7 @@ r"""Contain the lookup table transformer."""
 
 from __future__ import annotations
 
+from coola.utils.tensor import to_tensor
 from coola.validation import validate_isinstance
 
 __all__ = ["Lut"]
@@ -12,6 +13,8 @@ from startorch.transformer.base import ExampleTransformer
 from startorch.transformer.utils import add_item, validate_keys
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     import torch
 
 
@@ -43,10 +46,14 @@ class Lut(ExampleTransformer):
     """
 
     def __init__(
-        self, weights: torch.Tensor, index: str, output: str, exist_ok: bool = False
+        self,
+        weights: torch.Tensor | Sequence[float],
+        index: str,
+        output: str,
+        exist_ok: bool = False,
     ) -> None:
         super().__init__()
-        self._weights = weights
+        self._weights = to_tensor(weights).clone()
         self._index = index
         self._output = output
         validate_isinstance(exist_ok, bool, name="exist_ok")

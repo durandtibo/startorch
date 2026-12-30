@@ -2,6 +2,8 @@ r"""Contain the example generator that returns stored data."""
 
 from __future__ import annotations
 
+from coola.utils.tensor import to_tensor
+
 __all__ = ["Vanilla"]
 
 from typing import TYPE_CHECKING
@@ -43,7 +45,7 @@ class Vanilla(ExampleGenerator):
         if not data:
             msg = "data cannot be empty"
             raise ValueError(msg)
-        self._data = data
+        self._data = {key: to_tensor(value).clone() for key, value in data.items()}
 
     def generate(
         self,

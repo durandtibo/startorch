@@ -3,6 +3,7 @@ uncorrelated features."""
 
 from __future__ import annotations
 
+from coola.utils.tensor import to_tensor
 from coola.validation import validate_finite, validate_ge
 
 __all__ = [
@@ -15,7 +16,6 @@ import torch
 
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
-from startorch.utils.conversion import to_tensor
 from startorch.utils.seed import get_generator_device, get_torch_generator
 
 if TYPE_CHECKING:
@@ -79,7 +79,7 @@ class LinearRegression(FlatExampleGenerator):
         noise_std: float = 0.0,
     ) -> None:
         super().__init__()
-        self._weights = to_tensor(weights)
+        self._weights = to_tensor(weights).clone()
         validate_finite(bias, name="bias")
         self._bias = bias
 
