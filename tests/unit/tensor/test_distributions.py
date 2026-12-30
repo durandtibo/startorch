@@ -18,6 +18,7 @@ from startorch.tensor import (
     Binomial,
     Cauchy,
     Exponential,
+    Gamma,
     HalfCauchy,
     HalfNormal,
     Integer,
@@ -54,6 +55,7 @@ GENERATORS = [
     Binomial(10, 0.5),
     NegativeBinomial(3.0, 0.5),
     Beta(),
+    Gamma(),
 ]
 
 ##########################################

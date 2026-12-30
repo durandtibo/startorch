@@ -15,6 +15,7 @@ __all__ = [
     "Eye",
     "Fmod",
     "Full",
+    "Gamma",
     "HalfCauchy",
     "HalfNormal",
     "Integer",
@@ -43,6 +44,7 @@ from startorch.tensor.categorical import Multinomial
 from startorch.tensor.cauchy import Cauchy, HalfCauchy
 from startorch.tensor.choice import Choice
 from startorch.tensor.exponential import Exponential
+from startorch.tensor.gamma import Gamma
 from startorch.tensor.linear import Linear
 from startorch.tensor.math import Add, Div, Fmod, Mul, Sub
 from startorch.tensor.matrix import Eye, Permutation

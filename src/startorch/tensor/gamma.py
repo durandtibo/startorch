@@ -1,0 +1,59 @@
+r"""Contain the tensor generator of the Gamma distribution."""
+
+from __future__ import annotations
+
+__all__ = ["Gamma"]
+
+from typing import TYPE_CHECKING
+
+from startorch.random import gamma
+from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_float
+
+if TYPE_CHECKING:
+    import torch
+
+    from startorch.utils.typing import Size
+
+
+class Gamma(TensorGenerator):
+    r"""Implement a tensor generator that samples values from a Gamma
+    distribution.
+
+    The mean is ``concentration / rate``. Each parameter is a number, a
+    tensor generator or the configuration of a tensor generator.
+
+    Args:
+        concentration: The concentration (shape), greater than 0.
+        rate: The rate (inverse scale), greater than 0.
+
+    Raises:
+        ValueError: if a constant parameter is not finite or not greater
+            than 0.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor import Gamma
+    >>> generator = Gamma(concentration=2.0, rate=0.5)
+    >>> generator
+    Gamma(concentration=2.0, rate=0.5)
+    >>> generator.generate((2, 6))
+    tensor([[...]])
+
+    ```
+    """
+
+    def __init__(
+        self,
+        concentration: TensorGenerator | dict | float = 1.0,
+        rate: TensorGenerator | dict | float = 1.0,
+    ) -> None:
+        super().__init__()
+        self._concentration = resolve_parameter(concentration, "concentration", positive=True)
+        self._rate = resolve_parameter(rate, "rate", positive=True)
+
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+        concentration = sample_float(self._concentration, size, rng)
+        rate = sample_float(self._rate, size, rng)
+        return gamma(concentration, rate, rng=rng)
