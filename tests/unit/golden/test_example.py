@@ -11,9 +11,9 @@ from typing import TYPE_CHECKING
 import pytest
 import torch
 from coola.equality import objects_are_allclose
+from coola.random import make_torch_generator
 
 from startorch import example as e, tensor as t
-from startorch.utils.seed import get_torch_generator
 
 if TYPE_CHECKING:
     from startorch.example import ExampleGenerator
@@ -135,7 +135,7 @@ EXPECTED: dict[str, dict] = {
 @pytest.mark.parametrize("name", GENERATORS)
 def test_golden_values(name: str) -> None:
     generator: ExampleGenerator = GENERATORS[name]
-    data = generator.generate((2, 2), rng=get_torch_generator(42))
+    data = generator.generate((2, 2), rng=make_torch_generator(42))
     assert objects_are_allclose(
         data, {key: torch.tensor(value) for key, value in EXPECTED[name].items()}, atol=1e-6
     )

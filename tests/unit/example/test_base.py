@@ -6,9 +6,9 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 from coola.factory.config import OBJECT_TARGET
+from coola.random import make_torch_generator
 
 from startorch.example import ExampleGenerator, FlatExampleGenerator, SwissRoll
-from startorch.utils.seed import get_torch_generator
 
 ######################################
 #     Tests for ExampleGenerator     #
@@ -48,7 +48,7 @@ def test_flat_example_generator_generate_empty(size: tuple[int, ...]) -> None:
 
 
 def test_flat_example_generator_passes_rng() -> None:
-    rng = get_torch_generator(1)
+    rng = make_torch_generator(1)
     with patch.object(Count, "_generate", return_value={}) as generate:
         Count().generate((2, 3), rng=rng)
     generate.assert_called_once_with(6, rng=rng)

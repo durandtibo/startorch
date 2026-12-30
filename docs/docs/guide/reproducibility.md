@@ -6,10 +6,10 @@ The same generator, size and seed give the same values.
 ```pycon
 >>> import torch
 >>> from startorch.tensor import Normal
->>> from startorch.utils.seed import get_torch_generator
+>>> from coola.random import make_torch_generator
 >>> generator = Normal()
->>> first = generator.generate((4,), rng=get_torch_generator(42))
->>> second = generator.generate((4,), rng=get_torch_generator(42))
+>>> first = generator.generate((4,), rng=make_torch_generator(42))
+>>> second = generator.generate((4,), rng=make_torch_generator(42))
 >>> torch.equal(first, second)
 True
 
@@ -19,6 +19,8 @@ True
 
 - A generator never seeds, stores or replaces `rng`.
 - The values are created on the device of `rng`. The transformers keep the device of their input.
+- `Integer` and the truncated laws (`min_value` or `max_value`) use `float64`, which `torch` does
+  not support on MPS, so they do not run there.
 - A composite generator draws its children in a fixed order, and uses the same `rng` for all of
   them. Changing the order, or adding a random child, changes the following draws.
 - The outputs are stable for a given release of `startorch` and of `torch`, not across releases.
@@ -38,10 +40,10 @@ True
 
 ```pycon
 >>> from startorch.example import HypercubeClassification
->>> from startorch.utils.seed import get_torch_generator
+>>> from coola.random import make_torch_generator
 >>> dataset = HypercubeClassification(num_classes=4, feature_size=8)
->>> batch = dataset.generate((100,), rng=get_torch_generator(1))
->>> again = dataset.generate((100,), rng=get_torch_generator(1))
+>>> batch = dataset.generate((100,), rng=make_torch_generator(1))
+>>> again = dataset.generate((100,), rng=make_torch_generator(1))
 >>> bool((batch["feature"] == again["feature"]).all())
 True
 

@@ -74,7 +74,7 @@ TypeError: ...
 ```pycon
 >>> from startorch.sequence import Cumsum
 >>> from startorch.tensor import Exponential, TensorGenerator
->>> from startorch.utils.seed import get_torch_generator
+>>> from coola.random import make_torch_generator
 >>> built = Cumsum(Exponential(rate=2.0))
 >>> configured = TensorGenerator.resolve(
 ...     {
@@ -86,8 +86,8 @@ TypeError: ...
 True
 >>> bool(
 ...     (
-...         built.generate((2, 4), rng=get_torch_generator(1))
-...         == configured.generate((2, 4), rng=get_torch_generator(1))
+...         built.generate((2, 4), rng=make_torch_generator(1))
+...         == configured.generate((2, 4), rng=make_torch_generator(1))
 ...     ).all()
 ... )
 True

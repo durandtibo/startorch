@@ -3,10 +3,10 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
+from coola.random import make_torch_generator
 
 from startorch import constants as ct
 from startorch.example import MoonsClassification
-from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
 
@@ -59,8 +59,8 @@ def test_moons_classification_generate(batch_size: int) -> None:
 def test_moons_classification_generate_same_random_seed(noise_std: float, shuffle: bool) -> None:
     generator = MoonsClassification(noise_std=noise_std, shuffle=shuffle)
     assert objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
     )
 
 
@@ -68,8 +68,8 @@ def test_moons_classification_generate_same_random_seed(noise_std: float, shuffl
 def test_moons_classification_generate_different_random_seeds(noise_std: float) -> None:
     generator = MoonsClassification(noise_std=noise_std)
     assert not objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(2)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(2)),
     )
 
 
@@ -136,10 +136,10 @@ def test_moons_classification_num_examples(num_examples: int) -> None:
 def test_moons_classification_same_random_seed(noise_std: float, shuffle: bool) -> None:
     assert objects_are_equal(
         MoonsClassification(noise_std=noise_std, shuffle=shuffle).generate(
-            (64,), rng=get_torch_generator(1)
+            (64,), rng=make_torch_generator(1)
         ),
         MoonsClassification(noise_std=noise_std, shuffle=shuffle).generate(
-            (64,), rng=get_torch_generator(1)
+            (64,), rng=make_torch_generator(1)
         ),
     )
 
@@ -148,10 +148,10 @@ def test_moons_classification_same_random_seed(noise_std: float, shuffle: bool) 
 def test_moons_classification_different_random_seeds(shuffle: bool, noise_std: float) -> None:
     assert not objects_are_equal(
         MoonsClassification(noise_std=noise_std, shuffle=shuffle).generate(
-            (64,), rng=get_torch_generator(1)
+            (64,), rng=make_torch_generator(1)
         ),
         MoonsClassification(noise_std=noise_std, shuffle=shuffle).generate(
-            (64,), rng=get_torch_generator(2)
+            (64,), rng=make_torch_generator(2)
         ),
     )
 

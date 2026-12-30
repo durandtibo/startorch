@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 import torch
+from coola.random import make_torch_generator
 
 from startorch.random import (
     cauchy,
@@ -25,7 +26,6 @@ from startorch.random.laws import (
     Law,
     sample_truncated,
 )
-from startorch.utils.seed import get_torch_generator
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -70,7 +70,7 @@ def test_sample_truncated_law(law: Law, min_value: float, max_value: float) -> N
         min_value=min_value,
         max_value=max_value,
         size=(NUM_SAMPLES,),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     ).double()
     low = torch.tensor(min_value, dtype=torch.float64)
     high = torch.tensor(max_value, dtype=torch.float64)
@@ -106,4 +106,4 @@ def full(value: float) -> torch.Tensor:
 def test_truncated_functions_do_not_collapse(
     values: Callable[[torch.Generator], torch.Tensor],
 ) -> None:
-    assert values(get_torch_generator(1)).unique().numel() > 100
+    assert values(make_torch_generator(1)).unique().numel() > 100

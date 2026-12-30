@@ -19,14 +19,13 @@ __all__ = [
     "Sort",
     "Vanilla",
     "Wiener",
-    "create_exponential_constant_time_diff",
-    "create_exponential_time_diff",
-    "create_poisson_constant_time_diff",
-    "create_poisson_time_diff",
-    "create_uniform_constant_time_diff",
-    "create_uniform_time",
-    "create_uniform_time_diff",
-    "make_markov_chain",
+    "make_exponential_constant_time_diff",
+    "make_exponential_time_diff",
+    "make_poisson_constant_time_diff",
+    "make_poisson_time_diff",
+    "make_uniform_constant_time_diff",
+    "make_uniform_time",
+    "make_uniform_time_diff",
 ]
 
 from startorch.sequence.ar import AutoRegressive
@@ -34,18 +33,18 @@ from startorch.sequence.constant import Constant
 from startorch.sequence.cumsum import Cumsum
 from startorch.sequence.joining import Cat
 from startorch.sequence.linear import Linear
-from startorch.sequence.markov import Markov, make_markov_chain
+from startorch.sequence.markov import Markov
 from startorch.sequence.periodic import Periodic
 from startorch.sequence.range import Arange
 from startorch.sequence.sort import Sort
 from startorch.sequence.time import (
-    create_exponential_constant_time_diff,
-    create_exponential_time_diff,
-    create_poisson_constant_time_diff,
-    create_poisson_time_diff,
-    create_uniform_constant_time_diff,
-    create_uniform_time,
-    create_uniform_time_diff,
+    make_exponential_constant_time_diff,
+    make_exponential_time_diff,
+    make_poisson_constant_time_diff,
+    make_poisson_time_diff,
+    make_uniform_constant_time_diff,
+    make_uniform_time,
+    make_uniform_time_diff,
 )
 from startorch.sequence.vanilla import Vanilla
 from startorch.sequence.wave import SineWave

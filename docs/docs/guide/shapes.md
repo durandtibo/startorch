@@ -40,10 +40,10 @@ For an example generator, `size` is `(batch_size,)` for tabular data and
 
 ```pycon
 >>> from startorch.example import Fields
->>> from startorch.sequence import create_uniform_time
+>>> from startorch.sequence import make_uniform_time
 >>> from startorch.tensor import Normal
 >>> series = Fields(
-...     {"value": Normal(), "time": create_uniform_time()},
+...     {"value": Normal(), "time": make_uniform_time()},
 ...     feature_size={"value": (3,), "time": (1,)},
 ... )
 >>> batch = series.generate((4, 16))

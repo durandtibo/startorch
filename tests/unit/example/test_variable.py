@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import pytest
+from coola.random import make_torch_generator
 
 from startorch.example import Fields, VariableLength
 from startorch.tensor import Integer, Uniform
-from startorch.utils.seed import get_torch_generator
 
 ####################################
 #     Tests for VariableLength     #
@@ -17,7 +17,7 @@ def test_variable_length_generate_constant() -> None:
 
 def test_variable_length_generate_sampled() -> None:
     generator = VariableLength(Fields({"a": 1.0}), seq_len=Integer(2, 5))
-    batch = generator.generate((2,), rng=get_torch_generator(1))
+    batch = generator.generate((2,), rng=make_torch_generator(1))
     assert 2 <= batch["a"].shape[1] < 5
 
 

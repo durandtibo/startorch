@@ -13,10 +13,11 @@ __all__ = [
 from typing import TYPE_CHECKING
 
 import torch
+from coola.random import make_torch_generator
 
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
-from startorch.utils.seed import get_generator_device, get_torch_generator
+from startorch.utils.seed import get_generator_device
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -45,22 +46,22 @@ class LinearRegression(FlatExampleGenerator):
     ```pycon
 
     >>> from startorch.example import LinearRegression
-    >>> generator = LinearRegression.create_uniform_weights()
+    >>> generator = LinearRegression.make_uniform_weights()
     >>> generator
     LinearRegression(
-      (weights): tensor([75.6938,  0.0000,  0.0000,  0.0000, 75.8978,  0.0000,  0.0000,  0.0000,
-                74.9089,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+      (weights): tensor([ 0.0000, 67.6504,  0.0000, 34.1394, 47.7842,  0.0000,  0.0000,  0.0000,
                  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
                  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000,  0.0000, 95.9403,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000, 76.6880,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000, 60.6571,  0.0000,  0.0000, 48.6718,  0.0000,  0.0000,  0.0000,
+                 0.0000, 31.0088,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
                  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  5.9617,
-                 0.0000, 64.7928,  0.0000,  0.0000,  0.0000, 27.8551,  0.0000,  0.0000,
-                 5.1133,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
                  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000, 69.2682,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000, 61.0736,  0.0000, 13.6213,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 11.3059,
                  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000])
+                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000, 49.4926,  0.0000])
       (bias): 0.0
       (noise_std): 0.0
     )
@@ -101,7 +102,7 @@ class LinearRegression(FlatExampleGenerator):
         return {ct.TARGET: targets, ct.FEATURE: features}
 
     @classmethod
-    def create_uniform_weights(
+    def make_uniform_weights(
         cls,
         *,
         feature_size: int = 100,
@@ -129,7 +130,7 @@ class LinearRegression(FlatExampleGenerator):
         ```pycon
 
         >>> from startorch.example import LinearRegression
-        >>> generator = LinearRegression.create_uniform_weights(feature_size=8)
+        >>> generator = LinearRegression.make_uniform_weights(feature_size=8)
         >>> generator.generate((4,))
         {'target': tensor([...]), 'feature': tensor([[...]])}
 
@@ -139,7 +140,7 @@ class LinearRegression(FlatExampleGenerator):
             weights=_get_uniform_weights(
                 feature_size=feature_size,
                 informative_feature_size=informative_feature_size,
-                rng=get_torch_generator(random_seed),
+                rng=make_torch_generator(random_seed),
             ),
             bias=bias,
             noise_std=noise_std,
@@ -157,7 +158,7 @@ def _get_uniform_weights(
 
     The weights of the informative features are sampled from a uniform
     distribution. The other weights are set to 0.
-    This function is used by ``LinearRegression.create_uniform_weights``.
+    This function is used by ``LinearRegression.make_uniform_weights``.
 
     Args:
         feature_size: The feature size i.e. the number of

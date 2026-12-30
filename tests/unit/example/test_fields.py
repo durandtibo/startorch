@@ -3,11 +3,11 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
+from coola.random import make_torch_generator
 
 from startorch.example import Fields
 from startorch.example.fields import _validate_feature_size
 from startorch.tensor import Uniform
-from startorch.utils.seed import get_torch_generator
 
 ############################
 #     Tests for Fields     #
@@ -33,8 +33,8 @@ def test_fields_generate_mapping_feature_size() -> None:
 def test_fields_generate_same_random_seed(seed: int) -> None:
     generator = Fields({"a": Uniform()})
     assert objects_are_equal(
-        generator.generate((4,), rng=get_torch_generator(seed)),
-        generator.generate((4,), rng=get_torch_generator(seed)),
+        generator.generate((4,), rng=make_torch_generator(seed)),
+        generator.generate((4,), rng=make_torch_generator(seed)),
     )
 
 

@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 import torch
 from coola.equality import objects_are_equal
+from coola.random import make_torch_generator
 from coola.utils.imports import module_available
 
 from startorch.plot import hist_sequence, plot_sequence
@@ -17,7 +18,6 @@ from startorch.plot.sequence import (
 )
 from startorch.tensor import Full, Normal, TensorGenerator, Uniform
 from startorch.testing import matplotlib_available
-from startorch.utils.seed import get_torch_generator
 
 if module_available("matplotlib"):
     from matplotlib import pyplot as plt
@@ -80,7 +80,7 @@ def test_hist_sequence_rng(seed: int) -> None:
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
         hist_sequence(Uniform(), rng=seed)
-        hist_sequence(Uniform(), rng=get_torch_generator(seed))
+        hist_sequence(Uniform(), rng=make_torch_generator(seed))
         assert objects_are_equal(
             ax.hist.call_args_list[0].args[0], ax.hist.call_args_list[1].args[0]
         )
@@ -144,7 +144,7 @@ def test_plot_sequence_rng(seed: int) -> None:
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
         plot_sequence(Uniform(), rng=seed)
-        plot_sequence(Uniform(), rng=get_torch_generator(seed))
+        plot_sequence(Uniform(), rng=make_torch_generator(seed))
         assert objects_are_equal(
             ax.plot.call_args_list[0].args[0], ax.plot.call_args_list[1].args[0]
         )
@@ -185,7 +185,7 @@ def test_prepare_values_seed_or_generator() -> None:
     kwargs = {"seq_len": 3, "batch_size": 2, "num_batches": 1, "feature_size": 1}
     assert objects_are_equal(
         _prepare_values(Uniform(), rng=1, **kwargs),
-        _prepare_values(Uniform(), rng=get_torch_generator(1), **kwargs),
+        _prepare_values(Uniform(), rng=make_torch_generator(1), **kwargs),
     )
 
 
@@ -330,11 +330,11 @@ def test_scale_batch_incorrect_scale() -> None:
 
 
 def test__resolve_torch_generator() -> None:
-    generator = get_torch_generator(1)
+    generator = make_torch_generator(1)
     assert _resolve_torch_generator(generator) is generator
 
 
 def test__resolve_torch_generator_seed() -> None:
     assert objects_are_equal(
-        _resolve_torch_generator(1).get_state(), get_torch_generator(1).get_state()
+        _resolve_torch_generator(1).get_state(), make_torch_generator(1).get_state()
     )

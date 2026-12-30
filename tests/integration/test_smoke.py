@@ -1,27 +1,311 @@
+r"""Smoke and contract tests of every public class.
+
+Each class is built from a configuration made of plain data. A new class
+without a case fails ``test_every_class_has_a_case``.
+"""
+
 from __future__ import annotations
+
+import copy
+import importlib
+import inspect
+from typing import Any
 
 import pytest
 import torch
+from coola.equality import objects_are_equal
+from coola.factory.config import OBJECT_TARGET
+from coola.random import make_torch_generator
+from coola.utils.tensor import is_cuda_available, is_mps_available
 
-from startorch import constants as ct
-from startorch.example import CirclesClassification
+from startorch.base import Configurable
+from startorch.example import ExampleGenerator
+from startorch.tensor import TensorGenerator
+from startorch.transformer import ExampleTransformer, TensorTransformer
 
-SIZES = [1, 2, 4]
+DEVICES = [
+    pytest.param("cuda", marks=pytest.mark.skipif(not is_cuda_available(), reason="Requires CUDA")),
+    pytest.param("mps", marks=pytest.mark.skipif(not is_mps_available(), reason="Requires MPS")),
+]
+# The cases that need an operation or a data type that torch does not support on MPS.
+MPS_UNSUPPORTED = {"tensor.Integer", "tensor.Normal"}  # float64: integers and truncation
+PACKAGES = ["tensor", "sequence", "example", "transformer", "transformer.example"]
 
 
-###########################################
-#     Tests for CirclesClassification     #
-###########################################
+def config(name: str, **kwargs: Any) -> dict:
+    return {OBJECT_TARGET: f"startorch.{name}", **kwargs}
 
 
-@pytest.mark.parametrize("batch_size", SIZES)
-def test_circles_classification_generate(batch_size: int) -> None:
-    data = CirclesClassification().generate((batch_size,))
-    assert isinstance(data, dict)
-    assert len(data) == 2
-    assert isinstance(data[ct.TARGET], torch.Tensor)
-    assert data[ct.TARGET].shape == (batch_size,)
-    assert data[ct.TARGET].dtype == torch.long
-    assert isinstance(data[ct.FEATURE], torch.Tensor)
-    assert data[ct.FEATURE].shape == (batch_size, 2)
-    assert data[ct.FEATURE].dtype == torch.float
+UNIFORM = config("tensor.Uniform")
+FIELDS = config("example.Fields", generators={"value": UNIFORM, "time": UNIFORM})
+
+TENSOR_GENERATORS = {
+    "tensor.Add": {"terms": [UNIFORM, 1.0]},
+    "tensor.AsinhUniform": {"low": 1.0, "high": 2.0},
+    "tensor.Cauchy": {},
+    "tensor.Choice": {"generators": [0.0, 1.0]},
+    "tensor.Div": {"left": UNIFORM, "right": 2.0},
+    "tensor.Exponential": {},
+    "tensor.Eye": {},
+    "tensor.Fmod": {"left": UNIFORM, "right": 2.0},
+    "tensor.Full": {"value": 1.0},
+    "tensor.HalfCauchy": {},
+    "tensor.HalfNormal": {},
+    "tensor.Integer": {"low": 0, "high": 3},
+    "tensor.LogNormal": {},
+    "tensor.LogUniform": {"low": 1.0, "high": 2.0},
+    "tensor.Mul": {"factors": [UNIFORM, 2.0]},
+    "tensor.Multinomial": {"weights": [1.0, 2.0]},
+    "tensor.Normal": {"min_value": -1.0, "max_value": 1.0},
+    "tensor.Permutation": {},
+    "tensor.Poisson": {},
+    "tensor.Shaped": {"generator": UNIFORM, "feature_size": 2},
+    "tensor.Sub": {"left": UNIFORM, "right": 2.0},
+    "tensor.Transform": {"generator": UNIFORM, "transformer": config("transformer.Identity")},
+    "tensor.Uniform": {},
+    "sequence.Arange": {},
+    "sequence.AutoRegressive": {
+        "value": UNIFORM,
+        "coefficient": UNIFORM,
+        "noise": UNIFORM,
+        "order": 2,
+        "max_abs_value": 5.0,
+    },
+    "sequence.Cat": {"generators": [0.0, UNIFORM], "changepoints": [0]},
+    "sequence.Constant": {"generator": UNIFORM},
+    "sequence.Cumsum": {"generator": UNIFORM},
+    "sequence.Linear": {"value": UNIFORM, "slope": 2.0, "intercept": 1.0},
+    "sequence.Markov": {"transition": [[1, 1], [1, 1]]},
+    "sequence.Periodic": {"generator": UNIFORM, "period": 2},
+    "sequence.SineWave": {"value": UNIFORM, "frequency": 1.0, "phase": 0.0, "amplitude": 2.0},
+    "sequence.Sort": {"generator": UNIFORM},
+    "sequence.Vanilla": {"data": [[1.0] * 8] * 4},
+    "sequence.Wiener": {},
+}
+
+EXAMPLE_GENERATORS = {
+    "example.BlobsClassification": {"centers": [[0.0, 0.0], [1.0, 1.0]]},
+    "example.Cache": {"generator": FIELDS},
+    "example.Choice": {"generators": [FIELDS, FIELDS]},
+    "example.CirclesClassification": {"noise_std": 0.1},
+    "example.Fields": {"generators": {"value": UNIFORM}},
+    "example.Friedman1Regression": {},
+    "example.Friedman2Regression": {},
+    "example.Friedman3Regression": {},
+    "example.HypercubeClassification": {"num_classes": 2, "feature_size": 3},
+    "example.LinearRegression": {"weights": [1.0, 2.0]},
+    "example.Merge": {"generators": [FIELDS, FIELDS]},
+    "example.MoonsClassification": {"noise_std": 0.1},
+    "example.Periodic": {"generator": FIELDS, "period": 2},
+    "example.SparseUncorrelated": {},
+    "example.SwissRoll": {"hole": True},
+    "example.Transform": {
+        "generator": FIELDS,
+        "transformer": config("transformer.example.Identity"),
+    },
+    "example.Union": {"generators": [FIELDS]},
+    "example.Vanilla": {"data": {"value": [[1.0] * 8] * 4}},
+    "example.VariableLength": {"generator": FIELDS, "seq_len": 2},
+}
+
+TENSOR_TRANSFORMERS = {
+    "transformer.Cast": {"dtype": "float32"},
+    "transformer.Clamp": {"min": 0.0},
+    "transformer.Exponential": {},
+    "transformer.Identity": {},
+    "transformer.Logit": {},
+    "transformer.Lut": {"weights": [1.0, 2.0]},
+    "transformer.MaskSquare": {"num_mask": 1},
+    "transformer.Normalize": {},
+    "transformer.Poisson": {},
+    "transformer.Pow": {"exponent": 2.0},
+    "transformer.Round": {},
+    "transformer.Sequential": {"transformers": [config("transformer.Identity")]},
+    "transformer.Unary": {"op": "abs"},
+}
+
+EXAMPLE_TRANSFORMERS = {
+    "transformer.example.Apply": {
+        "transformer": config("transformer.Identity"),
+        "input": "a",
+        "output": "c",
+    },
+    "transformer.example.Combine": {"op": "add", "inputs": ["a", "b"], "output": "c"},
+    "transformer.example.Identity": {},
+    "transformer.example.Remove": {"keys": ["a"]},
+    "transformer.example.Select": {"keys": ["a"]},
+    "transformer.example.Sequential": {"transformers": [config("transformer.example.Identity")]},
+}
+
+# The generators whose values are not of the default floating data type.
+LONG_VALUES = {"tensor.Integer", "tensor.Multinomial", "sequence.Markov", "sequence.Arange"}
+
+
+def make(cases: dict, name: str) -> Any:
+    base = {
+        id(TENSOR_GENERATORS): TensorGenerator,
+        id(EXAMPLE_GENERATORS): ExampleGenerator,
+        id(TENSOR_TRANSFORMERS): TensorTransformer,
+        id(EXAMPLE_TRANSFORMERS): ExampleTransformer,
+    }[id(cases)]
+    return base.resolve(config(name, **cases[name]))
+
+
+def tensor_input(name: str) -> torch.Tensor:
+    if name == "transformer.Lut":
+        return torch.tensor([[0, 1], [1, 0]])
+    return torch.full((3, 3), 0.5)
+
+
+def test_every_class_has_a_case() -> None:
+    public = set()
+    for package in PACKAGES:
+        module = importlib.import_module(f"startorch.{package}")
+        public.update(
+            f"{package}.{name}"
+            for name in module.__all__
+            if inspect.isclass(obj := getattr(module, name))
+            and issubclass(obj, Configurable)
+            and not inspect.isabstract(obj)
+        )
+    assert public == {
+        *TENSOR_GENERATORS,
+        *EXAMPLE_GENERATORS,
+        *TENSOR_TRANSFORMERS,
+        *EXAMPLE_TRANSFORMERS,
+    }
+
+
+################################
+#     Tensor generators        #
+################################
+
+
+@pytest.mark.parametrize("size", [(4, 8), (0, 8), (4, 0)])
+@pytest.mark.parametrize("name", TENSOR_GENERATORS)
+def test_tensor_generator_shape(name: str, size: tuple[int, ...]) -> None:
+    if name in {"tensor.Eye", "tensor.Permutation"}:
+        size = (size[0], size[0])
+    values = make(TENSOR_GENERATORS, name).generate(size, rng=make_torch_generator(1))
+    assert values.shape[:2] == size
+
+
+@pytest.mark.parametrize("name", TENSOR_GENERATORS)
+def test_tensor_generator_values(name: str) -> None:
+    values = make(TENSOR_GENERATORS, name).generate((4, 4), rng=make_torch_generator(1))
+    dtype = torch.long if name in LONG_VALUES else torch.float32
+    assert (values.dtype, bool(values.isfinite().all())) == (dtype, True)
+
+
+@pytest.mark.parametrize("name", TENSOR_GENERATORS)
+def test_tensor_generator_same_seed(name: str) -> None:
+    generator = make(TENSOR_GENERATORS, name)
+    assert objects_are_equal(
+        generator.generate((4, 4), rng=make_torch_generator(1)),
+        generator.generate((4, 4), rng=make_torch_generator(1)),
+    )
+
+
+@pytest.mark.parametrize("name", TENSOR_GENERATORS)
+def test_tensor_generator_output_is_owned_by_caller(name: str) -> None:
+    generator = make(TENSOR_GENERATORS, name)
+    values = generator.generate((4, 4), rng=make_torch_generator(1))
+    expected = values.clone()
+    values.fill_(7)
+    assert objects_are_equal(generator.generate((4, 4), rng=make_torch_generator(1)), expected)
+
+
+################################
+#     Example generators       #
+################################
+
+
+@pytest.mark.parametrize("size", [(4, 8), (0, 8)])
+@pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
+def test_example_generator_shape(name: str, size: tuple[int, ...]) -> None:
+    data = make(EXAMPLE_GENERATORS, name).generate(size, rng=make_torch_generator(1))
+    assert {value.shape[0] for value in data.values()} == {size[0]}
+
+
+@pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
+def test_example_generator_dtype(name: str) -> None:
+    data = make(EXAMPLE_GENERATORS, name).generate((4, 8), rng=make_torch_generator(1))
+    assert {value.dtype for value in data.values()} <= {torch.float32, torch.long}
+
+
+@pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
+def test_example_generator_finite(name: str) -> None:
+    data = make(EXAMPLE_GENERATORS, name).generate((4, 8), rng=make_torch_generator(1))
+    assert all(bool(value.isfinite().all()) for value in data.values())
+
+
+@pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
+def test_example_generator_same_seed(name: str) -> None:
+    assert objects_are_equal(
+        make(EXAMPLE_GENERATORS, name).generate((4, 8), rng=make_torch_generator(1)),
+        make(EXAMPLE_GENERATORS, name).generate((4, 8), rng=make_torch_generator(1)),
+    )
+
+
+@pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
+def test_example_generator_output_is_owned_by_caller(name: str) -> None:
+    generator = make(EXAMPLE_GENERATORS, name)
+    data = generator.generate((4, 8), rng=make_torch_generator(1))
+    expected = copy.deepcopy(data)
+    for value in data.values():
+        value.fill_(7)
+    assert objects_are_equal(generator.generate((4, 8), rng=make_torch_generator(1)), expected)
+
+
+################################
+#     Transformers             #
+################################
+
+
+@pytest.mark.parametrize("name", TENSOR_TRANSFORMERS)
+def test_tensor_transformer_values(name: str) -> None:
+    tensor = tensor_input(name)
+    out = make(TENSOR_TRANSFORMERS, name).transform(tensor, rng=make_torch_generator(1))
+    assert (out.shape, bool(out.isfinite().all())) == (tensor.shape, True)
+
+
+@pytest.mark.parametrize("name", TENSOR_TRANSFORMERS)
+def test_tensor_transformer_output_does_not_share_input(name: str) -> None:
+    tensor = tensor_input(name)
+    out = make(TENSOR_TRANSFORMERS, name).transform(tensor, rng=make_torch_generator(1))
+    out.fill_(7)
+    assert objects_are_equal(tensor, tensor_input(name))
+
+
+@pytest.mark.parametrize("name", EXAMPLE_TRANSFORMERS)
+def test_example_transformer_does_not_change_input(name: str) -> None:
+    data = {"a": torch.ones(2), "b": torch.ones(2)}
+    make(EXAMPLE_TRANSFORMERS, name).transform(data, rng=make_torch_generator(1))
+    assert objects_are_equal(data, {"a": torch.ones(2), "b": torch.ones(2)})
+
+
+################################
+#     Devices                  #
+################################
+
+
+@pytest.mark.parametrize("device", DEVICES)
+@pytest.mark.parametrize("name", TENSOR_GENERATORS)
+def test_tensor_generator_device(name: str, device: str) -> None:
+    if device == "mps" and name in MPS_UNSUPPORTED:
+        pytest.skip("torch does not support float64 on MPS")
+    values = make(TENSOR_GENERATORS, name).generate(
+        (4, 4), rng=make_torch_generator(1, device=device)
+    )
+    # ``Vanilla`` takes no random draw: the values stay on the device of the data.
+    assert values.device.type == ("cpu" if name == "sequence.Vanilla" else device)
+
+
+@pytest.mark.parametrize("device", DEVICES)
+@pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
+def test_example_generator_device(name: str, device: str) -> None:
+    data = make(EXAMPLE_GENERATORS, name).generate(
+        (4, 8), rng=make_torch_generator(1, device=device)
+    )
+    expected = "cpu" if name == "example.Vanilla" else device
+    assert {value.device.type for value in data.values()} == {expected}

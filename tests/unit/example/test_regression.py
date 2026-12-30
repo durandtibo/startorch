@@ -5,11 +5,11 @@ import math
 import pytest
 import torch
 from coola.equality import objects_are_equal
+from coola.random import make_torch_generator
 
 from startorch import constants as ct
 from startorch.example import LinearRegression
 from startorch.example.regression import _get_uniform_weights
-from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
 
@@ -20,7 +20,7 @@ SIZES = [1, 2, 4]
 
 
 def test_linear_regression_str() -> None:
-    assert str(LinearRegression.create_uniform_weights()).startswith("LinearRegression(")
+    assert str(LinearRegression.make_uniform_weights()).startswith("LinearRegression(")
 
 
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
@@ -29,15 +29,13 @@ def test_linear_regression_incorrect_noise_std(noise_std: float) -> None:
         ValueError,
         match=r"noise_std must be greater than or equal to 0",
     ):
-        LinearRegression.create_uniform_weights(noise_std=noise_std)
+        LinearRegression.make_uniform_weights(noise_std=noise_std)
 
 
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("feature_size", [5, 8, 10])
 def test_linear_regression_generate(batch_size: int, feature_size: int) -> None:
-    data = LinearRegression.create_uniform_weights(feature_size=feature_size).generate(
-        (batch_size,)
-    )
+    data = LinearRegression.make_uniform_weights(feature_size=feature_size).generate((batch_size,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -51,20 +49,20 @@ def test_linear_regression_generate(batch_size: int, feature_size: int) -> None:
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
 @pytest.mark.parametrize("bias", [0.0, 1.0])
 def test_linear_regression_generate_same_random_seed(noise_std: float, bias: float) -> None:
-    generator = LinearRegression.create_uniform_weights(noise_std=noise_std, bias=bias)
+    generator = LinearRegression.make_uniform_weights(noise_std=noise_std, bias=bias)
     assert objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
     )
 
 
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
 @pytest.mark.parametrize("bias", [0.0, 1.0])
 def test_linear_regression_generate_different_random_seeds(noise_std: float, bias: float) -> None:
-    generator = LinearRegression.create_uniform_weights(noise_std=noise_std, bias=bias)
+    generator = LinearRegression.make_uniform_weights(noise_std=noise_std, bias=bias)
     assert not objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(2)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(2)),
     )
 
 
@@ -104,10 +102,10 @@ def test_linear_regression_same_random_seed(noise_std: float) -> None:
     weights = torch.rand(16)
     assert objects_are_equal(
         LinearRegression(weights=weights, noise_std=noise_std).generate(
-            (64,), rng=get_torch_generator(1)
+            (64,), rng=make_torch_generator(1)
         ),
         LinearRegression(weights=weights, noise_std=noise_std).generate(
-            (64,), rng=get_torch_generator(1)
+            (64,), rng=make_torch_generator(1)
         ),
     )
 
@@ -117,10 +115,10 @@ def test_linear_regression_different_random_seeds(noise_std: float) -> None:
     weights = torch.rand(16)
     assert not objects_are_equal(
         LinearRegression(weights=weights, noise_std=noise_std).generate(
-            (64,), rng=get_torch_generator(1)
+            (64,), rng=make_torch_generator(1)
         ),
         LinearRegression(weights=weights, noise_std=noise_std).generate(
-            (64,), rng=get_torch_generator(2)
+            (64,), rng=make_torch_generator(2)
         ),
     )
 
@@ -146,12 +144,12 @@ def test__get_uniform_weights_same_random_seed(informative_feature_size: int) ->
         _get_uniform_weights(
             feature_size=8,
             informative_feature_size=informative_feature_size,
-            rng=get_torch_generator(1),
+            rng=make_torch_generator(1),
         ),
         _get_uniform_weights(
             feature_size=8,
             informative_feature_size=informative_feature_size,
-            rng=get_torch_generator(1),
+            rng=make_torch_generator(1),
         ),
     )
 
@@ -162,12 +160,12 @@ def test__get_uniform_weights_different_random_seeds(informative_feature_size: i
         _get_uniform_weights(
             feature_size=8,
             informative_feature_size=informative_feature_size,
-            rng=get_torch_generator(1),
+            rng=make_torch_generator(1),
         ),
         _get_uniform_weights(
             feature_size=8,
             informative_feature_size=informative_feature_size,
-            rng=get_torch_generator(2),
+            rng=make_torch_generator(2),
         ),
     )
 
@@ -176,7 +174,7 @@ def test_linear_regression_noise_on_target() -> None:
     # Regression test: the noise was added to the features instead of the targets.
     weights = torch.tensor([1.0, -2.0])
     data = LinearRegression(weights=weights, noise_std=1.0).generate(
-        (50,), rng=get_torch_generator(1)
+        (50,), rng=make_torch_generator(1)
     )
     assert not torch.allclose(data["target"], data["feature"] @ weights)
 
@@ -195,6 +193,6 @@ def test_linear_regression_generate_size(size: tuple[int, ...]) -> None:
 def test_linear_regression_does_not_share_data() -> None:
     data = torch.ones(2)
     generator = LinearRegression(weights=data)
-    expected = generator.generate((2,), rng=get_torch_generator(1))
+    expected = generator.generate((2,), rng=make_torch_generator(1))
     data.fill_(3.0)
-    assert objects_are_equal(generator.generate((2,), rng=get_torch_generator(1)), expected)
+    assert objects_are_equal(generator.generate((2,), rng=make_torch_generator(1)), expected)

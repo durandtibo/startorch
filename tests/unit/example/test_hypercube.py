@@ -3,10 +3,10 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
+from coola.random import make_torch_generator
 
 from startorch import constants as ct
 from startorch.example import HypercubeClassification
-from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
 
@@ -63,8 +63,8 @@ def test_hypercube_classification_generate(batch_size: int, feature_size: int) -
 def test_hypercube_classification_generate_same_random_seed(noise_std: float) -> None:
     generator = HypercubeClassification(num_classes=5, feature_size=8, noise_std=noise_std)
     assert objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
     )
 
 
@@ -72,8 +72,8 @@ def test_hypercube_classification_generate_same_random_seed(noise_std: float) ->
 def test_hypercube_classification_generate_different_random_seeds(noise_std: float) -> None:
     generator = HypercubeClassification(num_classes=5, feature_size=8, noise_std=noise_std)
     assert not objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(2)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(2)),
     )
 
 
@@ -120,10 +120,10 @@ def test_hypercube_classification_noise_std_0() -> None:
 def test_hypercube_classification_same_random_seed(noise_std: float) -> None:
     assert objects_are_equal(
         HypercubeClassification(num_classes=5, feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
         HypercubeClassification(num_classes=5, feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
     )
 
@@ -132,10 +132,10 @@ def test_hypercube_classification_same_random_seed(noise_std: float) -> None:
 def test_hypercube_classification_different_random_seeds(noise_std: float) -> None:
     assert not objects_are_equal(
         HypercubeClassification(num_classes=5, feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
         HypercubeClassification(num_classes=5, feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(2)
+            (10,), rng=make_torch_generator(2)
         ),
     )
 

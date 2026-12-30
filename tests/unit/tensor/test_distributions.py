@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 import torch
+from coola.random import make_torch_generator
 
 from startorch.tensor import (
     Add,
@@ -23,7 +24,6 @@ from startorch.tensor import (
     Poisson,
     Uniform,
 )
-from startorch.utils.seed import get_torch_generator
 
 if TYPE_CHECKING:
     from startorch.tensor import TensorGenerator
@@ -62,16 +62,16 @@ def test_distribution_generate_shape(generator: TensorGenerator, size: tuple[int
 @pytest.mark.parametrize("generator", GENERATORS, ids=repr)
 def test_distribution_generate_same_random_seed(generator: TensorGenerator) -> None:
     assert torch.equal(
-        generator.generate((4, 12), rng=get_torch_generator(1)),
-        generator.generate((4, 12), rng=get_torch_generator(1)),
+        generator.generate((4, 12), rng=make_torch_generator(1)),
+        generator.generate((4, 12), rng=make_torch_generator(1)),
     )
 
 
 @pytest.mark.parametrize("generator", GENERATORS, ids=repr)
 def test_distribution_generate_different_random_seeds(generator: TensorGenerator) -> None:
     assert not torch.equal(
-        generator.generate((4, 12), rng=get_torch_generator(1)),
-        generator.generate((4, 12), rng=get_torch_generator(2)),
+        generator.generate((4, 12), rng=make_torch_generator(1)),
+        generator.generate((4, 12), rng=make_torch_generator(2)),
     )
 
 
@@ -96,14 +96,14 @@ def test_distribution_generate_dtype(generator: TensorGenerator) -> None:
 
 @pytest.mark.parametrize("cls", [Normal, Cauchy, LogNormal, HalfNormal, HalfCauchy, Exponential])
 def test_distribution_bounds(cls: type[TensorGenerator]) -> None:
-    values = cls(min_value=0.5, max_value=1.5).generate((1000,), rng=get_torch_generator(1))
+    values = cls(min_value=0.5, max_value=1.5).generate((1000,), rng=make_torch_generator(1))
     assert torch.all((values >= 0.5) & (values <= 1.5))
 
 
 @pytest.mark.parametrize("cls", [Normal, Cauchy, LogNormal, HalfNormal, HalfCauchy, Exponential])
 def test_distribution_generator_bounds(cls: type[TensorGenerator]) -> None:
     generator = cls(min_value=Uniform(0.5, 1.0), max_value=Uniform(1.0, 1.5))
-    values = generator.generate((1000,), rng=get_torch_generator(1))
+    values = generator.generate((1000,), rng=make_torch_generator(1))
     assert torch.all((values >= 0.5) & (values <= 1.5))
 
 
@@ -177,8 +177,8 @@ def test_normal_repr() -> None:
 
 def test_normal_generate_constant_parameters() -> None:
     assert torch.equal(
-        Normal(mean=1.0, std=2.0).generate((5,), rng=get_torch_generator(1)),
-        torch.randn(5, generator=get_torch_generator(1)) * 2.0 + 1.0,
+        Normal(mean=1.0, std=2.0).generate((5,), rng=make_torch_generator(1)),
+        torch.randn(5, generator=make_torch_generator(1)) * 2.0 + 1.0,
     )
 
 
@@ -224,7 +224,7 @@ def test_log_uniform_incorrect_sampled_low() -> None:
 
 
 def test_integer_generate_values() -> None:
-    values = Integer(2, 5).generate((1000,), rng=get_torch_generator(1))
+    values = Integer(2, 5).generate((1000,), rng=make_torch_generator(1))
     assert torch.equal(values.unique(), torch.tensor([2, 3, 4]))
 
 

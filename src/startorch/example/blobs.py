@@ -13,11 +13,12 @@ from typing import TYPE_CHECKING
 
 import torch
 from batchtensor.nested import slice_along_batch
+from coola.random import make_torch_generator
 
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
 from startorch.random import normal
-from startorch.utils.seed import get_generator_device, get_torch_generator
+from startorch.utils.seed import get_generator_device
 from startorch.utils.tensor import shuffle_batch
 
 if TYPE_CHECKING:
@@ -118,7 +119,7 @@ class BlobsClassification(FlatExampleGenerator):
         return slice_along_batch(batch, stop=num_examples)
 
     @classmethod
-    def create_uniform_centers(
+    def make_uniform_centers(
         cls,
         num_clusters: int = 3,
         feature_size: int = 2,
@@ -140,12 +141,12 @@ class BlobsClassification(FlatExampleGenerator):
 
         ```pycon
         >>> from startorch.example import BlobsClassification
-        >>> generator = BlobsClassification.create_uniform_centers()
+        >>> generator = BlobsClassification.make_uniform_centers()
         >>> generator
         BlobsClassification(
-          (centers): tensor([[ 3.8536,  2.9586],
-                    [ 2.2147, -4.4290],
-                    [ 4.9818,  5.1388]])
+          (centers): tensor([[-3.1721, -0.2656],
+                    [ 5.3376,  9.1881],
+                    [-7.7388,  3.5301]])
           (cluster_std): tensor([[1., 1.],
                     [1., 1.],
                     [1., 1.]])
@@ -160,7 +161,7 @@ class BlobsClassification(FlatExampleGenerator):
             centers=torch.rand(
                 num_clusters,
                 feature_size,
-                generator=get_torch_generator(random_seed),
+                generator=make_torch_generator(random_seed),
             )
             .mul(20.0)
             .sub(10.0)

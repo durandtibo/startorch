@@ -301,3 +301,16 @@ forbidden_modules = [
   "startorch.transformer",
   "startorch.testing",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Packages only import the packages below them"
+type = "layers"
+containers = ["startorch"]
+layers = [
+  "example | plot",
+  "sequence",
+  "tensor",
+  "transformer",
+  "base | random",
+  "utils",
+]

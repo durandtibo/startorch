@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 import torch
+from coola.random import make_torch_generator
 
 from startorch.random import (
     asinh_uniform,
@@ -18,7 +19,6 @@ from startorch.random import (
     normal,
     uniform,
 )
-from startorch.utils.seed import get_torch_generator
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -99,7 +99,7 @@ TOLERANCE = 0.05
 
 
 def test_uniform_1d() -> None:
-    values = uniform(torch.zeros(100000), torch.ones(100000), rng=get_torch_generator(1))
+    values = uniform(torch.zeros(100000), torch.ones(100000), rng=make_torch_generator(1))
     assert values.shape == (100000,)
     assert values.dtype == torch.float
     assert values.min() >= 0.0
@@ -107,7 +107,7 @@ def test_uniform_1d() -> None:
 
 
 def test_uniform_2d() -> None:
-    values = uniform(torch.zeros(1000, 100), torch.ones(1000, 100), rng=get_torch_generator(1))
+    values = uniform(torch.zeros(1000, 100), torch.ones(1000, 100), rng=make_torch_generator(1))
     assert values.shape == (1000, 100)
     assert values.dtype == torch.float
     assert values.min() >= 0.0
@@ -117,7 +117,7 @@ def test_uniform_2d() -> None:
 @pytest.mark.parametrize("low", [-1.0, 0.0, 1.0])
 def test_uniform_low(low: float) -> None:
     values = uniform(
-        torch.full((100000,), low), torch.full((100000,), 2.0), rng=get_torch_generator(1)
+        torch.full((100000,), low), torch.full((100000,), 2.0), rng=make_torch_generator(1)
     )
     assert values.shape == (100000,)
     assert values.dtype == torch.float
@@ -127,7 +127,7 @@ def test_uniform_low(low: float) -> None:
 
 @pytest.mark.parametrize("high", [0.1, 0.5, 1.0])
 def test_uniform_high(high: float) -> None:
-    values = uniform(torch.zeros(100000), torch.full((100000,), high), rng=get_torch_generator(1))
+    values = uniform(torch.zeros(100000), torch.full((100000,), high), rng=make_torch_generator(1))
     assert values.shape == (100000,)
     assert values.dtype == torch.float
     assert values.min() >= 0.0
@@ -139,7 +139,7 @@ def test_uniform_mock() -> None:
         "startorch.random.functions.torch.rand",
         Mock(return_value=torch.tensor([0.0, 0.5, 1.0])),
     ):
-        assert uniform(torch.ones(3), torch.full((3,), 5.0), rng=get_torch_generator(1)).equal(
+        assert uniform(torch.ones(3), torch.full((3,), 5.0), rng=make_torch_generator(1)).equal(
             torch.tensor([1.0, 3.0, 5.0])
         )
 
@@ -158,18 +158,18 @@ def test_uniform_shape_mismatch() -> None:
     with pytest.raises(
         ValueError, match=r"Incorrect shapes. The shapes of all the input tensors must be equal:"
     ):
-        uniform(torch.zeros(5), torch.ones(6), rng=get_torch_generator(1))
+        uniform(torch.zeros(5), torch.ones(6), rng=make_torch_generator(1))
 
 
 def test_uniform_same_random_seed() -> None:
-    assert uniform(torch.zeros(1000), torch.ones(1000), rng=get_torch_generator(1)).equal(
-        uniform(torch.zeros(1000), torch.ones(1000), rng=get_torch_generator(1))
+    assert uniform(torch.zeros(1000), torch.ones(1000), rng=make_torch_generator(1)).equal(
+        uniform(torch.zeros(1000), torch.ones(1000), rng=make_torch_generator(1))
     )
 
 
 def test_uniform_different_random_seeds() -> None:
-    assert not uniform(torch.zeros(1000), torch.ones(1000), rng=get_torch_generator(1)).equal(
-        uniform(torch.zeros(1000), torch.ones(1000), rng=get_torch_generator(2))
+    assert not uniform(torch.zeros(1000), torch.ones(1000), rng=make_torch_generator(1)).equal(
+        uniform(torch.zeros(1000), torch.ones(1000), rng=make_torch_generator(2))
     )
 
 
@@ -187,7 +187,7 @@ def test_log_uniform_1d() -> None:
     values = log_uniform(
         torch.full((100000,), 0.1),
         torch.full((100000,), 1000.0),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     )
     assert values.shape == (100000,)
     assert values.dtype == torch.float
@@ -200,7 +200,7 @@ def test_log_uniform_2d() -> None:
     values = log_uniform(
         torch.full((1000, 100), 0.1),
         torch.full((1000, 100), 1000.0),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     )
     assert values.shape == (1000, 100)
     assert values.dtype == torch.float
@@ -214,7 +214,7 @@ def test_log_uniform_low(low: float) -> None:
     values = log_uniform(
         torch.full((100000,), low),
         torch.full((100000,), 10.0),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     )
     assert values.shape == (100000,)
     assert values.dtype == torch.float
@@ -230,7 +230,7 @@ def test_log_uniform_high(high: float) -> None:
     values = log_uniform(
         torch.full((100000,), 0.1),
         torch.full((100000,), high),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     )
     assert values.shape == (100000,)
     assert values.dtype == torch.float
@@ -247,7 +247,7 @@ def test_log_uniform_mock() -> None:
         Mock(return_value=torch.tensor([0.0, 0.5, 1.0])),
     ):
         assert log_uniform(
-            torch.ones(3), torch.full((3,), 100.0), rng=get_torch_generator(1)
+            torch.ones(3), torch.full((3,), 100.0), rng=make_torch_generator(1)
         ).allclose(torch.tensor([1.0, 10.0, 100.0], dtype=torch.float), atol=TOLERANCE)
 
 
@@ -272,19 +272,19 @@ def test_log_uniform_shape_mismatch() -> None:
     with pytest.raises(
         ValueError, match=r"Incorrect shapes. The shapes of all the input tensors must be equal:"
     ):
-        log_uniform(torch.full((5,), 0.01), torch.ones(6), rng=get_torch_generator(1))
+        log_uniform(torch.full((5,), 0.01), torch.ones(6), rng=make_torch_generator(1))
 
 
 def test_log_uniform_same_random_seed() -> None:
     assert log_uniform(
         torch.ones(1000),
         torch.full((1000,), 100.0),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     ).equal(
         log_uniform(
             torch.ones(1000),
             torch.full((1000,), 100.0),
-            rng=get_torch_generator(1),
+            rng=make_torch_generator(1),
         )
     )
 
@@ -293,12 +293,12 @@ def test_log_uniform_different_random_seeds() -> None:
     assert not log_uniform(
         torch.ones(1000),
         torch.full((1000,), 100.0),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     ).equal(
         log_uniform(
             torch.ones(1000),
             torch.full((1000,), 100.0),
-            rng=get_torch_generator(2),
+            rng=make_torch_generator(2),
         )
     )
 
@@ -317,7 +317,7 @@ def test_asinh_uniform_1d() -> None:
     values = asinh_uniform(
         torch.full((100000,), -10.0),
         torch.full((100000,), 10.0),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     )
     assert values.shape == (100000,)
     assert values.dtype == torch.float
@@ -331,7 +331,7 @@ def test_asinh_uniform_2d() -> None:
     values = asinh_uniform(
         torch.full((1000, 100), -10.0),
         torch.full((1000, 100), 10.0),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     )
     assert values.shape == (1000, 100)
     assert values.dtype == torch.float
@@ -346,7 +346,7 @@ def test_asinh_uniform_low(low: float) -> None:
     values = asinh_uniform(
         torch.full((100000,), low),
         torch.full((100000,), 10.0),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     )
     assert values.shape == (100000,)
     assert values.dtype == torch.float
@@ -359,7 +359,7 @@ def test_asinh_uniform_high(high: float) -> None:
     values = asinh_uniform(
         torch.full((100000,), 0.1),
         torch.full((100000,), high),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     )
     assert values.shape == (100000,)
     assert values.dtype == torch.float
@@ -373,7 +373,7 @@ def test_asinh_uniform_mock() -> None:
         Mock(return_value=torch.tensor([0.0, 0.5, 1.0])),
     ):
         assert asinh_uniform(
-            torch.full((3,), -100.0), torch.full((3,), 100.0), rng=get_torch_generator(1)
+            torch.full((3,), -100.0), torch.full((3,), 100.0), rng=make_torch_generator(1)
         ).allclose(torch.tensor([-100.0, 0.0, 100.0], dtype=torch.float), atol=TOLERANCE)
 
 
@@ -391,19 +391,19 @@ def test_asinh_uniform_shape_mismatch() -> None:
     with pytest.raises(
         ValueError, match=r"Incorrect shapes. The shapes of all the input tensors must be equal:"
     ):
-        asinh_uniform(torch.zeros(5), torch.ones(6), rng=get_torch_generator(1))
+        asinh_uniform(torch.zeros(5), torch.ones(6), rng=make_torch_generator(1))
 
 
 def test_asinh_uniform_same_random_seed() -> None:
     assert asinh_uniform(
         torch.full((1000,), -100.0),
         torch.full((1000,), 100.0),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     ).equal(
         asinh_uniform(
             torch.full((1000,), -100.0),
             torch.full((1000,), 100.0),
-            rng=get_torch_generator(1),
+            rng=make_torch_generator(1),
         )
     )
 
@@ -412,12 +412,12 @@ def test_asinh_uniform_different_random_seeds() -> None:
     assert not asinh_uniform(
         torch.full((1000,), -100.0),
         torch.full((1000,), 100.0),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     ).equal(
         asinh_uniform(
             torch.full((1000,), -100.0),
             torch.full((1000,), 100.0),
-            rng=get_torch_generator(2),
+            rng=make_torch_generator(2),
         )
     )
 
@@ -454,14 +454,14 @@ TOLERANCE = 0.05
 
 
 def test_cauchy_1d() -> None:
-    values = cauchy(torch.zeros(100000), torch.ones(100000), rng=get_torch_generator(1))
+    values = cauchy(torch.zeros(100000), torch.ones(100000), rng=make_torch_generator(1))
     assert values.shape == (100000,)
     assert values.dtype == torch.float
     assert values.median().allclose(torch.tensor(0.0), atol=TOLERANCE)
 
 
 def test_cauchy_2d() -> None:
-    values = cauchy(torch.zeros(1000, 100), torch.ones(1000, 100), rng=get_torch_generator(1))
+    values = cauchy(torch.zeros(1000, 100), torch.ones(1000, 100), rng=make_torch_generator(1))
     assert values.shape == (1000, 100)
     assert values.dtype == torch.float
     assert values.median().allclose(torch.tensor(0.0), atol=TOLERANCE)
@@ -469,7 +469,7 @@ def test_cauchy_2d() -> None:
 
 @pytest.mark.parametrize("loc", [-1.0, 0.0, 1.0])
 def test_cauchy_loc(loc: float) -> None:
-    values = cauchy(torch.full((100000,), loc), torch.ones(100000), rng=get_torch_generator(1))
+    values = cauchy(torch.full((100000,), loc), torch.ones(100000), rng=make_torch_generator(1))
     assert values.shape == (100000,)
     assert values.dtype == torch.float
     assert values.median().allclose(torch.tensor(loc), atol=TOLERANCE)
@@ -477,8 +477,8 @@ def test_cauchy_loc(loc: float) -> None:
 
 def test_cauchy_scale() -> None:
     assert not torch.allclose(
-        cauchy(torch.zeros(100000), torch.full((100000,), 1.0), rng=get_torch_generator(1)).std(),
-        cauchy(torch.zeros(100000), torch.full((100000,), 0.1), rng=get_torch_generator(1)).std(),
+        cauchy(torch.zeros(100000), torch.full((100000,), 1.0), rng=make_torch_generator(1)).std(),
+        cauchy(torch.zeros(100000), torch.full((100000,), 0.1), rng=make_torch_generator(1)).std(),
         atol=TOLERANCE,
     )
 
@@ -486,23 +486,23 @@ def test_cauchy_scale() -> None:
 @pytest.mark.parametrize("scale", [0.0, -1.0])
 def test_cauchy_scale_incorrect(scale: float) -> None:
     with pytest.raises(ValueError, match=r"All the `scale` values have to be greater than 0"):
-        cauchy(torch.zeros(100000), torch.full((100000,), scale), rng=get_torch_generator(1))
+        cauchy(torch.zeros(100000), torch.full((100000,), scale), rng=make_torch_generator(1))
 
 
 def test_cauchy_shape_mismatch() -> None:
     with pytest.raises(ValueError, match=r"The shapes of all the input tensors must be equal"):
-        cauchy(torch.zeros(5), torch.ones(6), rng=get_torch_generator(1))
+        cauchy(torch.zeros(5), torch.ones(6), rng=make_torch_generator(1))
 
 
 def test_cauchy_same_random_seed() -> None:
-    assert cauchy(torch.zeros(1000), torch.ones(1000), rng=get_torch_generator(1)).equal(
-        cauchy(torch.zeros(1000), torch.ones(1000), rng=get_torch_generator(1))
+    assert cauchy(torch.zeros(1000), torch.ones(1000), rng=make_torch_generator(1)).equal(
+        cauchy(torch.zeros(1000), torch.ones(1000), rng=make_torch_generator(1))
     )
 
 
 def test_cauchy_different_random_seeds() -> None:
-    assert not cauchy(torch.zeros(1000), torch.ones(1000), rng=get_torch_generator(1)).equal(
-        cauchy(torch.zeros(1000), torch.ones(1000), rng=get_torch_generator(2))
+    assert not cauchy(torch.zeros(1000), torch.ones(1000), rng=make_torch_generator(1)).equal(
+        cauchy(torch.zeros(1000), torch.ones(1000), rng=make_torch_generator(2))
     )
 
 
@@ -517,7 +517,7 @@ def test_cauchy_different_random_seeds() -> None:
 
 
 def test_normal_1d() -> None:
-    values = normal(torch.zeros(100000), torch.ones(100000), rng=get_torch_generator(1))
+    values = normal(torch.zeros(100000), torch.ones(100000), rng=make_torch_generator(1))
     assert values.shape == (100000,)
     assert values.dtype == torch.float
     assert values.mean().allclose(torch.tensor(0.0), atol=TOLERANCE)
@@ -525,7 +525,7 @@ def test_normal_1d() -> None:
 
 
 def test_normal_2d() -> None:
-    values = normal(torch.zeros(1000, 100), torch.ones(1000, 100), rng=get_torch_generator(1))
+    values = normal(torch.zeros(1000, 100), torch.ones(1000, 100), rng=make_torch_generator(1))
     assert values.shape == (1000, 100)
     assert values.dtype == torch.float
     assert values.mean().allclose(torch.tensor(0.0), atol=TOLERANCE)
@@ -534,7 +534,7 @@ def test_normal_2d() -> None:
 
 @pytest.mark.parametrize("mean", [-1.0, 0.0, 1.0])
 def test_normal_mean(mean: float) -> None:
-    values = normal(torch.full((100000,), mean), torch.ones(100000), rng=get_torch_generator(1))
+    values = normal(torch.full((100000,), mean), torch.ones(100000), rng=make_torch_generator(1))
     assert values.shape == (100000,)
     assert values.dtype == torch.float
     assert values.mean().allclose(torch.tensor(mean), atol=TOLERANCE)
@@ -543,7 +543,7 @@ def test_normal_mean(mean: float) -> None:
 
 @pytest.mark.parametrize("std", [0.1, 0.5, 1.0])
 def test_normal_std(std: float) -> None:
-    values = normal(torch.zeros(100000), torch.full((100000,), std), rng=get_torch_generator(1))
+    values = normal(torch.zeros(100000), torch.full((100000,), std), rng=make_torch_generator(1))
     assert values.shape == (100000,)
     assert values.dtype == torch.float
     assert values.mean().allclose(torch.tensor(0.0), atol=TOLERANCE)
@@ -555,7 +555,7 @@ def test_normal_mock() -> None:
         "startorch.random.functions.torch.randn",
         Mock(return_value=torch.tensor([-1.0, -0.5, 0.0, 0.5, 1.0])),
     ):
-        assert normal(torch.ones(5), torch.full((5,), 2.0), rng=get_torch_generator(1)).equal(
+        assert normal(torch.ones(5), torch.full((5,), 2.0), rng=make_torch_generator(1)).equal(
             torch.tensor([-1.0, 0.0, 1.0, 2.0, 3.0])
         )
 
@@ -568,18 +568,18 @@ def test_normal_std_incorrect(std: float) -> None:
 
 def test_normal_shape_mismatch() -> None:
     with pytest.raises(ValueError, match=r"The shapes of all the input tensors must be equal"):
-        normal(torch.zeros(5), torch.ones(6), rng=get_torch_generator(1))
+        normal(torch.zeros(5), torch.ones(6), rng=make_torch_generator(1))
 
 
 def test_normal_same_random_seed() -> None:
-    assert normal(torch.zeros(1000), torch.ones(1000), rng=get_torch_generator(1)).equal(
-        normal(torch.zeros(1000), torch.ones(1000), rng=get_torch_generator(1))
+    assert normal(torch.zeros(1000), torch.ones(1000), rng=make_torch_generator(1)).equal(
+        normal(torch.zeros(1000), torch.ones(1000), rng=make_torch_generator(1))
     )
 
 
 def test_normal_different_random_seeds() -> None:
-    assert not normal(torch.zeros(1000), torch.ones(1000), rng=get_torch_generator(1)).equal(
-        normal(torch.zeros(1000), torch.ones(1000), rng=get_torch_generator(2))
+    assert not normal(torch.zeros(1000), torch.ones(1000), rng=make_torch_generator(1)).equal(
+        normal(torch.zeros(1000), torch.ones(1000), rng=make_torch_generator(2))
     )
 
 
@@ -596,7 +596,7 @@ TOLERANCE = 0.05
 
 
 def test_exponential_1d() -> None:
-    values = exponential(torch.ones(100000), rng=get_torch_generator(1))
+    values = exponential(torch.ones(100000), rng=make_torch_generator(1))
     assert values.shape == (100000,)
     assert values.dtype == torch.float
     assert values.mean().allclose(torch.tensor(1.0), atol=TOLERANCE)
@@ -606,7 +606,7 @@ def test_exponential_1d() -> None:
 
 
 def test_exponential_2d() -> None:
-    values = exponential(torch.ones(1000, 100), rng=get_torch_generator(1))
+    values = exponential(torch.ones(1000, 100), rng=make_torch_generator(1))
     assert values.shape == (1000, 100)
     assert values.dtype == torch.float
     assert values.mean().allclose(torch.tensor(1.0), atol=TOLERANCE)
@@ -617,7 +617,7 @@ def test_exponential_2d() -> None:
 
 @pytest.mark.parametrize("rate", [0.5, 2.0])
 def test_exponential_rate(rate: float) -> None:
-    values = exponential(torch.full((100000,), rate), rng=get_torch_generator(1))
+    values = exponential(torch.full((100000,), rate), rng=make_torch_generator(1))
     assert values.shape == (100000,)
     assert values.dtype == torch.float
     assert values.mean().allclose(torch.tensor(1.0).div(rate), atol=TOLERANCE)
@@ -628,18 +628,18 @@ def test_exponential_rate(rate: float) -> None:
 
 def test_exponential_incorrect_rate() -> None:
     with pytest.raises(ValueError, match=r"All the `rate` values have to be greater than 0"):
-        exponential(torch.zeros(1000), rng=get_torch_generator(1))
+        exponential(torch.zeros(1000), rng=make_torch_generator(1))
 
 
 def test_exponential_same_random_seed() -> None:
-    assert exponential(torch.ones(1000), rng=get_torch_generator(1)).equal(
-        exponential(torch.ones(1000), rng=get_torch_generator(1))
+    assert exponential(torch.ones(1000), rng=make_torch_generator(1)).equal(
+        exponential(torch.ones(1000), rng=make_torch_generator(1))
     )
 
 
 def test_exponential_different_random_seeds() -> None:
-    assert not exponential(torch.ones(1000), rng=get_torch_generator(1)).equal(
-        exponential(torch.ones(1000), rng=get_torch_generator(2))
+    assert not exponential(torch.ones(1000), rng=make_torch_generator(1)).equal(
+        exponential(torch.ones(1000), rng=make_torch_generator(2))
     )
 
 
@@ -654,14 +654,14 @@ def test_exponential_different_random_seeds() -> None:
 
 
 def test_half_cauchy_1d() -> None:
-    values = half_cauchy(torch.ones(100000), rng=get_torch_generator(1))
+    values = half_cauchy(torch.ones(100000), rng=make_torch_generator(1))
     assert values.shape == (100000,)
     assert values.dtype == torch.float
     assert values.min() >= 0.0
 
 
 def test_half_cauchy_2d() -> None:
-    values = half_cauchy(torch.ones(1000, 100), rng=get_torch_generator(1))
+    values = half_cauchy(torch.ones(1000, 100), rng=make_torch_generator(1))
     assert values.shape == (1000, 100)
     assert values.dtype == torch.float
     assert values.min() >= 0.0
@@ -670,11 +670,11 @@ def test_half_cauchy_2d() -> None:
 def test_half_cauchy_scale() -> None:
     assert not half_cauchy(
         torch.ones(100000),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     ).equal(
         half_cauchy(
             torch.full((100000,), 2.0),
-            rng=get_torch_generator(1),
+            rng=make_torch_generator(1),
         )
     )
 
@@ -682,18 +682,18 @@ def test_half_cauchy_scale() -> None:
 @pytest.mark.parametrize("scale", [0.0, -1.0])
 def test_half_cauchy_scale_incorrect(scale: float) -> None:
     with pytest.raises(ValueError, match=r"All the `scale` values have to be greater than 0"):
-        half_cauchy(torch.full((1000,), scale), rng=get_torch_generator(1))
+        half_cauchy(torch.full((1000,), scale), rng=make_torch_generator(1))
 
 
 def test_half_cauchy_same_random_seed() -> None:
-    assert half_cauchy(torch.ones(1000), rng=get_torch_generator(1)).equal(
-        half_cauchy(torch.ones(1000), rng=get_torch_generator(1))
+    assert half_cauchy(torch.ones(1000), rng=make_torch_generator(1)).equal(
+        half_cauchy(torch.ones(1000), rng=make_torch_generator(1))
     )
 
 
 def test_half_cauchy_different_random_seeds() -> None:
-    assert not half_cauchy(torch.ones(1000), rng=get_torch_generator(1)).equal(
-        half_cauchy(torch.ones(1000), rng=get_torch_generator(2))
+    assert not half_cauchy(torch.ones(1000), rng=make_torch_generator(1)).equal(
+        half_cauchy(torch.ones(1000), rng=make_torch_generator(2))
     )
 
 
@@ -708,7 +708,7 @@ def test_half_cauchy_different_random_seeds() -> None:
 
 
 def test_half_normal_1d() -> None:
-    values = half_normal(torch.ones(100000), rng=get_torch_generator(1))
+    values = half_normal(torch.ones(100000), rng=make_torch_generator(1))
     assert values.shape == (100000,)
     assert values.dtype == torch.float
     assert values.mean().allclose(torch.tensor(math.sqrt(2.0 / math.pi)), atol=TOLERANCE)
@@ -716,7 +716,7 @@ def test_half_normal_1d() -> None:
 
 
 def test_half_normal_2d() -> None:
-    values = half_normal(torch.ones(1000, 100), rng=get_torch_generator(1))
+    values = half_normal(torch.ones(1000, 100), rng=make_torch_generator(1))
     assert values.shape == (1000, 100)
     assert values.dtype == torch.float
     assert values.mean().allclose(torch.tensor(math.sqrt(2.0 / math.pi)), atol=TOLERANCE)
@@ -725,7 +725,7 @@ def test_half_normal_2d() -> None:
 
 @pytest.mark.parametrize("std", [0.5, 1.0])
 def test_half_normal_std(std: float) -> None:
-    values = half_normal(torch.full((100000,), std), rng=get_torch_generator(1))
+    values = half_normal(torch.full((100000,), std), rng=make_torch_generator(1))
     assert values.shape == (100000,)
     assert values.dtype == torch.float
     assert values.mean().allclose(torch.tensor(math.sqrt(2.0 / math.pi)).mul(std), atol=TOLERANCE)
@@ -735,18 +735,18 @@ def test_half_normal_std(std: float) -> None:
 @pytest.mark.parametrize("std", [0.0, -1.0])
 def test_half_normal_std_incorrect(std: float) -> None:
     with pytest.raises(ValueError, match=r"All the `std` values have to be greater than 0"):
-        half_normal(torch.full((1000,), std), rng=get_torch_generator(1))
+        half_normal(torch.full((1000,), std), rng=make_torch_generator(1))
 
 
 def test_half_normal_same_random_seed() -> None:
-    assert half_normal(torch.ones(1000), rng=get_torch_generator(1)).equal(
-        half_normal(torch.ones(1000), rng=get_torch_generator(1))
+    assert half_normal(torch.ones(1000), rng=make_torch_generator(1)).equal(
+        half_normal(torch.ones(1000), rng=make_torch_generator(1))
     )
 
 
 def test_half_normal_different_random_seeds() -> None:
-    assert not half_normal(torch.ones(1000), rng=get_torch_generator(1)).equal(
-        half_normal(torch.ones(1000), rng=get_torch_generator(2))
+    assert not half_normal(torch.ones(1000), rng=make_torch_generator(1)).equal(
+        half_normal(torch.ones(1000), rng=make_torch_generator(2))
     )
 
 
@@ -761,7 +761,7 @@ def test_half_normal_different_random_seeds() -> None:
 
 
 def test_log_normal_1d() -> None:
-    values = log_normal(torch.ones(100000), torch.full((100000,), 2.0), rng=get_torch_generator(1))
+    values = log_normal(torch.ones(100000), torch.full((100000,), 2.0), rng=make_torch_generator(1))
     assert values.shape == (100000,)
     assert values.dtype == torch.float
     assert values.mean().allclose(torch.tensor(3.0).exp(), rtol=TOLERANCE)
@@ -771,7 +771,7 @@ def test_log_normal_1d() -> None:
 
 def test_log_normal_2d() -> None:
     values = log_normal(
-        torch.ones(1000, 100), torch.full((1000, 100), 2.0), rng=get_torch_generator(1)
+        torch.ones(1000, 100), torch.full((1000, 100), 2.0), rng=make_torch_generator(1)
     )
     assert values.shape == (1000, 100)
     assert values.dtype == torch.float
@@ -784,7 +784,7 @@ def test_log_normal_2d() -> None:
 @pytest.mark.parametrize("std", [1.0, 0.1])
 def test_log_normal_mean_std(mean: float, std: float) -> None:
     values = log_normal(
-        torch.full((100000,), mean), torch.full((100000,), std), rng=get_torch_generator(1)
+        torch.full((100000,), mean), torch.full((100000,), std), rng=make_torch_generator(1)
     )
     assert values.shape == (100000,)
     assert values.dtype == torch.float
@@ -796,19 +796,19 @@ def test_log_normal_mean_std(mean: float, std: float) -> None:
 @pytest.mark.parametrize("std", [0.0, -1.0])
 def test_log_normal_std_incorrect(std: float) -> None:
     with pytest.raises(ValueError, match=r"All the `std` values have to be greater than 0"):
-        log_normal(torch.ones(1000), torch.full((1000,), std), rng=get_torch_generator(1))
+        log_normal(torch.ones(1000), torch.full((1000,), std), rng=make_torch_generator(1))
 
 
 def test_log_normal_same_random_seed() -> None:
-    assert log_normal(torch.ones(1000), torch.full((1000,), 2.0), rng=get_torch_generator(1)).equal(
-        log_normal(torch.ones(1000), torch.full((1000,), 2.0), rng=get_torch_generator(1))
-    )
+    assert log_normal(
+        torch.ones(1000), torch.full((1000,), 2.0), rng=make_torch_generator(1)
+    ).equal(log_normal(torch.ones(1000), torch.full((1000,), 2.0), rng=make_torch_generator(1)))
 
 
 def test_log_normal_different_random_seeds() -> None:
     assert not log_normal(
-        torch.ones(1000), torch.full((1000,), 2.0), rng=get_torch_generator(1)
-    ).equal(log_normal(torch.ones(1000), torch.full((1000,), 2.0), rng=get_torch_generator(2)))
+        torch.ones(1000), torch.full((1000,), 2.0), rng=make_torch_generator(1)
+    ).equal(log_normal(torch.ones(1000), torch.full((1000,), 2.0), rng=make_torch_generator(2)))
 
 
 ###########################################################
@@ -818,26 +818,26 @@ def test_log_normal_different_random_seeds() -> None:
 
 @pytest.mark.parametrize("func", [half_cauchy, half_normal, exponential])
 def test_positive_law_min_value_only(func: Callable) -> None:
-    values = func(torch.ones(1000), min_value=torch.ones(1000), rng=get_torch_generator(1))
+    values = func(torch.ones(1000), min_value=torch.ones(1000), rng=make_torch_generator(1))
     assert torch.all(values >= 1.0)
 
 
 @pytest.mark.parametrize("func", [half_cauchy, half_normal, exponential])
 def test_positive_law_max_value_only(func: Callable) -> None:
-    values = func(torch.ones(1000), max_value=torch.ones(1000), rng=get_torch_generator(1))
+    values = func(torch.ones(1000), max_value=torch.ones(1000), rng=make_torch_generator(1))
     assert torch.all(values <= 1.0)
 
 
 def test_log_normal_min_value_only() -> None:
     values = log_normal(
-        torch.zeros(1000), torch.ones(1000), min_value=torch.ones(1000), rng=get_torch_generator(1)
+        torch.zeros(1000), torch.ones(1000), min_value=torch.ones(1000), rng=make_torch_generator(1)
     )
     assert torch.all(values >= 1.0)
 
 
 def test_log_normal_max_value_only() -> None:
     values = log_normal(
-        torch.zeros(1000), torch.ones(1000), max_value=torch.ones(1000), rng=get_torch_generator(1)
+        torch.zeros(1000), torch.ones(1000), max_value=torch.ones(1000), rng=make_torch_generator(1)
     )
     assert torch.all(values <= 1.0)
 
@@ -855,14 +855,14 @@ TOLERANCE = 0.05
 
 
 def test_poisson_shape_and_dtype() -> None:
-    values = poisson(torch.ones(2, 3), rng=get_torch_generator(1))
+    values = poisson(torch.ones(2, 3), rng=make_torch_generator(1))
     assert (values.shape, values.dtype) == ((2, 3), torch.float32)
 
 
 def test_poisson_same_random_seed() -> None:
     rate = torch.full((10,), 3.0)
     assert torch.equal(
-        poisson(rate, rng=get_torch_generator(1)), poisson(rate, rng=get_torch_generator(1))
+        poisson(rate, rng=make_torch_generator(1)), poisson(rate, rng=make_torch_generator(1))
     )
 
 

@@ -4,6 +4,7 @@ import math
 
 import pytest
 import torch
+from coola.random import make_torch_generator
 
 from startorch.random.laws import (
     CAUCHY,
@@ -16,7 +17,6 @@ from startorch.random.laws import (
     sample_between,
     sample_truncated,
 )
-from startorch.utils.seed import get_torch_generator
 
 LAWS = [NORMAL, HALF_NORMAL, CAUCHY, HALF_CAUCHY, EXPONENTIAL]
 
@@ -109,7 +109,7 @@ def test_sample_truncated_far_tail(law: Law, min_value: float, max_value: float)
         min_value=min_value,
         max_value=max_value,
         size=(1000,),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     )
     assert values.unique().numel() > 100
 
@@ -122,7 +122,7 @@ def test_sample_truncated_tensor_parameters() -> None:
         min_value=torch.tensor([-1.0, 99.0]),
         max_value=torch.tensor([1.0, 101.0]),
         size=(2,),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     )
     assert torch.equal(values > 50.0, torch.tensor([False, True]))
 
@@ -135,8 +135,8 @@ def test_sample_truncated_degenerate_interval() -> None:
 def test_sample_truncated_same_random_seed() -> None:
     kwargs = {"loc": 0.0, "scale": 1.0, "min_value": 0.0, "max_value": 1.0, "size": (10,)}
     assert torch.equal(
-        sample_truncated(NORMAL, rng=get_torch_generator(1), **kwargs),
-        sample_truncated(NORMAL, rng=get_torch_generator(1), **kwargs),
+        sample_truncated(NORMAL, rng=make_torch_generator(1), **kwargs),
+        sample_truncated(NORMAL, rng=make_torch_generator(1), **kwargs),
     )
 
 
@@ -159,7 +159,7 @@ def test_invert_uniform_stays_in_bounds(min_value: float, max_value: float) -> N
         min_value=min_value,
         max_value=max_value,
         size=(10000,),
-        rng=get_torch_generator(1),
+        rng=make_torch_generator(1),
     )
     # the clamp of sample_truncated only absorbs rounding errors
     tolerance = 1e-6 * (max_value - min_value)

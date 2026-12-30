@@ -3,10 +3,10 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
+from coola.random import make_torch_generator
 
 from startorch import constants as ct
 from startorch.example import SparseUncorrelated
-from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
 
@@ -72,7 +72,7 @@ def test_sparse_uncorrelated_regression_feature_size(feature_size: int) -> None:
 def test_sparse_uncorrelated_regression_noise_std_zero_is_noise_free() -> None:
     # Regression test: noise_std was validated and never used (the noise std was always 1).
     data = SparseUncorrelated(feature_size=6, noise_std=0.0).generate(
-        (100,), rng=get_torch_generator(1)
+        (100,), rng=make_torch_generator(1)
     )
     x = data[ct.FEATURE]
     expected = x[:, 0] + 2 * x[:, 1] - 2 * x[:, 2] - 1.5 * x[:, 3]
@@ -84,7 +84,7 @@ def test_sparse_uncorrelated_regression_noise_std_scales_the_noise(
     noise_std: float, residual_std: float
 ) -> None:
     data = SparseUncorrelated(feature_size=6, noise_std=noise_std).generate(
-        (10000,), rng=get_torch_generator(1)
+        (10000,), rng=make_torch_generator(1)
     )
     x = data[ct.FEATURE]
     residual = data[ct.TARGET] - (x[:, 0] + 2 * x[:, 1] - 2 * x[:, 2] - 1.5 * x[:, 3])
@@ -92,8 +92,8 @@ def test_sparse_uncorrelated_regression_noise_std_scales_the_noise(
 
 
 def test_sparse_uncorrelated_regression_noise_std_does_not_change_features() -> None:
-    noise_free = SparseUncorrelated(noise_std=0.0).generate((10,), rng=get_torch_generator(1))
-    noisy = SparseUncorrelated(noise_std=1.0).generate((10,), rng=get_torch_generator(1))
+    noise_free = SparseUncorrelated(noise_std=0.0).generate((10,), rng=make_torch_generator(1))
+    noisy = SparseUncorrelated(noise_std=1.0).generate((10,), rng=make_torch_generator(1))
     assert objects_are_equal(noise_free[ct.FEATURE], noisy[ct.FEATURE])
 
 
@@ -101,10 +101,10 @@ def test_sparse_uncorrelated_regression_noise_std_does_not_change_features() -> 
 def test_sparse_uncorrelated_regression_same_random_seed(noise_std: float) -> None:
     assert objects_are_equal(
         SparseUncorrelated(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
         SparseUncorrelated(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
     )
 
@@ -113,10 +113,10 @@ def test_sparse_uncorrelated_regression_same_random_seed(noise_std: float) -> No
 def test_sparse_uncorrelated_regression_different_random_seeds(noise_std: float) -> None:
     assert not objects_are_equal(
         SparseUncorrelated(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
         SparseUncorrelated(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(2)
+            (10,), rng=make_torch_generator(2)
         ),
     )
 
@@ -129,9 +129,9 @@ def test_sparse_uncorrelated_regression_different_random_seeds(noise_std: float)
 def test_sparse_uncorrelated_generate() -> None:
     generator = SparseUncorrelated(feature_size=5, noise_std=0.5)
     assert objects_are_equal(
-        generator.generate((4,), rng=get_torch_generator(1)),
+        generator.generate((4,), rng=make_torch_generator(1)),
         SparseUncorrelated(feature_size=5, noise_std=0.5).generate(
-            (4,), rng=get_torch_generator(1)
+            (4,), rng=make_torch_generator(1)
         ),
     )
 

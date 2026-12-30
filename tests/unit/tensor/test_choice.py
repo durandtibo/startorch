@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 import torch
+from coola.random import make_torch_generator
 
 from startorch.tensor import Choice, Full, Normal, Shaped, Uniform
-from startorch.utils.seed import get_torch_generator
 
 ############################
 #     Tests for Choice     #
@@ -17,7 +17,7 @@ def test_choice_generate_shape(size: tuple[int, ...]) -> None:
 
 
 def test_choice_generate_per_example() -> None:
-    values = Choice([Full(0.0), Full(1.0)]).generate((100, 3), rng=get_torch_generator(1))
+    values = Choice([Full(0.0), Full(1.0)]).generate((100, 3), rng=make_torch_generator(1))
     assert torch.equal(values.sum(dim=1).unique(), torch.tensor([0.0, 3.0]))
 
 
@@ -32,7 +32,7 @@ def test_choice_generate_generator_without_row() -> None:
 
 def test_choice_generate_promotes_dtype() -> None:
     generator = Choice([Full(1), Full(0.5)])
-    values = generator.generate((100,), rng=get_torch_generator(1))
+    values = generator.generate((100,), rng=make_torch_generator(1))
     assert torch.equal(values.unique(), torch.tensor([0.5, 1.0]))
 
 
@@ -54,8 +54,8 @@ def test_choice_generate_different_trailing_shapes() -> None:
 def test_choice_generate_same_random_seed() -> None:
     generator = Choice([Uniform(), Normal()])
     assert torch.equal(
-        generator.generate((8, 3), rng=get_torch_generator(1)),
-        generator.generate((8, 3), rng=get_torch_generator(1)),
+        generator.generate((8, 3), rng=make_torch_generator(1)),
+        generator.generate((8, 3), rng=make_torch_generator(1)),
     )
 
 

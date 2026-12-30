@@ -4,9 +4,9 @@ import math
 
 import pytest
 import torch
+from coola.random import make_torch_generator
 
 from startorch.transformer import MaskSquare, Normalize
-from startorch.utils.seed import get_torch_generator
 
 ###############################
 #     Tests for Normalize     #
@@ -29,7 +29,7 @@ def test_normalize_transform_p2() -> None:
 
 
 def test_mask_square_transform() -> None:
-    values = MaskSquare(num_mask=2).transform(torch.ones(5, 5), rng=get_torch_generator(1))
+    values = MaskSquare(num_mask=2).transform(torch.ones(5, 5), rng=make_torch_generator(1))
     assert torch.equal(values.sum(dim=1), torch.full((5,), 3.0))
 
 

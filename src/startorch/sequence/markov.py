@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from coola.utils.tensor import to_tensor
 from coola.validation import validate_ge, validate_int
 
-__all__ = ["Markov", "make_markov_chain"]
+__all__ = ["Markov"]
 
 import math
 
@@ -94,7 +94,7 @@ class Markov(TensorGenerator):
         num_chains = math.prod(feature_size)
         if init is not None and init.ndim == 2:
             init = init.repeat_interleave(num_chains, dim=0)
-        chains = make_markov_chain(
+        chains = _make_markov_chain(
             batch_size=batch_size * num_chains,
             seq_len=seq_len,
             transition=transition,
@@ -125,7 +125,7 @@ def _prepare_weights(
     return TensorGenerator.resolve(value)
 
 
-def make_markov_chain(
+def _make_markov_chain(
     batch_size: int,
     seq_len: int,
     transition: torch.Tensor,
@@ -155,8 +155,8 @@ def make_markov_chain(
     ```pycon
 
     >>> import torch
-    >>> from startorch.sequence import make_markov_chain
-    >>> make_markov_chain(batch_size=2, seq_len=6, transition=torch.ones(3, 3))
+    >>> from startorch.sequence.markov import _make_markov_chain
+    >>> _make_markov_chain(batch_size=2, seq_len=6, transition=torch.ones(3, 3))
     tensor([[...]])
 
     ```
