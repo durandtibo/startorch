@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 
 from startorch import constants as ct
 from startorch.example import BlobsClassification
@@ -178,3 +178,32 @@ def test_blobs_classification_different_random_seeds(centers: torch.Tensor) -> N
 def test_blobs_classification_generate_size(size: tuple[int, ...]) -> None:
     data = BlobsClassification(torch.zeros(3, 2)).generate(size)
     assert all(value.shape[: len(size)] == size for value in data.values())
+
+
+def test_blobs_classification_centers_does_not_share_data() -> None:
+    data = torch.ones(2, 2)
+    generator = BlobsClassification(data)
+    expected = generator.generate((4,), rng=get_torch_generator(1))
+    data.fill_(3.0)
+    assert objects_are_equal(generator.generate((4,), rng=get_torch_generator(1)), expected)
+
+
+def test_blobs_classification_cluster_std_does_not_share_data() -> None:
+    data = torch.ones(2, 2)
+    generator = BlobsClassification(torch.zeros(2, 2), cluster_std=data)
+    expected = generator.generate((4,), rng=get_torch_generator(1))
+    data.fill_(3.0)
+    assert objects_are_equal(generator.generate((4,), rng=get_torch_generator(1)), expected)
+
+
+def test_blobs_classification_list() -> None:
+    generator = BlobsClassification([[0, 0]], cluster_std=[[1e-12, 1e-12]])
+    assert objects_are_allclose(
+        generator.generate((2,)),
+        {"target": torch.tensor([0, 0]), "feature": torch.zeros(2, 2)},
+    )
+
+
+def test_blobs_classification_integer_centers_keep_float_std() -> None:
+    generator = BlobsClassification([[0, 0]], cluster_std=0.5)
+    assert "0.5" in repr(generator)

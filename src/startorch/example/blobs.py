@@ -4,9 +4,12 @@ blobs."""
 
 from __future__ import annotations
 
+from coola.utils.tensor import to_tensor
+
 __all__ = ["BlobsClassification"]
 
 import math
+from typing import TYPE_CHECKING
 
 import torch
 from batchtensor.nested import slice_along_batch
@@ -16,6 +19,9 @@ from startorch.example.base import FlatExampleGenerator
 from startorch.random import normal
 from startorch.utils.seed import get_generator_device, get_torch_generator
 from startorch.utils.tensor import shuffle_batch
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class BlobsClassification(FlatExampleGenerator):
@@ -58,12 +64,20 @@ class BlobsClassification(FlatExampleGenerator):
     ```
     """
 
-    def __init__(self, centers: torch.Tensor, cluster_std: torch.Tensor | float = 1.0) -> None:
+    def __init__(
+        self,
+        centers: torch.Tensor | Sequence,
+        cluster_std: torch.Tensor | Sequence | float = 1.0,
+    ) -> None:
         super().__init__()
-        self._centers = centers
-        if not torch.is_tensor(cluster_std):
-            cluster_std = torch.full_like(centers, cluster_std)
-        self._cluster_std = cluster_std
+        centers = to_tensor(centers)
+        if not centers.is_floating_point():
+            centers = centers.to(torch.get_default_dtype())
+        self._centers = centers.clone()
+        if isinstance(cluster_std, (int, float)):
+            self._cluster_std = torch.full_like(self._centers, cluster_std)
+        else:
+            self._cluster_std = to_tensor(cluster_std).clone()
 
         if self._centers.shape != self._cluster_std.shape:
             msg = (
