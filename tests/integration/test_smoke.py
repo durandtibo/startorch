@@ -161,6 +161,7 @@ EXAMPLE_TRANSFORMERS = {
     "transformer.example.LabelNoise": {"key": "a", "num_classes": 3, "rate": 0.5},
     "transformer.example.AdditiveNoise": {"key": "a", "generator": UNIFORM},
     "transformer.example.Quantize": {"key": "a", "step": 0.5},
+    "transformer.example.Drift": {"key": "a", "generator": UNIFORM},
 }
 
 # The generators whose values are not of the default floating data type.
@@ -195,7 +196,7 @@ def tensor_input(name: str) -> torch.Tensor:
 def example_input(name: str) -> dict[str, torch.Tensor]:
     if name == "transformer.example.LabelNoise":
         return {"a": torch.tensor([0, 1]), "b": torch.tensor([1, 2])}
-    if name == "transformer.example.BlockMissing":
+    if name in {"transformer.example.BlockMissing", "transformer.example.Drift"}:
         return {"a": torch.ones(2, 4), "b": torch.ones(2, 4)}
     return {"a": torch.ones(2), "b": torch.ones(2)}
 
@@ -572,6 +573,7 @@ POSITIONAL_PARAMETERS = {
     "transformer.example.LabelNoise": ["key", "num_classes", "rate"],
     "transformer.example.AdditiveNoise": ["key", "generator"],
     "transformer.example.Quantize": ["key", "step"],
+    "transformer.example.Drift": ["key", "generator"],
 }
 
 
