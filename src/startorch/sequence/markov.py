@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from coola.utils.tensor import to_tensor
 from coola.validation import validate_ge, validate_int
 
 __all__ = ["Markov"]
@@ -14,7 +13,7 @@ import math
 import torch
 
 from startorch.sequence.base import SequenceGenerator
-from startorch.tensor.base import TensorGenerator
+from startorch.tensor.base import TensorGenerator, resolve_data
 from startorch.utils.device import get_device
 from startorch.utils.mixture import to_probabilities
 from startorch.utils.validation import validate_ndim
@@ -74,8 +73,8 @@ class Markov(SequenceGenerator):
         num_states: int | None = None,
     ) -> None:
         super().__init__()
-        transition = _prepare_weights(transition)
-        init = None if init is None else _prepare_weights(init)
+        transition = resolve_data(transition)
+        init = None if init is None else resolve_data(init)
         if isinstance(transition, torch.Tensor):
             validate_ndim(transition, 2, "transition")
             if num_states is None:
@@ -139,27 +138,6 @@ def _validate_transition(transition: torch.Tensor, num_states: int) -> None:
         )
         raise ValueError(msg)
     to_probabilities(transition, name="transition weights")
-
-
-def _prepare_weights(
-    value: torch.Tensor | Sequence | TensorGenerator | dict,
-) -> torch.Tensor | TensorGenerator:
-    r"""Prepare the transition or initial weights of a Markov chain.
-
-    Args:
-        value: The weights, or a tensor generator or its
-            configuration.
-
-    Returns:
-        A floating point copy of the weights if ``value`` is data,
-            otherwise the tensor generator.
-    """
-    if isinstance(value, (torch.Tensor, list, tuple)):
-        weights = to_tensor(value)
-        if not weights.is_floating_point():
-            weights = weights.to(torch.get_default_dtype())
-        return weights.clone()
-    return TensorGenerator.resolve(value)
 
 
 def _make_markov_chain(

@@ -25,6 +25,7 @@ from startorch.tensor.base import (
     BoundedGenerator,
     _validate_fill_value,
     resolve_bounds,
+    resolve_data,
     resolve_int,
     resolve_parameter,
     resolve_probability,
@@ -417,3 +418,37 @@ def test_resolve_probability_positive() -> None:
 def test_resolve_probability_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"TensorGenerator"):
         resolve_probability(True, "prob")
+
+
+##################################
+#     Tests for resolve_data     #
+##################################
+
+
+@pytest.mark.parametrize("value", [[1, 2], (1, 2), torch.tensor([1, 2])])
+def test_resolve_data_integer_data(value: object) -> None:
+    assert objects_are_equal(resolve_data(value), torch.tensor([1.0, 2.0]))
+
+
+def test_resolve_data_keeps_floating_dtype() -> None:
+    assert resolve_data(torch.ones(2, dtype=torch.float64)).dtype == torch.float64
+
+
+def test_resolve_data_copies_the_data() -> None:
+    value = torch.ones(2)
+    resolve_data(value).add_(1)
+    assert objects_are_equal(value, torch.ones(2))
+
+
+def test_resolve_data_generator() -> None:
+    generator = Full(1.0)
+    assert resolve_data(generator) is generator
+
+
+def test_resolve_data_number() -> None:
+    assert repr(resolve_data(2.0)) == "Full(value=2.0, dtype=None)"
+
+
+def test_resolve_data_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"TensorGenerator"):
+        resolve_data("abc")

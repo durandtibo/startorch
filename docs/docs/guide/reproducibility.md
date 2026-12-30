@@ -35,6 +35,7 @@ True
 | Generator              | Order                                                         |
 | ---------------------- | ------------------------------------------------------------- |
 | `Normal`, ...          | the parameters in the order of the signature, then the values |
+| `MultivariateNormal`   | the mean, the covariance, the values                          |
 | `Add`, `Sub`, ...      | the operands from left to right                               |
 | `AutoRegressive`       | the order, the values, the noise, the coefficients            |
 | `Cat`                  | the change points, then the segments from left to right       |

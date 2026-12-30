@@ -89,6 +89,13 @@ def test_student_t_dtype() -> None:
     assert random.student_t(parameter, parameter, parameter).dtype == torch.float32
 
 
+def test_multivariate_normal_dtype() -> None:
+    values = random.multivariate_normal(
+        torch.zeros(3, dtype=torch.float64), torch.eye(3, dtype=torch.float64)
+    )
+    assert values.dtype == torch.float32
+
+
 def test_normal_same_values_for_float32_and_float64_parameters() -> None:
     values = [
         random.normal(

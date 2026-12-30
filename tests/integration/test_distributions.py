@@ -18,6 +18,7 @@ from startorch.random import (
     half_normal,
     laplace,
     log_normal,
+    multivariate_normal,
     negative_binomial,
     normal,
     pareto,
@@ -200,3 +201,9 @@ def test_pareto_law(min_value: float, max_value: float) -> None:
 
     low, high = (law(torch.tensor(v, dtype=torch.float64)) for v in (min_value, max_value))
     assert ks_statistic(values, lambda x: (law(x) - low) / (high - low)) < CRITICAL_VALUE
+
+
+def test_multivariate_normal_covariance() -> None:
+    covariance = torch.tensor([[2.0, 0.6], [0.6, 1.0]])
+    values = multivariate_normal(torch.zeros(100000, 2), covariance, rng=make_torch_generator(1))
+    assert torch.allclose(torch.cov(values.T), covariance, atol=0.03)

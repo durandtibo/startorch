@@ -9,7 +9,6 @@ from coola.random import make_torch_generator
 from startorch.sequence import Markov
 from startorch.sequence.markov import (
     _make_markov_chain,
-    _prepare_weights,
     _validate_transition,
 )
 from startorch.tensor import Eye, Full, Permutation, Shaped
@@ -92,15 +91,6 @@ def test_markov_init_does_not_share_data() -> None:
 def test_markov_nested_lists() -> None:
     generator = Markov([[0, 1], [1, 0]], init=[1, 0])
     assert objects_are_equal(generator.generate((1, 4)), torch.tensor([[0, 1, 0, 1]]))
-
-
-def test_prepare_weights_integer_data() -> None:
-    assert objects_are_equal(_prepare_weights([1, 2]), torch.tensor([1.0, 2.0]))
-
-
-def test_prepare_weights_generator() -> None:
-    generator = Full(1.0)
-    assert _prepare_weights(generator) is generator
 
 
 @pytest.mark.parametrize("num_states", [2, 5])

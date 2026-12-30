@@ -140,6 +140,8 @@ CASES: dict[str, Callable[[], object]] = {
     "tensor.Pareto.scale": lambda: tensor.Pareto(scale=NAN),
     "tensor.Pareto.min_value": lambda: tensor.Pareto(min_value=NAN),
     "tensor.Pareto.max_value": lambda: tensor.Pareto(max_value=NAN),
+    "tensor.MultivariateNormal.mean": lambda: tensor.MultivariateNormal(mean=NAN),
+    "tensor.MultivariateNormal.covariance": lambda: tensor.MultivariateNormal(covariance=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

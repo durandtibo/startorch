@@ -22,6 +22,7 @@ from startorch.random import (
     laplace,
     log_normal,
     log_uniform,
+    multivariate_normal,
     negative_binomial,
     normal,
     pareto,
@@ -1292,3 +1293,36 @@ def test_pareto_incorrect_parameter(concentration: float, scale: float, name: st
 def test_pareto_max_value_below_scale() -> None:
     with pytest.raises(ValueError, match=r"`scale` that is higher than"):
         pareto(torch.ones(1), torch.full((1,), 2.0), max_value=torch.ones(1))
+
+
+#########################################
+#     Tests for multivariate_normal     #
+#########################################
+
+
+def test_multivariate_normal_shape() -> None:
+    assert multivariate_normal(torch.zeros(4, 5, 3), torch.eye(3)).shape == (4, 5, 3)
+
+
+def test_multivariate_normal_transforms_the_noise() -> None:
+    values = multivariate_normal(
+        torch.full((5, 2), 1.0), torch.eye(2) * 4.0, rng=make_torch_generator(1)
+    )
+    noise = torch.randn(5, 2, generator=make_torch_generator(1))
+    assert values.allclose(noise * 2.0 + 1.0)
+
+
+@pytest.mark.parametrize("shape", [(), (4, 3)])
+def test_multivariate_normal_incorrect_mean_shape(shape: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"has to be the size of `covariance`"):
+        multivariate_normal(torch.zeros(shape), torch.eye(2))
+
+
+def test_multivariate_normal_incorrect_mean() -> None:
+    with pytest.raises(ValueError, match=r"All the `mean` values have to be finite"):
+        multivariate_normal(torch.full((2,), math.nan), torch.eye(2))
+
+
+def test_multivariate_normal_incorrect_covariance() -> None:
+    with pytest.raises(ValueError, match=r"`covariance` has to be positive definite"):
+        multivariate_normal(torch.zeros(2), torch.zeros(2, 2))
