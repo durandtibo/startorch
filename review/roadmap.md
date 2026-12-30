@@ -256,3 +256,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Binomial             | #1072 |
 | NegativeBinomial     | #1073 |
 | Beta                 | #1074 |
+| Gamma                | #1075 |
