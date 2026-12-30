@@ -26,7 +26,9 @@ from startorch.random import (
     normal,
     student_t,
     uniform,
+    weibull,
 )
+from startorch.random.functions import _fill_bounds
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -1153,3 +1155,88 @@ def test_laplace_same_seed() -> None:
 def test_laplace_incorrect_scale() -> None:
     with pytest.raises(ValueError, match=r"All the `scale` values have to be greater than 0"):
         laplace(torch.zeros(1), torch.zeros(1))
+
+
+#############################
+#     Tests for weibull     #
+#############################
+
+
+def test_weibull_shape() -> None:
+    assert weibull(torch.ones(2, 3), torch.ones(2, 3)).shape == (2, 3)
+
+
+def test_weibull_bounds() -> None:
+    values = weibull(
+        torch.full((1000,), 2.0),
+        torch.ones(1000),
+        min_value=torch.full((1000,), 0.5),
+        max_value=torch.full((1000,), 1.5),
+        rng=make_torch_generator(1),
+    )
+    assert torch.all((values >= 0.5) & (values <= 1.5))
+
+
+def test_weibull_bounds_far_below_the_scale_do_not_collapse() -> None:
+    values = weibull(
+        torch.full((100,), 50.0),
+        torch.ones(100),
+        max_value=torch.full((100,), 0.1),
+        rng=make_torch_generator(1),
+    )
+    assert values.unique().numel() > 50
+
+
+def test_weibull_same_seed() -> None:
+    ones = torch.ones(10)
+    assert objects_are_equal(
+        weibull(ones, ones, rng=make_torch_generator(1)),
+        weibull(ones, ones, rng=make_torch_generator(1)),
+    )
+
+
+@pytest.mark.parametrize(
+    ("concentration", "scale", "name"), [(0.0, 1.0, "concentration"), (1.0, 0.0, "scale")]
+)
+def test_weibull_incorrect_parameter(concentration: float, scale: float, name: str) -> None:
+    with pytest.raises(ValueError, match=rf"All the `{name}` values have to be greater than 0"):
+        weibull(torch.tensor([concentration]), torch.tensor([scale]))
+
+
+def test_weibull_incorrect_max_value() -> None:
+    with pytest.raises(ValueError, match=r"All the `max_value` values have to be greater than 0"):
+        weibull(torch.ones(1), torch.ones(1), max_value=torch.zeros(1))
+
+
+def test_weibull_no_probability_mass() -> None:
+    with pytest.raises(ValueError, match=r"no representable probability mass"):
+        weibull(torch.full((1,), 2.0), torch.ones(1), min_value=torch.full((1,), 1e3))
+
+
+##################################
+#     Tests for _fill_bounds     #
+##################################
+
+
+def test_fill_bounds_missing() -> None:
+    assert objects_are_equal(
+        _fill_bounds(torch.ones(2), None, None),
+        (torch.zeros(2), torch.full((2,), math.inf)),
+    )
+
+
+def test_fill_bounds_given() -> None:
+    assert objects_are_equal(
+        _fill_bounds(torch.ones(2), torch.ones(2), torch.full((2,), 3.0)),
+        (torch.ones(2), torch.full((2,), 3.0)),
+    )
+
+
+def test_fill_bounds_incorrect_order() -> None:
+    with pytest.raises(ValueError, match=r"`min_value` that is higher than"):
+        _fill_bounds(torch.ones(2), torch.full((2,), 2.0), torch.ones(2))
+
+
+def test_fill_bounds_incorrect_shape() -> None:
+    with pytest.raises(ValueError, match=r"Incorrect shapes"):
+        _fill_bounds(torch.ones(2), torch.ones(3), None)

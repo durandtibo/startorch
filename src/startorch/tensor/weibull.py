@@ -1,0 +1,58 @@
+r"""Contain the tensor generator of the Weibull distribution."""
+
+from __future__ import annotations
+
+from typing import ClassVar
+
+__all__ = ["Weibull"]
+
+
+from startorch.random import weibull
+from startorch.tensor.base import BoundedGenerator, TensorGenerator, resolve_parameter
+
+
+class Weibull(BoundedGenerator):
+    r"""Implement a tensor generator that samples values from a Weibull
+    distribution.
+
+    Each parameter is a number, a tensor generator or the
+    configuration of a tensor generator. The distribution is truncated
+    if ``min_value`` or ``max_value`` is given.
+
+    Args:
+        concentration: The concentration (shape), greater than 0.
+        scale: The scale, greater than 0.
+        min_value: The optional minimum value.
+        max_value: The optional maximum value.
+
+    Raises:
+        ValueError: if a constant parameter is not finite or not greater
+            than 0, or if the bounds are not valid.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor import Weibull
+    >>> generator = Weibull(concentration=2.0, max_value=3.0)
+    >>> generator.generate((2, 6))
+    tensor([[...]])
+
+    ```
+    """
+
+    _positive: ClassVar[bool] = True
+
+    def __init__(
+        self,
+        concentration: TensorGenerator | dict | float = 1.0,
+        scale: TensorGenerator | dict | float = 1.0,
+        *,
+        min_value: TensorGenerator | dict | float | None = None,
+        max_value: TensorGenerator | dict | float | None = None,
+    ) -> None:
+        self._concentration = resolve_parameter(concentration, "concentration", positive=True)
+        self._scale = resolve_parameter(scale, "scale", positive=True)
+        super().__init__(
+            weibull, (self._concentration, self._scale), min_value=min_value, max_value=max_value
+        )

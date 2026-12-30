@@ -37,6 +37,7 @@ __all__ = [
     "Transform",
     "Uniform",
     "Vanilla",
+    "Weibull",
 ]
 
 from startorch.tensor.base import Full, TensorGenerator
@@ -59,3 +60,4 @@ from startorch.tensor.transform import Transform
 from startorch.tensor.uniform import AsinhUniform, Integer, LogUniform, Uniform
 from startorch.tensor.vanilla import Vanilla
 from startorch.tensor.wave import SineWave
+from startorch.tensor.weibull import Weibull
