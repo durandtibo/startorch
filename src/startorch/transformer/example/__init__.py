@@ -12,6 +12,7 @@ __all__ = [
     "LabelNoise",
     "MissingValues",
     "Outliers",
+    "Quantize",
     "Remove",
     "Select",
     "Sequential",
@@ -25,6 +26,7 @@ from startorch.transformer.example.corruption import (
     LabelNoise,
     MissingValues,
     Outliers,
+    Quantize,
 )
 from startorch.transformer.example.noise import AdditiveNoise
 from startorch.transformer.example.selection import Remove, Select

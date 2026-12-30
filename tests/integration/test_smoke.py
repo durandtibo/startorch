@@ -160,6 +160,7 @@ EXAMPLE_TRANSFORMERS = {
     "transformer.example.Outliers": {"key": "a", "rate": 0.5, "scale": 2.0},
     "transformer.example.LabelNoise": {"key": "a", "num_classes": 3, "rate": 0.5},
     "transformer.example.AdditiveNoise": {"key": "a", "generator": UNIFORM},
+    "transformer.example.Quantize": {"key": "a", "step": 0.5},
 }
 
 # The generators whose values are not of the default floating data type.
@@ -570,6 +571,7 @@ POSITIONAL_PARAMETERS = {
     "transformer.example.Outliers": ["key", "rate", "scale"],
     "transformer.example.LabelNoise": ["key", "num_classes", "rate"],
     "transformer.example.AdditiveNoise": ["key", "generator"],
+    "transformer.example.Quantize": ["key", "step"],
 }
 
 

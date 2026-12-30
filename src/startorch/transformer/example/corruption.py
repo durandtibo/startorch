@@ -13,6 +13,7 @@ __all__ = [
     "LabelNoise",
     "MissingValues",
     "Outliers",
+    "Quantize",
 ]
 
 from abc import ABC, abstractmethod
@@ -22,11 +23,13 @@ import torch
 from coola.validation import (
     validate_finite,
     validate_ge,
+    validate_gt,
     validate_int,
     validate_isinstance,
     validate_number,
     validate_range,
 )
+from typing_extensions import override
 
 from startorch.transformer.example.base import ExampleTransformer
 from startorch.utils.keys import add_item, validate_keys
@@ -434,3 +437,47 @@ class LabelNoise(_Corruption):
         shift = (uniform * (self._num_classes - 1)).long() + 1
         noisy = torch.where(mask, (labels + shift) % self._num_classes, labels)
         return noisy.to(value.dtype), value.clone()
+
+
+class Quantize(_Corruption):
+    r"""Implement a transformer that rounds values to a grid, like a
+    sensor of finite resolution.
+
+    A value is replaced by the closest multiple of ``step``. Halves are
+    rounded to the even multiple, as ``torch.round`` does.
+
+    Args:
+        key: The key of the value to corrupt, a floating tensor.
+        step: The resolution of the grid, greater than 0.
+
+    Raises:
+        TypeError: if ``step`` is not a number.
+        ValueError: if ``step`` is not finite or not greater than 0.
+        KeyError: at transformation, if ``key`` is missing.
+        TypeError: at transformation, if the value is not floating.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.transformer.example import Quantize
+    >>> transformer = Quantize("x", step=0.5)
+    >>> transformer.transform({"x": torch.tensor([0.1, 0.4, 1.3])})
+    {'x': tensor([0.0000, 0.5000, 1.5000])}
+
+    ```
+    """
+
+    def __init__(self, key: str, step: float) -> None:
+        super().__init__(key, extra_key=None, exist_ok=False)
+        validate_finite(step, name="step")
+        validate_gt(step, 0, name="step")
+        self._step = float(step)
+
+    @override
+    def _corrupt(
+        self, value: torch.Tensor, *, rng: torch.Generator | None
+    ) -> tuple[torch.Tensor, None]:
+        _validate_floating(value, self._key)
+        return value.div(self._step).round().mul(self._step), None
