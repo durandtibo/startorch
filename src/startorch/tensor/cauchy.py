@@ -49,6 +49,7 @@ class Cauchy(TensorGenerator):
         self,
         loc: TensorGenerator | dict | float = 0.0,
         scale: TensorGenerator | dict | float = 1.0,
+        *,
         min_value: TensorGenerator | dict | float | None = None,
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
@@ -100,6 +101,7 @@ class HalfCauchy(TensorGenerator):
     def __init__(
         self,
         scale: TensorGenerator | dict | float = 1.0,
+        *,
         min_value: TensorGenerator | dict | float | None = None,
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:

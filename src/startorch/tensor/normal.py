@@ -48,6 +48,7 @@ class Normal(TensorGenerator):
         self,
         mean: TensorGenerator | dict | float = 0.0,
         std: TensorGenerator | dict | float = 1.0,
+        *,
         min_value: TensorGenerator | dict | float | None = None,
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
@@ -99,6 +100,7 @@ class HalfNormal(TensorGenerator):
     def __init__(
         self,
         std: TensorGenerator | dict | float = 1.0,
+        *,
         min_value: TensorGenerator | dict | float | None = None,
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
@@ -150,6 +152,7 @@ class LogNormal(TensorGenerator):
         self,
         mean: TensorGenerator | dict | float = 0.0,
         std: TensorGenerator | dict | float = 1.0,
+        *,
         min_value: TensorGenerator | dict | float | None = None,
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:

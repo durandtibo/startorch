@@ -50,6 +50,7 @@ class Apply(ExampleTransformer):
         transformer: TensorTransformer | dict,
         input_key: str,
         output_key: str,
+        *,
         exist_ok: bool = False,
     ) -> None:
         super().__init__()

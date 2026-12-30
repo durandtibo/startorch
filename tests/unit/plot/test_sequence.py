@@ -13,7 +13,6 @@ from startorch.plot import hist_sequence, plot_sequence
 from startorch.plot.sequence import (
     _prepare_lines,
     _prepare_values,
-    _resolve_torch_generator,
     _scale_batch,
 )
 from startorch.tensor import Full, Normal, TensorGenerator, Uniform
@@ -79,7 +78,7 @@ def test_hist_sequence_rng(seed: int) -> None:
         "startorch.plot.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        hist_sequence(Uniform(), rng=seed)
+        hist_sequence(Uniform(), rng=make_torch_generator(seed))
         hist_sequence(Uniform(), rng=make_torch_generator(seed))
         assert objects_are_equal(
             ax.hist.call_args_list[0].args[0], ax.hist.call_args_list[1].args[0]
@@ -143,7 +142,7 @@ def test_plot_sequence_rng(seed: int) -> None:
         "startorch.plot.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        plot_sequence(Uniform(), rng=seed)
+        plot_sequence(Uniform(), rng=make_torch_generator(seed))
         plot_sequence(Uniform(), rng=make_torch_generator(seed))
         assert objects_are_equal(
             ax.plot.call_args_list[0].args[0], ax.plot.call_args_list[1].args[0]
@@ -169,22 +168,33 @@ def test_plot_sequence_one_line_per_feature() -> None:
 
 def test_prepare_values() -> None:
     values = _prepare_values(
-        Full(1.0), seq_len=3, batch_size=2, num_batches=2, feature_size=2, rng=1
+        Full(1.0),
+        seq_len=3,
+        batch_size=2,
+        num_batches=2,
+        feature_size=2,
+        rng=make_torch_generator(1),
     )
     assert objects_are_equal(values, np.ones(24, dtype=np.float32))
 
 
 def test_prepare_values_scale() -> None:
     values = _prepare_values(
-        Full(1.0), seq_len=1, batch_size=1, num_batches=1, feature_size=1, rng=1, scale="log"
+        Full(1.0),
+        seq_len=1,
+        batch_size=1,
+        num_batches=1,
+        feature_size=1,
+        rng=make_torch_generator(1),
+        scale="log",
     )
     assert objects_are_equal(values, np.zeros(1, dtype=np.float32))
 
 
-def test_prepare_values_seed_or_generator() -> None:
+def test_prepare_values_same_rng() -> None:
     kwargs = {"seq_len": 3, "batch_size": 2, "num_batches": 1, "feature_size": 1}
     assert objects_are_equal(
-        _prepare_values(Uniform(), rng=1, **kwargs),
+        _prepare_values(Uniform(), rng=make_torch_generator(1), **kwargs),
         _prepare_values(Uniform(), rng=make_torch_generator(1), **kwargs),
     )
 
@@ -195,7 +205,14 @@ def test_prepare_values_seed_or_generator() -> None:
 
 
 def test_prepare_lines_one_line_per_feature() -> None:
-    lines = _prepare_lines(Full(1.0), seq_len=4, batch_size=2, num_batches=3, feature_size=5, rng=1)
+    lines = _prepare_lines(
+        Full(1.0),
+        seq_len=4,
+        batch_size=2,
+        num_batches=3,
+        feature_size=5,
+        rng=make_torch_generator(1),
+    )
     assert [line.shape for line in lines] == [(4,)] * 30
 
 
@@ -322,19 +339,3 @@ def test_scale_batch_asinh() -> None:
 def test_scale_batch_incorrect_scale() -> None:
     with pytest.raises(ValueError, match=r"scale must be one of"):
         _scale_batch(torch.arange(10).view(2, 5), scale="incorrect")
-
-
-##############################################
-#     Tests for _resolve_torch_generator     #
-##############################################
-
-
-def test__resolve_torch_generator() -> None:
-    generator = make_torch_generator(1)
-    assert _resolve_torch_generator(generator) is generator
-
-
-def test__resolve_torch_generator_seed() -> None:
-    assert objects_are_equal(
-        _resolve_torch_generator(1).get_state(), make_torch_generator(1).get_state()
-    )

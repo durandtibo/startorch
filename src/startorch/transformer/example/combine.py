@@ -75,7 +75,7 @@ class Combine(ExampleTransformer):
     """
 
     def __init__(
-        self, op: str, input_keys: Sequence[str], output_key: str, exist_ok: bool = False
+        self, op: str, input_keys: Sequence[str], output_key: str, *, exist_ok: bool = False
     ) -> None:
         super().__init__()
         validate_in(op, tuple(sorted(COMBINE_OPS)), name="op")

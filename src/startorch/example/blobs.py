@@ -74,6 +74,7 @@ class BlobsClassification(FlatExampleGenerator):
     def __init__(
         self,
         centers: torch.Tensor | Sequence,
+        *,
         cluster_std: torch.Tensor | Sequence | float = 1.0,
     ) -> None:
         super().__init__()
@@ -136,6 +137,7 @@ class BlobsClassification(FlatExampleGenerator):
 
 
 def make_uniform_blobs(
+    *,
     num_clusters: int = 3,
     feature_size: int = 2,
     random_seed: int = ct.DEFAULT_SEED,

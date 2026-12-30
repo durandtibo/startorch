@@ -70,6 +70,7 @@ class Markov(SequenceGenerator):
     def __init__(
         self,
         transition: torch.Tensor | np.ndarray | Sequence | TensorGenerator | dict,
+        *,
         init: torch.Tensor | np.ndarray | Sequence | TensorGenerator | dict | None = None,
         num_states: int | None = None,
     ) -> None:

@@ -42,7 +42,9 @@ class Sort(SequenceGenerator):
     ```
     """
 
-    def __init__(self, generator: TensorGenerator | dict | float, descending: bool = False) -> None:
+    def __init__(
+        self, generator: TensorGenerator | dict | float, *, descending: bool = False
+    ) -> None:
         super().__init__()
         self._generator = TensorGenerator.resolve(generator)
         validate_isinstance(descending, bool, name="descending")

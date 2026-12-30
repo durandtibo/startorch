@@ -85,10 +85,10 @@ def test_pow_not_finite_exponent(exponent: float) -> None:
 
 def test_round_incorrect_decimals() -> None:
     with pytest.raises(TypeError, match=r"decimals must be an int"):
-        Round("a")
+        Round(decimals="a")
 
 
 @pytest.mark.parametrize("eps", [-0.1, 0.6, math.nan])
 def test_logit_incorrect_eps(eps: float) -> None:
     with pytest.raises(ValueError, match=r"eps must be in the range"):
-        Logit(eps)
+        Logit(eps=eps)

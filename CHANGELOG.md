@@ -165,3 +165,7 @@ there is one class for each behaviour.
   per sequence is not supported any more (#1052).
 - The `feature_size` argument of `example.Fields` is removed. Use
   `Fields({key: tensor.Shaped(generator, feature_size)})` (#1053).
+- The bounds, flags and options of the public classes and functions are keyword-only, such as
+  `Sort(generator, descending=True)`. `Wiener(step_size=v)` is now `Wiener(std=math.sqrt(v))`.
+  `hist_sequence` and `plot_sequence` take `rng: torch.Generator | None = None` instead of a seed or
+  a generator with a fixed default, so a figure differs at each call unless `rng` is given (#PR).
