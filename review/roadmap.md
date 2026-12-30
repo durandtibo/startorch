@@ -263,3 +263,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Pareto               | #1079 |
 | MultivariateNormal   | #1081 |
 | Dirichlet            | #1082 |
+| LowRank              | #1083 |
