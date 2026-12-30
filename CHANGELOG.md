@@ -165,4 +165,4 @@ there is one class for each behaviour.
   per sequence is not supported any more (#1052).
 - `tensor.Linear` and the `feature_size` argument of `example.Fields` are removed. Use
   `tensor.Add([tensor.Mul([value, slope]), intercept])` and
-  `Fields({key: tensor.Shaped(generator, feature_size)})` (#PR).
+  `Fields({key: tensor.Shaped(generator, feature_size)})` (#1053).
