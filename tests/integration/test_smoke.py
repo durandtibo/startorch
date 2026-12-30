@@ -157,6 +157,7 @@ EXAMPLE_TRANSFORMERS = {
     },
     "transformer.example.MissingValues": {"key": "a", "rate": 0.5},
     "transformer.example.BlockMissing": {"key": "a", "num_blocks": 1, "length": 2},
+    "transformer.example.Outliers": {"key": "a", "rate": 0.5, "scale": 2.0},
 }
 
 # The generators whose values are not of the default floating data type.
@@ -562,6 +563,7 @@ POSITIONAL_PARAMETERS = {
     "tensor.LowRank": ["factor"],
     "transformer.example.MissingValues": ["key", "rate"],
     "transformer.example.BlockMissing": ["key", "num_blocks", "length"],
+    "transformer.example.Outliers": ["key", "rate", "scale"],
 }
 
 

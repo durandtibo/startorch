@@ -8,7 +8,7 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from typing_extensions import override
 
-from startorch.transformer.example import BlockMissing, MissingValues
+from startorch.transformer.example import BlockMissing, MissingValues, Outliers
 from startorch.transformer.example.corruption import (
     _Corruption,
     _sample_uniform,
@@ -278,3 +278,68 @@ def test_block_missing_incorrect_value(num_blocks: int, length: int, name: str) 
 def test_block_missing_incorrect_type(num_blocks: float, length: float, name: str) -> None:
     with pytest.raises(TypeError, match=name):
         BlockMissing("x", num_blocks, length)
+
+
+##############################
+#     Tests for Outliers     #
+##############################
+
+
+def test_outliers_repr() -> None:
+    assert str(Outliers("x", 0.1, 5.0)).startswith("Outliers(")
+
+
+def test_outliers_transform_magnitude() -> None:
+    out = Outliers("x", rate=1.0, scale=5.0).transform(
+        {"x": torch.ones(1000)}, rng=make_torch_generator(1)
+    )
+    error = (out["x"] - 1.0).abs()
+    assert torch.all((error >= 5.0) & (error <= 10.0))
+
+
+def test_outliers_transform_both_signs() -> None:
+    out = Outliers("x", rate=1.0, scale=5.0).transform(
+        {"x": torch.zeros(100)}, rng=make_torch_generator(1)
+    )
+    assert out["x"].sign().unique().tolist() == [-1.0, 1.0]
+
+
+def test_outliers_transform_only_masked_values_change() -> None:
+    out = Outliers("x", rate=0.5, scale=5.0).transform(
+        {"x": torch.ones(10, 4)}, rng=make_torch_generator(1)
+    )
+    assert objects_are_equal(out["x"] != 1.0, out["x_outlier"])
+
+
+def test_outliers_transform_rate_0() -> None:
+    out = Outliers("x", rate=0.0, scale=5.0).transform({"x": torch.ones(3)})
+    assert objects_are_equal(
+        out, {"x": torch.ones(3), "x_outlier": torch.zeros(3, dtype=torch.bool)}
+    )
+
+
+def test_outliers_transform_keeps_dtype() -> None:
+    out = Outliers("x", rate=1.0, scale=5.0).transform({"x": torch.ones(3, dtype=torch.float64)})
+    assert out["x"].dtype == torch.float64
+
+
+def test_outliers_transform_does_not_change_data() -> None:
+    data = {"x": torch.ones(3)}
+    Outliers("x", rate=1.0, scale=5.0).transform(data)
+    assert objects_are_equal(data, {"x": torch.ones(3)})
+
+
+def test_outliers_transform_integer_value() -> None:
+    with pytest.raises(TypeError, match=r"floating data type"):
+        Outliers("x", 0.1, 1.0).transform({"x": torch.ones(2, dtype=torch.long)})
+
+
+@pytest.mark.parametrize("scale", [-1.0, math.nan, math.inf])
+def test_outliers_incorrect_scale(scale: float) -> None:
+    with pytest.raises(ValueError, match=r"scale"):
+        Outliers("x", 0.1, scale)
+
+
+def test_outliers_incorrect_rate() -> None:
+    with pytest.raises(ValueError, match=r"rate"):
+        Outliers("x", 2.0, 1.0)

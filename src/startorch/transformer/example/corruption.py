@@ -11,6 +11,7 @@ from __future__ import annotations
 __all__ = [
     "BlockMissing",
     "MissingValues",
+    "Outliers",
 ]
 
 from abc import ABC, abstractmethod
@@ -18,6 +19,7 @@ from typing import TYPE_CHECKING
 
 import torch
 from coola.validation import (
+    validate_finite,
     validate_ge,
     validate_int,
     validate_isinstance,
@@ -282,3 +284,72 @@ class BlockMissing(_Corruption):
         removed = ((steps >= starts) & (steps < starts + self._length)).any(dim=1)
         mask = removed.view(batch_size, seq_len, *[1] * (value.ndim - 2)).expand_as(value).clone()
         return value.masked_fill(mask, float("nan")), mask
+
+
+class Outliers(_Corruption):
+    r"""Implement a transformer that adds large errors to random values.
+
+    Each element is an outlier with the probability ``rate``. The error
+    added to an outlier has a random sign and a magnitude uniform in
+    ``[scale, 2 * scale)``. A mask, which is ``True`` for the outliers,
+    is added to the data.
+
+    Args:
+        key: The key of the value to corrupt, a floating tensor.
+        rate: The probability that an element is an outlier, in
+            ``[0, 1]``.
+        scale: The minimum magnitude of an error, in the units of the
+            value.
+        mask_key: The key of the mask. ``None`` means
+            ``"<key>_outlier"``.
+        exist_ok: If ``False``, an exception is raised if the mask key
+            already exists.
+
+    Raises:
+        TypeError: if ``rate`` or ``scale`` is not a number or
+            ``exist_ok`` is not a ``bool``.
+        ValueError: if ``rate`` is not in ``[0, 1]``, ``scale`` is
+            negative or not finite, or ``mask_key`` is ``key``.
+        KeyError: at transformation, if ``key`` is missing, or if the
+            mask key exists and ``exist_ok`` is ``False``.
+        TypeError: at transformation, if the value is not floating.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.transformer.example import Outliers
+    >>> transformer = Outliers("x", rate=0.5, scale=10.0)
+    >>> transformer.transform({"x": torch.zeros(4)})
+    {'x': tensor([...]), 'x_outlier': tensor([...])}
+
+    ```
+    """
+
+    def __init__(
+        self,
+        key: str,
+        rate: float,
+        scale: float,
+        *,
+        mask_key: str | None = None,
+        exist_ok: bool = False,
+    ) -> None:
+        mask_key = f"{key}_outlier" if mask_key is None else mask_key
+        super().__init__(key, extra_key=mask_key, exist_ok=exist_ok)
+        self._rate = _validate_rate(rate)
+        validate_finite(scale, name="scale")
+        validate_ge(scale, 0, name="scale")
+        self._scale = float(scale)
+        self._mask_key = mask_key
+
+    def _corrupt(
+        self, value: torch.Tensor, *, rng: torch.Generator | None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        _validate_floating(value, self._key)
+        mask = _sample_uniform(value.shape, value, rng) < self._rate
+        magnitude = self._scale * (1.0 + _sample_uniform(value.shape, value, rng))
+        negative = _sample_uniform(value.shape, value, rng) < 0.5
+        error = torch.where(negative, -magnitude, magnitude).to(value.dtype)
+        return torch.where(mask, value + error, value), mask
