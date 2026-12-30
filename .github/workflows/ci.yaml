@@ -55,6 +55,13 @@ jobs:
       contents: read
     uses: ./.github/workflows/ci-cyclic-imports.yaml
 
+  # Execute the notebooks (not on pull requests, they are slow)
+  notebooks:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci-notebooks.yaml
+
   # Run doctests on code examples
   doctest:
     permissions:

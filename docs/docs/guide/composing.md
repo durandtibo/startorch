@@ -1,0 +1,90 @@
+# Composing generators and configurations
+
+## Parameters can be generators
+
+A parameter of a generator is a number or another generator.
+
+```pycon
+>>> from startorch.tensor import Normal, Uniform
+>>> generator = Normal(mean=Uniform(-1.0, 1.0), std=0.5)
+>>> generator.generate((2, 3)).shape
+torch.Size([2, 3])
+
+```
+
+A value parameter is drawn for each element. Use `Constant` to draw it once per sequence:
+
+```pycon
+>>> from startorch.sequence import Constant
+>>> from startorch.tensor import Uniform
+>>> values = Constant(Uniform()).generate((2, 4))
+>>> bool((values == values[:, :1]).all())
+True
+
+```
+
+## Combine and transform
+
+`Add`, `Mul`, `Sub`, `Div` and `Fmod` combine generators, `Transform` applies a tensor
+transformer and `Choice` draws one generator for each row.
+
+```pycon
+>>> from startorch.tensor import Add, Transform
+>>> from startorch.transformer import Unary
+>>> Transform(Add([-3.0, 1.0]), Unary("abs")).generate((3,))
+tensor([2., 2., 2.])
+
+```
+
+## Build from a configuration
+
+A dictionary with the key `_target_` builds an object, so a recipe can be a YAML file.
+
+```pycon
+>>> from startorch.tensor import TensorGenerator
+>>> generator = TensorGenerator.resolve(
+...     {
+...         "_target_": "startorch.tensor.Normal",
+...         "std": {"_target_": "startorch.tensor.Uniform", "low": 0.5, "high": 1.5},
+...     }
+... )
+>>> generator.generate((2,)).shape
+torch.Size([2])
+
+```
+
+The kind of the object is checked:
+
+```pycon
+>>> from startorch.tensor import TensorGenerator
+>>> TensorGenerator.resolve({"_target_": "startorch.transformer.Identity"})
+Traceback (most recent call last):
+...
+TypeError: ...
+
+```
+
+## Recipe: the same generator in Python and as a configuration
+
+```pycon
+>>> from startorch.sequence import Cumsum
+>>> from startorch.tensor import Exponential, TensorGenerator
+>>> from startorch.utils.seed import get_torch_generator
+>>> built = Cumsum(Exponential(rate=2.0))
+>>> configured = TensorGenerator.resolve(
+...     {
+...         "_target_": "startorch.sequence.Cumsum",
+...         "generator": {"_target_": "startorch.tensor.Exponential", "rate": 2.0},
+...     }
+... )
+>>> repr(built) == repr(configured)
+True
+>>> bool(
+...     (
+...         built.generate((2, 4), rng=get_torch_generator(1))
+...         == configured.generate((2, 4), rng=get_torch_generator(1))
+...     ).all()
+... )
+True
+
+```

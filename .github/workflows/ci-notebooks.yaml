@@ -1,0 +1,30 @@
+# Notebook testing workflow.
+# Executes the notebooks with nbmake, so they do not drift from the API.
+# Called by the nightly run of ci.yaml, or run manually.
+
+name: Notebooks
+on:
+  workflow_call:
+  workflow_dispatch: # to trigger manually
+
+permissions: {}
+
+jobs:
+  notebooks:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
+
+      - name: Setup python environment
+        uses: durandtibo/setup-venv-uv-action@4038f13b21cef5d730f8411de865185ca804d6e3 # ratchet:durandtibo/setup-venv-uv-action@v0.3.3
+        with:
+          install-args: "--group notebooks --all-extras"
+
+      - name: Run the notebooks
+        run: |
+          pytest --nbmake --nbmake-timeout=600 notebooks
