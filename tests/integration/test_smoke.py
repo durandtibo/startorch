@@ -153,6 +153,7 @@ EXAMPLE_GENERATORS = {
     "example.SortTask": {},
     "example.SCurve": {},
     "example.Adding": {},
+    "example.MultiLabel": {},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -678,6 +679,7 @@ POSITIONAL_PARAMETERS = {
     "example.SCurve": [],
     "sequence.ColoredNoise": [],
     "example.Adding": [],
+    "example.MultiLabel": [],
 }
 
 
