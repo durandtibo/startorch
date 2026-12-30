@@ -17,6 +17,7 @@ from startorch.transformer.example import (
 )
 from startorch.transformer.example.corruption import (
     _Corruption,
+    _find_real_steps,
     _sample_uniform,
     _validate_floating,
     _validate_rate,
@@ -26,7 +27,7 @@ from startorch.transformer.example.corruption import (
 class _Double(_Corruption):
     @override
     def _corrupt(
-        self, value: torch.Tensor, *, rng: torch.Generator | None
+        self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
     ) -> tuple[torch.Tensor, torch.Tensor | None]:
         return value * 2, value if self._extra_key is not None else None
 
@@ -476,3 +477,73 @@ def test_quantize_incorrect_step(step: float) -> None:
 def test_quantize_incorrect_step_type() -> None:
     with pytest.raises(TypeError, match=r"step"):
         Quantize("x", "1")
+
+
+###################################
+#     Tests for padding masks     #
+###################################
+
+MASK = torch.tensor([[True, True, False, False], [True, True, True, True]])
+
+
+def test_corruption_extra_key_is_the_padding_mask() -> None:
+    with pytest.raises(ValueError, match=r"reserved for the padding mask"):
+        MissingValues("x", 0.5, mask_key="mask")
+
+
+def test_find_real_steps() -> None:
+    real = _find_real_steps({"x": torch.ones(2, 4, 3), "mask": MASK}, "x")
+    assert objects_are_equal(real, MASK.view(2, 4, 1))
+
+
+@pytest.mark.parametrize(
+    ("data", "key"),
+    [
+        ({"x": torch.ones(2, 4)}, "x"),
+        ({"x": torch.ones(2), "mask": MASK}, "x"),
+        ({"x": torch.ones(2, 3), "mask": MASK}, "x"),
+        ({"mask": MASK}, "mask"),
+    ],
+)
+def test_find_real_steps_none(data: dict, key: str) -> None:
+    assert _find_real_steps(data, key) is None
+
+
+def test_find_real_steps_not_boolean() -> None:
+    with pytest.raises(TypeError, match=r"has to be boolean"):
+        _find_real_steps({"x": torch.ones(2, 4), "mask": MASK.long()}, "x")
+
+
+def test_missing_values_transform_keeps_padding() -> None:
+    out = MissingValues("x", rate=1.0).transform({"x": torch.ones(2, 4), "mask": MASK})
+    assert objects_are_equal(out["x_missing"], MASK)
+
+
+def test_outliers_transform_keeps_padding() -> None:
+    out = Outliers("x", rate=1.0, scale=5.0).transform({"x": torch.zeros(2, 4, 3), "mask": MASK})
+    assert objects_are_equal(out["x"] != 0, MASK.view(2, 4, 1).expand(2, 4, 3).clone())
+
+
+def test_quantize_transform_keeps_padding() -> None:
+    out = Quantize("x", step=1.0).transform({"x": torch.full((2, 4), 0.4), "mask": MASK})
+    assert objects_are_equal(out["x"] == 0.4, ~MASK)
+
+
+def test_block_missing_transform_places_intervals_in_real_steps() -> None:
+    mask = torch.arange(10).expand(100, 10) < 4
+    out = BlockMissing("x", num_blocks=1, length=3).transform(
+        {"x": torch.ones(100, 10), "mask": mask}, rng=make_torch_generator(1)
+    )
+    assert out["x_missing"].sum(dim=1).tolist() == [3] * 100
+
+
+def test_block_missing_transform_short_sequence() -> None:
+    mask = torch.tensor([[True, False, False, False]])
+    out = BlockMissing("x", num_blocks=1, length=3).transform({"x": torch.ones(1, 4), "mask": mask})
+    assert objects_are_equal(out["x_missing"], mask)
+
+
+def test_label_noise_transform_ignores_padding_labels() -> None:
+    labels = torch.tensor([[0, 1, -1, -1], [0, 0, 1, 1]])
+    out = LabelNoise("y", num_classes=2, rate=1.0).transform({"y": labels, "mask": MASK})
+    assert objects_are_equal(out["y"], torch.tensor([[1, 0, -1, -1], [1, 1, 0, 0]]))

@@ -51,3 +51,21 @@ For an example generator, `size` is `(batch_size,)` for tabular data and
 {'value': (4, 16, 3), 'time': (4, 16, 1)}
 
 ```
+
+
+## Variable lengths
+
+Sequences of different lengths are padded to the length of `size`. A `mask` key of shape
+`(batch_size, seq_len)` is `True` on the real steps, which come first. `Merge` puts the padded
+steps after the real ones, and the corruptions neither change nor flag them.
+
+```pycon
+>>> import torch
+>>> from startorch.transformer.example import MissingValues
+>>> from startorch.utils.mask import make_mask
+>>> data = {"x": torch.ones(2, 3), "mask": make_mask(torch.tensor([1, 3]), 3)}
+>>> MissingValues("x", rate=1.0).transform(data)["x"]
+tensor([[nan, 1., 1.],
+        [nan, nan, nan]])
+
+```

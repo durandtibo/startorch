@@ -68,8 +68,9 @@ class AdditiveNoise(_Corruption):
         super().__init__(key, extra_key=None, exist_ok=False)
         self._generator = TensorGenerator.resolve(generator)
 
+    @override
     def _corrupt(
-        self, value: torch.Tensor, *, rng: torch.Generator | None
+        self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
     ) -> tuple[torch.Tensor, None]:
         _validate_floating(value, self._key)
         return value + _generate_like(self._generator, value, rng), None
@@ -117,7 +118,7 @@ class Drift(_Corruption):
 
     @override
     def _corrupt(
-        self, value: torch.Tensor, *, rng: torch.Generator | None
+        self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
     ) -> tuple[torch.Tensor, None]:
         _validate_floating(value, self._key)
         if value.ndim < 2:

@@ -8,6 +8,7 @@ __all__ = ["Merge"]
 
 from typing import TYPE_CHECKING, ClassVar
 
+import torch
 from batchtensor.nested import (
     argsort_along_seq,
     cat_along_seq,
@@ -21,8 +22,6 @@ from startorch.example.base import ExampleGenerator
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    import torch
-
     from startorch.utils.typing import Size
 
 
@@ -31,7 +30,9 @@ class Merge(ExampleGenerator):
     the sequence dimension, sorted by time, and keeps the first
     ``seq_len`` steps.
 
-    ``generate`` needs a ``size`` with at least 2 dimensions.
+    ``generate`` needs a ``size`` with at least 2 dimensions. If the
+    series have a padding mask (the key ``mask``), the padded steps come
+    after all the real steps.
 
     Args:
         generators: The time series generators or their configurations.
@@ -165,4 +166,15 @@ def _merge_by_time(
     indices = argsort_along_seq(batch_time, descending=False, stable=True)
     # batchtensor only accepts 1-D or 2-D indices: remove the feature dimension of the time.
     indices = indices.squeeze(dim=-1) if indices.ndim == 3 else indices
+    mask = ts.get(ct.MASK)
+    if mask is not None:
+        if mask.dtype != torch.bool or mask.shape != indices.shape:
+            msg = (
+                f"The padding mask has to be boolean with the shape (batch_size, seq_len) "
+                f"(received {mask.dtype} of shape {tuple(mask.shape)})"
+            )
+            raise ValueError(msg)
+        # a stable sort keeps the order by time among the real steps
+        order = torch.argsort((~mask.gather(1, indices)).long(), dim=1, stable=True)
+        indices = indices.gather(1, order)
     return index_select_along_seq(ts, indices)
