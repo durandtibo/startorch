@@ -22,7 +22,7 @@ def check_feature_size(value: int | Any, low: int = 1) -> None:
         low: The minimum value (inclusive).
 
     Raises:
-        TypeError: if the input is not an integer.
+        TypeError: if the input is not an integer (a ``bool`` is rejected).
         RuntimeError: if the value is not greater than 0
 
     Example usage:
@@ -48,7 +48,7 @@ def check_interval(value: float | Any, low: float, high: float, name: str) -> No
         name: The variable name.
 
     Raises:
-        TypeError: if the input is not an integer or float.
+        TypeError: if the input is not an integer or float (a ``bool`` is rejected).
         RuntimeError: if the value is not in the interval
 
     Example usage:
@@ -61,7 +61,7 @@ def check_interval(value: float | Any, low: float, high: float, name: str) -> No
 
     ```
     """
-    if not isinstance(value, (int, float)):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         msg = f"Incorrect type for {name}. Expected an integer or float but received {type(value)}"
         raise TypeError(msg)
     if value < low or value >= high:
@@ -79,7 +79,7 @@ def check_num_examples(value: int | Any) -> None:
         value: The value to check.
 
     Raises:
-        TypeError: if the input is not an integer.
+        TypeError: if the input is not an integer (a ``bool`` is rejected).
         RuntimeError: if the value is not greater than 0
 
     Example usage:
@@ -104,7 +104,7 @@ def check_integer_ge(value: int | Any, low: int, name: str) -> None:
         name: The variable name.
 
     Raises:
-        TypeError: if the input is not an integer.
+        TypeError: if the input is not an integer (a ``bool`` is rejected).
         RuntimeError: if the value is not greater than 0
 
     Example usage:
@@ -117,7 +117,7 @@ def check_integer_ge(value: int | Any, low: int, name: str) -> None:
 
     ```
     """
-    if not isinstance(value, int):
+    if isinstance(value, bool) or not isinstance(value, int):
         msg = f"Incorrect type for {name}. Expected an integer but received {type(value)}"
         raise TypeError(msg)
     if value < low:
@@ -136,7 +136,7 @@ def check_std(value: float | Any, name: str = "std") -> None:
         name: The variable name.
 
     Raises:
-        TypeError: if the input is not an integer or float.
+        TypeError: if the input is not an integer or float (a ``bool`` is rejected).
         RuntimeError: if the value is not greater than 0
 
     Example usage:
@@ -149,7 +149,7 @@ def check_std(value: float | Any, name: str = "std") -> None:
 
     ```
     """
-    if not isinstance(value, (int, float)):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         msg = f"Incorrect type for {name}. Expected an integer or float but received {type(value)}"
         raise TypeError(msg)
     if value < 0:

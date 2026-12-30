@@ -23,7 +23,7 @@ def test_check_feature_size_valid(value: int) -> None:
     check_feature_size(value)
 
 
-@pytest.mark.parametrize("value", [1.2, "abc", None])
+@pytest.mark.parametrize("value", [1.2, "abc", None, True, False])
 def test_check_feature_size_incorrect_type(value: Any) -> None:
     with pytest.raises(
         TypeError, match=r"Incorrect type for feature_size. Expected an integer but received"
@@ -61,7 +61,7 @@ def test_check_interval_valid_negative(value: int) -> None:
     check_interval(value, low=-math.inf, high=0.0, name="my_variable")
 
 
-@pytest.mark.parametrize("value", ["abc", None])
+@pytest.mark.parametrize("value", ["abc", None, True, False])
 def test_check_interval_incorrect_type(value: Any) -> None:
     with pytest.raises(
         TypeError,
@@ -88,7 +88,7 @@ def test_check_num_examples_valid(value: int) -> None:
     check_num_examples(value)
 
 
-@pytest.mark.parametrize("value", [1.2, "abc", None])
+@pytest.mark.parametrize("value", [1.2, "abc", None, True, False])
 def test_check_num_examples_incorrect_type(value: Any) -> None:
     with pytest.raises(
         TypeError, match=r"Incorrect type for num_examples. Expected an integer but received"
@@ -115,7 +115,7 @@ def test_check_integer_ge_valid(value: int) -> None:
     check_integer_ge(value, low=0, name="feature_size")
 
 
-@pytest.mark.parametrize("value", [1.2, "abc", None])
+@pytest.mark.parametrize("value", [1.2, "abc", None, True, False])
 def test_check_integer_ge_incorrect_type(value: Any) -> None:
     with pytest.raises(
         TypeError, match=r"Incorrect type for feature_size. Expected an integer but received"
@@ -143,7 +143,7 @@ def test_check_std_valid(value: int) -> None:
     check_std(value)
 
 
-@pytest.mark.parametrize("value", ["abc", None])
+@pytest.mark.parametrize("value", ["abc", None, True, False])
 def test_check_std_incorrect_type(value: Any) -> None:
     with pytest.raises(
         TypeError, match=r"Incorrect type for std. Expected an integer or float but received"
