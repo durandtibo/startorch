@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 import pytest
 import torch
 from coola.equality import objects_are_equal
@@ -156,3 +158,10 @@ def test_swiss_roll_default_spin() -> None:
         SwissRoll().generate((8,), rng=make_torch_generator(1)),
         SwissRoll(spin=1.5).generate((8,), rng=make_torch_generator(1)),
     )
+
+
+def test_swiss_roll_hole_has_no_center_corner() -> None:
+    batch = SwissRoll(hole=True).generate((1000,), rng=make_torch_generator(1))
+    targets, y = batch[ct.TARGET], batch[ct.FEATURE][:, 1]
+    center = (targets >= 2.5 * math.pi) & (targets < 3.5 * math.pi) & (y >= 7.0) & (y < 14.0)
+    assert not center.any()
