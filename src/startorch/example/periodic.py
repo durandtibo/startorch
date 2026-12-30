@@ -6,13 +6,11 @@ from functools import partial
 
 __all__ = ["Periodic"]
 
-import math
 from typing import TYPE_CHECKING
-
-from batchtensor.nested import repeat_along_seq, slice_along_seq
 
 from startorch.example.base import ExampleGenerator
 from startorch.tensor.base import TensorGenerator, sample_int, validate_constant
+from startorch.utils.periodic import repeat_to_length
 from startorch.utils.validation import validate_integer, validate_sequence_size
 
 if TYPE_CHECKING:
@@ -65,5 +63,4 @@ class Periodic(ExampleGenerator):
         validate_sequence_size(size)
         period = sample_int(self._period, rng, name="period", low=1)
         data = self._generator.generate((size[0], period, *size[2:]), rng=rng)
-        data = repeat_along_seq(data, math.ceil(size[1] / period))
-        return slice_along_seq(data, stop=size[1])
+        return {key: repeat_to_length(value, size[1]) for key, value in data.items()}

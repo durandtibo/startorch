@@ -9,14 +9,13 @@ __all__ = ["Choice"]
 
 from typing import TYPE_CHECKING
 
-import torch
-
 from startorch.tensor.base import TensorGenerator
-from startorch.utils.seed import get_generator_device
-from startorch.utils.weight import prepare_weights
+from startorch.utils.mixture import combine_rows, sample_rows, to_probabilities
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    import torch
 
     from startorch.utils.typing import Size
 
@@ -25,9 +24,10 @@ class Choice(TensorGenerator):
     r"""Implement a tensor generator that selects one tensor generator
     for each example (dimension 0).
 
-    The indices are drawn first, then each selected generator creates
-    the examples it was chosen for, in the order of ``generators``. A
-    generator that is not selected is not called.
+    The indices are drawn first, then each generator creates the
+    examples it was chosen for, in the order of ``generators``. Every
+    generator is called, with 0 rows if it was not selected, so the data
+    type of the output does not depend on the draws.
 
     Args:
         generators: The tensor generators or their configurations.
@@ -35,8 +35,8 @@ class Choice(TensorGenerator):
             the generators have the same weight.
 
     Raises:
-        ValueError: if ``generators`` is empty or the weights are not
-            valid.
+        ValueError: if ``generators`` is empty, the weights are not
+            valid, or the generators create different trailing shapes.
 
     Example usage:
 
@@ -59,27 +59,15 @@ class Choice(TensorGenerator):
         validate_not_empty(generators, name="generators")
         self._generators = tuple(TensorGenerator.resolve(generator) for generator in generators)
         self._weights = None if weights is None else to_tensor(weights).clone()
-        self._probabilities = prepare_weights(self._weights, len(self._generators))
+        self._probabilities = to_probabilities(self._weights, len(self._generators))
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         if not size:
             msg = "size has to have at least one dimension (received an empty size)"
             raise ValueError(msg)
-        device = get_generator_device(rng)
-        if size[0] == 0:
-            return torch.empty(size, device=device)
-        indices = torch.multinomial(
-            self._probabilities.to(device or "cpu"), size[0], replacement=True, generator=rng
-        )
-        pieces = []
-        for i, generator in enumerate(self._generators):
-            rows = (indices == i).nonzero().flatten()
-            if rows.numel():
-                pieces.append((rows, generator.generate((rows.numel(), *size[1:]), rng=rng)))
-        dtype = pieces[0][1].dtype
-        for _, piece in pieces[1:]:
-            dtype = torch.promote_types(dtype, piece.dtype)
-        output = torch.empty(size, dtype=dtype, device=pieces[0][1].device)
-        for rows, piece in pieces:
-            output[rows] = piece.to(dtype)
-        return output
+        rows = sample_rows(self._probabilities, size[0], rng=rng)
+        pieces = [
+            generator.generate((index.numel(), *size[1:]), rng=rng)
+            for generator, index in zip(self._generators, rows, strict=True)
+        ]
+        return combine_rows(rows, pieces)

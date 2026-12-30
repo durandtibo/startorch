@@ -5,7 +5,6 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.example import Choice, Fields, Vanilla
-from startorch.example.choice import _scatter_rows
 from startorch.utils.seed import get_torch_generator
 
 ############################
@@ -52,16 +51,23 @@ def test_choice_no_generator() -> None:
         Choice([])
 
 
-###################################
-#     Tests for _scatter_rows     #
-###################################
+def test_choice_generate_different_keys_generator_without_row() -> None:
+    generator = Choice([Fields({"a": 0.0}), Fields({"b": 1.0})], weights=[1.0, 0.0])
+    with pytest.raises(KeyError, match=r"different keys"):
+        generator.generate((2,))
 
 
-def test_scatter_rows() -> None:
-    output = _scatter_rows(
-        [(torch.tensor([1]), torch.tensor([2.5])), (torch.tensor([0]), torch.tensor([1]))]
+def test_choice_generate_dtype_of_generator_without_row() -> None:
+    generator = Choice([Vanilla({"a": [1, 1]}), Vanilla({"a": [0.5, 0.5]})], weights=[1.0, 0.0])
+    assert objects_are_equal(generator.generate((2,)), {"a": torch.tensor([1.0, 1.0])})
+
+
+def test_choice_generate_different_trailing_shapes() -> None:
+    generator = Choice(
+        [Vanilla({"a": torch.zeros(2, 2)}), Vanilla({"a": torch.zeros(2, 3)})], weights=[1.0, 0.0]
     )
-    assert objects_are_equal(output, torch.tensor([1.0, 2.5]))
+    with pytest.raises(ValueError, match=r"different trailing shapes"):
+        generator.generate((2,))
 
 
 def test_choice_does_not_share_weights() -> None:
