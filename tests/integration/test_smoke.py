@@ -110,6 +110,7 @@ TENSOR_GENERATORS = {
     "sequence.OrnsteinUhlenbeck": {},
     "sequence.ColoredNoise": {},
     "sequence.LogisticMap": {},
+    "sequence.HawkesProcess": {},
 }
 
 NODE = config(
@@ -684,6 +685,7 @@ POSITIONAL_PARAMETERS = {
     "example.MultiLabel": [],
     "sequence.LogisticMap": [],
     "example.Arithmetic": [],
+    "sequence.HawkesProcess": [],
 }
 
 

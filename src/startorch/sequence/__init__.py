@@ -15,6 +15,7 @@ __all__ = [
     "Constant",
     "Cumsum",
     "Garch",
+    "HawkesProcess",
     "LogisticMap",
     "Markov",
     "OrnsteinUhlenbeck",
@@ -36,7 +37,7 @@ from startorch.sequence.joining import Cat
 from startorch.sequence.markov import Markov
 from startorch.sequence.ou import OrnsteinUhlenbeck
 from startorch.sequence.periodic import Periodic
-from startorch.sequence.process import PoissonProcess
+from startorch.sequence.process import HawkesProcess, PoissonProcess
 from startorch.sequence.range import Arange
 from startorch.sequence.sort import Sort
 from startorch.sequence.volatility import Garch

@@ -207,6 +207,9 @@ CASES: dict[str, Callable[[], object]] = {
     "sequence.LogisticMap.r": lambda: sequence.LogisticMap(r=NAN),
     "sequence.LogisticMap.warmup": lambda: sequence.LogisticMap(warmup=NAN),
     "example.Arithmetic.min_digits": lambda: example.Arithmetic(min_digits=NAN),
+    "sequence.HawkesProcess.baseline": lambda: sequence.HawkesProcess(baseline=NAN),
+    "sequence.HawkesProcess.branching": lambda: sequence.HawkesProcess(branching=NAN),
+    "sequence.HawkesProcess.decay": lambda: sequence.HawkesProcess(decay=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
