@@ -59,6 +59,7 @@ True
 | `VectorAutoRegressive` | the noise                                                     |
 | `KeyValueRecall`       | the keys, the values, the query                               |
 | `Anomaly`              | the labels, the normal data, the anomalies                    |
+| `ChangePoints`         | the changes, the levels, the noise                            |
 | `DAG`                  | the nodes in topological order: the mechanism, then the noise |
 | `MultivariateNormal`   | the mean, the covariance, the values                          |
 | `Add`, `Sub`, ...      | the operands from left to right                               |

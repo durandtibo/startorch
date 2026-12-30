@@ -9,6 +9,7 @@ __all__ = [
     "Anomaly",
     "Arithmetic",
     "BlobsClassification",
+    "ChangePoints",
     "CheckerboardClassification",
     "Choice",
     "CirclesClassification",
@@ -54,6 +55,7 @@ from startorch.example.anomaly import Anomaly
 from startorch.example.arithmetic import Arithmetic
 from startorch.example.base import ExampleGenerator, FlatExampleGenerator
 from startorch.example.blobs import BlobsClassification, make_uniform_blobs
+from startorch.example.change_points import ChangePoints
 from startorch.example.checkerboard import CheckerboardClassification
 from startorch.example.choice import Choice
 from startorch.example.classification import Classification

@@ -244,6 +244,9 @@ CASES: dict[str, Callable[[], object]] = {
     "example.Anomaly.rate": lambda: example.Anomaly(rate=NAN),
     "example.Anomaly.scale": lambda: example.Anomaly(scale=NAN),
     "example.Anomaly.seed": lambda: example.Anomaly(seed=NAN),
+    "example.ChangePoints.rate": lambda: example.ChangePoints(rate=NAN),
+    "example.ChangePoints.level_std": lambda: example.ChangePoints(level_std=NAN),
+    "example.ChangePoints.noise_std": lambda: example.ChangePoints(noise_std=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
