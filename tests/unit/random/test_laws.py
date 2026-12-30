@@ -231,3 +231,16 @@ def test_laplace_law_icdf_inverts_cdf(z: float) -> None:
 def test_laplace_law_isf_inverts_sf(z: float) -> None:
     value = torch.tensor(z, dtype=torch.float64)
     assert LAPLACE.isf(LAPLACE.sf(value)).item() == pytest.approx(z, abs=1e-12)
+
+
+def test_sample_truncated_dtype() -> None:
+    values = sample_truncated(
+        NORMAL,
+        loc=0.0,
+        scale=1.0,
+        min_value=-1.0,
+        max_value=1.0,
+        size=(3,),
+        dtype=torch.float64,
+    )
+    assert values.dtype == torch.float64

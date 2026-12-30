@@ -21,6 +21,7 @@ from startorch.random import (
     negative_binomial,
     normal,
     student_t,
+    weibull,
 )
 from startorch.random.laws import (
     CAUCHY,
@@ -164,3 +165,20 @@ def test_laplace_unbounded_law() -> None:
     values = laplace(torch.zeros(NUM_SAMPLES), torch.ones(NUM_SAMPLES), rng=make_torch_generator(1))
     cdf = LAPLACE.cdf
     assert ks_statistic(values.double(), cdf) < CRITICAL_VALUE
+
+
+@pytest.mark.parametrize(("min_value", "max_value"), [(0.0, math.inf), (0.5, 1.5)])
+def test_weibull_law(min_value: float, max_value: float) -> None:
+    values = weibull(
+        torch.full((NUM_SAMPLES,), 2.0),
+        torch.full((NUM_SAMPLES,), 3.0),
+        min_value=torch.full((NUM_SAMPLES,), min_value),
+        max_value=torch.full((NUM_SAMPLES,), max_value),
+        rng=make_torch_generator(1),
+    ).double()
+
+    def law(x: torch.Tensor) -> torch.Tensor:
+        return -torch.expm1(-((x / 3.0) ** 2))
+
+    low, high = (law(torch.tensor(v, dtype=torch.float64)) for v in (min_value, max_value))
+    assert ks_statistic(values, lambda x: (law(x) - low) / (high - low)) < CRITICAL_VALUE

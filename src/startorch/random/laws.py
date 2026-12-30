@@ -118,6 +118,7 @@ def sample_truncated(
     max_value: float | torch.Tensor,
     size: list[int] | tuple[int, ...],
     rng: torch.Generator | None = None,
+    dtype: torch.dtype | None = None,
 ) -> torch.Tensor:
     r"""Sample values from a law truncated to an interval.
 
@@ -138,10 +139,13 @@ def sample_truncated(
             ``size``.
         size: The shape of the output.
         rng: An optional random number generator.
+        dtype: The floating data type of the output. ``None`` means
+            the default floating data type. ``float64`` keeps the
+            precision of values that are transformed afterwards.
 
     Returns:
-        A tensor of shape ``size`` with the default floating dtype,
-            on the device of ``rng``.
+        A tensor of shape ``size`` with the data type ``dtype``, on
+            the device of ``rng``.
 
     Raises:
         ValueError: if the interval has no probability mass that can
@@ -174,7 +178,7 @@ def sample_truncated(
             "[`min_value`, `max_value`] has no representable probability mass"
         )
         raise ValueError(msg)
-    dtype = torch.get_default_dtype()
+    dtype = torch.get_default_dtype() if dtype is None else dtype
     values = values.to(dtype)
     # absorb the rounding of the values that are on a bound
     return values.clamp(

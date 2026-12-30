@@ -20,6 +20,7 @@ __all__ = [
     "poisson",
     "student_t",
     "uniform",
+    "weibull",
 ]
 
 from startorch.random.functions import (
@@ -40,4 +41,5 @@ from startorch.random.functions import (
     poisson,
     student_t,
     uniform,
+    weibull,
 )

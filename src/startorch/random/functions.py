@@ -26,6 +26,7 @@ __all__ = [
     "poisson",
     "student_t",
     "uniform",
+    "weibull",
 ]
 
 import math
@@ -777,10 +778,7 @@ def log_normal(
         return normal(mean, std, rng=rng).exp()
     if max_value is not None:
         validate_positive(max_value, "max_value")
-    low = torch.zeros_like(mean) if min_value is None else min_value
-    high = torch.full_like(mean, math.inf) if max_value is None else max_value
-    validate_same_shape(mean=mean, min_value=low, max_value=high)
-    validate_ordered(low, high, "min_value", "max_value")
+    low, high = _fill_bounds(mean, min_value, max_value)
     return _sample_truncated_log_normal(
         mean=mean, std=std, min_value=low, max_value=high, size=mean.shape, rng=rng
     )
@@ -817,6 +815,73 @@ def poisson(rate: torch.Tensor, *, rng: torch.Generator | None = None) -> torch.
     (rate,) = _prepare(rng, rate=rate)
     validate_positive(rate, "rate")
     return torch.poisson(rate, generator=rng)
+
+
+def weibull(
+    concentration: torch.Tensor,
+    scale: torch.Tensor,
+    *,
+    min_value: torch.Tensor | None = None,
+    max_value: torch.Tensor | None = None,
+    rng: torch.Generator | None = None,
+) -> torch.Tensor:
+    r"""Create a tensor filled with values sampled from a Weibull
+    distribution.
+
+    A value is ``scale * e ** (1 / concentration)``, where ``e`` follows
+    an Exponential distribution of rate 1.
+
+    Args:
+        concentration: The concentration (shape), greater than 0.
+        scale: The scale, greater than 0, with the same shape as
+            ``concentration``.
+        min_value: The optional minimum value, a tensor with the
+            same shape.
+        max_value: The optional maximum value, a tensor with the
+            same shape.
+        rng: An optional random number generator.
+
+    Returns:
+        A tensor of the default floating data type, with the shape of
+            the parameters, on the device of ``rng``.
+
+    Raises:
+        ValueError: if the parameters are not valid.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.random import weibull
+    >>> weibull(torch.full((3,), 2.0), torch.ones(3))
+    tensor([...])
+
+    ```
+    """
+    concentration, scale = _prepare(rng, concentration=concentration, scale=scale)
+    validate_positive(concentration, "concentration")
+    validate_positive(scale, "scale")
+    min_value, max_value = _move_bounds(rng, min_value, max_value)
+    if min_value is None and max_value is None:
+        values = torch.empty(scale.shape, device=get_device(rng)).exponential_(generator=rng)
+        return values.pow(concentration.reciprocal()).mul(scale)
+    if max_value is not None:
+        validate_positive(max_value, "max_value")
+    low, high = _fill_bounds(scale, min_value, max_value)
+    low, high = low.double().clamp(min=0), high.double()
+    k, s = concentration.double(), scale.double()
+    values = sample_truncated(
+        EXPONENTIAL,
+        loc=0.0,
+        scale=1.0,
+        min_value=(low / s).pow(k),
+        max_value=(high / s).pow(k),
+        size=scale.shape,
+        rng=rng,
+        dtype=torch.float64,
+    )
+    return values.pow(k.reciprocal()).mul(s).clamp(min=low, max=high).to(scale.dtype)
 
 
 def _prepare(rng: torch.Generator | None, **parameters: torch.Tensor) -> list[torch.Tensor]:
@@ -862,6 +927,32 @@ def _move_bounds(
     """
     device = get_device(rng)
     return [None if bound is None else bound.to(device) for bound in bounds]
+
+
+def _fill_bounds(
+    like: torch.Tensor, min_value: torch.Tensor | None, max_value: torch.Tensor | None
+) -> tuple[torch.Tensor, torch.Tensor]:
+    r"""Replace the missing bounds of a law of positive values, then
+    check the bounds.
+
+    Args:
+        like: A tensor with the shape, the device and the data type of
+            the parameters.
+        min_value: The minimum value, or ``None`` for 0.
+        max_value: The maximum value, or ``None`` for infinity.
+
+    Returns:
+        The minimum and maximum values.
+
+    Raises:
+        ValueError: if the shapes differ or if ``min_value`` is higher
+            than ``max_value``.
+    """
+    low = torch.zeros_like(like) if min_value is None else min_value
+    high = torch.full_like(like, math.inf) if max_value is None else max_value
+    validate_same_shape(parameters=like, min_value=low, max_value=high)
+    validate_ordered(low, high, "min_value", "max_value")
+    return low, high
 
 
 def _sample_truncated_log_normal(
