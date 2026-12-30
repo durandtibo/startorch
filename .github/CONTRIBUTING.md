@@ -28,6 +28,13 @@ We actively welcome your pull requests.
    pre-commit run --all-files
    ```
 
+## Design
+
+The [properties of the package](https://github.com/durandtibo/startorch/blob/main/docs/docs/guide/properties.md)
+hold for every public object, so please check them before you propose a feature. In particular, no
+object is stateful: a generator or a transformer that keeps values between two calls (a counter, a
+cache, ...) is not accepted.
+
 ## Issues
 
 We use GitHub issues to track public bugs or feature requests.

@@ -88,8 +88,8 @@ def _merge_by_time(
     The sequence are merged based on the time information i.e. the
     merged time series is sorted by time. The input is a list of
     time series. Each time series is represented by a dictionary of
-    ``BatchedTensorSeq``s. All the values in the dictionary have to be
-    of type ``BatchedTensorSeq``. Each time series has to have a time
+    tensors. All the values in the dictionary have to be of type
+    ``torch.Tensor``. Each time series has to have a time
     tensor, and this time tensor is used to sort the merged time
     series. This function only supports the time tensor where
     the time is encoded as a single scalar (float, int, or long).
