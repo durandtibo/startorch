@@ -292,3 +292,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | OrnsteinUhlenbeck    | #1111 |
 | SortTask             | #1112 |
 | SCurve               | #1113 |
+| ColoredNoise         | #1114 |
