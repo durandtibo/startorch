@@ -7,7 +7,7 @@ __all__ = ["TransformTensorGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.utils.format import str_indent, str_mapping
+from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.tensor.transformer.base import (
     BaseTensorTransformer,

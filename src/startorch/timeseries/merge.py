@@ -7,7 +7,7 @@ __all__ = ["MergeTimeSeriesGenerator"]
 from typing import TYPE_CHECKING
 
 from batchtensor.nested import slice_along_seq
-from coola.utils import str_indent, str_sequence
+from coola.formatting.structure import str_indent, str_sequence
 
 from startorch import constants as ct
 from startorch.timeseries.base import (

@@ -7,7 +7,7 @@ __all__ = ["AddTransformer", "DivTransformer", "MulTransformer", "SubTransformer
 import logging
 from typing import TYPE_CHECKING
 
-from coola.utils import repr_indent, repr_mapping
+from coola.formatting.structure import repr_indent, repr_mapping
 
 from startorch.transformer.base import BaseTransformer
 from startorch.transformer.utils import add_item, check_input_keys

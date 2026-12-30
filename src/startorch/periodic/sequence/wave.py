@@ -8,7 +8,7 @@ __all__ = ["SineWavePeriodicSequenceGenerator"]
 import math
 from typing import TYPE_CHECKING
 
-from coola.utils.format import str_indent, str_mapping
+from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.periodic.sequence import (
     BasePeriodicSequenceGenerator,

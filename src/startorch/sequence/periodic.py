@@ -9,7 +9,7 @@ import math
 from typing import TYPE_CHECKING
 
 from batchtensor.tensor import repeat_along_seq, slice_along_seq
-from coola.utils import str_indent, str_mapping
+from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.periodic.sequence.base import BasePeriodicSequenceGenerator
 from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator

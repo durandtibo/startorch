@@ -6,7 +6,7 @@ from __future__ import annotations
 __all__ = ["BaseWrapperTensorGenerator"]
 
 
-from coola.utils.format import str_indent, str_mapping
+from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
 

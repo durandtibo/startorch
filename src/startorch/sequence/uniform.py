@@ -15,7 +15,7 @@ __all__ = [
 
 
 import torch
-from coola.utils import str_indent, str_mapping
+from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.random import (
     asinh_uniform,

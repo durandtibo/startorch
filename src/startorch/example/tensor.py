@@ -7,7 +7,7 @@ __all__ = ["TensorExampleGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.utils import str_indent, str_mapping
+from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.example.base import BaseExampleGenerator
 from startorch.tensor.base import setup_tensor_generator

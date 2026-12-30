@@ -7,7 +7,7 @@ __all__ = ["TransformSequenceGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.utils.format import str_indent, str_mapping
+from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.sequence.wrapper import BaseWrapperSequenceGenerator
 from startorch.tensor.transformer.base import (
