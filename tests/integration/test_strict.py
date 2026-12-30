@@ -156,6 +156,13 @@ CASES: dict[str, Callable[[], object]] = {
     "mechanism.MLP.seed": lambda: mechanism.MLP(1, 1, 1, seed=NAN),
     "mechanism.Threshold.threshold": lambda: mechanism.Threshold(NAN),
     "mechanism.Lookup.table": lambda: mechanism.Lookup([[NAN]]),
+    "example.Classification.num_classes": lambda: example.Classification(num_classes=NAN),
+    "example.Classification.feature_size": lambda: example.Classification(feature_size=NAN),
+    "example.Classification.informative_size": lambda: example.Classification(informative_size=NAN),
+    "example.Classification.redundant_size": lambda: example.Classification(redundant_size=NAN),
+    "example.Classification.class_sep": lambda: example.Classification(class_sep=NAN),
+    "example.Classification.seed": lambda: example.Classification(seed=NAN),
+    "example.Classification.weights": lambda: example.Classification(weights=[NAN, 1.0]),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

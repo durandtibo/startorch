@@ -138,6 +138,7 @@ EXAMPLE_GENERATORS = {
     "example.DAG": {
         "nodes": {"z": config("tensor.Shaped", generator=UNIFORM, feature_size=3), "y": NODE}
     },
+    "example.Classification": {},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -644,6 +645,7 @@ POSITIONAL_PARAMETERS = {
     "mechanism.Argmax": [],
     "mechanism.Threshold": ["threshold"],
     "mechanism.Lookup": ["table"],
+    "example.Classification": [],
 }
 
 

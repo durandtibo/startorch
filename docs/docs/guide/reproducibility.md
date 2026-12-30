@@ -37,6 +37,7 @@ True
 | `Normal`, ...          | the parameters in the order of the signature, then the values |
 | `Dirichlet`            | the concentrations, then the values                           |
 | `LowRank`              | the factor, the mean, the latent values, the noise            |
+| `Classification`       | the classes, the informative features, the useless features |
 | `DAG`                  | the nodes in topological order: the mechanism, then the noise |
 | `MultivariateNormal`   | the mean, the covariance, the values                          |
 | `Add`, `Sub`, ...      | the operands from left to right                               |
