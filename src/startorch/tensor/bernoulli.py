@@ -2,14 +2,15 @@ r"""Contain the tensor generators of the Bernoulli family."""
 
 from __future__ import annotations
 
-__all__ = ["Bernoulli", "Binomial"]
+__all__ = ["Bernoulli", "Binomial", "NegativeBinomial"]
 
 from typing import TYPE_CHECKING
 
-from startorch.random import bernoulli, binomial
+from startorch.random import bernoulli, binomial, negative_binomial
 from startorch.tensor.base import (
     TensorGenerator,
     resolve_int,
+    resolve_parameter,
     resolve_probability,
     sample_float,
 )
@@ -98,3 +99,51 @@ class Binomial(TensorGenerator):
         num_trials = sample_float(self._num_trials, size, rng)
         prob = sample_float(self._prob, size, rng)
         return binomial(num_trials, prob, rng=rng)
+
+
+class NegativeBinomial(TensorGenerator):
+    r"""Implement a tensor generator that samples values from a negative
+    Binomial distribution: the number of failures before a number of
+    successes.
+
+    The mean is ``num_successes * (1 - prob) / prob``. The values are
+    integers with the default floating data type. Each parameter is a
+    number, a tensor generator or the configuration of a tensor
+    generator.
+
+    Args:
+        num_successes: The number of successes, greater than 0. It does
+            not have to be an integer.
+        prob: The probability of success of a trial, in ``(0, 1]``.
+
+    Raises:
+        ValueError: if ``num_successes`` is not finite or not greater
+            than 0, or if ``prob`` is not in ``(0, 1]``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor import NegativeBinomial
+    >>> generator = NegativeBinomial(num_successes=3.0, prob=0.2)
+    >>> generator
+    NegativeBinomial(num_successes=3.0, prob=0.2)
+    >>> generator.generate((2, 6))
+    tensor([[...]])
+
+    ```
+    """
+
+    def __init__(
+        self,
+        num_successes: TensorGenerator | dict | float = 1.0,
+        prob: TensorGenerator | dict | float = 0.5,
+    ) -> None:
+        super().__init__()
+        self._num_successes = resolve_parameter(num_successes, "num_successes", positive=True)
+        self._prob = resolve_probability(prob, "prob", positive=True)
+
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+        num_successes = sample_float(self._num_successes, size, rng)
+        prob = sample_float(self._prob, size, rng)
+        return negative_binomial(num_successes, prob, rng=rng)

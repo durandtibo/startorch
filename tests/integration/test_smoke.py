@@ -92,6 +92,7 @@ TENSOR_GENERATORS = {
     "sequence.Wiener": {},
     "tensor.Bernoulli": {},
     "tensor.Binomial": {"num_trials": 5},
+    "tensor.NegativeBinomial": {},
 }
 
 EXAMPLE_GENERATORS = {
@@ -531,6 +532,7 @@ POSITIONAL_PARAMETERS = {
     "transformer.example.Sequential": ["transformers"],
     "tensor.Bernoulli": ["prob"],
     "tensor.Binomial": ["num_trials", "prob"],
+    "tensor.NegativeBinomial": ["num_successes", "prob"],
 }
 
 

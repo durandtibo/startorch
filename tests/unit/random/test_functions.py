@@ -19,6 +19,7 @@ from startorch.random import (
     half_normal,
     log_normal,
     log_uniform,
+    negative_binomial,
     normal,
     uniform,
 )
@@ -987,3 +988,37 @@ def test_binomial_incorrect_parameter(num_trials: float, prob: float, match: str
 def test_binomial_incorrect_shapes() -> None:
     with pytest.raises(ValueError, match=r"Incorrect shapes"):
         binomial(torch.ones(2), torch.ones(3))
+
+
+#######################################
+#     Tests for negative_binomial     #
+#######################################
+
+
+def test_negative_binomial_certain_success() -> None:
+    values = negative_binomial(torch.tensor([5.0, 3.0]), torch.ones(2))
+    assert objects_are_equal(values, torch.zeros(2))
+
+
+def test_negative_binomial_same_seed() -> None:
+    num_successes, prob = torch.full((10,), 8.0), torch.full((10,), 0.5)
+    assert objects_are_equal(
+        negative_binomial(num_successes, prob, rng=make_torch_generator(1)),
+        negative_binomial(num_successes, prob, rng=make_torch_generator(1)),
+    )
+
+
+@pytest.mark.parametrize(
+    ("num_successes", "prob", "match"),
+    [
+        (0.0, 0.5, r"All the `num_successes` values have to be greater than 0"),
+        (1.0, 0.0, r"All the `prob` values have to be greater than 0"),
+        (1.0, 1.5, r"All the `prob` values have to be in \[0, 1\]"),
+        (1e30, 1e-30, r"All the `rate` values have to be finite"),
+    ],
+)
+def test_negative_binomial_incorrect_parameter(
+    num_successes: float, prob: float, match: str
+) -> None:
+    with pytest.raises(ValueError, match=match):
+        negative_binomial(torch.tensor([num_successes]), torch.tensor([prob]))

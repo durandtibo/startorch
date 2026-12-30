@@ -18,6 +18,7 @@ __all__ = [
     "half_normal",
     "log_normal",
     "log_uniform",
+    "negative_binomial",
     "normal",
     "poisson",
     "uniform",
@@ -303,6 +304,55 @@ def cauchy(
         values = torch.empty(loc.shape, device=get_device(rng))
         return values.cauchy_(generator=rng).mul(scale).add(loc)
     return sample_between(CAUCHY, loc, scale, min_value=min_value, max_value=max_value, rng=rng)
+
+
+def negative_binomial(
+    num_successes: torch.Tensor, prob: torch.Tensor, *, rng: torch.Generator | None = None
+) -> torch.Tensor:
+    r"""Create a tensor filled with values sampled from a negative
+    Binomial distribution.
+
+    Each value is the number of failures before ``num_successes``
+    successes, so the mean is ``num_successes * (1 - prob) / prob``.
+    ``num_successes`` does not have to be an integer. The values are
+    sampled from a Poisson distribution whose rate follows a Gamma
+    distribution.
+
+    Args:
+        num_successes: The number of successes, greater than 0.
+        prob: The probability of success of a trial, in ``(0, 1]``,
+            with the same shape as ``num_successes``.
+        rng: An optional random number generator.
+
+    Returns:
+        A tensor of integers with the default floating data type, with
+            the shape of the parameters, on the device of ``rng``.
+
+    Raises:
+        ValueError: if the shapes differ, if a value of
+            ``num_successes`` is not greater than 0, if a value of
+            ``prob`` is not in ``(0, 1]`` or if a sampled rate
+            overflows the data type.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.random import negative_binomial
+    >>> negative_binomial(torch.tensor([5.0, 3.0]), torch.tensor([1.0, 1.0]))
+    tensor([0., 0.])
+
+    ```
+    """
+    num_successes, prob = _prepare(rng, num_successes=num_successes, prob=prob)
+    validate_positive(num_successes, "num_successes")
+    validate_positive(prob, "prob")
+    validate_probability(prob, "prob")
+    rate = torch._standard_gamma(num_successes, generator=rng) * (1 - prob) / prob
+    # ``torch.poisson`` returns a meaningless value for an infinite rate
+    validate_all_finite(rate, "rate")
+    return torch.poisson(rate, generator=rng)
 
 
 def normal(

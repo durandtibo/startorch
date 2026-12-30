@@ -22,6 +22,7 @@ from startorch.tensor import (
     Integer,
     LogNormal,
     LogUniform,
+    NegativeBinomial,
     Normal,
     Poisson,
     Uniform,
@@ -50,6 +51,7 @@ GENERATORS = [
     Uniform(),
     Bernoulli(),
     Binomial(10, 0.5),
+    NegativeBinomial(3.0, 0.5),
 ]
 
 ##########################################

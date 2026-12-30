@@ -22,6 +22,7 @@ __all__ = [
     "LogUniform",
     "Mul",
     "Multinomial",
+    "NegativeBinomial",
     "Normal",
     "Permutation",
     "Poisson",
@@ -35,7 +36,7 @@ __all__ = [
 ]
 
 from startorch.tensor.base import Full, TensorGenerator
-from startorch.tensor.bernoulli import Bernoulli, Binomial
+from startorch.tensor.bernoulli import Bernoulli, Binomial, NegativeBinomial
 from startorch.tensor.categorical import Multinomial
 from startorch.tensor.cauchy import Cauchy, HalfCauchy
 from startorch.tensor.choice import Choice
