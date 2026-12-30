@@ -268,3 +268,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | BlockMissing         | #1085 |
 | Outliers             | #1086 |
 | LabelNoise           | #1087 |
+| AdditiveNoise        | #1088 |
