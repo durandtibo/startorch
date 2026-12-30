@@ -215,6 +215,11 @@ CASES: dict[str, Callable[[], object]] = {
     "example.Ranking.num_levels": lambda: example.Ranking(num_levels=NAN),
     "example.Ranking.noise_std": lambda: example.Ranking(noise_std=NAN),
     "example.Ranking.seed": lambda: example.Ranking(seed=NAN),
+    "example.Lorenz.sigma": lambda: example.Lorenz(sigma=NAN),
+    "example.Lorenz.rho": lambda: example.Lorenz(rho=NAN),
+    "example.Lorenz.beta": lambda: example.Lorenz(beta=NAN),
+    "example.Lorenz.dt": lambda: example.Lorenz(dt=NAN),
+    "example.Lorenz.warmup": lambda: example.Lorenz(warmup=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

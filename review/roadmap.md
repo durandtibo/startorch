@@ -299,3 +299,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Arithmetic task      | #1118 |
 | HawkesProcess        | #1119 |
 | Ranking              | #1120 |
+| Lorenz               | #1121 |

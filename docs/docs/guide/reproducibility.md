@@ -53,6 +53,7 @@ True
 | `Arithmetic`           | the digits, then the lengths                                  |
 | `HawkesProcess`        | the uniform values of each event                              |
 | `Ranking`              | the features, then the noise of the scores                    |
+| `Lorenz`               | the initial states                                            |
 | `DAG`                  | the nodes in topological order: the mechanism, then the noise |
 | `MultivariateNormal`   | the mean, the covariance, the values                          |
 | `Add`, `Sub`, ...      | the operands from left to right                               |
