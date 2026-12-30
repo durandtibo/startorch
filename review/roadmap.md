@@ -259,3 +259,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Gamma                | #1075 |
 | StudentT             | #1076 |
 | Laplace              | #1077 |
+| Weibull              | #1078 |
