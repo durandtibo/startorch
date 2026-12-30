@@ -49,6 +49,7 @@ FIELDS = config("example.Fields", generators={"value": UNIFORM, "time": UNIFORM}
 TENSOR_GENERATORS = {
     "tensor.Vanilla": {"data": [[1.0] * 8] * 4},
     "tensor.SineWave": {"value": UNIFORM, "frequency": 1.0, "phase": 0.0, "amplitude": 2.0},
+    "tensor.Linear": {"value": UNIFORM, "slope": 2.0, "intercept": 1.0},
     "tensor.Add": {"terms": [UNIFORM, 1.0]},
     "tensor.AsinhUniform": {"low": 1.0, "high": 2.0},
     "tensor.Cauchy": {},
