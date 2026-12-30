@@ -9,10 +9,7 @@ A _generator_ is an object that creates data, and the caller chooses the shape o
 >>> from startorch.tensor import Uniform
 >>> generator = Uniform(-5.0, 5.0)
 >>> generator
-Uniform(
-  (low): -5.0
-  (high): 5.0
-)
+Uniform(low=-5.0, high=5.0)
 >>> generator.generate((2, 6)).shape
 torch.Size([2, 6])
 
