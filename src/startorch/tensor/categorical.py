@@ -35,7 +35,7 @@ class MultinomialTensorGenerator(BaseTensorGenerator):
     >>> from startorch.tensor import Multinomial
     >>> generator = Multinomial(torch.ones(10))
     >>> generator
-    MultinomialTensorGenerator(num_categories=10)
+    MultinomialTensorGenerator(weights=tensor([1., 1., 1., 1., 1., 1., 1., 1., 1., 1.]))
     >>> generator.generate(size=(4, 12))
     tensor([[...]])
 
@@ -44,10 +44,8 @@ class MultinomialTensorGenerator(BaseTensorGenerator):
 
     def __init__(self, weights: torch.Tensor | Sequence[float]) -> None:
         super().__init__()
+        self._weights = weights
         self._probabilities = prepare_probabilities(weights)
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(num_categories={self._probabilities.numel()})"
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return torch.multinomial(
@@ -76,7 +74,7 @@ class MultinomialTensorGenerator(BaseTensorGenerator):
         >>> from startorch.tensor import Multinomial
         >>> generator = Multinomial.create_uniform_weights(10)
         >>> generator
-        MultinomialTensorGenerator(num_categories=10)
+        MultinomialTensorGenerator(weights=tensor([1., 1., 1., 1., 1., 1., 1., 1., 1., 1.]))
         >>> generator.generate(size=(4, 12))
         tensor([[...]])
 
@@ -108,7 +106,8 @@ class MultinomialTensorGenerator(BaseTensorGenerator):
         >>> from startorch.tensor import Multinomial
         >>> generator = Multinomial.create_linear_weights(10)
         >>> generator
-        MultinomialTensorGenerator(num_categories=10)
+        MultinomialTensorGenerator(weights=tensor([10.,  9.,  8.,  7.,  6.,  5.,  4.,  3.,  2.,
+         1.]))
         >>> generator.generate(size=(4, 12))
         tensor([[...]])
 
@@ -143,7 +142,9 @@ class MultinomialTensorGenerator(BaseTensorGenerator):
         >>> from startorch.tensor import Multinomial
         >>> generator = Multinomial.create_exp_weights(10)
         >>> generator
-        MultinomialTensorGenerator(num_categories=10)
+        MultinomialTensorGenerator(weights=tensor([1.0000, 0.9048, 0.8187, 0.7408, 0.6703, 0.6065,
+        0.5488, 0.4966, 0.4493,
+                0.4066]))
         >>> generator.generate(size=(4, 12))
         tensor([[...]])
 
@@ -188,9 +189,6 @@ class UniformCategoricalTensorGenerator(BaseTensorGenerator):
             msg = f"num_categories has to be greater than 0 (received: {num_categories})"
             raise ValueError(msg)
         self._num_categories = int(num_categories)
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(num_categories={self._num_categories})"
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return torch.randint(low=0, high=self._num_categories, size=size, generator=rng)

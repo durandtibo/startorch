@@ -5,16 +5,13 @@ from __future__ import annotations
 
 __all__ = ["MultinomialChoiceTimeSeriesGenerator"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import torch
-from coola.formatting.structure import str_indent
 
 from startorch.timeseries.base import (
     BaseTimeSeriesGenerator,
-    setup_timeseries_generator,
 )
-from startorch.utils.format import str_weighted_modules
 from startorch.utils.weight import prepare_weighted_generators
 
 if TYPE_CHECKING:
@@ -68,13 +65,25 @@ class MultinomialChoiceTimeSeriesGenerator(BaseTimeSeriesGenerator):
     ... )
     >>> generator
     MultinomialChoiceTimeSeriesGenerator(
-      (0) [weight=2.0] SequenceTimeSeriesGenerator(
-          (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-          (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-        )
-      (1) [weight=1.0] SequenceTimeSeriesGenerator(
-          (value): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
-          (time): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
+      (generators): (
+          (0): {
+              (weight): 2.0
+              (generator): SequenceTimeSeriesGenerator(
+                  (generators): {
+                      (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+                      (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+                    }
+                )
+            }
+          (1): {
+              (weight): 1.0
+              (generator): SequenceTimeSeriesGenerator(
+                  (generators): {
+                      (value): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
+                      (time): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
+                    }
+                )
+            }
         )
     )
     >>> generator.generate(seq_len=12, batch_size=4)
@@ -86,14 +95,18 @@ class MultinomialChoiceTimeSeriesGenerator(BaseTimeSeriesGenerator):
     def __init__(self, generators: Sequence[dict[str, BaseTimeSeriesGenerator | dict]]) -> None:
         super().__init__()
         generators, weights = prepare_weighted_generators(generators)
-        self._generators = tuple(setup_timeseries_generator(generator) for generator in generators)
+        self._generators = tuple(
+            BaseTimeSeriesGenerator.resolve(generator) for generator in generators
+        )
         self._weights = torch.as_tensor(weights, dtype=torch.float)
 
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_weighted_modules(modules=self._generators, weights=self._weights.tolist())
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+    def _get_repr_args(self) -> dict[str, Any]:
+        return {
+            "generators": tuple(
+                {"weight": weight, "generator": generator}
+                for weight, generator in zip(self._weights.tolist(), self._generators, strict=True)
+            )
+        }
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

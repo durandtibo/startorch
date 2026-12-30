@@ -35,7 +35,16 @@ class VanillaExampleGenerator(BaseExampleGenerator):
     ...     data={"value": torch.ones(10, 3), "time": torch.arange(10)}
     ... )
     >>> generator
-    VanillaExampleGenerator(batch_size=10)
+    VanillaExampleGenerator(data={'value': tensor([[1., 1., 1.],
+            [1., 1., 1.],
+            [1., 1., 1.],
+            [1., 1., 1.],
+            [1., 1., 1.],
+            [1., 1., 1.],
+            [1., 1., 1.],
+            [1., 1., 1.],
+            [1., 1., 1.],
+            [1., 1., 1.]]), 'time': tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])})
     >>> generator.generate(batch_size=5)
     {'value': tensor([[1., 1., 1.],
                       [1., 1., 1.],
@@ -54,9 +63,6 @@ class VanillaExampleGenerator(BaseExampleGenerator):
             raise ValueError(msg)
         self._data = data
         self._batch_size = next(iter(data.values())).shape[0]
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(batch_size={self._batch_size})"
 
     def generate(
         self,

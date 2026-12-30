@@ -33,7 +33,7 @@ class AcoshSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Acosh(RandUniform())
     >>> generator
     AcoshSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -60,7 +60,7 @@ class AsinhSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Asinh(RandUniform())
     >>> generator
     AsinhSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -87,7 +87,7 @@ class AtanhSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Atanh(RandUniform())
     >>> generator
     AtanhSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -114,7 +114,7 @@ class CoshSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Cosh(RandUniform())
     >>> generator
     CoshSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -141,7 +141,7 @@ class SinhSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Sinh(RandUniform())
     >>> generator
     SinhSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -168,7 +168,7 @@ class TanhSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Tanh(RandUniform())
     >>> generator
     TanhSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])

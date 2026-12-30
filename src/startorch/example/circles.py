@@ -76,12 +76,6 @@ class CirclesClassificationExampleGenerator(BaseExampleGenerator):
         check_interval(ratio, low=0.0, high=1.0, name="ratio")
         self._ratio = float(ratio)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(shuffle={self._shuffle}, "
-            f"noise_std={self._noise_std}, factor={self._factor}, ratio={self._ratio})"
-        )
-
     @property
     def factor(self) -> float:
         r"""The scale factor between inner and outer circle."""

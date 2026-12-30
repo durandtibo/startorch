@@ -6,13 +6,13 @@ from __future__ import annotations
 __all__ = ["MultinomialChoiceSequenceGenerator"]
 
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import torch
-from coola.formatting.structure import str_indent
 
-from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
-from startorch.utils.format import str_weighted_modules
+from startorch.sequence.base import (
+    BaseSequenceGenerator,
+)
 from startorch.utils.weight import prepare_weighted_generators
 
 if TYPE_CHECKING:
@@ -61,14 +61,16 @@ class MultinomialChoiceSequenceGenerator(BaseSequenceGenerator):
     def __init__(self, sequences: Sequence[dict[str, BaseSequenceGenerator | dict]]) -> None:
         super().__init__()
         sequences, weights = prepare_weighted_generators(sequences)
-        self._sequences = tuple(setup_sequence_generator(generator) for generator in sequences)
+        self._sequences = tuple(BaseSequenceGenerator.resolve(generator) for generator in sequences)
         self._weights = torch.as_tensor(weights, dtype=torch.float)
 
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_weighted_modules(modules=self._sequences, weights=self._weights.tolist())
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+    def _get_repr_args(self) -> dict[str, Any]:
+        return {
+            "sequences": tuple(
+                {"weight": weight, "generator": generator}
+                for weight, generator in zip(self._weights.tolist(), self._sequences, strict=True)
+            )
+        }
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

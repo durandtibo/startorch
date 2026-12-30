@@ -38,9 +38,6 @@ class ArangeSequenceGenerator(BaseSequenceGenerator):
         super().__init__()
         self._feature_size = to_tuple(feature_size)
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(feature_size={self._feature_size})"
-
     def generate(
         self,
         seq_len: int,

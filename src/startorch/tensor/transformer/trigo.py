@@ -41,9 +41,6 @@ class AcoshTensorTransformer(BaseTensorTransformer):
     ```
     """
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -72,9 +69,6 @@ class AsinhTensorTransformer(BaseTensorTransformer):
 
     ```
     """
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
 
     def transform(
         self,
@@ -105,9 +99,6 @@ class AtanhTensorTransformer(BaseTensorTransformer):
     ```
     """
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -136,9 +127,6 @@ class CoshTensorTransformer(BaseTensorTransformer):
 
     ```
     """
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
 
     def transform(
         self,
@@ -170,9 +158,6 @@ class SincTensorTransformer(BaseTensorTransformer):
     ```
     """
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -203,9 +188,6 @@ class SinhTensorTransformer(BaseTensorTransformer):
     ```
     """
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -234,9 +216,6 @@ class TanhTensorTransformer(BaseTensorTransformer):
 
     ```
     """
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
 
     def transform(
         self,

@@ -24,9 +24,10 @@ __all__ = [
 from typing import TYPE_CHECKING
 
 from batchtensor.tensor import cumsum_along_seq
-from coola.formatting.structure import str_indent, str_mapping, str_sequence
 
-from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
+from startorch.sequence.base import (
+    BaseSequenceGenerator,
+)
 from startorch.sequence.wrapper import BaseWrapperSequenceGenerator
 
 if TYPE_CHECKING:
@@ -48,7 +49,7 @@ class AbsSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Abs(RandNormal())
     >>> generator
     AbsSequenceGenerator(
-      (sequence): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
+      (generator): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -83,8 +84,10 @@ class AddSequenceGenerator(BaseSequenceGenerator):
     >>> generator = Add([RandUniform(), RandNormal()])
     >>> generator
     AddSequenceGenerator(
-      (0): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-      (1): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
+      (sequences): (
+          (0): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+          (1): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
+        )
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -97,10 +100,7 @@ class AddSequenceGenerator(BaseSequenceGenerator):
         if not sequences:
             msg = "No sequence generator. You need to specify at least one sequence generator"
             raise ValueError(msg)
-        self._sequences = tuple(setup_sequence_generator(generator) for generator in sequences)
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(\n  {str_indent(str_sequence(self._sequences))}\n)"
+        self._sequences = tuple(BaseSequenceGenerator.resolve(generator) for generator in sequences)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -129,7 +129,7 @@ class AddScalarSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = AddScalar(RandUniform(), 42.0)
     >>> generator
     AddScalarSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
       (value): 42.0
     )
     >>> generator.generate(seq_len=12, batch_size=4)
@@ -145,10 +145,6 @@ class AddScalarSequenceGenerator(BaseWrapperSequenceGenerator):
     ) -> None:
         super().__init__(generator=generator)
         self._value = value
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"sequence": self._generator, "value": self._value}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -184,7 +180,7 @@ class ClampSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Clamp(RandNormal(), -1.0, 1.0)
     >>> generator
     ClampSequenceGenerator(
-      (sequence): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
+      (generator): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
       (min): -1.0
       (max): 1.0
     )
@@ -207,12 +203,6 @@ class ClampSequenceGenerator(BaseWrapperSequenceGenerator):
         self._min = min
         self._max = max
 
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping({"sequence": self._generator, "min": self._min, "max": self._max})
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
-
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
@@ -234,7 +224,7 @@ class CumsumSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Cumsum(RandUniform())
     >>> generator
     CumsumSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -295,21 +285,9 @@ class DivSequenceGenerator(BaseSequenceGenerator):
         rounding_mode: str | None = None,
     ) -> None:
         super().__init__()
-        self._dividend = setup_sequence_generator(dividend)
-        self._divisor = setup_sequence_generator(divisor)
+        self._dividend = BaseSequenceGenerator.resolve(dividend)
+        self._divisor = BaseSequenceGenerator.resolve(divisor)
         self._rounding_mode = rounding_mode
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping(
-                {
-                    "dividend": self._dividend,
-                    "divisor": self._divisor,
-                    "rounding_mode": self._rounding_mode,
-                }
-            )
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -333,7 +311,7 @@ class ExpSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Exp(RandUniform())
     >>> generator
     ExpSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -389,12 +367,10 @@ class FmodSequenceGenerator(BaseSequenceGenerator):
         divisor: BaseSequenceGenerator | dict | float,
     ) -> None:
         super().__init__()
-        self._dividend = setup_sequence_generator(dividend)
-        self._divisor = setup_sequence_generator(divisor) if isinstance(divisor, dict) else divisor
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"dividend": self._dividend, "divisor": self._divisor}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._dividend = BaseSequenceGenerator.resolve(dividend)
+        self._divisor = (
+            BaseSequenceGenerator.resolve(divisor) if isinstance(divisor, dict) else divisor
+        )
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -420,7 +396,7 @@ class LogSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Log(RandUniform(1.0, 10.0))
     >>> generator
     LogSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=1.0, high=10.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=1.0, high=10.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -455,8 +431,10 @@ class MulSequenceGenerator(BaseSequenceGenerator):
     >>> generator = Mul([RandUniform(), RandNormal()])
     >>> generator
     MulSequenceGenerator(
-      (0): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-      (1): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
+      (sequences): (
+          (0): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+          (1): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
+        )
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -472,10 +450,7 @@ class MulSequenceGenerator(BaseSequenceGenerator):
         if not sequences:
             msg = "No sequence generator. You need to specify at least one sequence generator"
             raise ValueError(msg)
-        self._sequences = tuple(setup_sequence_generator(generator) for generator in sequences)
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(\n  {str_indent(str_sequence(self._sequences))}\n)"
+        self._sequences = tuple(BaseSequenceGenerator.resolve(generator) for generator in sequences)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -504,7 +479,7 @@ class MulScalarSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = MulScalar(RandUniform(), 2.0)
     >>> generator
     MulScalarSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
       (value): 2.0
     )
     >>> generator.generate(seq_len=12, batch_size=4)
@@ -520,10 +495,6 @@ class MulScalarSequenceGenerator(BaseWrapperSequenceGenerator):
     ) -> None:
         super().__init__(generator=generator)
         self._value = value
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"sequence": self._generator, "value": self._value}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -546,7 +517,7 @@ class NegSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Neg(RandUniform())
     >>> generator
     NegSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -573,7 +544,7 @@ class SqrtSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Sqrt(RandUniform(1.0, 4.0))
     >>> generator
     SqrtSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=1.0, high=4.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=1.0, high=4.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -622,12 +593,8 @@ class SubSequenceGenerator(BaseSequenceGenerator):
         sequence2: BaseSequenceGenerator | dict,
     ) -> None:
         super().__init__()
-        self._sequence1 = setup_sequence_generator(sequence1)
-        self._sequence2 = setup_sequence_generator(sequence2)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"sequence1": self._sequence1, "sequence2": self._sequence2}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._sequence1 = BaseSequenceGenerator.resolve(sequence1)
+        self._sequence2 = BaseSequenceGenerator.resolve(sequence2)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

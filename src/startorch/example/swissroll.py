@@ -64,12 +64,6 @@ class SwissRollExampleGenerator(BaseExampleGenerator):
         self._spin = float(spin)
         self._hole = bool(hole)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(noise_std={self._noise_std:,}, "
-            f"spin={self._spin:,}, hole={self._hole})"
-        )
-
     @property
     def noise_std(self) -> float:
         r"""The standard deviation of the Gaussian noise."""

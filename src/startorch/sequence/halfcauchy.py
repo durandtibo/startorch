@@ -12,15 +12,15 @@ __all__ = [
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.random import (
     half_cauchy,
     rand_half_cauchy,
     rand_trunc_half_cauchy,
     trunc_half_cauchy,
 )
-from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
+from startorch.sequence.base import (
+    BaseSequenceGenerator,
+)
 from startorch.utils.conversion import to_tuple
 
 if TYPE_CHECKING:
@@ -53,11 +53,7 @@ class HalfCauchySequenceGenerator(BaseSequenceGenerator):
 
     def __init__(self, scale: BaseSequenceGenerator | dict) -> None:
         super().__init__()
-        self._scale = setup_sequence_generator(scale)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"scale": self._scale}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._scale = BaseSequenceGenerator.resolve(scale)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -104,11 +100,6 @@ class RandHalfCauchySequenceGenerator(BaseSequenceGenerator):
             raise ValueError(msg)
         self._scale = float(scale)
         self._feature_size = to_tuple(feature_size)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(scale={self._scale}, feature_size={self._feature_size})"
-        )
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -164,12 +155,6 @@ class RandTruncHalfCauchySequenceGenerator(BaseSequenceGenerator):
         self._max_value = float(max_value)
         self._feature_size = to_tuple(feature_size)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(scale={self._scale}, max_value={self._max_value}, "
-            f"feature_size={self._feature_size})"
-        )
-
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
@@ -215,12 +200,8 @@ class TruncHalfCauchySequenceGenerator(BaseSequenceGenerator):
         self, scale: BaseSequenceGenerator | dict, max_value: BaseSequenceGenerator | dict
     ) -> None:
         super().__init__()
-        self._scale = setup_sequence_generator(scale)
-        self._max_value = setup_sequence_generator(max_value)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"scale": self._scale, "max_value": self._max_value}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._scale = BaseSequenceGenerator.resolve(scale)
+        self._max_value = BaseSequenceGenerator.resolve(max_value)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

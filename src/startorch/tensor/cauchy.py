@@ -12,10 +12,10 @@ __all__ = [
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.random import cauchy, rand_cauchy, rand_trunc_cauchy, trunc_cauchy
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 
 if TYPE_CHECKING:
     import torch
@@ -52,12 +52,8 @@ class CauchyTensorGenerator(BaseTensorGenerator):
 
     def __init__(self, loc: BaseTensorGenerator | dict, scale: BaseTensorGenerator | dict) -> None:
         super().__init__()
-        self._loc = setup_tensor_generator(loc)
-        self._scale = setup_tensor_generator(scale)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"loc": self._loc, "scale": self._scale}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._loc = BaseTensorGenerator.resolve(loc)
+        self._scale = BaseTensorGenerator.resolve(scale)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return cauchy(
@@ -99,9 +95,6 @@ class RandCauchyTensorGenerator(BaseTensorGenerator):
             msg = f"scale has to be greater than 0 (received: {scale})"
             raise ValueError(msg)
         self._scale = float(scale)
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(loc={self._loc}, scale={self._scale})"
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return rand_cauchy(
@@ -158,12 +151,6 @@ class RandTruncCauchyTensorGenerator(BaseTensorGenerator):
             raise ValueError(msg)
         self._min_value = float(min_value)
         self._max_value = float(max_value)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(loc={self._loc}, scale={self._scale}, "
-            f"min_value={self._min_value}, max_value={self._max_value})"
-        )
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return rand_trunc_cauchy(
@@ -222,23 +209,10 @@ class TruncCauchyTensorGenerator(BaseTensorGenerator):
         max_value: BaseTensorGenerator | dict,
     ) -> None:
         super().__init__()
-        self._loc = setup_tensor_generator(loc)
-        self._scale = setup_tensor_generator(scale)
-        self._min_value = setup_tensor_generator(min_value)
-        self._max_value = setup_tensor_generator(max_value)
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping(
-                {
-                    "loc": self._loc,
-                    "scale": self._scale,
-                    "min_value": self._min_value,
-                    "max_value": self._max_value,
-                }
-            )
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._loc = BaseTensorGenerator.resolve(loc)
+        self._scale = BaseTensorGenerator.resolve(scale)
+        self._min_value = BaseTensorGenerator.resolve(min_value)
+        self._max_value = BaseTensorGenerator.resolve(max_value)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return trunc_cauchy(

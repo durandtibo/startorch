@@ -25,7 +25,7 @@ class FloatTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Float(RandInt(low=0, high=10))
     >>> generator
     FloatTensorGenerator(
-      (tensor): RandIntTensorGenerator(low=0, high=10)
+      (generator): RandIntTensorGenerator(low=0, high=10)
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -49,7 +49,7 @@ class LongTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Long(RandUniform(low=0, high=10))
     >>> generator
     LongTensorGenerator(
-      (tensor): RandUniformTensorGenerator(low=0.0, high=10.0)
+      (generator): RandUniformTensorGenerator(low=0.0, high=10.0)
     )
     >>> generator.generate((2, 6))
     tensor([[...]])

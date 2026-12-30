@@ -21,9 +21,9 @@ __all__ = [
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping, str_sequence
-
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 from startorch.tensor.wrapper import BaseWrapperTensorGenerator
 
 if TYPE_CHECKING:
@@ -46,7 +46,7 @@ class AbsTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Abs(RandNormal())
     >>> generator
     AbsTensorGenerator(
-      (tensor): RandNormalTensorGenerator(mean=0.0, std=1.0)
+      (generator): RandNormalTensorGenerator(mean=0.0, std=1.0)
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -77,7 +77,7 @@ class AddScalarTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = AddScalar(RandUniform(), 10.0)
     >>> generator
     AddScalarTensorGenerator(
-      (tensor): RandUniformTensorGenerator(low=0.0, high=1.0)
+      (generator): RandUniformTensorGenerator(low=0.0, high=1.0)
       (value): 10.0
     )
     >>> generator.generate((2, 6))
@@ -93,10 +93,6 @@ class AddScalarTensorGenerator(BaseWrapperTensorGenerator):
     ) -> None:
         super().__init__(generator=generator)
         self._value = value
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"tensor": self._generator, "value": self._value}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         tensor = self._generator.generate(size=size, rng=rng)
@@ -124,8 +120,10 @@ class AddTensorGenerator(BaseTensorGenerator):
     >>> generator = Add([RandUniform(), RandNormal()])
     >>> generator
     AddTensorGenerator(
-      (0): RandUniformTensorGenerator(low=0.0, high=1.0)
-      (1): RandNormalTensorGenerator(mean=0.0, std=1.0)
+      (generators): (
+          (0): RandUniformTensorGenerator(low=0.0, high=1.0)
+          (1): RandNormalTensorGenerator(mean=0.0, std=1.0)
+        )
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -138,10 +136,7 @@ class AddTensorGenerator(BaseTensorGenerator):
         if not generators:
             msg = "No tensor generator. You need to specify at least one tensor generator"
             raise ValueError(msg)
-        self._generators = tuple(setup_tensor_generator(tensor) for tensor in generators)
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(\n  {str_indent(str_sequence(self._generators))}\n)"
+        self._generators = tuple(BaseTensorGenerator.resolve(tensor) for tensor in generators)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         output = self._generators[0].generate(size=size, rng=rng)
@@ -174,7 +169,7 @@ class ClampTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Clamp(RandUniform(low=1.0, high=50.0), min_value=2.0, max_value=10.0)
     >>> generator
     ClampTensorGenerator(
-      (tensor): RandUniformTensorGenerator(low=1.0, high=50.0)
+      (generator): RandUniformTensorGenerator(low=1.0, high=50.0)
       (min_value): 2.0
       (max_value): 10.0
     )
@@ -196,18 +191,6 @@ class ClampTensorGenerator(BaseWrapperTensorGenerator):
             raise ValueError(msg)
         self._min_value = min_value
         self._max_value = max_value
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping(
-                {
-                    "tensor": self._generator,
-                    "min_value": self._min_value,
-                    "max_value": self._max_value,
-                }
-            )
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return self._generator.generate(size=size, rng=rng).clamp(self._min_value, self._max_value)
@@ -243,6 +226,7 @@ class DivTensorGenerator(BaseTensorGenerator):
     DivTensorGenerator(
       (dividend): RandUniformTensorGenerator(low=0.0, high=1.0)
       (divisor): RandUniformTensorGenerator(low=1.0, high=10.0)
+      (rounding_mode): None
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -257,13 +241,9 @@ class DivTensorGenerator(BaseTensorGenerator):
         rounding_mode: str | None = None,
     ) -> None:
         super().__init__()
-        self._dividend = setup_tensor_generator(dividend)
-        self._divisor = setup_tensor_generator(divisor)
+        self._dividend = BaseTensorGenerator.resolve(dividend)
+        self._divisor = BaseTensorGenerator.resolve(divisor)
         self._rounding_mode = rounding_mode
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"dividend": self._dividend, "divisor": self._divisor}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return self._dividend.generate(size=size, rng=rng).div(
@@ -286,7 +266,7 @@ class ExpTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Exp(RandUniform(low=1.0, high=5.0))
     >>> generator
     ExpTensorGenerator(
-      (tensor): RandUniformTensorGenerator(low=1.0, high=5.0)
+      (generator): RandUniformTensorGenerator(low=1.0, high=5.0)
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -343,12 +323,10 @@ class FmodTensorGenerator(BaseTensorGenerator):
         divisor: BaseTensorGenerator | dict | float,
     ) -> None:
         super().__init__()
-        self._dividend = setup_tensor_generator(dividend)
-        self._divisor = setup_tensor_generator(divisor) if isinstance(divisor, dict) else divisor
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"dividend": self._dividend, "divisor": self._divisor}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._dividend = BaseTensorGenerator.resolve(dividend)
+        self._divisor = (
+            BaseTensorGenerator.resolve(divisor) if isinstance(divisor, dict) else divisor
+        )
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         tensor = self._dividend.generate(size=size, rng=rng)
@@ -373,7 +351,7 @@ class LogTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Log(RandUniform(low=1.0, high=100.0))
     >>> generator
     LogTensorGenerator(
-      (tensor): RandUniformTensorGenerator(low=1.0, high=100.0)
+      (generator): RandUniformTensorGenerator(low=1.0, high=100.0)
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -406,8 +384,10 @@ class MulTensorGenerator(BaseTensorGenerator):
     >>> generator = Mul([RandUniform(), RandNormal()])
     >>> generator
     MulTensorGenerator(
-      (0): RandUniformTensorGenerator(low=0.0, high=1.0)
-      (1): RandNormalTensorGenerator(mean=0.0, std=1.0)
+      (generators): (
+          (0): RandUniformTensorGenerator(low=0.0, high=1.0)
+          (1): RandNormalTensorGenerator(mean=0.0, std=1.0)
+        )
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -420,10 +400,7 @@ class MulTensorGenerator(BaseTensorGenerator):
         if not generators:
             msg = "No tensor generator. You need to specify at least one tensor generator"
             raise ValueError(msg)
-        self._generators = tuple(setup_tensor_generator(generator) for generator in generators)
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(\n  {str_indent(str_sequence(self._generators))}\n)"
+        self._generators = tuple(BaseTensorGenerator.resolve(generator) for generator in generators)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         output = self._generators[0].generate(size=size, rng=rng)
@@ -452,7 +429,8 @@ class MulScalarTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = MulScalar(RandUniform(), 42)
     >>> generator
     MulScalarTensorGenerator(
-      (tensor): RandUniformTensorGenerator(low=0.0, high=1.0)
+      (generator): RandUniformTensorGenerator(low=0.0, high=1.0)
+      (value): 42
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -467,10 +445,6 @@ class MulScalarTensorGenerator(BaseWrapperTensorGenerator):
     ) -> None:
         super().__init__(generator=generator)
         self._value = value
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"tensor": self._generator}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         tensor = self._generator.generate(size=size, rng=rng)
@@ -493,7 +467,7 @@ class NegTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Neg(RandNormal())
     >>> generator
     NegTensorGenerator(
-      (tensor): RandNormalTensorGenerator(mean=0.0, std=1.0)
+      (generator): RandNormalTensorGenerator(mean=0.0, std=1.0)
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -519,7 +493,7 @@ class SqrtTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Sqrt(RandUniform(low=1.0, high=100.0))
     >>> generator
     SqrtTensorGenerator(
-      (tensor): RandUniformTensorGenerator(low=1.0, high=100.0)
+      (generator): RandUniformTensorGenerator(low=1.0, high=100.0)
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -564,12 +538,8 @@ class SubTensorGenerator(BaseTensorGenerator):
         self, tensor1: BaseTensorGenerator | dict, tensor2: BaseTensorGenerator | dict
     ) -> None:
         super().__init__()
-        self._tensor1 = setup_tensor_generator(tensor1)
-        self._tensor2 = setup_tensor_generator(tensor2)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"tensor1": self._tensor1, "tensor2": self._tensor2}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._tensor1 = BaseTensorGenerator.resolve(tensor1)
+        self._tensor2 = BaseTensorGenerator.resolve(tensor2)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return self._tensor1.generate(size=size, rng=rng).sub(

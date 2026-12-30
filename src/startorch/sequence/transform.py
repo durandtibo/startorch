@@ -7,12 +7,9 @@ __all__ = ["TransformSequenceGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.sequence.wrapper import BaseWrapperSequenceGenerator
 from startorch.tensor.transformer.base import (
     BaseTensorTransformer,
-    setup_tensor_transformer,
 )
 
 if TYPE_CHECKING:
@@ -56,13 +53,7 @@ class TransformSequenceGenerator(BaseWrapperSequenceGenerator):
         transformer: BaseTensorTransformer | dict,
     ) -> None:
         super().__init__(generator=generator)
-        self._transformer = setup_tensor_transformer(transformer)
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping({"generator": self._generator, "transformer": self._transformer})
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._transformer = BaseTensorTransformer.resolve(transformer)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

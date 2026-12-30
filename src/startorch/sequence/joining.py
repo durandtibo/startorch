@@ -8,10 +8,13 @@ __all__ = ["Cat2SequenceGenerator"]
 from typing import TYPE_CHECKING
 
 from batchtensor.tensor import cat_along_seq
-from coola.formatting.structure import str_indent, str_mapping
 
-from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
+from startorch.sequence.base import (
+    BaseSequenceGenerator,
+)
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 
 if TYPE_CHECKING:
     import torch
@@ -60,21 +63,9 @@ class Cat2SequenceGenerator(BaseSequenceGenerator):
         changepoint: BaseTensorGenerator | dict,
     ) -> None:
         super().__init__()
-        self._generator1 = setup_sequence_generator(generator1)
-        self._generator2 = setup_sequence_generator(generator2)
-        self._changepoint = setup_tensor_generator(changepoint)
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping(
-                {
-                    "generator1": self._generator1,
-                    "generator2": self._generator2,
-                    "changepoint": self._changepoint,
-                }
-            )
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._generator1 = BaseSequenceGenerator.resolve(generator1)
+        self._generator2 = BaseSequenceGenerator.resolve(generator2)
+        self._changepoint = BaseTensorGenerator.resolve(changepoint)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

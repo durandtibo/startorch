@@ -48,9 +48,6 @@ class AddTensorTransformer(BaseTensorTransformer):
         super().__init__()
         self._value = value
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(value={self._value})"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -101,12 +98,6 @@ class DivTensorTransformer(BaseTensorTransformer):
         self._divisor = divisor
         self._rounding_mode = rounding_mode
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(divisor={self._divisor}, "
-            f"rounding_mode={self._rounding_mode})"
-        )
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -145,9 +136,6 @@ class FmodTensorTransformer(BaseTensorTransformer):
     def __init__(self, divisor: float) -> None:
         super().__init__()
         self._divisor = divisor
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(divisor={self._divisor})"
 
     def transform(
         self,
@@ -188,9 +176,6 @@ class MulTensorTransformer(BaseTensorTransformer):
         super().__init__()
         self._value = value
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(value={self._value})"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -221,9 +206,6 @@ class NegTensorTransformer(BaseTensorTransformer):
 
     ```
     """
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
 
     def transform(
         self,

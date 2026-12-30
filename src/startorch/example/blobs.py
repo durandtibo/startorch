@@ -49,7 +49,7 @@ class BlobsClassificationExampleGenerator(BaseExampleGenerator):
     >>> from startorch.example import BlobsClassification
     >>> generator = BlobsClassification(torch.rand(5, 4))
     >>> generator
-    BlobsClassificationExampleGenerator(num_clusters=5, feature_size=4)
+    BlobsClassificationExampleGenerator(centers=tensor(...), cluster_std=tensor(...))
     >>> batch = generator.generate(batch_size=10)
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
@@ -70,12 +70,6 @@ class BlobsClassificationExampleGenerator(BaseExampleGenerator):
                 f"vs {self._cluster_std.shape}"
             )
             raise RuntimeError(msg)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(num_clusters={self.num_clusters:,}, "
-            f"feature_size={self.feature_size:,})"
-        )
 
     @property
     def centers(self) -> torch.Tensor:
@@ -134,7 +128,7 @@ class BlobsClassificationExampleGenerator(BaseExampleGenerator):
         >>> from startorch.example import BlobsClassification
         >>> generator = BlobsClassification.create_uniform_centers()
         >>> generator
-        BlobsClassificationExampleGenerator(num_clusters=3, feature_size=2)
+        BlobsClassificationExampleGenerator(centers=tensor(...), cluster_std=tensor(...))
         >>> batch = generator.generate(batch_size=10)
         >>> batch
         {'target': tensor([...]), 'feature': tensor([[...]])}

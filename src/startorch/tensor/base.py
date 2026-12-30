@@ -2,23 +2,20 @@ r"""Contain the base class to implement a tensor generator."""
 
 from __future__ import annotations
 
-__all__ = ["BaseTensorGenerator", "is_tensor_generator_config", "setup_tensor_generator"]
+__all__ = [
+    "BaseTensorGenerator",
+]
 
-import logging
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from typing import TYPE_CHECKING
 
-from coola.factory import is_object_config, resolve_object
-
-from startorch.utils.format import str_target_object
+from startorch.base import Configurable
 
 if TYPE_CHECKING:
     import torch
 
-logger = logging.getLogger(__name__)
 
-
-class BaseTensorGenerator(ABC):
+class BaseTensorGenerator(Configurable):
     r"""Define the base class to generate tensor.
 
     A child class has to implement the ``generate`` method.
@@ -60,65 +57,3 @@ class BaseTensorGenerator(ABC):
 
         ```
         """
-
-
-def is_tensor_generator_config(config: dict) -> bool:
-    r"""Indicate if the input configuration is a configuration for a
-    ``BaseTensorGenerator``.
-
-    This function only checks if the value of the key  ``_target_``
-    is valid. It does not check the other values. If ``_target_``
-    indicates a function, the returned type hint is used to check
-    the class.
-
-    Args:
-        config: The configuration to check.
-
-    Returns:
-        ``True`` if the input configuration is a configuration for a
-            ``BaseTensorGenerator`` object.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import is_tensor_generator_config
-    >>> is_tensor_generator_config({"_target_": "startorch.tensor.RandUniform"})
-    True
-
-    ```
-    """
-    return is_object_config(config, BaseTensorGenerator)
-
-
-def setup_tensor_generator(generator: BaseTensorGenerator | dict) -> BaseTensorGenerator:
-    r"""Set up a tensor generator.
-
-    The tensor generator is instantiated from its configuration by
-    using the ``BaseTensorGenerator`` factory function.
-
-    Args:
-        generator: A tensor generator or its configuration.
-
-    Returns:
-        A tensor generator.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import setup_tensor_generator
-    >>> setup_tensor_generator({"_target_": "startorch.tensor.RandUniform"})
-    RandUniformTensorGenerator(low=0.0, high=1.0)
-
-    ```
-    """
-    if isinstance(generator, dict):
-        logger.info(
-            "Initializing a tensor generator from its configuration... %s",
-            str_target_object(generator),
-        )
-        generator = resolve_object(generator, BaseTensorGenerator)
-    if not isinstance(generator, BaseTensorGenerator):
-        logger.warning("generator is not a `BaseTensorGenerator` (received: %s)", type(generator))
-    return generator

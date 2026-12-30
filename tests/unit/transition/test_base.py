@@ -3,44 +3,44 @@ from __future__ import annotations
 import pytest
 from coola.factory import OBJECT_TARGET
 
+from startorch.base import is_config
 from startorch.transition import (
+    BaseTransitionGenerator,
     Diagonal,
-    is_transition_generator_config,
-    setup_transition_generator,
 )
 
-####################################################
-#     Tests for is_transition_generator_config     #
-####################################################
+############################################################
+#     Tests for is_config with BaseTransitionGenerator     #
+############################################################
 
 
-def test_is_transition_generator_config_true() -> None:
-    assert is_transition_generator_config({OBJECT_TARGET: "startorch.transition.Diagonal"})
+def test_is_config_transition_generator_true() -> None:
+    assert is_config({OBJECT_TARGET: "startorch.transition.Diagonal"}, BaseTransitionGenerator)
 
 
-def test_is_transition_generator_config_false() -> None:
-    assert not is_transition_generator_config({OBJECT_TARGET: "torch.nn.Identity"})
+def test_is_config_transition_generator_false() -> None:
+    assert not is_config({OBJECT_TARGET: "torch.nn.Identity"}, BaseTransitionGenerator)
 
 
-################################################
-#     Tests for setup_transition_generator     #
-################################################
+#####################################################
+#     Tests for BaseTransitionGenerator.resolve     #
+#####################################################
 
 
-def test_setup_transition_generator_object() -> None:
+def test_transition_generator_resolve_object() -> None:
     generator = Diagonal()
-    assert setup_transition_generator(generator) is generator
+    assert BaseTransitionGenerator.resolve(generator) is generator
 
 
-def test_setup_transition_generator_dict() -> None:
+def test_transition_generator_resolve_dict() -> None:
     assert isinstance(
-        setup_transition_generator({OBJECT_TARGET: "startorch.transition.Diagonal"}),
+        BaseTransitionGenerator.resolve({OBJECT_TARGET: "startorch.transition.Diagonal"}),
         Diagonal,
     )
 
 
-def test_setup_transition_generator_incorrect_type() -> None:
+def test_transition_generator_resolve_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"Received object is not a"):
-        setup_transition_generator(
+        BaseTransitionGenerator.resolve(
             {OBJECT_TARGET: "startorch.sequence.RandInt", "low": 0, "high": 10}
         )

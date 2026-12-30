@@ -7,10 +7,10 @@ __all__ = ["TensorSequenceGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.sequence.base import BaseSequenceGenerator
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 from startorch.utils.conversion import to_tuple
 
 if TYPE_CHECKING:
@@ -50,12 +50,8 @@ class TensorSequenceGenerator(BaseSequenceGenerator):
         feature_size: tuple[int, ...] | list[int] | int = (),
     ) -> None:
         super().__init__()
-        self._tensor = setup_tensor_generator(tensor)
+        self._tensor = BaseTensorGenerator.resolve(tensor)
         self._feature_size = to_tuple(feature_size)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"tensor": self._tensor, "feature_size": self._feature_size}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

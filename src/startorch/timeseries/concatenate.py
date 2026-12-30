@@ -7,11 +7,8 @@ __all__ = ["ConcatenateTimeSeriesGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_sequence
-
 from startorch.timeseries.base import (
     BaseTimeSeriesGenerator,
-    setup_timeseries_generator,
 )
 
 if TYPE_CHECKING:
@@ -45,12 +42,18 @@ class ConcatenateTimeSeriesGenerator(BaseTimeSeriesGenerator):
     ... )
     >>> generator
     ConcatenateTimeSeriesGenerator(
-      (0): SequenceTimeSeriesGenerator(
-          (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-          (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-        )
-      (1): SequenceTimeSeriesGenerator(
-          (label): RandIntSequenceGenerator(low=0, high=10, feature_size=())
+      (generators): (
+          (0): SequenceTimeSeriesGenerator(
+              (generators): {
+                  (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+                  (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+                }
+            )
+          (1): SequenceTimeSeriesGenerator(
+              (generators): {
+                  (label): RandIntSequenceGenerator(low=0, high=10, feature_size=())
+                }
+            )
         )
     )
     >>> generator.generate(seq_len=10, batch_size=5)
@@ -64,11 +67,7 @@ class ConcatenateTimeSeriesGenerator(BaseTimeSeriesGenerator):
         generators: Sequence[BaseTimeSeriesGenerator | dict],
     ) -> None:
         super().__init__()
-        self._generators = [setup_timeseries_generator(generator) for generator in generators]
-
-    def __repr__(self) -> str:
-        args = str_indent(str_sequence(self._generators))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._generators = [BaseTimeSeriesGenerator.resolve(generator) for generator in generators]
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

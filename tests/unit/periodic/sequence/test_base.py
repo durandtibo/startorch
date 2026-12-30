@@ -3,44 +3,45 @@ from __future__ import annotations
 import pytest
 from coola.factory import OBJECT_TARGET
 
+from startorch.base import is_config
 from startorch.periodic.sequence import (
+    BasePeriodicSequenceGenerator,
     Repeat,
-    is_periodic_sequence_generator_config,
-    setup_periodic_sequence_generator,
 )
 from startorch.sequence import RandUniform
 
-###########################################################
-#     Tests for is_periodic_sequence_generator_config     #
-###########################################################
+##################################################################
+#     Tests for is_config with BasePeriodicSequenceGenerator     #
+##################################################################
 
 
-def test_is_periodic_sequence_generator_config_true() -> None:
-    assert is_periodic_sequence_generator_config(
+def test_is_config_periodic_sequence_generator_true() -> None:
+    assert is_config(
         {
             OBJECT_TARGET: "startorch.periodic.sequence.Repeat",
             "generator": {OBJECT_TARGET: "startorch.sequence.RandUniform"},
-        }
+        },
+        BasePeriodicSequenceGenerator,
     )
 
 
 def test_is_periodic_sequence_generator_false() -> None:
-    assert not is_periodic_sequence_generator_config({OBJECT_TARGET: "torch.nn.Identity"})
+    assert not is_config({OBJECT_TARGET: "torch.nn.Identity"}, BasePeriodicSequenceGenerator)
 
 
-#######################################################
-#     Tests for setup_periodic_sequence_generator     #
-#######################################################
+###########################################################
+#     Tests for BasePeriodicSequenceGenerator.resolve     #
+###########################################################
 
 
-def test_setup_periodic_sequence_generator_object() -> None:
+def test_periodic_sequence_generator_resolve_object() -> None:
     generator = Repeat(RandUniform())
-    assert setup_periodic_sequence_generator(generator) is generator
+    assert BasePeriodicSequenceGenerator.resolve(generator) is generator
 
 
-def test_setup_periodic_sequence_generator_dict() -> None:
+def test_periodic_sequence_generator_resolve_dict() -> None:
     assert isinstance(
-        setup_periodic_sequence_generator(
+        BasePeriodicSequenceGenerator.resolve(
             {
                 OBJECT_TARGET: "startorch.periodic.sequence.Repeat",
                 "generator": {OBJECT_TARGET: "startorch.sequence.RandUniform"},
@@ -50,8 +51,8 @@ def test_setup_periodic_sequence_generator_dict() -> None:
     )
 
 
-def test_setup_periodic_sequence_generator_incorrect_type() -> None:
+def test_periodic_sequence_generator_resolve_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"Received object is not a"):
-        setup_periodic_sequence_generator(
+        BasePeriodicSequenceGenerator.resolve(
             {OBJECT_TARGET: "startorch.sequence.RandInt", "low": 0, "high": 10}
         )

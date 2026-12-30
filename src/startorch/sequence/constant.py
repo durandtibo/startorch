@@ -27,7 +27,7 @@ class ConstantSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Constant(RandUniform())
     >>> generator
     ConstantSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=6, batch_size=2)
     tensor([[...]])
@@ -92,11 +92,6 @@ class FullSequenceGenerator(BaseSequenceGenerator):
         super().__init__()
         self._value = value
         self._feature_size = to_tuple(feature_size)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(value={self._value}, feature_size={self._feature_size})"
-        )
 
     def generate(
         self,

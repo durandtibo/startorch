@@ -12,10 +12,10 @@ __all__ = [
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.random import cauchy, rand_cauchy, rand_trunc_cauchy, trunc_cauchy
-from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
+from startorch.sequence.base import (
+    BaseSequenceGenerator,
+)
 from startorch.utils.conversion import to_tuple
 
 if TYPE_CHECKING:
@@ -58,12 +58,8 @@ class CauchySequenceGenerator(BaseSequenceGenerator):
         scale: BaseSequenceGenerator | dict,
     ) -> None:
         super().__init__()
-        self._loc = setup_sequence_generator(loc)
-        self._scale = setup_sequence_generator(scale)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"loc": self._loc, "scale": self._scale}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._loc = BaseSequenceGenerator.resolve(loc)
+        self._scale = BaseSequenceGenerator.resolve(scale)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -114,12 +110,6 @@ class RandCauchySequenceGenerator(BaseSequenceGenerator):
             raise ValueError(msg)
         self._scale = float(scale)
         self._feature_size = to_tuple(feature_size)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(loc={self._loc}, scale={self._scale}, "
-            f"feature_size={self._feature_size})"
-        )
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -183,13 +173,6 @@ class RandTruncCauchySequenceGenerator(BaseSequenceGenerator):
 
         self._feature_size = to_tuple(feature_size)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(loc={self._loc}, scale={self._scale}, "
-            f"min_value={self._min_value}, max_value={self._max_value}, "
-            f"feature_size={self._feature_size})"
-        )
-
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
@@ -249,23 +232,10 @@ class TruncCauchySequenceGenerator(BaseSequenceGenerator):
         max_value: BaseSequenceGenerator | dict,
     ) -> None:
         super().__init__()
-        self._loc = setup_sequence_generator(loc)
-        self._scale = setup_sequence_generator(scale)
-        self._min_value = setup_sequence_generator(min_value)
-        self._max_value = setup_sequence_generator(max_value)
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping(
-                {
-                    "loc": self._loc,
-                    "scale": self._scale,
-                    "min_value": self._min_value,
-                    "max_value": self._max_value,
-                }
-            )
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._loc = BaseSequenceGenerator.resolve(loc)
+        self._scale = BaseSequenceGenerator.resolve(scale)
+        self._min_value = BaseSequenceGenerator.resolve(min_value)
+        self._max_value = BaseSequenceGenerator.resolve(max_value)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

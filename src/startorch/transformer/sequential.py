@@ -8,9 +8,9 @@ __all__ = ["SequentialTransformer"]
 import logging
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import repr_indent, repr_sequence
-
-from startorch.transformer.base import BaseTransformer, setup_transformer
+from startorch.transformer.base import (
+    BaseTransformer,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Sequence
@@ -45,17 +45,19 @@ class SequentialTransformer(BaseTransformer):
     ... )
     >>> transformer
     SequentialTransformer(
-      (0): TensorTransformer(
-          (transformer): AbsTensorTransformer()
-          (input): input
-          (output): output1
-          (exist_ok): False
-        )
-      (1): TensorTransformer(
-          (transformer): ClampTensorTransformer(min=-1, max=2)
-          (input): input
-          (output): output2
-          (exist_ok): False
+      (transformers): (
+          (0): TensorTransformer(
+              (transformer): AbsTensorTransformer()
+              (input): 'input'
+              (output): 'output1'
+              (exist_ok): False
+            )
+          (1): TensorTransformer(
+              (transformer): ClampTensorTransformer(min=-1, max=2)
+              (input): 'input'
+              (output): 'output2'
+              (exist_ok): False
+            )
         )
     )
     >>> data = {"input": torch.tensor([[1.0, -2.0, 3.0], [-4.0, 5.0, -6.0]])}
@@ -73,11 +75,7 @@ class SequentialTransformer(BaseTransformer):
 
     def __init__(self, transformers: Sequence[BaseTransformer | dict]) -> None:
         super().__init__()
-        self._transformers = [setup_transformer(transformer) for transformer in transformers]
-
-    def __repr__(self) -> str:
-        args = repr_indent(repr_sequence(self._transformers))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._transformers = [BaseTransformer.resolve(transformer) for transformer in transformers]
 
     def transform(
         self,

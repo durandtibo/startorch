@@ -15,7 +15,6 @@ __all__ = [
 
 
 import torch
-from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.random import (
     asinh_uniform,
@@ -25,7 +24,9 @@ from startorch.random import (
     rand_uniform,
     uniform,
 )
-from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
+from startorch.sequence.base import (
+    BaseSequenceGenerator,
+)
 from startorch.utils.conversion import to_tuple
 
 
@@ -61,12 +62,8 @@ class AsinhUniformSequenceGenerator(BaseSequenceGenerator):
         self, low: BaseSequenceGenerator | dict, high: BaseSequenceGenerator | dict
     ) -> None:
         super().__init__()
-        self._low = setup_sequence_generator(low)
-        self._high = setup_sequence_generator(high)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"low": self._low, "high": self._high}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._low = BaseSequenceGenerator.resolve(low)
+        self._high = BaseSequenceGenerator.resolve(high)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -110,12 +107,8 @@ class LogUniformSequenceGenerator(BaseSequenceGenerator):
         self, low: BaseSequenceGenerator | dict, high: BaseSequenceGenerator | dict
     ) -> None:
         super().__init__()
-        self._low = setup_sequence_generator(low)
-        self._high = setup_sequence_generator(high)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"low": self._low, "high": self._high}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._low = BaseSequenceGenerator.resolve(low)
+        self._high = BaseSequenceGenerator.resolve(high)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -168,12 +161,6 @@ class RandAsinhUniformSequenceGenerator(BaseSequenceGenerator):
         self._high = float(high)
         self._feature_size = to_tuple(feature_size)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(low={self._low}, "
-            f"high={self._high}, feature_size={self._feature_size})"
-        )
-
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
@@ -225,12 +212,6 @@ class RandIntSequenceGenerator(BaseSequenceGenerator):
         self._low = int(low)
         self._high = int(high)
         self._feature_size = to_tuple(feature_size)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(low={self._low}, "
-            f"high={self._high}, feature_size={self._feature_size})"
-        )
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -289,12 +270,6 @@ class RandLogUniformSequenceGenerator(BaseSequenceGenerator):
         self._high = float(high)
         self._feature_size = to_tuple(feature_size)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(low={self._low}, "
-            f"high={self._high}, feature_size={self._feature_size})"
-        )
-
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
@@ -347,12 +322,6 @@ class RandUniformSequenceGenerator(BaseSequenceGenerator):
         self._high = float(high)
         self._feature_size = to_tuple(feature_size)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(low={self._low}, "
-            f"high={self._high}, feature_size={self._feature_size})"
-        )
-
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
@@ -396,12 +365,8 @@ class UniformSequenceGenerator(BaseSequenceGenerator):
         self, low: BaseSequenceGenerator | dict, high: BaseSequenceGenerator | dict
     ) -> None:
         super().__init__()
-        self._low = setup_sequence_generator(low)
-        self._high = setup_sequence_generator(high)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"low": self._low, "high": self._high}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._low = BaseSequenceGenerator.resolve(low)
+        self._high = BaseSequenceGenerator.resolve(high)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

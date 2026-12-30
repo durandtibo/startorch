@@ -7,10 +7,11 @@ __all__ = ["PoissonSequenceGenerator", "RandPoissonSequenceGenerator"]
 
 
 import torch
-from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.random import rand_poisson
-from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
+from startorch.sequence.base import (
+    BaseSequenceGenerator,
+)
 from startorch.sequence.constant import ConstantSequenceGenerator
 from startorch.utils.conversion import to_tuple
 
@@ -45,11 +46,7 @@ class PoissonSequenceGenerator(BaseSequenceGenerator):
 
     def __init__(self, rate: BaseSequenceGenerator | dict) -> None:
         super().__init__()
-        self._rate = setup_sequence_generator(rate)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"rate": self._rate}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._rate = BaseSequenceGenerator.resolve(rate)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -132,11 +129,6 @@ class RandPoissonSequenceGenerator(BaseSequenceGenerator):
             raise ValueError(msg)
         self._rate = float(rate)
         self._feature_size = to_tuple(feature_size)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(rate={self._rate}, feature_size={self._feature_size})"
-        )
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

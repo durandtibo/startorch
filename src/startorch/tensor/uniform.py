@@ -14,7 +14,6 @@ __all__ = [
 ]
 
 import torch
-from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.random import (
     asinh_uniform,
@@ -24,7 +23,9 @@ from startorch.random import (
     rand_uniform,
     uniform,
 )
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 
 
 class AsinhUniformTensorGenerator(BaseTensorGenerator):
@@ -58,12 +59,8 @@ class AsinhUniformTensorGenerator(BaseTensorGenerator):
 
     def __init__(self, low: BaseTensorGenerator | dict, high: BaseTensorGenerator | dict) -> None:
         super().__init__()
-        self._low = setup_tensor_generator(low)
-        self._high = setup_tensor_generator(high)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"low": self._low, "high": self._high}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._low = BaseTensorGenerator.resolve(low)
+        self._high = BaseTensorGenerator.resolve(high)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return asinh_uniform(
@@ -104,12 +101,8 @@ class LogUniformTensorGenerator(BaseTensorGenerator):
 
     def __init__(self, low: BaseTensorGenerator | dict, high: BaseTensorGenerator | dict) -> None:
         super().__init__()
-        self._low = setup_tensor_generator(low)
-        self._high = setup_tensor_generator(high)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"low": self._low, "high": self._high}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._low = BaseTensorGenerator.resolve(low)
+        self._high = BaseTensorGenerator.resolve(high)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return log_uniform(
@@ -149,9 +142,6 @@ class RandAsinhUniformTensorGenerator(BaseTensorGenerator):
             raise ValueError(msg)
         self._high = float(high)
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(low={self._low}, high={self._high})"
-
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return rand_asinh_uniform(
             size=size,
@@ -190,9 +180,6 @@ class RandIntTensorGenerator(BaseTensorGenerator):
             msg = f"high ({high}) has to be greater than low ({low})"
             raise ValueError(msg)
         self._high = int(high)
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(low={self._low}, high={self._high})"
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return torch.randint(size=size, low=self._low, high=self._high, generator=rng)
@@ -236,9 +223,6 @@ class RandLogUniformTensorGenerator(BaseTensorGenerator):
             raise ValueError(msg)
         self._high = float(high)
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(low={self._low}, high={self._high})"
-
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return rand_log_uniform(
             size=size,
@@ -278,9 +262,6 @@ class RandUniformTensorGenerator(BaseTensorGenerator):
             raise ValueError(msg)
         self._high = float(high)
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(low={self._low}, high={self._high})"
-
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return rand_uniform(size=size, low=self._low, high=self._high, generator=rng)
 
@@ -316,12 +297,8 @@ class UniformTensorGenerator(BaseTensorGenerator):
 
     def __init__(self, low: BaseTensorGenerator | dict, high: BaseTensorGenerator | dict) -> None:
         super().__init__()
-        self._low = setup_tensor_generator(low)
-        self._high = setup_tensor_generator(high)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"low": self._low, "high": self._high}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._low = BaseTensorGenerator.resolve(low)
+        self._high = BaseTensorGenerator.resolve(high)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return uniform(

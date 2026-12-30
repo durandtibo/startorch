@@ -7,11 +7,8 @@ __all__ = ["MaskTransitionGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.transition.base import (
     BaseTransitionGenerator,
-    setup_transition_generator,
 )
 from startorch.utils.mask import mask_square_matrix
 
@@ -53,12 +50,8 @@ class MaskTransitionGenerator(BaseTransitionGenerator):
 
     def __init__(self, generator: BaseTransitionGenerator | dict, *, num_mask: int) -> None:
         super().__init__()
-        self._generator = setup_transition_generator(generator)
+        self._generator = BaseTransitionGenerator.resolve(generator)
         self._num_mask = num_mask
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"generator": self._generator, "num_mask": self._num_mask}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(
         self,

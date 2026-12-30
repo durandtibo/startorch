@@ -10,10 +10,11 @@ import math
 from typing import TYPE_CHECKING
 
 from batchtensor.nested import repeat_along_seq, slice_along_seq
-from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.periodic.timeseries import BasePeriodicTimeSeriesGenerator
-from startorch.timeseries import BaseTimeSeriesGenerator, setup_timeseries_generator
+from startorch.timeseries import (
+    BaseTimeSeriesGenerator,
+)
 from startorch.utils.validation import check_integer_ge
 
 if TYPE_CHECKING:
@@ -43,8 +44,10 @@ class RepeatPeriodicTimeSeriesGenerator(BasePeriodicTimeSeriesGenerator):
     >>> generator
     RepeatPeriodicTimeSeriesGenerator(
       (generator): SequenceTimeSeriesGenerator(
-          (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-          (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+          (generators): {
+              (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+              (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+            }
         )
     )
     >>> generator.generate(seq_len=12, period=4, batch_size=4)
@@ -55,11 +58,7 @@ class RepeatPeriodicTimeSeriesGenerator(BasePeriodicTimeSeriesGenerator):
 
     def __init__(self, generator: BaseTimeSeriesGenerator | dict) -> None:
         super().__init__()
-        self._generator = setup_timeseries_generator(generator)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"generator": self._generator}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._generator = BaseTimeSeriesGenerator.resolve(generator)
 
     def generate(
         self, seq_len: int, period: int, batch_size: int = 1, rng: torch.Generator | None = None

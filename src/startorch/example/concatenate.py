@@ -7,9 +7,9 @@ __all__ = ["ConcatenateExampleGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_sequence
-
-from startorch.example.base import BaseExampleGenerator, setup_example_generator
+from startorch.example.base import (
+    BaseExampleGenerator,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Sequence
@@ -43,14 +43,20 @@ class ConcatenateExampleGenerator(BaseExampleGenerator):
     ... )
     >>> generator
     ConcatenateExampleGenerator(
-      (0): TensorExampleGenerator(
-          (value): RandUniformTensorGenerator(low=0.0, high=1.0)
-          (time): RandUniformTensorGenerator(low=0.0, high=1.0)
-          (size): (6,)
-        )
-      (1): TensorExampleGenerator(
-          (label): RandIntTensorGenerator(low=0, high=10)
-          (size): ()
+      (generators): (
+          (0): TensorExampleGenerator(
+              (generators): {
+                  (value): RandUniformTensorGenerator(low=0.0, high=1.0)
+                  (time): RandUniformTensorGenerator(low=0.0, high=1.0)
+                }
+              (size): (6,)
+            )
+          (1): TensorExampleGenerator(
+              (generators): {
+                  (label): RandIntTensorGenerator(low=0, high=10)
+                }
+              (size): ()
+            )
         )
     )
     >>> generator.generate(batch_size=10)
@@ -64,11 +70,7 @@ class ConcatenateExampleGenerator(BaseExampleGenerator):
         generators: Sequence[BaseExampleGenerator | dict],
     ) -> None:
         super().__init__()
-        self._generators = [setup_example_generator(generator) for generator in generators]
-
-    def __repr__(self) -> str:
-        args = str_indent(str_sequence(self._generators))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._generators = [BaseExampleGenerator.resolve(generator) for generator in generators]
 
     def generate(
         self, batch_size: int = 1, rng: torch.Generator | None = None

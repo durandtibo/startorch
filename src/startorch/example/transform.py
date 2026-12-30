@@ -8,10 +8,12 @@ __all__ = ["TransformExampleGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
-from startorch.example.base import BaseExampleGenerator, setup_example_generator
-from startorch.transformer.base import BaseTransformer, setup_transformer
+from startorch.example.base import (
+    BaseExampleGenerator,
+)
+from startorch.transformer.base import (
+    BaseTransformer,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
@@ -42,11 +44,12 @@ class TransformExampleGenerator(BaseExampleGenerator):
     ... )
     >>> generator
     TransformExampleGenerator(
-      (generator): HypercubeClassificationExampleGenerator(num_classes=5, feature_size=6, noise_std=0.2)
+      (generator): HypercubeClassificationExampleGenerator(num_classes=5, feature_size=6,
+    noise_std=0.2)
       (transformer): TensorTransformer(
           (transformer): AbsTensorTransformer()
-          (input): feature
-          (output): feature_transformed
+          (input): 'feature'
+          (output): 'feature_transformed'
           (exist_ok): False
         )
     )
@@ -62,14 +65,8 @@ class TransformExampleGenerator(BaseExampleGenerator):
         transformer: BaseTransformer | dict,
     ) -> None:
         super().__init__()
-        self._generator = setup_example_generator(generator)
-        self._transformer = setup_transformer(transformer)
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping({"generator": self._generator, "transformer": self._transformer})
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._generator = BaseExampleGenerator.resolve(generator)
+        self._transformer = BaseTransformer.resolve(transformer)
 
     def generate(
         self, batch_size: int = 1, rng: torch.Generator | None = None

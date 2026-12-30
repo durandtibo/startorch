@@ -28,7 +28,10 @@ class VanillaSequenceGenerator(BaseSequenceGenerator):
     >>> from startorch.sequence import VanillaSequenceGenerator
     >>> generator = VanillaSequenceGenerator(data=torch.arange(40).view(4, 10))
     >>> generator
-    VanillaSequenceGenerator(batch_size=4, seq_len=10)
+    VanillaSequenceGenerator(data=tensor([[ 0,  1,  2,  3,  4,  5,  6,  7,  8,  9],
+            [10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+            [20, 21, 22, 23, 24, 25, 26, 27, 28, 29],
+            [30, 31, 32, 33, 34, 35, 36, 37, 38, 39]]))
     >>> generator.generate(batch_size=3, seq_len=6)
     tensor([[ 0,  1,  2,  3,  4,  5],
             [10, 11, 12, 13, 14, 15],
@@ -42,9 +45,6 @@ class VanillaSequenceGenerator(BaseSequenceGenerator):
         self._data = data
         self._batch_size = data.shape[0]
         self._seq_len = data.shape[1]
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(batch_size={self._batch_size:,}, seq_len={self._seq_len:,})"
 
     def generate(
         self,

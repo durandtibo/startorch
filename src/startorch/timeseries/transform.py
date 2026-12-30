@@ -8,13 +8,12 @@ __all__ = ["TransformTimeSeriesGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.timeseries.base import (
     BaseTimeSeriesGenerator,
-    setup_timeseries_generator,
 )
-from startorch.transformer.base import BaseTransformer, setup_transformer
+from startorch.transformer.base import (
+    BaseTransformer,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
@@ -47,13 +46,15 @@ class TransformTimeSeriesGenerator(BaseTimeSeriesGenerator):
     >>> generator
     TransformTimeSeriesGenerator(
       (generator): SequenceTimeSeriesGenerator(
-          (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-          (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+          (generators): {
+              (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+              (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+            }
         )
       (transformer): TensorTransformer(
           (transformer): AbsTensorTransformer()
-          (input): value
-          (output): value_transformed
+          (input): 'value'
+          (output): 'value_transformed'
           (exist_ok): False
         )
     )
@@ -69,14 +70,8 @@ class TransformTimeSeriesGenerator(BaseTimeSeriesGenerator):
         transformer: BaseTransformer | dict,
     ) -> None:
         super().__init__()
-        self._generator = setup_timeseries_generator(generator)
-        self._transformer = setup_transformer(transformer)
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping({"generator": self._generator, "transformer": self._transformer})
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._generator = BaseTimeSeriesGenerator.resolve(generator)
+        self._transformer = BaseTransformer.resolve(transformer)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

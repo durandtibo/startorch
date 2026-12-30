@@ -32,9 +32,6 @@ class FloatTensorTransformer(BaseTensorTransformer):
     ```
     """
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -62,9 +59,6 @@ class LongTensorTransformer(BaseTensorTransformer):
 
     ```
     """
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
 
     def transform(
         self,

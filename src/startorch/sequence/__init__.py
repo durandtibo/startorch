@@ -149,8 +149,6 @@ __all__ = [
     "UniformCategoricalSequenceGenerator",
     "UniformSequenceGenerator",
     "VanillaSequenceGenerator",
-    "is_sequence_generator_config",
-    "setup_sequence_generator",
 ]
 
 from startorch.sequence.ar import (
@@ -159,8 +157,6 @@ from startorch.sequence.ar import (
 )
 from startorch.sequence.base import (
     BaseSequenceGenerator,
-    is_sequence_generator_config,
-    setup_sequence_generator,
 )
 from startorch.sequence.categorical import (
     MultinomialSequenceGenerator,

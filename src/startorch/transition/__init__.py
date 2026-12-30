@@ -15,14 +15,10 @@ __all__ = [
     "TensorTransitionGenerator",
     "Transform",
     "TransformTransitionGenerator",
-    "is_transition_generator_config",
-    "setup_transition_generator",
 ]
 
 from startorch.transition.base import (
     BaseTransitionGenerator,
-    is_transition_generator_config,
-    setup_transition_generator,
 )
 from startorch.transition.diag import (
     DiagonalTransitionGenerator,

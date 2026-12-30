@@ -26,6 +26,17 @@ def test_multinomial_choice_str() -> None:
     ).startswith("MultinomialChoiceTensorGenerator(")
 
 
+def test_multinomial_choice_get_repr_args() -> None:
+    first = RandUniform()
+    second = RandNormal()
+    generator = MultinomialChoice(
+        ({WEIGHT: 2.0, GENERATOR: first}, {WEIGHT: 1.0, GENERATOR: second})
+    )
+    assert generator._get_repr_args() == {
+        "generators": ({"weight": 2.0, "generator": first}, {"weight": 1.0, "generator": second})
+    }
+
+
 def test_multinomial_choice_generators() -> None:
     generator = MultinomialChoice(
         (

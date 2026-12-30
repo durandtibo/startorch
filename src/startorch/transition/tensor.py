@@ -7,9 +7,9 @@ __all__ = ["TensorTransitionGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
-from startorch.tensor import BaseTensorGenerator, setup_tensor_generator
+from startorch.tensor import (
+    BaseTensorGenerator,
+)
 from startorch.transition import BaseTransitionGenerator
 
 if TYPE_CHECKING:
@@ -43,11 +43,7 @@ class TensorTransitionGenerator(BaseTransitionGenerator):
 
     def __init__(self, generator: BaseTensorGenerator | dict) -> None:
         super().__init__()
-        self._generator = setup_tensor_generator(generator)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"generator": self._generator}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._generator = BaseTensorGenerator.resolve(generator)
 
     def generate(
         self,

@@ -7,9 +7,9 @@ __all__ = ["SineWaveSequenceGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
-from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
+from startorch.sequence.base import (
+    BaseSequenceGenerator,
+)
 from startorch.transformer import sine_wave
 
 if TYPE_CHECKING:
@@ -50,13 +50,13 @@ class SineWaveSequenceGenerator(BaseSequenceGenerator):
     SineWaveSequenceGenerator(
       (value): ArangeSequenceGenerator(feature_size=(1,))
       (frequency): ConstantSequenceGenerator(
-          (sequence): RandLogUniformSequenceGenerator(low=0.01, high=0.1, feature_size=(1,))
+          (generator): RandLogUniformSequenceGenerator(low=0.01, high=0.1, feature_size=(1,))
         )
       (phase): ConstantSequenceGenerator(
-          (sequence): RandUniformSequenceGenerator(low=-1.0, high=1.0, feature_size=(1,))
+          (generator): RandUniformSequenceGenerator(low=-1.0, high=1.0, feature_size=(1,))
         )
       (amplitude): ConstantSequenceGenerator(
-          (sequence): RandLogUniformSequenceGenerator(low=0.1, high=1.0, feature_size=(1,))
+          (generator): RandLogUniformSequenceGenerator(low=0.1, high=1.0, feature_size=(1,))
         )
     )
     >>> generator.generate(seq_len=12, batch_size=4)
@@ -73,23 +73,10 @@ class SineWaveSequenceGenerator(BaseSequenceGenerator):
         amplitude: BaseSequenceGenerator | dict,
     ) -> None:
         super().__init__()
-        self._value = setup_sequence_generator(value)
-        self._frequency = setup_sequence_generator(frequency)
-        self._phase = setup_sequence_generator(phase)
-        self._amplitude = setup_sequence_generator(amplitude)
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping(
-                {
-                    "value": self._value,
-                    "frequency": self._frequency,
-                    "phase": self._phase,
-                    "amplitude": self._amplitude,
-                }
-            )
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._value = BaseSequenceGenerator.resolve(value)
+        self._frequency = BaseSequenceGenerator.resolve(frequency)
+        self._phase = BaseSequenceGenerator.resolve(phase)
+        self._amplitude = BaseSequenceGenerator.resolve(amplitude)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

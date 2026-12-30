@@ -7,11 +7,8 @@ __all__ = ["TensorTransformer"]
 import logging
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import repr_indent, repr_mapping
-
 from startorch.tensor.transformer.base import (
     BaseTensorTransformer,
-    setup_tensor_transformer,
 )
 from startorch.transformer.base import BaseTransformer
 from startorch.transformer.utils import add_item, check_input_keys
@@ -46,8 +43,8 @@ class TensorTransformer(BaseTransformer):
     >>> transformer
     TensorTransformer(
       (transformer): AbsTensorTransformer()
-      (input): input
-      (output): output
+      (input): 'input'
+      (output): 'output'
       (exist_ok): False
     )
     >>> data = {"input": torch.tensor([[0.0, -1.0, 2.0], [-4.0, 5.0, -6.0]])}
@@ -70,23 +67,10 @@ class TensorTransformer(BaseTransformer):
         exist_ok: bool = False,
     ) -> None:
         super().__init__()
-        self._transformer = setup_tensor_transformer(transformer)
+        self._transformer = BaseTensorTransformer.resolve(transformer)
         self._input = input
         self._output = output
         self._exist_ok = exist_ok
-
-    def __repr__(self) -> str:
-        args = repr_indent(
-            repr_mapping(
-                {
-                    "transformer": self._transformer,
-                    "input": self._input,
-                    "output": self._output,
-                    "exist_ok": self._exist_ok,
-                }
-            )
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def transform(
         self,

@@ -8,10 +8,13 @@ __all__ = ["AutoRegressiveSequenceGenerator"]
 
 import torch
 from batchtensor.tensor import slice_along_seq
-from coola.formatting.structure import str_indent, str_mapping
 
-from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
+from startorch.sequence.base import (
+    BaseSequenceGenerator,
+)
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 
 
 class AutoRegressiveSequenceGenerator(BaseSequenceGenerator):
@@ -80,10 +83,10 @@ class AutoRegressiveSequenceGenerator(BaseSequenceGenerator):
         warmup: int = 10,
     ) -> None:
         super().__init__()
-        self._value = setup_sequence_generator(value)
-        self._coefficient = setup_sequence_generator(coefficient)
-        self._noise = setup_sequence_generator(noise)
-        self._order = setup_tensor_generator(order)
+        self._value = BaseSequenceGenerator.resolve(value)
+        self._coefficient = BaseSequenceGenerator.resolve(coefficient)
+        self._noise = BaseSequenceGenerator.resolve(noise)
+        self._order = BaseTensorGenerator.resolve(order)
 
         if max_abs_value <= 0.0:
             msg = f"`max_abs_value` has to be positive but received {max_abs_value}"
@@ -93,21 +96,6 @@ class AutoRegressiveSequenceGenerator(BaseSequenceGenerator):
             msg = f"warmup has to be positive or zero but received {warmup}"
             raise ValueError(msg)
         self._warmup = int(warmup)
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping(
-                {
-                    "value": self._value,
-                    "coefficient": self._coefficient,
-                    "noise": self._noise,
-                    "order": self._order,
-                    "max_abs_value": self._max_abs_value,
-                    "warmup": self._warmup,
-                }
-            )
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

@@ -12,15 +12,15 @@ __all__ = [
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.random import (
     exponential,
     rand_exponential,
     rand_trunc_exponential,
     trunc_exponential,
 )
-from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
+from startorch.sequence.base import (
+    BaseSequenceGenerator,
+)
 from startorch.sequence.constant import ConstantSequenceGenerator, FullSequenceGenerator
 from startorch.utils.conversion import to_tuple
 
@@ -58,11 +58,7 @@ class ExponentialSequenceGenerator(BaseSequenceGenerator):
 
     def __init__(self, rate: BaseSequenceGenerator | dict) -> None:
         super().__init__()
-        self._rate = setup_sequence_generator(rate)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"rate": self._rate}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._rate = BaseSequenceGenerator.resolve(rate)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -133,7 +129,7 @@ class ExponentialSequenceGenerator(BaseSequenceGenerator):
         >>> generator
         ExponentialSequenceGenerator(
           (rate): ConstantSequenceGenerator(
-              (sequence): RandUniformSequenceGenerator(low=0.1, high=1.0, feature_size=(1,))
+              (generator): RandUniformSequenceGenerator(low=0.1, high=1.0, feature_size=(1,))
             )
         )
         >>> generator.generate(seq_len=6, batch_size=2)
@@ -194,11 +190,6 @@ class RandExponentialSequenceGenerator(BaseSequenceGenerator):
         self._rate = float(rate)
         self._feature_size = to_tuple(feature_size)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(rate={self._rate}, feature_size={self._feature_size})"
-        )
-
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
@@ -253,12 +244,6 @@ class RandTruncExponentialSequenceGenerator(BaseSequenceGenerator):
         self._max_value = float(max_value)
         self._feature_size = to_tuple(feature_size)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(rate={self._rate}, max_value={self._max_value}, "
-            f"feature_size={self._feature_size})"
-        )
-
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
@@ -306,12 +291,8 @@ class TruncExponentialSequenceGenerator(BaseSequenceGenerator):
         max_value: BaseSequenceGenerator | dict,
     ) -> None:
         super().__init__()
-        self._rate = setup_sequence_generator(rate)
-        self._max_value = setup_sequence_generator(max_value)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"rate": self._rate, "max_value": self._max_value}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._rate = BaseSequenceGenerator.resolve(rate)
+        self._max_value = BaseSequenceGenerator.resolve(max_value)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

@@ -4,29 +4,22 @@ from __future__ import annotations
 
 __all__ = [
     "BaseExampleGenerator",
-    "is_example_generator_config",
-    "setup_example_generator",
 ]
 
-import logging
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from typing import TYPE_CHECKING, Generic, TypeVar
 
-from coola.factory import is_object_config, resolve_object
-
-from startorch.utils.format import str_target_object
+from startorch.base import Configurable
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
 
     import torch
 
-logger = logging.getLogger(__name__)
-
 T = TypeVar("T")
 
 
-class BaseExampleGenerator(ABC, Generic[T]):
+class BaseExampleGenerator(Configurable, Generic[T]):
     r"""Define the base class to generate examples.
 
     Example usage:
@@ -68,70 +61,3 @@ class BaseExampleGenerator(ABC, Generic[T]):
 
         ```
         """
-
-
-def is_example_generator_config(config: dict) -> bool:
-    r"""Indicate if the input configuration is a configuration for a
-    ``BaseExampleGenerator``.
-
-    This function only checks if the value of the key  ``_target_``
-    is valid. It does not check the other values. If ``_target_``
-    indicates a function, the returned type hint is used to check
-    the class.
-
-    Args:
-        config: The configuration to check.
-
-    Returns:
-        ``True`` if the input configuration is a configuration for a
-            ``BaseExampleGenerator`` object.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.example import is_example_generator_config
-    >>> is_example_generator_config({"_target_": "startorch.example.HypercubeClassification"})
-    True
-
-    ```
-    """
-    return is_object_config(config, BaseExampleGenerator)
-
-
-def setup_example_generator(
-    generator: BaseExampleGenerator | dict,
-) -> BaseExampleGenerator:
-    r"""Set up an example generator.
-
-    The time series generator is instantiated from its configuration
-    by using the ``BaseExampleGenerator`` factory function.
-
-    Args:
-        generator: An example generator or its configuration.
-
-    Returns:
-        An example generator.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.example import setup_example_generator
-    >>> generator = setup_example_generator(
-    ...     {"_target_": "startorch.example.HypercubeClassification"}
-    ... )
-    >>> generator
-    HypercubeClassificationExampleGenerator(num_classes=50, feature_size=64, noise_std=0.2)
-
-    ```
-    """
-    if isinstance(generator, dict):
-        logger.info(
-            "Initializing an example generator from its configuration... %s",
-            str_target_object(generator),
-        )
-        generator = resolve_object(generator, BaseExampleGenerator)
-    if not isinstance(generator, BaseExampleGenerator):
-        logger.warning("generator is not a `BaseExampleGenerator` (received: %s)", type(generator))
-    return generator

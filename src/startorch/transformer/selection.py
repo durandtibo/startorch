@@ -8,8 +8,6 @@ __all__ = ["RemoveKeysTransformer", "SelectKeysTransformer"]
 import logging
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import repr_indent, repr_mapping
-
 from startorch.transformer.base import BaseTransformer
 
 if TYPE_CHECKING:
@@ -37,10 +35,7 @@ class RemoveKeysTransformer(BaseTransformer):
     >>> from startorch.transformer import RemoveKeysTransformer
     >>> transformer = RemoveKeysTransformer(keys=["input3"])
     >>> transformer
-    RemoveKeysTransformer(
-      (keys): ('input3',)
-      (missing_ok): False
-    )
+    RemoveKeysTransformer(keys=('input3',), missing_ok=False)
     >>> data = {
     ...     "input1": torch.tensor([[0.0, -1.0, 2.0], [-4.0, 5.0, -6.0]]),
     ...     "input2": torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]),
@@ -58,10 +53,6 @@ class RemoveKeysTransformer(BaseTransformer):
         super().__init__()
         self._keys = tuple(keys)
         self._missing_ok = missing_ok
-
-    def __repr__(self) -> str:
-        args = repr_indent(repr_mapping({"keys": self._keys, "missing_ok": self._missing_ok}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def transform(
         self,
@@ -95,10 +86,7 @@ class SelectKeysTransformer(BaseTransformer):
     >>> from startorch.transformer import SelectKeysTransformer
     >>> transformer = SelectKeysTransformer(keys=["input1", "input2"])
     >>> transformer
-    SelectKeysTransformer(
-      (keys): ('input1', 'input2')
-      (missing_ok): False
-    )
+    SelectKeysTransformer(keys=('input1', 'input2'), missing_ok=False)
     >>> data = {
     ...     "input1": torch.tensor([[0.0, -1.0, 2.0], [-4.0, 5.0, -6.0]]),
     ...     "input2": torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]),
@@ -116,10 +104,6 @@ class SelectKeysTransformer(BaseTransformer):
         super().__init__()
         self._keys = tuple(keys)
         self._missing_ok = missing_ok
-
-    def __repr__(self) -> str:
-        args = repr_indent(repr_mapping({"keys": self._keys, "missing_ok": self._missing_ok}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def transform(
         self,

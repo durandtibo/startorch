@@ -45,9 +45,6 @@ class RandWienerProcessSequenceGenerator(BaseSequenceGenerator):
             raise ValueError(msg)
         self._step_size = float(step_size)
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(step_size={self._step_size})"
-
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:

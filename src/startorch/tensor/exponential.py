@@ -12,15 +12,15 @@ __all__ = [
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.random import (
     exponential,
     rand_exponential,
     rand_trunc_exponential,
     trunc_exponential,
 )
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 
 if TYPE_CHECKING:
     import torch
@@ -56,11 +56,7 @@ class ExponentialTensorGenerator(BaseTensorGenerator):
 
     def __init__(self, rate: BaseTensorGenerator | dict) -> None:
         super().__init__()
-        self._rate = setup_tensor_generator(rate)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"rate": self._rate}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._rate = BaseTensorGenerator.resolve(rate)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return exponential(self._rate.generate(size=size, rng=rng), generator=rng)
@@ -96,9 +92,6 @@ class RandExponentialTensorGenerator(BaseTensorGenerator):
             msg = f"rate has to be greater than 0 (received: {rate})"
             raise ValueError(msg)
         self._rate = float(rate)
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(rate={self._rate})"
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return rand_exponential(size=size, rate=self._rate, generator=rng)
@@ -140,9 +133,6 @@ class RandTruncExponentialTensorGenerator(BaseTensorGenerator):
             msg = f"max_value has to be greater than 0 (received: {max_value})"
             raise ValueError(msg)
         self._max_value = float(max_value)
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(rate={self._rate}, max_value={self._max_value})"
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return rand_trunc_exponential(
@@ -187,12 +177,8 @@ class TruncExponentialTensorGenerator(BaseTensorGenerator):
         self, rate: BaseTensorGenerator | dict, max_value: BaseTensorGenerator | dict
     ) -> None:
         super().__init__()
-        self._rate = setup_tensor_generator(rate)
-        self._max_value = setup_tensor_generator(max_value)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"rate": self._rate, "max_value": self._max_value}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._rate = BaseTensorGenerator.resolve(rate)
+        self._max_value = BaseTensorGenerator.resolve(max_value)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return trunc_exponential(

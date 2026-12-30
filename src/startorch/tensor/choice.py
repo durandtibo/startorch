@@ -5,13 +5,13 @@ from __future__ import annotations
 
 __all__ = ["MultinomialChoiceTensorGenerator"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import torch
-from coola.formatting.structure import str_indent
 
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
-from startorch.utils.format import str_weighted_modules
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 from startorch.utils.weight import prepare_weighted_generators
 
 if TYPE_CHECKING:
@@ -53,8 +53,16 @@ class MultinomialChoiceTensorGenerator(BaseTensorGenerator):
     ... )
     >>> generator
     MultinomialChoiceTensorGenerator(
-      (0) [weight=2.0] RandUniformTensorGenerator(low=0.0, high=1.0)
-      (1) [weight=1.0] RandNormalTensorGenerator(mean=0.0, std=1.0)
+      (generators): (
+          (0): {
+              (weight): 2.0
+              (generator): RandUniformTensorGenerator(low=0.0, high=1.0)
+            }
+          (1): {
+              (weight): 1.0
+              (generator): RandNormalTensorGenerator(mean=0.0, std=1.0)
+            }
+        )
     )
     >>> generator.generate(size=(4, 12))
     tensor([[...]])
@@ -65,14 +73,16 @@ class MultinomialChoiceTensorGenerator(BaseTensorGenerator):
     def __init__(self, generators: Sequence[dict[str, BaseTensorGenerator | dict]]) -> None:
         super().__init__()
         generators, weights = prepare_weighted_generators(generators)
-        self._generators = tuple(setup_tensor_generator(generator) for generator in generators)
+        self._generators = tuple(BaseTensorGenerator.resolve(generator) for generator in generators)
         self._weights = torch.as_tensor(weights, dtype=torch.float)
 
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_weighted_modules(modules=self._generators, weights=self._weights.tolist())
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+    def _get_repr_args(self) -> dict[str, Any]:
+        return {
+            "generators": tuple(
+                {"weight": weight, "generator": generator}
+                for weight, generator in zip(self._weights.tolist(), self._generators, strict=True)
+            )
+        }
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         index = int(torch.multinomial(self._weights, num_samples=1, generator=rng).item())

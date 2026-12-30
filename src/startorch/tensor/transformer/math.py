@@ -50,9 +50,6 @@ class AbsTensorTransformer(BaseTensorTransformer):
     ```
     """
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -83,9 +80,6 @@ class CeilTensorTransformer(BaseTensorTransformer):
 
     ```
     """
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
 
     def transform(
         self,
@@ -139,9 +133,6 @@ class ClampTensorTransformer(BaseTensorTransformer):
         self._min = min
         self._max = max
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(min={self._min}, max={self._max})"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -172,9 +163,6 @@ class ExpTensorTransformer(BaseTensorTransformer):
 
     ```
     """
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
 
     def transform(
         self,
@@ -207,9 +195,6 @@ class Expm1TensorTransformer(BaseTensorTransformer):
     ```
     """
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -240,9 +225,6 @@ class FloorTensorTransformer(BaseTensorTransformer):
 
     ```
     """
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
 
     def transform(
         self,
@@ -275,9 +257,6 @@ class FracTensorTransformer(BaseTensorTransformer):
     ```
     """
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -309,9 +288,6 @@ class LogTensorTransformer(BaseTensorTransformer):
     ```
     """
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -342,9 +318,6 @@ class Log1pTensorTransformer(BaseTensorTransformer):
 
     ```
     """
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
 
     def transform(
         self,
@@ -381,9 +354,6 @@ class LogitTensorTransformer(BaseTensorTransformer):
     def __init__(self, eps: float | None = None) -> None:
         super().__init__()
         self._eps = eps
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(eps={self._eps})"
 
     def transform(
         self,
@@ -424,9 +394,6 @@ class PowTensorTransformer(BaseTensorTransformer):
         super().__init__()
         self._exponent = exponent
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(exponent={self._exponent})"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -465,9 +432,6 @@ class RoundTensorTransformer(BaseTensorTransformer):
         super().__init__()
         self._decimals = decimals
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(decimals={self._decimals})"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -500,9 +464,6 @@ class RsqrtTensorTransformer(BaseTensorTransformer):
     ```
     """
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -534,9 +495,6 @@ class SigmoidTensorTransformer(BaseTensorTransformer):
     ```
     """
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
-
     def transform(
         self,
         tensor: torch.Tensor,
@@ -567,9 +525,6 @@ class SqrtTensorTransformer(BaseTensorTransformer):
 
     ```
     """
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}()"
 
     def transform(
         self,

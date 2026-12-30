@@ -8,21 +8,18 @@ __all__ = ["TimeSeriesExampleGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.example.base import BaseExampleGenerator
-from startorch.tensor.base import setup_tensor_generator
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 from startorch.timeseries.base import (
     BaseTimeSeriesGenerator,
-    setup_timeseries_generator,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
 
     import torch
-
-    from startorch.tensor.base import BaseTensorGenerator
 
 
 class TimeSeriesExampleGenerator(BaseExampleGenerator):
@@ -52,8 +49,10 @@ class TimeSeriesExampleGenerator(BaseExampleGenerator):
     >>> generator
     TimeSeriesExampleGenerator(
       (generators): SequenceTimeSeriesGenerator(
-          (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-          (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+          (generators): {
+              (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+              (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+            }
         )
       (seq_len): RandIntTensorGenerator(low=2, high=5)
     )
@@ -69,12 +68,8 @@ class TimeSeriesExampleGenerator(BaseExampleGenerator):
         seq_len: BaseTensorGenerator | dict,
     ) -> None:
         super().__init__()
-        self._generators = setup_timeseries_generator(generators)
-        self._seq_len = setup_tensor_generator(seq_len)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"generators": self._generators, "seq_len": self._seq_len}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._generators = BaseTimeSeriesGenerator.resolve(generators)
+        self._seq_len = BaseTensorGenerator.resolve(seq_len)
 
     def generate(
         self, batch_size: int = 1, rng: torch.Generator | None = None

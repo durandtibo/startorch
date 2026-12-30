@@ -7,12 +7,10 @@ __all__ = ["MergeTimeSeriesGenerator"]
 from typing import TYPE_CHECKING
 
 from batchtensor.nested import slice_along_seq
-from coola.formatting.structure import str_indent, str_sequence
 
 from startorch import constants as ct
 from startorch.timeseries.base import (
     BaseTimeSeriesGenerator,
-    setup_timeseries_generator,
 )
 from startorch.timeseries.utils import merge_by_time
 
@@ -48,15 +46,21 @@ class MergeTimeSeriesGenerator(BaseTimeSeriesGenerator):
     ... )
     >>> generator
     MergeTimeSeriesGenerator(
-      (time_key): time
-      (0): SequenceTimeSeriesGenerator(
-          (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-          (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generators): (
+          (0): SequenceTimeSeriesGenerator(
+              (generators): {
+                  (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+                  (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+                }
+            )
+          (1): SequenceTimeSeriesGenerator(
+              (generators): {
+                  (value): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
+                  (time): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
+                }
+            )
         )
-      (1): SequenceTimeSeriesGenerator(
-          (value): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
-          (time): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
-        )
+      (time_key): 'time'
     )
     >>> batch = generator.generate(seq_len=12, batch_size=10)
     >>> batch
@@ -69,12 +73,10 @@ class MergeTimeSeriesGenerator(BaseTimeSeriesGenerator):
         self, generators: Sequence[BaseTimeSeriesGenerator | dict], time_key: str = ct.TIME
     ) -> None:
         super().__init__()
-        self._generators = tuple(setup_timeseries_generator(generator) for generator in generators)
+        self._generators = tuple(
+            BaseTimeSeriesGenerator.resolve(generator) for generator in generators
+        )
         self._time_key = time_key
-
-    def __repr__(self) -> str:
-        args = str_indent(str_sequence(self._generators))
-        return f"{self.__class__.__qualname__}(\n  (time_key): {self._time_key}\n  {args}\n)"
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

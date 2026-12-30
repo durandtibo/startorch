@@ -8,11 +8,8 @@ __all__ = ["MixedTimeSeriesGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.timeseries.base import (
     BaseTimeSeriesGenerator,
-    setup_timeseries_generator,
 )
 from startorch.timeseries.utils import mix2sequences
 
@@ -47,11 +44,13 @@ class MixedTimeSeriesGenerator(BaseTimeSeriesGenerator):
     >>> generator
     MixedTimeSeriesGenerator(
       (generator): SequenceTimeSeriesGenerator(
-          (key1): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-          (key2): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+          (generators): {
+              (key1): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+              (key2): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+            }
         )
-      (key1): key1
-      (key2): key2
+      (key1): 'key1'
+      (key2): 'key2'
     )
     >>> generator.generate(seq_len=12, batch_size=10)
     {'key1': tensor([[...]]), 'key2': tensor([[...]])}
@@ -66,15 +65,9 @@ class MixedTimeSeriesGenerator(BaseTimeSeriesGenerator):
         key2: str,
     ) -> None:
         super().__init__()
-        self._generator = setup_timeseries_generator(generator)
+        self._generator = BaseTimeSeriesGenerator.resolve(generator)
         self._key1 = key1
         self._key2 = key2
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping({"generator": self._generator, "key1": self._key1, "key2": self._key2})
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

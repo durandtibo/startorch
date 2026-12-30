@@ -8,12 +8,11 @@ __all__ = ["TransformTransitionGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
-from startorch.tensor.transformer import BaseTensorTransformer, setup_tensor_transformer
+from startorch.tensor.transformer import (
+    BaseTensorTransformer,
+)
 from startorch.transition.base import (
     BaseTransitionGenerator,
-    setup_transition_generator,
 )
 
 if TYPE_CHECKING:
@@ -57,14 +56,8 @@ class TransformTransitionGenerator(BaseTransitionGenerator):
         transformer: BaseTensorTransformer | dict,
     ) -> None:
         super().__init__()
-        self._generator = setup_transition_generator(generator)
-        self._transformer = setup_tensor_transformer(transformer)
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping({"generator": self._generator, "transformer": self._transformer})
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._generator = BaseTransitionGenerator.resolve(generator)
+        self._transformer = BaseTensorTransformer.resolve(transformer)
 
     def generate(
         self,
