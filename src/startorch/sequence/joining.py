@@ -2,8 +2,6 @@ r"""Contain the generator that concatenates sequences over time."""
 
 from __future__ import annotations
 
-from functools import partial
-
 __all__ = ["Cat"]
 
 from typing import TYPE_CHECKING
@@ -11,8 +9,7 @@ from typing import TYPE_CHECKING
 import torch
 
 from startorch.sequence.base import SequenceGenerator
-from startorch.tensor.base import TensorGenerator, sample_int, validate_constant
-from startorch.utils.validation import validate_integer
+from startorch.tensor.base import TensorGenerator, resolve_int, sample_int
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -65,9 +62,9 @@ class Cat(SequenceGenerator):
             )
             raise ValueError(msg)
         self._generators = tuple(TensorGenerator.resolve(generator) for generator in generators)
-        self._changepoints = tuple(TensorGenerator.resolve(point) for point in changepoints)
-        for point in self._changepoints:
-            validate_constant(point, partial(validate_integer, low=0), "changepoints")
+        self._changepoints = tuple(
+            resolve_int(point, "changepoints", low=0) for point in changepoints
+        )
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         ends = []

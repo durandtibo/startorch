@@ -9,7 +9,8 @@ The method has to follow these rules:
 - return a tensor of shape `size` that the caller owns (never a view of stored data),
 - use only `rng` for the randomness,
 - resolve the generator arguments with `TensorGenerator.resolve`, which accepts an object, a
-  configuration or a number.
+  configuration or a number. `resolve_parameter`, `resolve_bounds` and `resolve_int` of
+  `startorch.tensor.base` also check the constant values.
 
 ```pycon
 >>> import torch

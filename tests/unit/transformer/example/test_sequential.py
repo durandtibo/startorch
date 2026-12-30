@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 import torch
 from coola.equality import objects_are_equal
 
@@ -14,3 +15,8 @@ def test_sequential_transform_order() -> None:
     transformer = Sequential([Combine("add", inputs=["a", "a"], output="b"), Remove(["a"])])
     out = transformer.transform({"a": torch.ones(1)})
     assert objects_are_equal(out, {"b": torch.tensor([2.0])})
+
+
+def test_sequential_empty() -> None:
+    with pytest.raises(ValueError, match=r"transformers must not be empty"):
+        Sequential([])

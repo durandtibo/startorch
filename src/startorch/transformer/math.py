@@ -3,14 +3,17 @@ r"""Contain the elementwise transformers that have arguments."""
 from __future__ import annotations
 
 import math
+from typing import TYPE_CHECKING
 
 from coola.validation import validate_finite, validate_ge, validate_int, validate_range
 
 __all__ = ["Cast", "Clamp", "Logit", "Pow", "Round"]
 
-import torch
-
 from startorch.transformer.base import TensorTransformer
+from startorch.utils.validation import resolve_dtype
+
+if TYPE_CHECKING:
+    import torch
 
 
 class Clamp(TensorTransformer):
@@ -193,11 +196,7 @@ class Cast(TensorTransformer):
 
     def __init__(self, dtype: torch.dtype | str) -> None:
         super().__init__()
-        value = getattr(torch, dtype, None) if isinstance(dtype, str) else dtype
-        if not isinstance(value, torch.dtype):
-            msg = f"Incorrect data type: {dtype!r}"
-            raise TypeError(msg)
-        self._dtype = value
+        self._dtype = resolve_dtype(dtype)
 
     def transform(
         self,

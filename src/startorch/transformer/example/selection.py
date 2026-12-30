@@ -43,6 +43,9 @@ class Select(ExampleTransformer):
 
     def __init__(self, keys: Sequence[str], missing_ok: bool = False) -> None:
         super().__init__()
+        if isinstance(keys, str):
+            msg = f"`keys` has to be a collection of keys, not a string (received {keys!r})"
+            raise TypeError(msg)
         self._keys = tuple(keys)
         validate_isinstance(missing_ok, bool, name="missing_ok")
         self._missing_ok = missing_ok
@@ -84,6 +87,9 @@ class Remove(ExampleTransformer):
 
     def __init__(self, keys: Sequence[str], missing_ok: bool = False) -> None:
         super().__init__()
+        if isinstance(keys, str):
+            msg = f"`keys` has to be a collection of keys, not a string (received {keys!r})"
+            raise TypeError(msg)
         self._keys = tuple(keys)
         validate_isinstance(missing_ok, bool, name="missing_ok")
         self._missing_ok = missing_ok

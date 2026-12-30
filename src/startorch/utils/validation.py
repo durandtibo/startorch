@@ -8,8 +8,10 @@ from __future__ import annotations
 import numbers
 
 __all__ = [
+    "resolve_dtype",
     "validate_all_finite",
     "validate_integer",
+    "validate_ndim",
     "validate_ordered",
     "validate_positive",
     "validate_same_shape",
@@ -17,6 +19,36 @@ __all__ = [
 ]
 
 import torch
+
+
+def resolve_dtype(dtype: object) -> torch.dtype:
+    r"""Get a data type from a data type or its name.
+
+    Args:
+        dtype: A ``torch.dtype``, or the name of one, such as
+            ``"float64"``.
+
+    Returns:
+        The data type.
+
+    Raises:
+        TypeError: if ``dtype`` does not give a data type.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.utils.validation import resolve_dtype
+    >>> resolve_dtype("float64")
+    torch.float64
+
+    ```
+    """
+    value = getattr(torch, dtype, None) if isinstance(dtype, str) else dtype
+    if not isinstance(value, torch.dtype):
+        msg = f"Incorrect data type: {dtype!r}"
+        raise TypeError(msg)
+    return value
 
 
 def validate_all_finite(value: torch.Tensor, name: str) -> None:
@@ -76,6 +108,32 @@ def validate_integer(value: torch.Tensor, name: str, *, low: int | None = None) 
             raise ValueError(msg)
     if low is not None and torch.any(value < low):
         msg = f"All the `{name}` values have to be greater or equal to {low}"
+        raise ValueError(msg)
+
+
+def validate_ndim(value: torch.Tensor, ndim: int, name: str) -> None:
+    r"""Check the number of dimensions of a tensor.
+
+    Args:
+        value: The tensor to check.
+        ndim: The expected number of dimensions.
+        name: The variable name.
+
+    Raises:
+        ValueError: if the tensor does not have ``ndim`` dimensions.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.validation import validate_ndim
+    >>> validate_ndim(torch.ones(2, 3), 2, name="centers")
+
+    ```
+    """
+    if value.ndim != ndim:
+        msg = f"`{name}` has to be a {ndim}D tensor (received shape: {tuple(value.shape)})"
         raise ValueError(msg)
 
 

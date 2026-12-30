@@ -7,13 +7,7 @@ __all__ = ["HalfNormal", "LogNormal", "Normal"]
 from typing import TYPE_CHECKING
 
 from startorch.random import half_normal, log_normal, normal
-from startorch.tensor.base import (
-    TensorGenerator,
-    sample_float,
-    validate_constant,
-    validate_constant_bounds,
-)
-from startorch.utils.validation import validate_all_finite, validate_positive
+from startorch.tensor.base import TensorGenerator, resolve_bounds, resolve_parameter, sample_float
 
 if TYPE_CHECKING:
     import torch
@@ -58,14 +52,9 @@ class Normal(TensorGenerator):
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
         super().__init__()
-        self._mean = TensorGenerator.resolve(mean)
-        validate_constant(self._mean, validate_all_finite, "mean")
-        self._std = TensorGenerator.resolve(std)
-        self._min_value = TensorGenerator.resolve_optional(min_value)
-        self._max_value = TensorGenerator.resolve_optional(max_value)
-        validate_constant(self._std, validate_positive, "std")
-        validate_constant(self._std, validate_all_finite, "std")
-        validate_constant_bounds(self._min_value, self._max_value)
+        self._mean = resolve_parameter(mean, "mean")
+        self._std = resolve_parameter(std, "std", positive=True)
+        self._min_value, self._max_value = resolve_bounds(min_value, max_value)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         mean = sample_float(self._mean, size, rng)
@@ -114,12 +103,8 @@ class HalfNormal(TensorGenerator):
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
         super().__init__()
-        self._std = TensorGenerator.resolve(std)
-        self._min_value = TensorGenerator.resolve_optional(min_value)
-        self._max_value = TensorGenerator.resolve_optional(max_value)
-        validate_constant(self._std, validate_positive, "std")
-        validate_constant(self._std, validate_all_finite, "std")
-        validate_constant_bounds(self._min_value, self._max_value)
+        self._std = resolve_parameter(std, "std", positive=True)
+        self._min_value, self._max_value = resolve_bounds(min_value, max_value)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         std = sample_float(self._std, size, rng)
@@ -169,14 +154,9 @@ class LogNormal(TensorGenerator):
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
         super().__init__()
-        self._mean = TensorGenerator.resolve(mean)
-        validate_constant(self._mean, validate_all_finite, "mean")
-        self._std = TensorGenerator.resolve(std)
-        self._min_value = TensorGenerator.resolve_optional(min_value)
-        self._max_value = TensorGenerator.resolve_optional(max_value)
-        validate_constant(self._std, validate_positive, "std")
-        validate_constant(self._std, validate_all_finite, "std")
-        validate_constant_bounds(self._min_value, self._max_value)
+        self._mean = resolve_parameter(mean, "mean")
+        self._std = resolve_parameter(std, "std", positive=True)
+        self._min_value, self._max_value = resolve_bounds(min_value, max_value)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         mean = sample_float(self._mean, size, rng)

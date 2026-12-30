@@ -79,8 +79,18 @@ def test_linear_regression() -> None:
 
 
 def test_linear_regression_incorrect_weights() -> None:
-    with pytest.raises(RuntimeError, match=r"shape '\[8, 1\]' is invalid for input of size"):
-        LinearRegression(weights=torch.ones(8, 2)).generate((10,))
+    with pytest.raises(ValueError, match=r"`weights` has to be a 1D tensor"):
+        LinearRegression(weights=torch.ones(8, 2))
+
+
+def test_linear_regression_scalar_weights() -> None:
+    with pytest.raises(ValueError, match=r"`weights` has to be a 1D tensor"):
+        LinearRegression(weights=1.0)
+
+
+def test_linear_regression_nan_weights() -> None:
+    with pytest.raises(ValueError, match=r"All the `weights` values have to be finite"):
+        LinearRegression(weights=[1.0, float("nan")])
 
 
 @pytest.mark.parametrize("num_examples", SIZES)

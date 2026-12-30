@@ -7,8 +7,10 @@ import pytest
 import torch
 
 from startorch.utils.validation import (
+    resolve_dtype,
     validate_all_finite,
     validate_integer,
+    validate_ndim,
     validate_ordered,
     validate_positive,
     validate_same_shape,
@@ -174,3 +176,34 @@ def test_validate_size_min_ndim_invalid(size: tuple[int, ...]) -> None:
 def test_validate_size_name() -> None:
     with pytest.raises(ValueError, match=r"`feature_size`"):
         validate_size((-1,), name="feature_size")
+
+
+###################################
+#     Tests for resolve_dtype     #
+###################################
+
+
+@pytest.mark.parametrize("dtype", [torch.float64, "float64", "double"])
+def test_resolve_dtype(dtype: object) -> None:
+    assert resolve_dtype(dtype) == torch.float64
+
+
+@pytest.mark.parametrize("dtype", ["abc", "nn", 1, None])
+def test_resolve_dtype_incorrect(dtype: object) -> None:
+    with pytest.raises(TypeError, match=r"Incorrect data type"):
+        resolve_dtype(dtype)
+
+
+###################################
+#     Tests for validate_ndim     #
+###################################
+
+
+def test_validate_ndim_valid() -> None:
+    validate_ndim(torch.ones(2, 3), 2, "centers")
+
+
+@pytest.mark.parametrize("value", [torch.ones(()), torch.ones(2), torch.ones(1, 1, 1)])
+def test_validate_ndim_invalid(value: torch.Tensor) -> None:
+    with pytest.raises(ValueError, match=r"`centers` has to be a 2D tensor"):
+        validate_ndim(value, 2, "centers")

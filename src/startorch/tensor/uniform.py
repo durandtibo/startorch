@@ -12,12 +12,12 @@ from startorch.random import asinh_uniform, log_uniform, uniform
 from startorch.tensor.base import (
     Full,
     TensorGenerator,
+    resolve_bounds,
+    resolve_parameter,
     sample_float,
-    validate_constant,
-    validate_constant_bounds,
 )
 from startorch.utils.device import get_device
-from startorch.utils.validation import validate_all_finite, validate_integer, validate_positive
+from startorch.utils.validation import validate_integer
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -56,11 +56,9 @@ class Uniform(TensorGenerator):
         high: TensorGenerator | dict | float = 1.0,
     ) -> None:
         super().__init__()
-        self._low = TensorGenerator.resolve(low)
-        self._high = TensorGenerator.resolve(high)
-        validate_constant_bounds(self._low, self._high, "low", "high")
-        validate_constant(self._low, validate_all_finite, "low")
-        validate_constant(self._high, validate_all_finite, "high")
+        self._low = resolve_parameter(low, "low")
+        self._high = resolve_parameter(high, "high")
+        resolve_bounds(self._low, self._high, min_name="low", max_name="high")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         low = sample_float(self._low, size, rng)
@@ -102,13 +100,9 @@ class LogUniform(TensorGenerator):
         high: TensorGenerator | dict | float,
     ) -> None:
         super().__init__()
-        self._low = TensorGenerator.resolve(low)
-        self._high = TensorGenerator.resolve(high)
-        validate_constant(self._low, validate_positive, "low")
-        validate_constant(self._low, validate_all_finite, "low")
-        validate_constant_bounds(self._low, self._high, "low", "high")
-        validate_constant(self._low, validate_all_finite, "low")
-        validate_constant(self._high, validate_all_finite, "high")
+        self._low = resolve_parameter(low, "low", positive=True)
+        self._high = resolve_parameter(high, "high")
+        resolve_bounds(self._low, self._high, min_name="low", max_name="high")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         low = sample_float(self._low, size, rng)
@@ -149,11 +143,9 @@ class AsinhUniform(TensorGenerator):
         high: TensorGenerator | dict | float,
     ) -> None:
         super().__init__()
-        self._low = TensorGenerator.resolve(low)
-        self._high = TensorGenerator.resolve(high)
-        validate_constant_bounds(self._low, self._high, "low", "high")
-        validate_constant(self._low, validate_all_finite, "low")
-        validate_constant(self._high, validate_all_finite, "high")
+        self._low = resolve_parameter(low, "low")
+        self._high = resolve_parameter(high, "high")
+        resolve_bounds(self._low, self._high, min_name="low", max_name="high")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         low = sample_float(self._low, size, rng)

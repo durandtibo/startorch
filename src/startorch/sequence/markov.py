@@ -17,6 +17,8 @@ import torch
 from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import TensorGenerator
 from startorch.utils.device import get_device
+from startorch.utils.mixture import to_probabilities
+from startorch.utils.validation import validate_ndim
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -44,7 +46,12 @@ class Markov(SequenceGenerator):
             ``transition`` is data.
 
     Raises:
-        ValueError: if ``num_states`` is missing or lower than 1.
+        ValueError: if ``num_states`` is missing or lower than 1, or if
+            it contradicts the shape of ``transition``, if the
+            transition is not a square matrix, if the initial weights
+            do not have ``num_states`` columns, or if some weights are
+            not finite, non-negative and with a positive sum. The
+            weights of a generator are checked at generation.
 
     Example usage:
 
@@ -70,13 +77,25 @@ class Markov(SequenceGenerator):
         super().__init__()
         transition = _prepare_weights(transition)
         init = None if init is None else _prepare_weights(init)
-        if num_states is None:
-            if not isinstance(transition, torch.Tensor):
-                msg = "num_states is required if transition is not a tensor"
-                raise ValueError(msg)
-            num_states = transition.shape[0]
+        if isinstance(transition, torch.Tensor):
+            validate_ndim(transition, 2, "transition")
+            if num_states is None:
+                num_states = transition.shape[0]
+        elif num_states is None:
+            msg = "num_states is required if transition is not a tensor"
+            raise ValueError(msg)
         validate_int(num_states, name="num_states")
         validate_ge(num_states, 1, name="num_states")
+        if isinstance(transition, torch.Tensor):
+            _validate_transition(transition, num_states)
+        if isinstance(init, torch.Tensor):
+            if init.ndim not in (1, 2) or init.shape[-1] != num_states:
+                msg = (
+                    f"init has to have shape ({num_states},) or (batch_size, {num_states}) "
+                    f"(received shape: {tuple(init.shape)})"
+                )
+                raise ValueError(msg)
+            to_probabilities(init, name="init")
         self._num_states = num_states
         self._transition = transition
         self._init = init
@@ -86,9 +105,11 @@ class Markov(SequenceGenerator):
         transition = self._transition
         if isinstance(transition, TensorGenerator):
             transition = transition.generate((n, n), rng=rng)
+            _validate_transition(transition, n)
         init = self._init
         if isinstance(init, TensorGenerator):
             init = init.generate((n,), rng=rng)
+            to_probabilities(init, name="init")
         batch_size, seq_len, feature_size = size[0], size[1], size[2:]
         num_chains = math.prod(feature_size)
         if init is not None and init.ndim == 2:
@@ -101,6 +122,27 @@ class Markov(SequenceGenerator):
             rng=rng,
         )
         return chains.view(batch_size, *feature_size, seq_len).movedim(-1, 1)
+
+
+def _validate_transition(transition: torch.Tensor, num_states: int) -> None:
+    r"""Check the transition weights of a Markov chain.
+
+    Args:
+        transition: The transition weights.
+        num_states: The number of states.
+
+    Raises:
+        ValueError: if the shape is not ``(num_states, num_states)``, or
+            if a row is not finite, non-negative and with a positive
+            sum.
+    """
+    if transition.shape != (num_states, num_states):
+        msg = (
+            f"transition has to have shape ({num_states}, {num_states}) "
+            f"(received shape: {tuple(transition.shape)})"
+        )
+        raise ValueError(msg)
+    to_probabilities(transition, name="transition weights")
 
 
 def _prepare_weights(

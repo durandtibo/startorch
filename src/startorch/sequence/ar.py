@@ -2,7 +2,6 @@ r"""Contain the generator of auto-regressive sequences."""
 
 from __future__ import annotations
 
-from functools import partial
 from typing import TYPE_CHECKING
 
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
@@ -12,8 +11,7 @@ __all__ = ["AutoRegressive"]
 import torch
 
 from startorch.sequence.base import SequenceGenerator
-from startorch.tensor.base import TensorGenerator, sample_int, validate_constant
-from startorch.utils.validation import validate_integer
+from startorch.tensor.base import TensorGenerator, resolve_int, sample_int
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -77,8 +75,7 @@ class AutoRegressive(SequenceGenerator):
         self._value = TensorGenerator.resolve(value)
         self._coefficient = TensorGenerator.resolve(coefficient)
         self._noise = TensorGenerator.resolve(noise)
-        self._order = TensorGenerator.resolve(order)
-        validate_constant(self._order, partial(validate_integer, low=1), "order")
+        self._order = resolve_int(order, "order", low=1)
         validate_finite(max_abs_value, name="max_abs_value")
         validate_gt(max_abs_value, 0, name="max_abs_value")
         self._max_abs_value = float(max_abs_value)

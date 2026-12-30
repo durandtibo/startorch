@@ -7,13 +7,7 @@ __all__ = ["Exponential"]
 from typing import TYPE_CHECKING
 
 from startorch.random import exponential
-from startorch.tensor.base import (
-    TensorGenerator,
-    sample_float,
-    validate_constant,
-    validate_constant_bounds,
-)
-from startorch.utils.validation import validate_all_finite, validate_positive
+from startorch.tensor.base import TensorGenerator, resolve_bounds, resolve_parameter, sample_float
 
 if TYPE_CHECKING:
     import torch
@@ -56,12 +50,8 @@ class Exponential(TensorGenerator):
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
         super().__init__()
-        self._rate = TensorGenerator.resolve(rate)
-        self._min_value = TensorGenerator.resolve_optional(min_value)
-        self._max_value = TensorGenerator.resolve_optional(max_value)
-        validate_constant(self._rate, validate_positive, "rate")
-        validate_constant(self._rate, validate_all_finite, "rate")
-        validate_constant_bounds(self._min_value, self._max_value)
+        self._rate = resolve_parameter(rate, "rate", positive=True)
+        self._min_value, self._max_value = resolve_bounds(min_value, max_value)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         rate = sample_float(self._rate, size, rng)

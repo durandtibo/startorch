@@ -7,8 +7,7 @@ __all__ = ["Poisson"]
 from typing import TYPE_CHECKING
 
 from startorch.random import poisson
-from startorch.tensor.base import TensorGenerator, sample_float, validate_constant
-from startorch.utils.validation import validate_all_finite, validate_positive
+from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_float
 
 if TYPE_CHECKING:
     import torch
@@ -43,9 +42,7 @@ class Poisson(TensorGenerator):
 
     def __init__(self, rate: TensorGenerator | dict | float = 1.0) -> None:
         super().__init__()
-        self._rate = TensorGenerator.resolve(rate)
-        validate_constant(self._rate, validate_positive, "rate")
-        validate_constant(self._rate, validate_all_finite, "rate")
+        self._rate = resolve_parameter(rate, "rate", positive=True)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         return poisson(sample_float(self._rate, size, rng), rng=rng)
