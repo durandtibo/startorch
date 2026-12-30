@@ -22,6 +22,7 @@ from coola.utils.tensor import is_cuda_available, is_mps_available
 from startorch.base import Configurable
 from startorch.example import (
     ExampleGenerator,
+    Node,
     make_uniform_blobs,
     make_uniform_linear_regression,
 )
@@ -105,6 +106,13 @@ TENSOR_GENERATORS = {
     "tensor.LowRank": {"factor": UNIFORM, "rank": 2},
 }
 
+NODE = config(
+    "example.Node",
+    parents=["z"],
+    mechanism=config("mechanism.Linear", in_size=3, out_size=2),
+    noise=UNIFORM,
+)
+
 EXAMPLE_GENERATORS = {
     "example.BlobsClassification": {"centers": [[0.0, 0.0], [1.0, 1.0]]},
     "example.Choice": {"generators": [FIELDS, FIELDS]},
@@ -127,6 +135,9 @@ EXAMPLE_GENERATORS = {
     "example.Union": {"generators": [FIELDS]},
     "example.Vanilla": {"data": {"value": [[1.0] * 8] * 4}},
     "example.VariableLength": {"generator": FIELDS, "seq_len": 2},
+    "example.DAG": {
+        "nodes": {"z": config("tensor.Shaped", generator=UNIFORM, feature_size=3), "y": NODE}
+    },
 }
 
 TENSOR_TRANSFORMERS = {
@@ -217,6 +228,7 @@ def test_every_class_has_a_case() -> None:
             if inspect.isclass(obj := getattr(module, name))
             and issubclass(obj, Configurable)
             and not inspect.isabstract(obj)
+            and obj is not Node
         )
     assert public == {
         *MECHANISMS,
@@ -620,6 +632,8 @@ POSITIONAL_PARAMETERS = {
     "transformer.example.Quantize": ["key", "step"],
     "transformer.example.Drift": ["key", "generator"],
     "mechanism.Linear": ["in_size", "out_size"],
+    "example.DAG": ["nodes"],
+    "example.Node": ["parents", "mechanism", "noise"],
 }
 
 

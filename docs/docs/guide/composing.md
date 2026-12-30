@@ -41,6 +41,29 @@ tensor([2., 2., 2.])
 
 ```
 
+## Keys that depend on each other
+
+`example.Fields` draws each key independently. In `example.DAG`, a key can be computed from other
+keys: a root is a tensor generator, and a `Node` gives the concatenated values of its parents to a
+mechanism, then adds an optional noise. A causal intervention is the same graph with one node
+replaced.
+
+```pycon
+>>> from startorch.example import DAG, Node
+>>> from startorch.mechanism import Linear
+>>> from startorch.tensor import Normal, Shaped
+>>> generator = DAG(
+...     {
+...         "z": Shaped(Normal(), 4),
+...         "x": Node(["z"], Linear(4, 8, seed=1), noise=Normal(std=0.1)),
+...         "y": Node(["x", "z"], Linear(12, 1, seed=2)),
+...     }
+... )
+>>> sorted(generator.generate((128,)))
+['x', 'y', 'z']
+
+```
+
 ## Build from a configuration
 
 A dictionary with the key `_target_` builds an object, so a recipe can be a YAML file.
