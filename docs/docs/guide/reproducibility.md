@@ -49,6 +49,7 @@ True
 | `ColoredNoise`         | the white noise                                               |
 | `Adding`               | the values, then the marked steps                             |
 | `MultiLabel`           | the features, then the labels                                 |
+| `LogisticMap`          | the initial values                                            |
 | `DAG`                  | the nodes in topological order: the mechanism, then the noise |
 | `MultivariateNormal`   | the mean, the covariance, the values                          |
 | `Add`, `Sub`, ...      | the operands from left to right                               |
