@@ -3,10 +3,7 @@ Friedman patterns."""
 
 from __future__ import annotations
 
-from coola.validation import validate_ge, validate_int
-
 from startorch.utils.device import get_device
-from startorch.utils.tensor import add_gaussian_noise
 
 __all__ = [
     "Friedman1Regression",
@@ -18,12 +15,10 @@ import math
 
 import torch
 
-from startorch import constants as ct
-from startorch.example.base import FlatExampleGenerator
-from startorch.utils.validation import validate_noise_std
+from startorch.example.base import NoisyRegression
 
 
-class Friedman1Regression(FlatExampleGenerator):
+class Friedman1Regression(NoisyRegression):
     r"""Implement the "Friedman #1" regression example generator.
 
     The implementation is based on
@@ -56,16 +51,11 @@ class Friedman1Regression(FlatExampleGenerator):
     """
 
     def __init__(self, *, feature_size: int = 10, noise_std: float = 0.0) -> None:
-        super().__init__()
-        validate_int(feature_size, name="feature_size")
-        validate_ge(feature_size, 5, name="feature_size")
-        self._feature_size = int(feature_size)
+        super().__init__(feature_size=feature_size, noise_std=noise_std, min_feature_size=5)
 
-        self._noise_std = validate_noise_std(noise_std)
-
-    def _generate_flat(
+    def _make_data(
         self, num_examples: int, *, rng: torch.Generator | None
-    ) -> dict[str, torch.Tensor]:
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         device = get_device(rng)
         features = torch.rand(num_examples, self._feature_size, generator=rng, device=device)
         targets = (
@@ -74,11 +64,10 @@ class Friedman1Regression(FlatExampleGenerator):
             + 10 * features[:, 3]
             + 5 * features[:, 4]
         )
-        targets = add_gaussian_noise(targets, self._noise_std, rng=rng)
-        return {ct.TARGET: targets, ct.FEATURE: features}
+        return features, targets
 
 
-class Friedman2Regression(FlatExampleGenerator):
+class Friedman2Regression(NoisyRegression):
     r"""Implement the "Friedman #2" regression example generator.
 
     The implementation is based on
@@ -112,27 +101,21 @@ class Friedman2Regression(FlatExampleGenerator):
     """
 
     def __init__(self, *, feature_size: int = 4, noise_std: float = 0.0) -> None:
-        super().__init__()
-        validate_int(feature_size, name="feature_size")
-        validate_ge(feature_size, 4, name="feature_size")
-        self._feature_size = int(feature_size)
+        super().__init__(feature_size=feature_size, noise_std=noise_std, min_feature_size=4)
 
-        self._noise_std = validate_noise_std(noise_std)
-
-    def _generate_flat(
+    def _make_data(
         self, num_examples: int, *, rng: torch.Generator | None
-    ) -> dict[str, torch.Tensor]:
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         features = _make_features(num_examples, self._feature_size, rng=rng)
 
         targets = (
             features[:, 0] ** 2
             + (features[:, 1] * features[:, 2] - 1 / (features[:, 1] * features[:, 3])) ** 2
         ) ** 0.5
-        targets = add_gaussian_noise(targets, self._noise_std, rng=rng)
-        return {ct.TARGET: targets, ct.FEATURE: features}
+        return features, targets
 
 
-class Friedman3Regression(FlatExampleGenerator):
+class Friedman3Regression(NoisyRegression):
     r"""Implement the "Friedman #3" regression example generator.
 
     The implementation is based on
@@ -166,24 +149,18 @@ class Friedman3Regression(FlatExampleGenerator):
     """
 
     def __init__(self, *, feature_size: int = 4, noise_std: float = 0.0) -> None:
-        super().__init__()
-        validate_int(feature_size, name="feature_size")
-        validate_ge(feature_size, 4, name="feature_size")
-        self._feature_size = int(feature_size)
+        super().__init__(feature_size=feature_size, noise_std=noise_std, min_feature_size=4)
 
-        self._noise_std = validate_noise_std(noise_std)
-
-    def _generate_flat(
+    def _make_data(
         self, num_examples: int, *, rng: torch.Generator | None
-    ) -> dict[str, torch.Tensor]:
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         features = _make_features(num_examples, self._feature_size, rng=rng)
 
         targets = torch.atan(
             (features[:, 1] * features[:, 2] - 1 / (features[:, 1] * features[:, 3]))
             / features[:, 0].clamp(min=torch.finfo(features.dtype).tiny)
         )
-        targets = add_gaussian_noise(targets, self._noise_std, rng=rng)
-        return {ct.TARGET: targets, ct.FEATURE: features}
+        return features, targets
 
 
 def _make_features(

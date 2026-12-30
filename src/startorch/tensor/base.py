@@ -16,6 +16,7 @@ from startorch.utils.validation import (
 )
 
 __all__ = [
+    "BoundedGenerator",
     "Full",
     "TensorGenerator",
     "resolve_bounds",
@@ -35,6 +36,8 @@ from startorch.base import Configurable
 from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
     from startorch.utils.typing import Size
 
 
@@ -209,6 +212,62 @@ class Full(TensorGenerator):
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         return torch.full(size, self._value, dtype=self._dtype, device=get_device(rng))
+
+
+class BoundedGenerator(TensorGenerator):
+    r"""Define the base class of the tensor generators of a law that can
+    be truncated to an interval.
+
+    At each call, the parameters are sampled in the order of
+    ``parameters``, then the bounds, then the values of the law. A child
+    class stores its parameters in the attributes of the same names as
+    the arguments of its constructor, as ``repr`` needs them.
+
+    Args:
+        law: The function that samples the law. It takes the parameters
+            and the keyword arguments ``min_value``, ``max_value`` and
+            ``rng``.
+        parameters: The generators of the parameters of the law.
+        min_value: The optional minimum value, a number, a tensor
+            generator or its configuration.
+        max_value: The optional maximum value.
+
+    Raises:
+        TypeError: if a bound does not give a tensor generator.
+        ValueError: if a constant bound is ``nan``, or if the constant
+            minimum is higher than the constant maximum.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.random import exponential
+    >>> from startorch.tensor.base import BoundedGenerator, Full
+    >>> generator = BoundedGenerator(exponential, [Full(1.0)], min_value=None, max_value=2.0)
+    >>> generator.generate((2, 3)).shape
+    torch.Size([2, 3])
+
+    ```
+    """
+
+    def __init__(
+        self,
+        law: Callable[..., torch.Tensor],
+        parameters: Sequence[TensorGenerator],
+        *,
+        min_value: TensorGenerator | dict | float | None,
+        max_value: TensorGenerator | dict | float | None,
+    ) -> None:
+        super().__init__()
+        self._law = law
+        self._parameters = tuple(parameters)
+        self._min_value, self._max_value = resolve_bounds(min_value, max_value)
+
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+        parameters = [sample_float(parameter, size, rng) for parameter in self._parameters]
+        min_value = sample_float(self._min_value, size, rng)
+        max_value = sample_float(self._max_value, size, rng)
+        return self._law(*parameters, min_value=min_value, max_value=max_value, rng=rng)
 
 
 def resolve_parameter(value: object, name: str, *, positive: bool = False) -> TensorGenerator:

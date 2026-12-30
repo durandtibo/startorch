@@ -2,15 +2,17 @@ from __future__ import annotations
 
 import math
 from fractions import Fraction
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 import pytest
 import torch
+from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.tensor import Full, TensorGenerator, Uniform
 from startorch.tensor.base import (
+    BoundedGenerator,
     resolve_bounds,
     resolve_int,
     resolve_parameter,
@@ -276,3 +278,39 @@ def test_tensor_generator_resolve_real_number(value: object) -> None:
 def test_tensor_generator_resolve_not_real_number(value: object) -> None:
     with pytest.raises(TypeError, match=r"is not a TensorGenerator instance"):
         TensorGenerator.resolve(value)
+
+
+######################################
+#     Tests for BoundedGenerator     #
+######################################
+
+
+def test_bounded_generator_calls_the_law() -> None:
+    law = Mock(return_value=torch.ones(2))
+    BoundedGenerator(law, [Full(3.0)], min_value=1.0, max_value=None).generate((2,))
+    assert objects_are_equal(
+        (law.call_args.args, law.call_args.kwargs),
+        (
+            (torch.full((2,), 3.0),),
+            {"min_value": torch.ones(2), "max_value": None, "rng": None},
+        ),
+    )
+
+
+def test_bounded_generator_draw_order() -> None:
+    calls = Mock()
+    calls.parameter.return_value = torch.ones(2)
+    calls.low.return_value = torch.zeros(2)
+    calls.high.return_value = torch.ones(2)
+    calls.law.return_value = torch.ones(2)
+    generators = [Mock(spec=TensorGenerator, generate=calls.parameter)]
+    generator = BoundedGenerator(calls.law, generators, min_value=None, max_value=None)
+    generator._min_value = Mock(spec=TensorGenerator, generate=calls.low)
+    generator._max_value = Mock(spec=TensorGenerator, generate=calls.high)
+    generator.generate((2,))
+    assert [name for name, _, _ in calls.mock_calls] == ["parameter", "low", "high", "law"]
+
+
+def test_bounded_generator_incorrect_bounds() -> None:
+    with pytest.raises(ValueError, match=r"`min_value` that is higher"):
+        BoundedGenerator(Mock(), [], min_value=2.0, max_value=1.0)

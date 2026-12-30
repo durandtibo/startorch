@@ -20,10 +20,48 @@ from startorch.utils.device import get_device
 from startorch.utils.validation import validate_integer
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from startorch.utils.typing import Size
 
 
-class Uniform(TensorGenerator):
+class _UniformFamilyGenerator(TensorGenerator):
+    r"""Define the base class of the generators of values sampled between
+    two bounds.
+
+    The bounds are sampled first, ``low`` then ``high``, then the values
+    of the law.
+
+    Args:
+        law: The function that samples the law. It takes ``low``,
+            ``high`` and the keyword argument ``rng``.
+        low: The generator of the minimum values.
+        high: The generator of the maximum values.
+
+    Raises:
+        ValueError: if both bounds are constant and ``high`` is lower
+            than ``low``.
+    """
+
+    def __init__(
+        self,
+        law: Callable[..., torch.Tensor],
+        low: TensorGenerator,
+        high: TensorGenerator,
+    ) -> None:
+        super().__init__()
+        resolve_bounds(low, high, min_name="low", max_name="high")
+        self._law = law
+        self._low = low
+        self._high = high
+
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+        low = sample_float(self._low, size, rng)
+        high = sample_float(self._high, size, rng)
+        return self._law(low, high, rng=rng)
+
+
+class Uniform(_UniformFamilyGenerator):
     r"""Implement a tensor generator that samples values from a uniform
     distribution.
 
@@ -55,18 +93,12 @@ class Uniform(TensorGenerator):
         low: TensorGenerator | dict | float = 0.0,
         high: TensorGenerator | dict | float = 1.0,
     ) -> None:
-        super().__init__()
-        self._low = resolve_parameter(low, "low")
-        self._high = resolve_parameter(high, "high")
-        resolve_bounds(self._low, self._high, min_name="low", max_name="high")
-
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        low = sample_float(self._low, size, rng)
-        high = sample_float(self._high, size, rng)
-        return uniform(low, high, rng=rng)
+        low = resolve_parameter(low, "low")
+        high = resolve_parameter(high, "high")
+        super().__init__(uniform, low, high)
 
 
-class LogUniform(TensorGenerator):
+class LogUniform(_UniformFamilyGenerator):
     r"""Implement a tensor generator that samples values from a log-
     uniform distribution.
 
@@ -99,18 +131,12 @@ class LogUniform(TensorGenerator):
         low: TensorGenerator | dict | float,
         high: TensorGenerator | dict | float,
     ) -> None:
-        super().__init__()
-        self._low = resolve_parameter(low, "low", positive=True)
-        self._high = resolve_parameter(high, "high")
-        resolve_bounds(self._low, self._high, min_name="low", max_name="high")
-
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        low = sample_float(self._low, size, rng)
-        high = sample_float(self._high, size, rng)
-        return log_uniform(low, high, rng=rng)
+        low = resolve_parameter(low, "low", positive=True)
+        high = resolve_parameter(high, "high")
+        super().__init__(log_uniform, low, high)
 
 
-class AsinhUniform(TensorGenerator):
+class AsinhUniform(_UniformFamilyGenerator):
     r"""Implement a tensor generator that samples values from an asinh-
     uniform distribution.
 
@@ -142,15 +168,9 @@ class AsinhUniform(TensorGenerator):
         low: TensorGenerator | dict | float,
         high: TensorGenerator | dict | float,
     ) -> None:
-        super().__init__()
-        self._low = resolve_parameter(low, "low")
-        self._high = resolve_parameter(high, "high")
-        resolve_bounds(self._low, self._high, min_name="low", max_name="high")
-
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        low = sample_float(self._low, size, rng)
-        high = sample_float(self._high, size, rng)
-        return asinh_uniform(low, high, rng=rng)
+        low = resolve_parameter(low, "low")
+        high = resolve_parameter(high, "high")
+        super().__init__(asinh_uniform, low, high)
 
 
 class Integer(TensorGenerator):

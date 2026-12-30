@@ -4,18 +4,12 @@ from __future__ import annotations
 
 __all__ = ["Cauchy", "HalfCauchy"]
 
-from typing import TYPE_CHECKING
 
 from startorch.random import cauchy, half_cauchy
-from startorch.tensor.base import TensorGenerator, resolve_bounds, resolve_parameter, sample_float
-
-if TYPE_CHECKING:
-    import torch
-
-    from startorch.utils.typing import Size
+from startorch.tensor.base import BoundedGenerator, TensorGenerator, resolve_parameter
 
 
-class Cauchy(TensorGenerator):
+class Cauchy(BoundedGenerator):
     r"""Implement a tensor generator that samples values from a Cauchy distribution.
 
     Each parameter is a number, a tensor generator or the
@@ -53,24 +47,12 @@ class Cauchy(TensorGenerator):
         min_value: TensorGenerator | dict | float | None = None,
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
-        super().__init__()
         self._loc = resolve_parameter(loc, "loc")
         self._scale = resolve_parameter(scale, "scale", positive=True)
-        self._min_value, self._max_value = resolve_bounds(min_value, max_value)
-
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        loc = sample_float(self._loc, size, rng)
-        scale = sample_float(self._scale, size, rng)
-        return cauchy(
-            loc,
-            scale,
-            min_value=sample_float(self._min_value, size, rng),
-            max_value=sample_float(self._max_value, size, rng),
-            rng=rng,
-        )
+        super().__init__(cauchy, (self._loc, self._scale), min_value=min_value, max_value=max_value)
 
 
-class HalfCauchy(TensorGenerator):
+class HalfCauchy(BoundedGenerator):
     r"""Implement a tensor generator that samples values from a half-Cauchy distribution.
 
     Each parameter is a number, a tensor generator or the
@@ -105,15 +87,5 @@ class HalfCauchy(TensorGenerator):
         min_value: TensorGenerator | dict | float | None = None,
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
-        super().__init__()
         self._scale = resolve_parameter(scale, "scale", positive=True)
-        self._min_value, self._max_value = resolve_bounds(min_value, max_value)
-
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        scale = sample_float(self._scale, size, rng)
-        return half_cauchy(
-            scale,
-            min_value=sample_float(self._min_value, size, rng),
-            max_value=sample_float(self._max_value, size, rng),
-            rng=rng,
-        )
+        super().__init__(half_cauchy, (self._scale,), min_value=min_value, max_value=max_value)
