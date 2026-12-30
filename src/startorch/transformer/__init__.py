@@ -14,6 +14,7 @@ __all__ = [
     "Exponential",
     "Identity",
     "Logit",
+    "Lut",
     "MaskSquare",
     "Normalize",
     "Poisson",
@@ -26,6 +27,7 @@ __all__ = [
 
 from startorch.transformer.base import ExampleTransformer, TensorTransformer
 from startorch.transformer.identity import Identity
+from startorch.transformer.lut import Lut
 from startorch.transformer.math import Cast, Clamp, Logit, Pow, Round
 from startorch.transformer.matrix import MaskSquare, Normalize
 from startorch.transformer.noise import Exponential, Poisson
