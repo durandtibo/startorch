@@ -30,7 +30,7 @@ there is one class for each behaviour.
 | `startorch.utils.batch.scale_batch`                                                       | removed, use the `scale` argument of `hist_sequence`              |
 | `utils.validation.check_integer_ge`, `check_interval`, `check_std`, ...                   | `coola.validation`                                                |
 | `utils.validation.check_positive`, `check_ordered`, `check_same_shape`, ...               | `validate_positive`, `validate_ordered`, `validate_same_shape`    |
-| `tensor.base.check_constant`, `draw_float`, `tensor.utils.check_constant_bounds`          | `validate_constant`, `sample_float`, `validate_constant_bounds`   |
+| `tensor.base.check_constant`, `draw_float`, `tensor.utils.check_constant_bounds`          | `resolve_parameter`, `sample_float`, `resolve_bounds`             |
 | `transformer.utils.check_input_keys`                                                      | `validate_keys`                                                   |
 | `utils.seed.setup_torch_generator`                                                        | removed                                                           |
 | `example.make_<name>(num_examples=n, ...)`                                                | `example.<Name>(...).generate((n,), rng=rng)`                     |
@@ -56,6 +56,7 @@ there is one class for each behaviour.
 | `utils.validation.validate_sequence_size(size)`                                           | `utils.validation.validate_size(size, min_ndim=2)`                |
 | `example.Cache(generator)`                                                                | keep the batch: `batch = generator.generate(size, rng=rng)`       |
 | `utils.seed.get_generator_device(rng)`                                                    | `utils.device.get_device(rng)` (always returns a device)          |
+| `tensor.base.validate_constant`, `validate_constant_bounds`                               | `resolve_parameter`, `resolve_int`, `resolve_bounds`              |
 
 ### Changes
 
@@ -82,6 +83,7 @@ there is one class for each behaviour.
 - Use `coola` for seeds and conversions, rename the `create_*` factories to `make_*` and clean `utils` (#1037).
 - Check the size in the base classes of the generators, add `sequence.SequenceGenerator` (#1040).
 - Apply one device rule with `utils.device.get_device` and remove `example.Cache` (#1041).
+- Resolve and check the arguments once, at construction (#1042).
 
 ### Other behaviour changes
 
@@ -96,6 +98,13 @@ there is one class for each behaviour.
 - The transformers that draw (`Exponential`, `Poisson`, `MaskSquare`) return on the device of their
   input, and draw on that device if `rng` is `None`.
 - The generators and the seeded factories work when the default device of `torch` is not the CPU.
+- Wrong arguments raise at construction instead of at use: non-finite or non-positive constant
+  parameters, a `Full` value that is not a number or a `bool`, a transition of a `Markov` that is
+  not square, has wrong weights or contradicts `num_states`, a wrong `init`, `LinearRegression`
+  weights that are not a finite vector, `BlobsClassification` centers that are not a finite matrix
+  with at least one row or a `cluster_std` not greater than 0, a scalar `Lut` table, an empty
+  `Sequential` and a string as the keys of `Select` or `Remove`.
+- `Full` accepts the name of a data type, and `cluster_std` any real number.
 - The `Binary` transformer takes exactly two keys and has no `rounding_mode` (now `Combine`).
 - The sampled period of `SineWavePeriodic` has no direct replacement.
 - `repr` of an object uses several lines when an argument has a representation of several lines, such

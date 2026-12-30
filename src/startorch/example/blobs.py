@@ -9,6 +9,7 @@ from coola.utils.tensor import to_tensor
 __all__ = ["BlobsClassification"]
 
 import math
+import numbers
 from typing import TYPE_CHECKING
 
 import torch
@@ -20,6 +21,7 @@ from startorch.example.base import FlatExampleGenerator
 from startorch.random import normal
 from startorch.utils.device import get_device
 from startorch.utils.tensor import shuffle_batch
+from startorch.utils.validation import validate_all_finite, validate_ndim, validate_positive
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -36,13 +38,16 @@ class BlobsClassification(FlatExampleGenerator):
         centers: The cluster centers used to generate the
             examples. It must be a float tensor of shape
             ``(num_clusters, feature_size)``.
-        cluster_std: The standard deviation of the clusters.
-            It must be a float tensor of shape
+        cluster_std: The standard deviation of the clusters: a number,
+            or a float tensor of shape
             ``(num_clusters, feature_size)``.
 
     Raises:
         TypeError: if one of the parameters has an invalid type.
-        ValueError: if one of the parameters is not valid.
+        ValueError: if ``centers`` is not a 2D tensor of finite values
+            with at least one center, or if ``cluster_std`` is not a
+            number or a tensor of the shape of ``centers`` with finite
+            values greater than 0.
 
     Example usage:
 
@@ -75,8 +80,13 @@ class BlobsClassification(FlatExampleGenerator):
         if not centers.is_floating_point():
             centers = centers.to(torch.get_default_dtype())
         self._centers = centers.clone()
-        if isinstance(cluster_std, (int, float)):
-            self._cluster_std = torch.full_like(self._centers, cluster_std)
+        validate_ndim(self._centers, 2, "centers")
+        if not self._centers.shape[0]:
+            msg = "`centers` has to have at least one center"
+            raise ValueError(msg)
+        validate_all_finite(self._centers, "centers")
+        if isinstance(cluster_std, (int, float, numbers.Real)):
+            self._cluster_std = torch.full_like(self._centers, float(cluster_std))
         else:
             self._cluster_std = to_tensor(cluster_std).clone()
 
@@ -86,6 +96,8 @@ class BlobsClassification(FlatExampleGenerator):
                 f"vs {self._cluster_std.shape}"
             )
             raise ValueError(msg)
+        validate_positive(self._cluster_std, "cluster_std")
+        validate_all_finite(self._cluster_std, "cluster_std")
 
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None

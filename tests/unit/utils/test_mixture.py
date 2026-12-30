@@ -33,6 +33,33 @@ def test_to_probabilities_incorrect_shape(weights: list) -> None:
         to_probabilities(weights, 2)
 
 
+def test_to_probabilities_2d() -> None:
+    assert objects_are_equal(
+        to_probabilities(torch.tensor([[1.0, 3.0], [2.0, 2.0]])),
+        torch.tensor([[0.25, 0.75], [0.5, 0.5]]),
+    )
+
+
+def test_to_probabilities_no_rows() -> None:
+    assert to_probabilities(torch.ones(0, 3)).shape == (0, 3)
+
+
+def test_to_probabilities_missing_num() -> None:
+    with pytest.raises(ValueError, match=r"`num` is required"):
+        to_probabilities(None)
+
+
+@pytest.mark.parametrize("weights", [1.0, [], [[1.0, 1.0], [0.0, 0.0]], [float("inf"), 1.0]])
+def test_to_probabilities_incorrect_weights_any_shape(weights: object) -> None:
+    with pytest.raises(ValueError, match=r"The weights have to be finite"):
+        to_probabilities(weights)
+
+
+def test_to_probabilities_name() -> None:
+    with pytest.raises(ValueError, match=r"The init have to be finite"):
+        to_probabilities([-1.0], name="init")
+
+
 @pytest.mark.parametrize("weights", [[-1.0, 2.0], [0.0, 0.0], [float("nan"), 1.0]])
 def test_to_probabilities_incorrect_values(weights: list) -> None:
     with pytest.raises(ValueError, match=r"The weights have to be finite"):

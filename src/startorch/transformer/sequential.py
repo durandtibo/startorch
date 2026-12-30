@@ -6,6 +6,8 @@ __all__ = ["Sequential"]
 
 from typing import TYPE_CHECKING
 
+from coola.validation import validate_not_empty
+
 from startorch.transformer.base import TensorTransformer
 
 if TYPE_CHECKING:
@@ -19,6 +21,9 @@ class Sequential(TensorTransformer):
 
     Args:
         transformers: The tensor transformers or their configurations.
+
+    Raises:
+        ValueError: if there is no transformer.
 
     Example usage:
 
@@ -35,6 +40,7 @@ class Sequential(TensorTransformer):
 
     def __init__(self, transformers: Sequence[TensorTransformer | dict]) -> None:
         super().__init__()
+        validate_not_empty(transformers, name="transformers")
         self._transformers = [TensorTransformer.resolve(item) for item in transformers]
 
     def transform(

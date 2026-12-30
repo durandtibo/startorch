@@ -11,12 +11,12 @@ from coola.random import make_torch_generator
 
 from startorch.tensor import Full, TensorGenerator, Uniform
 from startorch.tensor.base import (
+    resolve_bounds,
+    resolve_int,
+    resolve_parameter,
     sample_float,
     sample_int,
-    validate_constant,
-    validate_constant_bounds,
 )
-from startorch.utils.validation import validate_positive
 
 #####################################
 #     Tests for TensorGenerator     #
@@ -63,6 +63,31 @@ def test_full_generate_dtype() -> None:
     assert Full(1, dtype=torch.float).generate((3,)).dtype == torch.float
 
 
+@pytest.mark.parametrize("value", [True, False])
+def test_full_bool_value(value: bool) -> None:
+    assert Full(value).generate((2,)).dtype == torch.bool
+
+
+@pytest.mark.parametrize("value", [np.int64(3), np.float32(3.0)])
+def test_full_numpy_value(value: object) -> None:
+    assert Full(value).generate((1,)).item() == 3
+
+
+@pytest.mark.parametrize("value", ["a", None, 1j, [1.0]])
+def test_full_incorrect_value(value: object) -> None:
+    with pytest.raises(TypeError, match=r"value"):
+        Full(value)
+
+
+def test_full_dtype_name() -> None:
+    assert Full(1.0, dtype="float64").generate((2,)).dtype == torch.float64
+
+
+def test_full_incorrect_dtype() -> None:
+    with pytest.raises(TypeError, match=r"Incorrect data type"):
+        Full(1.0, dtype="abc")
+
+
 def test_full_generate_draws_no_random_number() -> None:
     rng = make_torch_generator(1)
     state = rng.get_state()
@@ -71,22 +96,48 @@ def test_full_generate_draws_no_random_number() -> None:
 
 
 #######################################
-#     Tests for validate_constant     #
+#     Tests for resolve_parameter     #
 #######################################
 
 
-def test_validate_constant_valid() -> None:
-    validate_constant(Full(1.0), validate_positive, "std")
+def test_resolve_parameter_number() -> None:
+    assert repr(resolve_parameter(2.0, "std")) == "Full(value=2.0, dtype=None)"
 
 
-@pytest.mark.parametrize("generator", [None, Uniform(-2.0, -1.0)])
-def test_validate_constant_ignores_non_constant(generator: TensorGenerator | None) -> None:
-    validate_constant(generator, validate_positive, "std")
+def test_resolve_parameter_generator() -> None:
+    generator = Uniform()
+    assert resolve_parameter(generator, "std") is generator
 
 
-def test_validate_constant_invalid() -> None:
+@pytest.mark.parametrize("value", [-1.0, 0.0, 1.0])
+def test_resolve_parameter_not_positive_allowed(value: float) -> None:
+    assert isinstance(resolve_parameter(value, "mean"), Full)
+
+
+@pytest.mark.parametrize("value", [math.nan, math.inf, -math.inf])
+def test_resolve_parameter_not_finite(value: float) -> None:
+    with pytest.raises(ValueError, match=r"All the `mean` values have to be finite"):
+        resolve_parameter(value, "mean")
+
+
+@pytest.mark.parametrize("value", [0.0, -1.0, math.nan])
+def test_resolve_parameter_positive_invalid(value: float) -> None:
     with pytest.raises(ValueError, match=r"All the `std` values have to be greater than 0"):
-        validate_constant(Full(0.0), validate_positive, "std")
+        resolve_parameter(value, "std", positive=True)
+
+
+def test_resolve_parameter_positive_infinite() -> None:
+    with pytest.raises(ValueError, match=r"All the `std` values have to be finite"):
+        resolve_parameter(math.inf, "std", positive=True)
+
+
+def test_resolve_parameter_non_constant_is_not_checked() -> None:
+    assert isinstance(resolve_parameter(Uniform(-2.0, -1.0), "std", positive=True), Uniform)
+
+
+def test_resolve_parameter_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"is not a TensorGenerator instance"):
+        resolve_parameter("a", "std")
 
 
 ##################################
@@ -102,48 +153,75 @@ def test_sample_float_none() -> None:
     assert sample_float(None, (3,), None) is None
 
 
-##############################################
-#     Tests for validate_constant_bounds     #
-##############################################
+####################################
+#     Tests for resolve_bounds     #
+####################################
 
 
-@pytest.mark.parametrize(
-    ("min_value", "max_value"),
-    [
-        (None, None),
-        (Full(1.0), None),
-        (None, Full(1.0)),
-        (Full(1.0), Full(1.0)),
-        (Uniform(2.0, 3.0), Full(1.0)),
-    ],
-)
-def test_validate_constant_bounds_valid(min_value: Full | None, max_value: Full | None) -> None:
-    validate_constant_bounds(min_value, max_value)
+def test_resolve_bounds() -> None:
+    low, high = resolve_bounds(0.0, 1.0)
+    assert (repr(low), repr(high)) == ("Full(value=0.0, dtype=None)", "Full(value=1.0, dtype=None)")
 
 
-def test_validate_constant_bounds_invalid() -> None:
+def test_resolve_bounds_none() -> None:
+    assert resolve_bounds(None, None) == (None, None)
+
+
+def test_resolve_bounds_equal() -> None:
+    low, high = resolve_bounds(1.0, 1.0)
+    assert isinstance(low, Full)
+    assert isinstance(high, Full)
+
+
+@pytest.mark.parametrize(("min_value", "max_value"), [(-math.inf, None), (None, math.inf)])
+def test_resolve_bounds_infinite(min_value: float | None, max_value: float | None) -> None:
+    assert resolve_bounds(min_value, max_value) != (None, None)
+
+
+def test_resolve_bounds_non_constant_is_not_checked() -> None:
+    low, _ = resolve_bounds(Uniform(2.0, 3.0), 1.0)
+    assert isinstance(low, Uniform)
+
+
+def test_resolve_bounds_not_ordered() -> None:
     with pytest.raises(ValueError, match=r"`min_value` that is higher than"):
-        validate_constant_bounds(Full(2.0), Full(1.0))
+        resolve_bounds(2.0, 1.0)
 
 
-@pytest.mark.parametrize(
-    ("min_value", "max_value"), [(Full(math.nan), None), (None, Full(math.nan))]
-)
-def test_validate_constant_bounds_nan(min_value: Full | None, max_value: Full | None) -> None:
+@pytest.mark.parametrize(("min_value", "max_value"), [(math.nan, None), (None, math.nan)])
+def test_resolve_bounds_nan(min_value: float | None, max_value: float | None) -> None:
     with pytest.raises(ValueError, match=r"values cannot be nan"):
-        validate_constant_bounds(min_value, max_value)
+        resolve_bounds(min_value, max_value)
 
 
-@pytest.mark.parametrize(
-    ("min_value", "max_value"), [(Full(-math.inf), None), (None, Full(math.inf))]
-)
-def test_validate_constant_bounds_infinite(min_value: Full | None, max_value: Full | None) -> None:
-    validate_constant_bounds(min_value, max_value)
-
-
-def test_validate_constant_bounds_names() -> None:
+def test_resolve_bounds_names() -> None:
     with pytest.raises(ValueError, match=r"`low` that is higher than .* `high`"):
-        validate_constant_bounds(Full(2.0), Full(1.0), "low", "high")
+        resolve_bounds(2.0, 1.0, min_name="low", max_name="high")
+
+
+#################################
+#     Tests for resolve_int     #
+#################################
+
+
+@pytest.mark.parametrize("value", [1, 3, 2.0])
+def test_resolve_int(value: float) -> None:
+    assert isinstance(resolve_int(value, "period", low=1), Full)
+
+
+def test_resolve_int_non_constant_is_not_checked() -> None:
+    assert isinstance(resolve_int(Uniform(), "period", low=1), Uniform)
+
+
+@pytest.mark.parametrize("value", [2.7, math.nan])
+def test_resolve_int_not_integer(value: float) -> None:
+    with pytest.raises(ValueError, match=r"All the `period` values have to be"):
+        resolve_int(value, "period", low=1)
+
+
+def test_resolve_int_too_low() -> None:
+    with pytest.raises(ValueError, match=r"greater or equal to 1"):
+        resolve_int(0, "period", low=1)
 
 
 ################################

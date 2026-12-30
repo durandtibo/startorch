@@ -7,13 +7,7 @@ __all__ = ["Cauchy", "HalfCauchy"]
 from typing import TYPE_CHECKING
 
 from startorch.random import cauchy, half_cauchy
-from startorch.tensor.base import (
-    TensorGenerator,
-    sample_float,
-    validate_constant,
-    validate_constant_bounds,
-)
-from startorch.utils.validation import validate_all_finite, validate_positive
+from startorch.tensor.base import TensorGenerator, resolve_bounds, resolve_parameter, sample_float
 
 if TYPE_CHECKING:
     import torch
@@ -59,14 +53,9 @@ class Cauchy(TensorGenerator):
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
         super().__init__()
-        self._loc = TensorGenerator.resolve(loc)
-        validate_constant(self._loc, validate_all_finite, "loc")
-        self._scale = TensorGenerator.resolve(scale)
-        self._min_value = TensorGenerator.resolve_optional(min_value)
-        self._max_value = TensorGenerator.resolve_optional(max_value)
-        validate_constant(self._scale, validate_positive, "scale")
-        validate_constant(self._scale, validate_all_finite, "scale")
-        validate_constant_bounds(self._min_value, self._max_value)
+        self._loc = resolve_parameter(loc, "loc")
+        self._scale = resolve_parameter(scale, "scale", positive=True)
+        self._min_value, self._max_value = resolve_bounds(min_value, max_value)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         loc = sample_float(self._loc, size, rng)
@@ -115,12 +104,8 @@ class HalfCauchy(TensorGenerator):
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
         super().__init__()
-        self._scale = TensorGenerator.resolve(scale)
-        self._min_value = TensorGenerator.resolve_optional(min_value)
-        self._max_value = TensorGenerator.resolve_optional(max_value)
-        validate_constant(self._scale, validate_positive, "scale")
-        validate_constant(self._scale, validate_all_finite, "scale")
-        validate_constant_bounds(self._min_value, self._max_value)
+        self._scale = resolve_parameter(scale, "scale", positive=True)
+        self._min_value, self._max_value = resolve_bounds(min_value, max_value)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         scale = sample_float(self._scale, size, rng)

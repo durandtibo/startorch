@@ -6,8 +6,12 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.sequence import Markov
-from startorch.sequence.markov import _make_markov_chain, _prepare_weights
-from startorch.tensor import Eye, Full, Permutation
+from startorch.sequence.markov import (
+    _make_markov_chain,
+    _prepare_weights,
+    _validate_transition,
+)
+from startorch.tensor import Eye, Full, Permutation, Shaped
 
 ############################
 #     Tests for Markov     #
@@ -108,3 +112,76 @@ def test_prepare_weights_integer_data() -> None:
 def test_prepare_weights_generator() -> None:
     generator = Full(1.0)
     assert _prepare_weights(generator) is generator
+
+
+@pytest.mark.parametrize("num_states", [2, 5])
+def test_markov_num_states_contradicts_transition(num_states: int) -> None:
+    with pytest.raises(ValueError, match=r"transition has to have shape"):
+        Markov(torch.ones(3, 3), num_states=num_states)
+
+
+@pytest.mark.parametrize("transition", [torch.ones(3), torch.ones(1, 3, 3)])
+def test_markov_transition_not_2d(transition: torch.Tensor) -> None:
+    with pytest.raises(ValueError, match=r"`transition` has to be a 2D tensor"):
+        Markov(transition)
+
+
+def test_markov_transition_not_square() -> None:
+    with pytest.raises(ValueError, match=r"transition has to have shape \(2, 2\)"):
+        Markov(torch.ones(2, 3))
+
+
+@pytest.mark.parametrize(
+    "transition", [[[-1.0, 2.0], [1.0, 1.0]], [[0.0, 0.0], [1.0, 1.0]], [[float("nan")]]]
+)
+def test_markov_transition_incorrect_values(transition: list) -> None:
+    with pytest.raises(ValueError, match=r"The transition weights have to be finite"):
+        Markov(transition)
+
+
+@pytest.mark.parametrize("init", [torch.ones(2), torch.ones(1, 1, 3), torch.tensor(1.0)])
+def test_markov_init_incorrect_shape(init: torch.Tensor) -> None:
+    with pytest.raises(ValueError, match=r"init has to have shape"):
+        Markov(torch.ones(3, 3), init=init)
+
+
+def test_markov_init_incorrect_values() -> None:
+    with pytest.raises(ValueError, match=r"The init have to be finite"):
+        Markov(torch.ones(3, 3), init=[0.0, 0.0, 0.0])
+
+
+def test_markov_generated_transition_incorrect_shape() -> None:
+    generator = Markov(Shaped(1.0, feature_size=1), num_states=2)
+    with pytest.raises(ValueError, match=r"transition has to have shape \(2, 2\)"):
+        generator.generate((2, 4))
+
+
+def test_markov_generated_transition_incorrect_values() -> None:
+    generator = Markov(Full(-1.0), num_states=2)
+    with pytest.raises(ValueError, match=r"The transition weights have to be finite"):
+        generator.generate((2, 4))
+
+
+def test_markov_generated_init_incorrect_values() -> None:
+    generator = Markov(torch.ones(2, 2), init=Full(-1.0))
+    with pytest.raises(ValueError, match=r"The init have to be finite"):
+        generator.generate((2, 4))
+
+
+##########################################
+#     Tests for _validate_transition     #
+##########################################
+
+
+def test_validate_transition_valid() -> None:
+    _validate_transition(torch.ones(2, 2), 2)
+
+
+def test_validate_transition_incorrect_shape() -> None:
+    with pytest.raises(ValueError, match=r"transition has to have shape"):
+        _validate_transition(torch.ones(2, 2), 3)
+
+
+def test_validate_transition_incorrect_values() -> None:
+    with pytest.raises(ValueError, match=r"The transition weights have to be finite"):
+        _validate_transition(torch.zeros(2, 2), 2)

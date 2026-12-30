@@ -2,16 +2,13 @@ r"""Contain the generator of periodic sequences."""
 
 from __future__ import annotations
 
-from functools import partial
-
 __all__ = ["Periodic"]
 
 from typing import TYPE_CHECKING
 
 from startorch.sequence.base import SequenceGenerator
-from startorch.tensor.base import TensorGenerator, sample_int, validate_constant
+from startorch.tensor.base import TensorGenerator, resolve_int, sample_int
 from startorch.utils.periodic import repeat_to_length
-from startorch.utils.validation import validate_integer
 
 if TYPE_CHECKING:
     import torch
@@ -55,8 +52,7 @@ class Periodic(SequenceGenerator):
     ) -> None:
         super().__init__()
         self._generator = TensorGenerator.resolve(generator)
-        self._period = TensorGenerator.resolve(period)
-        validate_constant(self._period, partial(validate_integer, low=1), "period")
+        self._period = resolve_int(period, "period", low=1)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         period = sample_int(self._period, rng, name="period", low=1)

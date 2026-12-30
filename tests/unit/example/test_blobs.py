@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import numpy as np
 import pytest
 import torch
 from coola.equality import objects_are_allclose, objects_are_equal
@@ -207,3 +208,40 @@ def test_blobs_classification_list() -> None:
 def test_blobs_classification_integer_centers_keep_float_std() -> None:
     generator = BlobsClassification([[0, 0]], cluster_std=0.5)
     assert "0.5" in repr(generator)
+
+
+@pytest.mark.parametrize("centers", [torch.ones(3), torch.ones(2, 3, 4)])
+def test_blobs_classification_centers_not_2d(centers: torch.Tensor) -> None:
+    with pytest.raises(ValueError, match=r"`centers` has to be a 2D tensor"):
+        BlobsClassification(centers)
+
+
+def test_blobs_classification_no_center() -> None:
+    with pytest.raises(ValueError, match=r"at least one center"):
+        BlobsClassification(torch.ones(0, 3))
+
+
+def test_blobs_classification_centers_not_finite() -> None:
+    with pytest.raises(ValueError, match=r"All the `centers` values have to be finite"):
+        BlobsClassification([[0.0, float("inf")]])
+
+
+@pytest.mark.parametrize("cluster_std", [0.0, -1.0, float("nan")])
+def test_blobs_classification_cluster_std_not_positive(cluster_std: float) -> None:
+    with pytest.raises(ValueError, match=r"All the `cluster_std` values have to be greater than 0"):
+        BlobsClassification(torch.ones(2, 3), cluster_std=cluster_std)
+
+
+def test_blobs_classification_cluster_std_tensor_not_positive() -> None:
+    with pytest.raises(ValueError, match=r"All the `cluster_std` values have to be greater than 0"):
+        BlobsClassification(torch.ones(2, 3), cluster_std=torch.zeros(2, 3))
+
+
+def test_blobs_classification_cluster_std_infinite() -> None:
+    with pytest.raises(ValueError, match=r"All the `cluster_std` values have to be finite"):
+        BlobsClassification(torch.ones(2, 3), cluster_std=float("inf"))
+
+
+def test_blobs_classification_cluster_std_numpy_scalar() -> None:
+    generator = BlobsClassification(torch.ones(2, 3), cluster_std=np.float32(0.5))
+    assert generator.generate((4,))["feature"].shape == (4, 3)

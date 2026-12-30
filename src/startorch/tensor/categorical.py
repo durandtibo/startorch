@@ -15,7 +15,8 @@ import torch
 
 from startorch.tensor.base import TensorGenerator
 from startorch.utils.device import get_device
-from startorch.utils.validation import validate_all_finite
+from startorch.utils.mixture import to_probabilities
+from startorch.utils.validation import validate_ndim
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -55,7 +56,8 @@ class Multinomial(TensorGenerator):
     def __init__(self, weights: torch.Tensor | Sequence[float]) -> None:
         super().__init__()
         self._weights = to_tensor(weights).clone()
-        self._probabilities = _prepare_probabilities(self._weights)
+        validate_ndim(self._weights, 1, "weights")
+        self._probabilities = to_probabilities(self._weights)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         if math.prod(size) == 0:
@@ -179,49 +181,3 @@ class Multinomial(TensorGenerator):
         validate_ge(num_categories, 1, name="num_categories")
         validate_finite(scale, name="scale")
         return cls(weights=torch.arange(num_categories).float().mul(-scale).exp())
-
-
-def _prepare_probabilities(weights: torch.Tensor | Sequence[float]) -> torch.Tensor:
-    r"""Convert un-normalized positive weights to probabilities.
-
-    Args:
-        weights: The vector of weights associated to each
-            category. The weights have to be positive. It must be a
-            float tensor of shape ``(num_categories,)`` or a
-            ``Sequence``.
-
-    Returns:
-        The vector of probability associated at each category.
-            The output is a ``torch.Tensor`` of type float and
-            shape ``(num_categories,)``
-
-    Raises:
-        ValueError: if the weights are not valid.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor.categorical import _prepare_probabilities
-    >>> _prepare_probabilities([1, 1, 1, 1])
-    tensor([0.2500, 0.2500, 0.2500, 0.2500])
-
-    ```
-    """
-    weights = to_tensor(weights)
-    if weights.ndim != 1:
-        msg = f"weights has to be a 1D tensor (received a {weights.ndim}D tensor)"
-        raise ValueError(msg)
-    validate_all_finite(weights, "weights")
-    if weights.min() < 0:
-        msg = (
-            f"The values in weights have to be positive (min: {weights.min()}  weights: {weights})"
-        )
-        raise ValueError(msg)
-    if weights.sum() == 0:
-        msg = (
-            f"The sum of the weights has to be greater than 0 (sum: {weights.sum()}  "
-            f"weights: {weights})"
-        )
-        raise ValueError(msg)
-    return weights.float() / weights.sum()

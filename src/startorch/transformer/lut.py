@@ -26,6 +26,9 @@ class Lut(TensorTransformer):
     Args:
         weights: The lookup table.
 
+    Raises:
+        ValueError: if ``weights`` is a scalar.
+
     Example usage:
 
     ```pycon
@@ -42,6 +45,9 @@ class Lut(TensorTransformer):
     def __init__(self, weights: torch.Tensor | Sequence[float]) -> None:
         super().__init__()
         self._weights = to_tensor(weights).clone()
+        if self._weights.ndim == 0:
+            msg = "`weights` has to be a tensor with at least 1 dimension (received a scalar)"
+            raise ValueError(msg)
 
     def transform(
         self,

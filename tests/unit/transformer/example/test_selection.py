@@ -56,3 +56,9 @@ def test_remove_transform_missing_key() -> None:
 def test_selection_incorrect_missing_ok(cls: type) -> None:
     with pytest.raises(TypeError, match=r"missing_ok must be"):
         cls(keys=["a"], missing_ok="no")
+
+
+@pytest.mark.parametrize("cls", [Select, Remove])
+def test_selection_string_keys(cls: type) -> None:
+    with pytest.raises(TypeError, match=r"`keys` has to be a collection of keys"):
+        cls("abc")

@@ -2,16 +2,12 @@ r"""Contain the example generator with a variable sequence length."""
 
 from __future__ import annotations
 
-from functools import partial
-
-from startorch.utils.validation import validate_integer
-
 __all__ = ["VariableLength"]
 
 from typing import TYPE_CHECKING
 
 from startorch.example.base import ExampleGenerator
-from startorch.tensor.base import TensorGenerator, sample_int, validate_constant
+from startorch.tensor.base import TensorGenerator, resolve_int, sample_int
 
 if TYPE_CHECKING:
     import torch
@@ -49,8 +45,7 @@ class VariableLength(ExampleGenerator):
     ) -> None:
         super().__init__()
         self._generator = ExampleGenerator.resolve(generator)
-        self._seq_len = TensorGenerator.resolve(seq_len)
-        validate_constant(self._seq_len, partial(validate_integer, low=0), "seq_len")
+        self._seq_len = resolve_int(seq_len, "seq_len", low=0)
 
     def _generate(
         self,

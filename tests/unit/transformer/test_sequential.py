@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 import torch
 from coola.factory.config import OBJECT_TARGET
 
@@ -17,5 +18,6 @@ def test_sequential_transform_order() -> None:
     assert torch.equal(transformer.transform(torch.tensor([0.0])), torch.tensor([1.0]))
 
 
-def test_sequential_transform_empty() -> None:
-    assert torch.equal(Sequential([]).transform(torch.ones(2)), torch.ones(2))
+def test_sequential_empty() -> None:
+    with pytest.raises(ValueError, match=r"transformers must not be empty"):
+        Sequential([])

@@ -18,6 +18,7 @@ from coola.random import make_torch_generator
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
+from startorch.utils.validation import validate_all_finite, validate_ndim
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -39,7 +40,8 @@ class LinearRegression(FlatExampleGenerator):
             noise.
 
     Raises:
-        ValueError: if one of the parameters is not valid.
+        ValueError: if ``weights`` is not a 1D tensor of finite values,
+            or if ``bias`` or ``noise_std`` is not valid.
 
     Example usage:
 
@@ -81,6 +83,8 @@ class LinearRegression(FlatExampleGenerator):
     ) -> None:
         super().__init__()
         self._weights = to_tensor(weights).clone()
+        validate_ndim(self._weights, 1, "weights")
+        validate_all_finite(self._weights, "weights")
         validate_finite(bias, name="bias")
         self._bias = bias
 

@@ -16,21 +16,30 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 
-def to_probabilities(weights: torch.Tensor | Sequence[float] | None, num: int) -> torch.Tensor:
-    r"""Convert the weights of a mixture to probabilities.
+def to_probabilities(
+    weights: torch.Tensor | Sequence[float] | None,
+    num: int | None = None,
+    *,
+    name: str = "weights",
+) -> torch.Tensor:
+    r"""Convert weights to probabilities along the last dimension.
 
     Args:
-        weights: The weight of each child. ``None`` means that all the
-            children have the same weight.
-        num: The number of children.
+        weights: The weights. ``None`` means that all the ``num``
+            items have the same weight.
+        num: The expected number of weights, or ``None`` for any
+            shape with at least one dimension.
+        name: The variable name.
 
     Returns:
-        A new float tensor of shape ``(num,)`` whose sum is 1.
+        A new ``float32`` tensor of the shape of ``weights`` whose sum
+            along the last dimension is 1.
 
     Raises:
-        ValueError: if the number of weights is not ``num``, if a
-            weight is negative or not finite, or if all the weights are
-            0.
+        ValueError: if ``weights`` and ``num`` are both ``None``, if
+            the shape is not ``(num,)``, or if the weights
+            are a scalar, are not finite and non-negative, or do not
+            have a positive sum along the last dimension.
 
     Example usage:
 
@@ -43,15 +52,23 @@ def to_probabilities(weights: torch.Tensor | Sequence[float] | None, num: int) -
     ```
     """
     if weights is None:
+        if num is None:
+            msg = f"`num` is required if `{name}` is None"
+            raise ValueError(msg)
         weights = torch.ones(num)
     weights = to_tensor(weights).float()
-    if weights.shape != (num,):
-        msg = f"Expected {num} weights but received a tensor of shape {tuple(weights.shape)}"
+    if num is not None and weights.shape != (num,):
+        msg = f"Expected {num} {name} but received a tensor of shape {tuple(weights.shape)}"
         raise ValueError(msg)
-    if not torch.isfinite(weights).all() or torch.any(weights < 0) or weights.sum() == 0:
-        msg = f"The weights have to be finite, positive and not all equal to 0: {weights}"
+    if (
+        weights.ndim == 0
+        or not torch.isfinite(weights).all()
+        or torch.any(weights < 0)
+        or torch.any(weights.sum(dim=-1) == 0)
+    ):
+        msg = f"The {name} have to be finite, non-negative and have a positive sum: {weights}"
         raise ValueError(msg)
-    return weights / weights.sum()
+    return weights / weights.sum(dim=-1, keepdim=True)
 
 
 def sample_rows(
