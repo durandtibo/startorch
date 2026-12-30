@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import importlib
 import inspect
+import multiprocessing
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -158,6 +159,15 @@ def make(cases: dict, name: str) -> Any:
     return base.resolve(config(name, **cases[name]))
 
 
+def send_to_process(obj: Any) -> Any:
+    r"""Pickle and unpickle an object through a ``multiprocessing`` pipe,
+    like an object sent to a worker process."""
+    receiver, sender = multiprocessing.Pipe(duplex=False)
+    with receiver, sender:
+        sender.send(obj)
+        return receiver.recv()
+
+
 def tensor_input(name: str) -> torch.Tensor:
     if name == "transformer.Lut":
         return torch.tensor([[0, 1], [1, 0]])
@@ -303,6 +313,52 @@ def test_example_transformer_does_not_change_input(name: str) -> None:
     data = {"a": torch.ones(2), "b": torch.ones(2)}
     make(EXAMPLE_TRANSFORMERS, name).transform(data, rng=make_torch_generator(1))
     assert objects_are_equal(data, {"a": torch.ones(2), "b": torch.ones(2)})
+
+
+################################
+#     Pickle                   #
+################################
+
+
+@pytest.mark.parametrize("name", TENSOR_GENERATORS)
+def test_tensor_generator_pickle(name: str) -> None:
+    generator = make(TENSOR_GENERATORS, name)
+    restored = send_to_process(generator)
+    assert objects_are_equal(
+        restored.generate((4, 4), rng=make_torch_generator(1)),
+        generator.generate((4, 4), rng=make_torch_generator(1)),
+    )
+
+
+@pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
+def test_example_generator_pickle(name: str) -> None:
+    generator = make(EXAMPLE_GENERATORS, name)
+    restored = send_to_process(generator)
+    assert objects_are_equal(
+        restored.generate((4, 8), rng=make_torch_generator(1)),
+        generator.generate((4, 8), rng=make_torch_generator(1)),
+    )
+
+
+@pytest.mark.parametrize("name", TENSOR_TRANSFORMERS)
+def test_tensor_transformer_pickle(name: str) -> None:
+    transformer = make(TENSOR_TRANSFORMERS, name)
+    restored = send_to_process(transformer)
+    assert objects_are_equal(
+        restored.transform(tensor_input(name), rng=make_torch_generator(1)),
+        transformer.transform(tensor_input(name), rng=make_torch_generator(1)),
+    )
+
+
+@pytest.mark.parametrize("name", EXAMPLE_TRANSFORMERS)
+def test_example_transformer_pickle(name: str) -> None:
+    transformer = make(EXAMPLE_TRANSFORMERS, name)
+    restored = send_to_process(transformer)
+    data = {"a": torch.ones(2), "b": torch.ones(2)}
+    assert objects_are_equal(
+        restored.transform(data, rng=make_torch_generator(1)),
+        transformer.transform(data, rng=make_torch_generator(1)),
+    )
 
 
 ################################
