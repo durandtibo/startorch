@@ -294,3 +294,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | SCurve               | #1113 |
 | ColoredNoise         | #1114 |
 | Adding task          | #1115 |
+| MultiLabel           | #1116 |
