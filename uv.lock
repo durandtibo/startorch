@@ -3977,7 +3977,7 @@ requires-dist = [
     { name = "matplotlib", marker = "extra == 'matplotlib'", specifier = ">=3.7,<4.0" },
     { name = "numpy", specifier = ">=2.0,<3.0" },
     { name = "objectory", specifier = ">=0.2.1,<1.0" },
-    { name = "plotly", marker = "extra == 'plotly'", specifier = ">=6.0,<8.0" },
+    { name = "plotly", marker = "extra == 'plotly'", specifier = ">=7.0,<8.0" },
     { name = "torch", specifier = ">=2.10,<3.0" },
 ]
 provides-extras = ["matplotlib", "plotly"]
