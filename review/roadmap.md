@@ -290,3 +290,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Reverse task         | #1109 |
 | Checkerboard         | #1110 |
 | OrnsteinUhlenbeck    | #1111 |
+| SortTask             | #1112 |
