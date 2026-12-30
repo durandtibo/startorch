@@ -23,23 +23,24 @@ Every design choice below exists to make one of these true **by construction** (
 a shared helper) instead of by the discipline of each class. Rows marked _(new)_ or _(extended)_ are
 not in `docs/docs/guide/properties.md` today.
 
-| Property                   | Statement                                                                                                                                                                                                                                                  | Enforced by                                                   |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Caller-owned shape         | A generator fills the `size` it is given: a tensor of shape `size`, or a dict whose values start with `size`. A sequence is `(batch, seq, *feature)`. A dimension of length 0 is valid. A negative or non-integer dimension raises.                        | the `generate` method of the base classes                     |
-| Batch-independent _(new)_  | No object fixes a batch size, a sequence length or a feature shape, except stored data (`Vanilla`), which bounds them. A tensor transformer accepts any leading batch dimensions.                                                                          | constructor arguments, contract tests                         |
-| Composable                 | Every parameter of a law and every child of a combinator accepts a generator, a configuration `dict` or a number (Python or NumPy real). Options of datasets, transformers and processes (`noise_std`, `ratio`, `eps`, ...) are plain numbers.             | `resolve_parameter`, `resolve_int`, `resolve_bounds`          |
-| Configurable               | Every object is built from `{"_target_": ...}` with plain data only (numbers, strings, lists, dicts). The wrong kind of object raises `TypeError` and is not built. `repr` lists the constructor arguments.                                                | `Configurable`                                                |
-| Reproducible               | Randomness comes only from `rng` (`None` means the global torch RNG). The same seed, size, release, torch version and device give the same values. The order of the draws is part of the contract.                                                         | golden tests                                                  |
-| Pure                       | `generate` and `transform` never change the object, its arguments or their input. No object is stateful. An object never shares data with the arguments it was built from. A generated or transformed tensor belongs to the caller.                        | copy at construction, out-of-place operations, contract tests |
-| One device rule            | A generator returns values on the device of `rng`, or on the default device of `torch` if `rng` is `None`. A transformer returns values on the device of its input.                                                                                        | `utils.device.get_device`                                     |
-| Predictable dtype          | Sampled floating values have `torch.get_default_dtype()`; class indices and states are `int64`; a recipe of numbers follows the numbers. The dtype never depends on the draws.                                                                             | `sample_float`, the mixture helper                            |
-| Correct                    | A distribution returns samples of the documented law and respects its bounds.                                                                                                                                                                              | the law table, statistical tests                              |
-| Strict _(extended)_        | A wrong argument raises at construction (`TypeError` for a type, `ValueError` for a value) with a message that names it. Nothing is silently truncated, reinterpreted or **ignored**. A value that only exists at call time raises the same kind of error. | `resolve_*`, `coola.validation`, `utils.validation`           |
-| Regular signatures _(new)_ | What to generate (parameters of a law, children, data) can be positional. Bounds, flags and options are keyword-only. The same concept has the same name everywhere.                                                                                       | review rule                                                   |
-| Extensible with one method | A custom generator implements one method. The size check, `repr`, configuration and reshaping come for free.                                                                                                                                               | the base classes                                              |
-| Small surface              | One public name per class, one class per behaviour, one way to create a given output. `sequence` is for what needs a time axis.                                                                                                                            | review rule, `__all__`                                        |
-| Consistent with `coola`    | A helper that `coola` provides is used, not rewritten, and names follow `coola` (`validate_*`, `resolve_*`, `make_*`, `sample_*`).                                                                                                                         | review rule                                                   |
-| Lazy optional libraries    | `matplotlib` is the only optional library. Importing `startorch`, or any of its subpackages, does not import it.                                                                                                                                           | `lazy_exports`, package tests                                 |
+| Property                             | Statement                                                                                                                                                                                                                                                  | Enforced by                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Caller-owned shape                   | A generator fills the `size` it is given: a tensor of shape `size`, or a dict whose values start with `size`. A sequence is `(batch, seq, *feature)`. A dimension of length 0 is valid. A negative or non-integer dimension raises.                        | the `generate` method of the base classes                     |
+| Batch-independent _(new)_            | No object fixes a batch size, a sequence length or a feature shape, except stored data (`Vanilla`), which bounds them. A tensor transformer accepts any leading batch dimensions.                                                                          | constructor arguments, contract tests                         |
+| Composable                           | Every parameter of a law and every child of a combinator accepts a generator, a configuration `dict` or a number (Python or NumPy real). Options of datasets, transformers and processes (`noise_std`, `ratio`, `eps`, ...) are plain numbers.             | `resolve_parameter`, `resolve_int`, `resolve_bounds`          |
+| Configurable                         | Every object is built from `{"_target_": ...}` with plain data only (numbers, strings, lists, dicts). The wrong kind of object raises `TypeError` and is not built. `repr` lists the constructor arguments.                                                | `Configurable`                                                |
+| Reproducible                         | Randomness comes only from `rng` (`None` means the global torch RNG). The same seed, size, release, torch version and device give the same values. The order of the draws is part of the contract.                                                         | golden tests                                                  |
+| Pure                                 | `generate` and `transform` never change the object, its arguments or their input. No object is stateful. An object never shares data with the arguments it was built from. A generated or transformed tensor belongs to the caller.                        | copy at construction, out-of-place operations, contract tests |
+| One device rule                      | A generator returns values on the device of `rng`, or on the default device of `torch` if `rng` is `None`. A transformer returns values on the device of its input.                                                                                        | `utils.device.get_device`                                     |
+| Predictable dtype                    | Sampled floating values have `torch.get_default_dtype()`; class indices and states are `int64`; a recipe of numbers follows the numbers. The dtype never depends on the draws.                                                                             | `sample_float`, the mixture helper                            |
+| Correct                              | A distribution returns samples of the documented law and respects its bounds.                                                                                                                                                                              | the law table, statistical tests                              |
+| Strict _(extended)_                  | A wrong argument raises at construction (`TypeError` for a type, `ValueError` for a value) with a message that names it. Nothing is silently truncated, reinterpreted or **ignored**. A value that only exists at call time raises the same kind of error. | `resolve_*`, `coola.validation`, `utils.validation`           |
+| Regular signatures _(new)_           | What to generate (parameters of a law, children, data) can be positional. Bounds, flags and options are keyword-only. The same concept has the same name everywhere.                                                                                       | review rule                                                   |
+| Extensible with one method           | A custom generator implements one method. The size check, `repr`, configuration and reshaping come for free.                                                                                                                                               | the base classes                                              |
+| Small surface                        | One public name per class, one class per behaviour, one way to create a given output. `sequence` is for what needs a time axis.                                                                                                                            | review rule, `__all__`                                        |
+| Consistent with `coola`              | A helper that `coola` provides is used, not rewritten, and names follow `coola` (`validate_*`, `resolve_*`, `make_*`, `sample_*`).                                                                                                                         | review rule                                                   |
+| Lazy optional libraries _(extended)_ | `matplotlib` and `numpy` are optional and only `plot` uses them. Importing `startorch`, or any of its subpackages, needs neither.                                                                                                                          | `lazy_exports`, package tests                                 |
+| PyTorch first _(new)_                | Data is a `torch.Tensor`, a number or a (nested) list. Only `plot` accepts NumPy arrays.                                                                                                                                                                   | type hints, contract tests                                    |
 
 Not guaranteed, and documented as such:
 
@@ -70,7 +71,8 @@ Not guaranteed, and documented as such:
    `noqa`, `type: ignore` or `pragma` **[verified]**. The `size` contract, `Configurable`, the law
    table and its `float64` sampler, the mixture helper, the contract tests of every public class,
    the golden tests and the lazy plots stay.
-4. **Required dependencies stay** `torch`, `numpy`, `coola`, `batchtensor`, `typing-extensions`.
+4. **Required dependencies** are `torch`, `coola`, `batchtensor` and `typing-extensions`. `numpy`
+   becomes optional.
 
 ## 2. What differs today
 
@@ -90,6 +92,7 @@ is written more than once.
 | F9  | Simple              | The same `__init__` and `_generate` are written 6 times for the truncated laws and 3 times for the uniform laws; `noise_std` and `feature_size` are set up in 4 regression datasets; `Add`/`Mul`, `Sub`/`Fmod` and `Select`/`Remove` are copies. `_make_markov_chain` checks shapes already checked, and `_mask_square_matrix` has an unused `mask_value`.           | **[reading]**  |
 | F10 | Documentation       | The `Merge` helper documents `BatchedTensorSeq`, which does not exist here. The circles and moons `ratio` is documented as "outer to inner" (it is the proportion of class 0). `HypercubeClassification` documents "greater than" where it checks "greater or equal".                                                                                                | **[reading]**  |
 | F11 | Pure                | The open pull request 1043 (issue 232) adds `sequence.Cache`, a stateful generator that ignores `rng`. `example.Cache` was removed in 1041 for this reason.                                                                                                                                                                                                          | **[reading]**  |
+| F12 | PyTorch first       | `numpy` is a required dependency. Only `sequence/markov.py` imports it at run time, to accept arrays as `transition` and `init`. The plot modules use it for type hints and, through `coola`, to give arrays to `matplotlib`.                                                                                                                                        | **[verified]** |
 
 ## 3. Architecture
 
@@ -207,6 +210,20 @@ The device rule, the dtype rule, the mixtures, `Cat`, `Periodic`, `AutoRegressiv
 the sampler of the truncated laws, `Configurable`, and the split between tensor and example
 transformers.
 
+### 3.7 NumPy is optional
+
+- `Markov` takes a tensor, a (nested) list, a generator or a configuration. A NumPy array is not
+  supported any more and raises `TypeError`; `torch.from_numpy(array)` converts it.
+- `numpy` moves from the dependencies to the `matplotlib` extra. `matplotlib` installs it anyway,
+  and listing it keeps its version bounds.
+- `numpy` also joins the `dev` dependency group: many tests import it, including in the CI job
+  without optional dependencies.
+- That job cannot show that the package works without NumPy, so an integration test does: it
+  blocks the import in a new interpreter, imports the subpackages and generates data.
+- NumPy real numbers stay valid arguments: they are checked with `numbers.Real`, without NumPy.
+- `torch` itself warns ("Failed to initialize NumPy") when NumPy is not installed. `startorch`
+  does not hide this warning.
+
 ## 4. Public API after the change
 
 | Today                                    | After                                                          |
@@ -220,6 +237,8 @@ transformers.
 | `SwissRoll(hole=True, spin=2.0)`         | `ValueError`                                                   |
 | `Lut` with a negative or `bool` index    | `ValueError`, `TypeError`                                      |
 | `MaskSquare` on a 3D tensor raises       | masks each matrix                                              |
+| NumPy arrays in `Markov`                 | `TypeError`; convert with `torch.from_numpy`                   |
+| `pip install startorch` installs `numpy` | `numpy` is installed by the `matplotlib` extra only            |
 | (new)                                    | `tensor.base.BoundedGenerator`, `example.base.NoisyRegression` |
 
 Every other public name stays. The `transformer.example` `"linear"` operation of `Combine` stays:
@@ -231,6 +250,8 @@ without it, a linear combination of keys needs an intermediate key.
   notebooks already pass the changed options by name **[reading]**. The figures of the plot
   functions change at step 4 (decision D7). Notebooks do not run on pull requests, so run them in
   the PRs of steps 2 to 4.
+- **Dependencies.** `pyproject.toml`, `uv.lock`, the dependency table of the README, `CLAUDE.md`
+  (it lists `numpy` as required) and the comment of `ci-test-deps.yaml`.
 - **Docs.** The guides that use `Fields(feature_size=...)` (examples, shapes) change; the writing guide
   and `refs/` gain the two bases; the list of generators is regenerated with
   `dev/generate_generator_list.py`; `refs/plot.md` and the README are checked.
@@ -262,12 +283,13 @@ one. Each step updates its tests, docs, notebooks and `CHANGELOG.md`.
 | 4    | `feat/regular-signatures`         | Keyword-only options, `Wiener(std)`, `rng` of the plots.                                                  | F8      | yes                                    |
 | 5    | `refactor/share-generator-bases`  | The bases of section 3.3. No value changes.                                                               | F9      | no                                     |
 | 6    | `docs/update-properties`          | Properties of section 1 in the user guide, docstrings of F10, `CONTRIBUTING` note: no stateful generator. | F10     | no                                     |
+| 7    | `chore/make-numpy-optional`       | Move `numpy` to the `matplotlib` extra and the `dev` group, remove it from `Markov` (section 3.7).        | F12     | yes (arrays in `Markov`, dependencies) |
 
 Before step 1, answer pull request 1043 and close issue 232 (decision D5), so that the contributor
 does not rebase for nothing.
 
 Step 1 goes first because it fixes wrong results. Step 5 comes after step 4, so that the bases are
-written with the final signatures.
+written with the final signatures. Step 7 does not depend on the others and can go at any time.
 
 ## 8. Tests and gates
 
@@ -285,7 +307,7 @@ for every bug, checked to fail without the fix). In addition:
 
 ## 9. Decisions for the maintainers
 
-The design assumes each recommendation.
+The design assumes each recommendation. D8 is already decided.
 
 | #  | Decision                             | Recommendation                                                                                                | Cost of the alternative                                                                         |
 | -- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -296,6 +318,7 @@ The design assumes each recommendation.
 | D5 | Decline `sequence.Cache` (PR 1043)   | **Yes.** A batch kept in a variable is the cache: `batch = generator.generate(size, rng=rng)`.                | An object that ignores `rng` and `size` changes, and "Reproducible" and "Pure" need exceptions. |
 | D6 | Keyword-only options                 | **Yes.** Safer to extend, and recipes are not affected.                                                       | Python calls with positional options keep working.                                              |
 | D7 | Plots default to `rng=None`          | **Yes.** One rule for randomness. A plot is then different at each call unless a generator is given.          | Keep the seeded default for stable figures, and document it.                                    |
+| D8 | Make `numpy` optional                | **Decided: yes.** PyTorch is the first class citizen, and `Markov` may drop NumPy arrays.                     | Every user installs `numpy` for the plot functions and one input type of `Markov`.              |
 
 ## 10. Not covered
 
