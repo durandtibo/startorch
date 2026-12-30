@@ -2,12 +2,13 @@ r"""Contain the example generator of the copy task."""
 
 from __future__ import annotations
 
-__all__ = ["Copy"]
+__all__ = ["Copy", "Reverse"]
 
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_ge, validate_int
+from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.example.base import ExampleGenerator
@@ -103,14 +104,30 @@ class Copy(ExampleGenerator):
             lengths = torch.randint(
                 min_length, max_length + 1, (batch_size,), generator=rng, device=device
             )
-        data = _make_copy_task(symbols, lengths, seq_len)
+        data = _make_copy_task(symbols, lengths, seq_len, self._make_answer(symbols, lengths))
         if self._min_length is not None:
             data[ct.MASK] = make_mask(2 * lengths + 1, seq_len)
         return data
 
+    def _make_answer(self, symbols: torch.Tensor, lengths: torch.Tensor) -> torch.Tensor:
+        r"""Make the symbols that the model has to give.
+
+        Args:
+            symbols: The symbols of the input, of shape
+                ``(batch_size, max_length)``.
+            lengths: The number of symbols of each sequence, of shape
+                ``(batch_size,)``.
+
+        Returns:
+            The answer, of the shape of ``symbols``. Only the first
+                ``lengths`` values of a row are used.
+        """
+        steps = torch.arange(symbols.shape[1], device=symbols.device)
+        return symbols.masked_fill(steps >= lengths.unsqueeze(1), _BLANK)
+
 
 def _make_copy_task(
-    symbols: torch.Tensor, lengths: torch.Tensor, seq_len: int
+    symbols: torch.Tensor, lengths: torch.Tensor, seq_len: int, answer: torch.Tensor | None = None
 ) -> dict[str, torch.Tensor]:
     r"""Make the input and the target of the copy task.
 
@@ -121,6 +138,8 @@ def _make_copy_task(
             ``(batch_size,)``, in ``[1, max_length]``.
         seq_len: The number of time steps, at least
             ``2 * max_length + 1``.
+        answer: The symbols of the target, of the shape of
+            ``symbols``. ``None`` means ``symbols``.
 
     Returns:
         The ``input`` and ``target`` tensors, of shape
@@ -135,5 +154,44 @@ def _make_copy_task(
     # the step of the symbol to repeat at each step
     source = steps - lengths - 1
     repeated = (source >= 0) & (source < lengths)
+    if answer is not None:
+        padded = torch.nn.functional.pad(answer, (0, seq_len - max_length), value=_BLANK)
     target = torch.where(repeated, padded.gather(1, source.clamp(min=0)), _BLANK)
     return {ct.INPUT: inputs, ct.TARGET: target}
+
+
+class Reverse(Copy):
+    r"""Implement the example generator of the reverse task: a model
+    reads symbols, then a delimiter, and has to give the symbols from
+    the last one to the first one.
+
+    The sequences and the tokens are those of ``Copy``, with the symbols
+    of the target in reverse order.
+
+    Args:
+        num_symbols: The number of symbols, at least 1.
+        min_length: ``None`` or the minimum number of symbols of a
+            sequence, as for ``Copy``.
+
+    Raises:
+        TypeError: if ``num_symbols`` or ``min_length`` is not an
+            integer.
+        ValueError: if ``num_symbols`` or ``min_length`` is lower than
+            1, or at generation if ``size`` does not have 2 dimensions
+            or ``seq_len`` is too short.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.example import Reverse
+    >>> Reverse(num_symbols=8).generate((2, 7))
+    {'input': tensor([[...]]), 'target': tensor([[...]])}
+
+    ```
+    """
+
+    @override
+    def _make_answer(self, symbols: torch.Tensor, lengths: torch.Tensor) -> torch.Tensor:
+        steps = torch.arange(symbols.shape[1], device=symbols.device)
+        return symbols.gather(1, (lengths.unsqueeze(1) - 1 - steps).clamp(min=0))
