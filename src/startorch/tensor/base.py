@@ -181,6 +181,9 @@ class Full(TensorGenerator):
     Raises:
         TypeError: if ``value`` is not a number or ``dtype`` is not a
             data type.
+        ValueError: if ``value`` cannot be represented by ``dtype``:
+            an integer or ``bool`` data type has to keep the value, and
+            a floating data type has to keep a finite value finite.
 
     Example usage:
 
@@ -206,12 +209,41 @@ class Full(TensorGenerator):
             value = int(value) if isinstance(value, numbers.Integral) else float(value)
         self._value = value
         self._dtype = None if dtype is None else resolve_dtype(dtype)
+        if self._dtype is not None:
+            _validate_fill_value(value, self._dtype)
 
     def _get_repr_args(self) -> dict[str, Any]:
         return {"value": self._value, "dtype": self._dtype}
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         return torch.full(size, self._value, dtype=self._dtype, device=get_device(rng))
+
+
+def _validate_fill_value(value: bool | float, dtype: torch.dtype) -> None:
+    r"""Check that a data type can represent a value.
+
+    A floating or complex data type can round a value, but a finite
+    value has to stay finite. The other data types have to keep the
+    value.
+
+    Args:
+        value: The value.
+        dtype: The data type.
+
+    Raises:
+        ValueError: if the value is wrapped, truncated or overflows.
+    """
+    msg = f"The `value` {value} cannot be represented by the data type {dtype}"
+    try:
+        converted = torch.full((), value, dtype=dtype, device="cpu")
+    except (OverflowError, RuntimeError) as exc:
+        raise ValueError(msg) from exc
+    if dtype.is_floating_point or dtype.is_complex:
+        valid = bool(torch.isfinite(converted)) or not math.isfinite(value)
+    else:
+        valid = converted.item() == value
+    if not valid:
+        raise ValueError(msg)
 
 
 class BoundedGenerator(TensorGenerator):

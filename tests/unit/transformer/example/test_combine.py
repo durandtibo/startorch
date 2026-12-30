@@ -67,3 +67,19 @@ def test_combine_transform_missing_key() -> None:
 def test_combine_incorrect_exist_ok() -> None:
     with pytest.raises(TypeError, match=r"exist_ok must be"):
         Combine("add", input_keys=["a", "b"], output_key="c", exist_ok="no")
+
+
+@pytest.mark.parametrize(("left", "right"), [((3,), (3, 1)), ((3, 1), (3,)), ((2, 3), ())])
+def test_combine_transform_different_number_of_dimensions(
+    left: tuple[int, ...], right: tuple[int, ...]
+) -> None:
+    transformer = Combine("add", input_keys=["a", "b"], output_key="c")
+    data = {"a": torch.ones(left), "b": torch.ones(right)}
+    with pytest.raises(ValueError, match=r"same number of dimensions"):
+        transformer.transform(data)
+
+
+def test_combine_transform_broadcasts_dimensions_of_size_1() -> None:
+    transformer = Combine("add", input_keys=["a", "b"], output_key="c")
+    data = transformer.transform({"a": torch.ones(2, 4, 1), "b": torch.ones(2, 4, 3)})
+    assert objects_are_equal(data["c"], torch.full((2, 4, 3), 2.0))

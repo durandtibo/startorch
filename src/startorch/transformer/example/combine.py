@@ -45,6 +45,9 @@ class Combine(ExampleTransformer):
       amplitude, to compute
       ``amplitude * sin(2 * pi * frequency * value + phase)``.
 
+    The inputs need the same number of dimensions. Their dimensions of
+    size 1 are broadcast.
+
     Args:
         op: The name of the operation, a key of ``COMBINE_OPS``.
         input_keys: The keys of the inputs of the operation.
@@ -58,6 +61,8 @@ class Combine(ExampleTransformer):
         TypeError: if ``input_keys`` is not a list or a tuple.
         KeyError: at transformation, if an input key is missing, or if
             the output key exists and ``exist_ok`` is ``False``.
+        ValueError: at transformation, if the inputs do not have the
+            same number of dimensions.
 
     Example usage:
 
@@ -98,11 +103,19 @@ class Combine(ExampleTransformer):
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:
         validate_keys(data=data, keys=self._input_keys)
+        inputs = [data[key] for key in self._input_keys]
+        if len({value.ndim for value in inputs}) > 1:
+            shapes = ", ".join(
+                f"{key!r}: {tuple(value.shape)}"
+                for key, value in zip(self._input_keys, inputs, strict=True)
+            )
+            msg = f"The inputs have to have the same number of dimensions ({shapes})"
+            raise ValueError(msg)
         data = data.copy()
         add_item(
             data=data,
             key=self._output_key,
-            value=COMBINE_OPS[self._op][0](*(data[key] for key in self._input_keys)),
+            value=COMBINE_OPS[self._op][0](*inputs),
             exist_ok=self._exist_ok,
         )
         return data

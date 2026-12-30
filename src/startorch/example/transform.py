@@ -23,6 +23,10 @@ class Transform(ExampleGenerator):
         generator: An example generator or its configuration.
         transformer: An example transformer or its configuration.
 
+    Raises:
+        ValueError: at generation, if the shape of a value of the
+            output does not start with ``size``.
+
     Example usage:
 
     ```pycon
@@ -53,4 +57,12 @@ class Transform(ExampleGenerator):
         rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
         data = self._generator.generate(size, rng=rng)
-        return self._transformer.transform(data, rng=rng)
+        output = self._transformer.transform(data, rng=rng)
+        for key, value in output.items():
+            if value.shape[: len(size)] != size:
+                msg = (
+                    f"The shape of the value of {key!r} has to start with {size} "
+                    f"(received {tuple(value.shape)})"
+                )
+                raise ValueError(msg)
+        return output

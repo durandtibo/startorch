@@ -31,7 +31,7 @@ truncated or clamped. A parameter that is a generator is checked when it is samp
 ## Combine and transform
 
 `Add`, `Mul`, `Sub`, `Div` and `Fmod` combine generators, `Transform` applies a tensor
-transformer and `Choice` draws one generator for each row.
+transformer, which has to keep the shape, and `Choice` draws one generator for each row.
 
 ```pycon
 >>> from startorch.tensor import Add, Transform

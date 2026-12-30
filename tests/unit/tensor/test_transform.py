@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import pytest
 import torch
 
 from startorch.tensor import Full, Transform
-from startorch.transformer import Unary
+from startorch.transformer import Lut, Unary
 
 ###############################
 #     Tests for Transform     #
@@ -17,3 +18,9 @@ def test_transform_generate() -> None:
 
 def test_transform_repr() -> None:
     assert repr(Transform(Full(1.0), Unary("abs"))).startswith("Transform(\n  (generator): ")
+
+
+def test_transform_generate_changed_shape() -> None:
+    generator = Transform(Full(1), Lut(torch.ones(2, 3)))
+    with pytest.raises(ValueError, match=r"changed the shape: expected \(4,\) but received"):
+        generator.generate((4,))

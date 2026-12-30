@@ -148,7 +148,7 @@ def test__get_uniform_weights_informative_feature_size_10() -> None:
     )
 
 
-@pytest.mark.parametrize("informative_feature_size", [0, 1, 5, 10])
+@pytest.mark.parametrize("informative_feature_size", [0, 1, 5, 8])
 def test__get_uniform_weights_same_random_seed(informative_feature_size: int) -> None:
     assert objects_are_equal(
         _get_uniform_weights(
@@ -164,7 +164,7 @@ def test__get_uniform_weights_same_random_seed(informative_feature_size: int) ->
     )
 
 
-@pytest.mark.parametrize("informative_feature_size", [1, 5, 10])
+@pytest.mark.parametrize("informative_feature_size", [1, 5, 8])
 def test__get_uniform_weights_different_random_seeds(informative_feature_size: int) -> None:
     assert not objects_are_equal(
         _get_uniform_weights(
@@ -208,12 +208,29 @@ def test_linear_regression_does_not_share_data() -> None:
     assert objects_are_equal(generator.generate((2,), rng=make_torch_generator(1)), expected)
 
 
-@pytest.mark.parametrize(
-    "kwargs", [{"feature_size": -1}, {"informative_feature_size": -1}], ids=str
-)
-def test_make_uniform_linear_regression_negative_size(kwargs: dict) -> None:
+def test_make_uniform_linear_regression_negative_feature_size() -> None:
     with pytest.raises(ValueError, match=r"feature_size must be greater than or equal to 0"):
-        make_uniform_linear_regression(**kwargs)
+        make_uniform_linear_regression(feature_size=-1)
+
+
+@pytest.mark.parametrize(
+    ("feature_size", "informative_feature_size"), [(100, -1), (3, 10), (3, 4), (0, 1)]
+)
+def test_make_uniform_linear_regression_incorrect_informative_feature_size(
+    feature_size: int, informative_feature_size: int
+) -> None:
+    with pytest.raises(ValueError, match=r"informative_feature_size must be in the range"):
+        make_uniform_linear_regression(
+            feature_size=feature_size, informative_feature_size=informative_feature_size
+        )
+
+
+@pytest.mark.parametrize(("feature_size", "expected"), [(0, 0), (3, 3), (10, 10), (20, 10)])
+def test_make_uniform_linear_regression_default_informative_feature_size(
+    feature_size: int, expected: int
+) -> None:
+    generator = make_uniform_linear_regression(feature_size=feature_size)
+    assert torch.count_nonzero(generator._weights) == expected
 
 
 @pytest.mark.parametrize(
