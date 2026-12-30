@@ -109,6 +109,29 @@ True
 
 ```
 
+## Random recipes
+
+To get many datasets from one definition, sample the recipe itself. `sample_recipe` returns a
+plain configuration in which each dictionary with the key `_sample_` is replaced by a random value:
+`int`, `uniform`, `log_uniform` or `choice`. A `choice` can hold whole configurations, so the
+structure varies too. It is not a generator, because two recipes can give different keys and shapes.
+
+```pycon
+>>> from coola.random import make_torch_generator
+>>> from startorch.example import ExampleGenerator
+>>> from startorch.utils.recipe import sample_recipe
+>>> template = {
+...     "_target_": "startorch.example.Friedman1Regression",
+...     "feature_size": {"_sample_": "int", "low": 5, "high": 100},
+...     "noise_std": {"_sample_": "log_uniform", "low": 0.01, "high": 1.0},
+... }
+>>> config = sample_recipe(template, rng=make_torch_generator(1))
+>>> generator = ExampleGenerator.resolve(config)
+>>> generator.generate((4,))["feature"].shape[0]
+4
+
+```
+
 ## Recipe: the same generator in Python and as a configuration
 
 ```pycon

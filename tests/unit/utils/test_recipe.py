@@ -1,0 +1,129 @@
+from __future__ import annotations
+
+import math
+from typing import Any
+
+import pytest
+from coola.random import make_torch_generator
+
+from startorch.utils.recipe import _sample_value, sample_recipe
+
+
+def sample_many(spec: dict[str, Any]) -> list[Any]:
+    rng = make_torch_generator(1)
+    return sample_recipe([spec] * 1000, rng=rng)
+
+
+###################################
+#     Tests for sample_recipe     #
+###################################
+
+
+@pytest.mark.parametrize("value", [1, "a", None, {"a": [1, (2,)]}])
+def test_sample_recipe_without_random_values(value: Any) -> None:
+    assert sample_recipe(value) == value
+
+
+def test_sample_recipe_nested() -> None:
+    spec = {"_sample_": "int", "low": 3, "high": 3}
+    assert sample_recipe({"a": [spec, (spec,)]}) == {"a": [3, (3,)]}
+
+
+def test_sample_recipe_does_not_modify_template() -> None:
+    template = {"a": [{"_sample_": "int", "low": 1, "high": 1}]}
+    sample_recipe(template)
+    assert template == {"a": [{"_sample_": "int", "low": 1, "high": 1}]}
+
+
+def test_sample_recipe_keeps_order_of_keys() -> None:
+    assert list(sample_recipe({"b": 1, "a": 2})) == ["b", "a"]
+
+
+def test_sample_recipe_order_of_keys_does_not_matter() -> None:
+    template = {key: {"_sample_": "uniform", "low": 0.0, "high": 1.0} for key in ("b", "a")}
+    assert sample_recipe(template, rng=make_torch_generator(1)) == sample_recipe(
+        dict(reversed(template.items())), rng=make_torch_generator(1)
+    )
+
+
+###################################
+#     Tests for _sample_value     #
+###################################
+
+
+def test_sample_value_int() -> None:
+    assert set(sample_many({"_sample_": "int", "low": 2, "high": 4})) == {2, 3, 4}
+
+
+def test_sample_value_uniform() -> None:
+    values = sample_many({"_sample_": "uniform", "low": -1.0, "high": 3.0})
+    assert -1.0 <= min(values) < -0.9 < 2.9 < max(values) < 3.0
+
+
+def test_sample_value_log_uniform() -> None:
+    values = sample_many({"_sample_": "log_uniform", "low": 0.01, "high": 100.0})
+    # half of the values are below the geometric mean
+    assert 450 < sum(value < 1.0 for value in values) < 550
+
+
+def test_sample_value_log_uniform_single_value() -> None:
+    value = _sample_value({"_sample_": "log_uniform", "low": 2.0, "high": 2.0}, rng=None)
+    assert math.isclose(value, 2.0)
+
+
+def test_sample_value_choice() -> None:
+    assert set(sample_many({"_sample_": "choice", "values": ["a", "b"]})) == {"a", "b"}
+
+
+def test_sample_value_choice_nested() -> None:
+    spec = {"_sample_": "choice", "values": [{"a": {"_sample_": "int", "low": 1, "high": 1}}]}
+    assert _sample_value(spec, rng=None) == {"a": 1}
+
+
+def test_sample_value_unknown_kind() -> None:
+    with pytest.raises(ValueError, match=r"Unknown kind of random value: 'normal'"):
+        _sample_value({"_sample_": "normal"}, rng=None)
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        {"_sample_": "int", "low": 1},
+        {"_sample_": "uniform", "low": 1, "high": 2, "step": 1},
+        {"_sample_": "choice"},
+    ],
+)
+def test_sample_value_incorrect_keys(spec: dict) -> None:
+    with pytest.raises(ValueError, match=r"needs the keys"):
+        _sample_value(spec, rng=None)
+
+
+@pytest.mark.parametrize("kind", ["int", "uniform", "log_uniform"])
+def test_sample_value_empty_range(kind: str) -> None:
+    with pytest.raises(ValueError, match=r"lower or equal to `high`"):
+        _sample_value({"_sample_": kind, "low": 2, "high": 1}, rng=None)
+
+
+def test_sample_value_int_incorrect_bound() -> None:
+    with pytest.raises(TypeError, match=r"low"):
+        _sample_value({"_sample_": "int", "low": 1.5, "high": 2}, rng=None)
+
+
+def test_sample_value_uniform_not_finite() -> None:
+    with pytest.raises(ValueError, match=r"high"):
+        _sample_value({"_sample_": "uniform", "low": 0.0, "high": math.inf}, rng=None)
+
+
+def test_sample_value_log_uniform_not_positive() -> None:
+    with pytest.raises(ValueError, match=r"greater than 0"):
+        _sample_value({"_sample_": "log_uniform", "low": 0.0, "high": 1.0}, rng=None)
+
+
+def test_sample_value_choice_not_a_list() -> None:
+    with pytest.raises(TypeError, match=r"list or a tuple"):
+        _sample_value({"_sample_": "choice", "values": "ab"}, rng=None)
+
+
+def test_sample_value_choice_empty() -> None:
+    with pytest.raises(ValueError, match=r"cannot be empty"):
+        _sample_value({"_sample_": "choice", "values": []}, rng=None)
