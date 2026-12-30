@@ -33,10 +33,9 @@ def test_markov_generate_init() -> None:
     assert torch.equal(values, torch.full((2, 3), 2))
 
 
-def test_markov_generate_batch_init_and_features() -> None:
-    init = torch.tensor([[1.0, 0.0], [0.0, 1.0]])
-    values = Markov(Eye(), init=init, num_states=2).generate((2, 3, 2))
-    assert torch.equal(values, torch.tensor([0, 1]).view(2, 1, 1).expand(2, 3, 2))
+def test_markov_generate_init_and_features() -> None:
+    values = Markov(Eye(), init=[0.0, 1.0], num_states=2).generate((2, 3, 2))
+    assert torch.equal(values, torch.ones(2, 3, 2, dtype=torch.long))
 
 
 def test_markov_generate_init_generator() -> None:
@@ -66,17 +65,6 @@ def test_make_markov_chain_shape() -> None:
 def test_make_markov_chain_1d_init() -> None:
     values = _make_markov_chain(3, 2, torch.eye(3), init=torch.tensor([0.0, 1.0, 0.0]))
     assert torch.equal(values, torch.ones(3, 2, dtype=torch.long))
-
-
-@pytest.mark.parametrize("transition", [torch.ones(3), torch.ones(2, 3)])
-def test_make_markov_chain_incorrect_transition(transition: torch.Tensor) -> None:
-    with pytest.raises(ValueError, match=r"transition has to be a square matrix"):
-        _make_markov_chain(2, 2, transition)
-
-
-def test_make_markov_chain_incorrect_init() -> None:
-    with pytest.raises(ValueError, match=r"init has to have shape"):
-        _make_markov_chain(2, 2, torch.ones(3, 3), init=torch.ones(2))
 
 
 def test_markov_incorrect_num_states_type() -> None:
@@ -139,7 +127,7 @@ def test_markov_transition_incorrect_values(transition: list) -> None:
         Markov(transition)
 
 
-@pytest.mark.parametrize("init", [torch.ones(2), torch.ones(1, 1, 3), torch.tensor(1.0)])
+@pytest.mark.parametrize("init", [torch.ones(2), torch.ones(2, 3), torch.tensor(1.0)])
 def test_markov_init_incorrect_shape(init: torch.Tensor) -> None:
     with pytest.raises(ValueError, match=r"init has to have shape"):
         Markov(torch.ones(3, 3), init=init)
