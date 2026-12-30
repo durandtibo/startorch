@@ -17,6 +17,7 @@ from startorch.timeseries.base import (
     BaseTimeSeriesGenerator,
     setup_timeseries_generator,
 )
+from startorch.utils.validation import check_integer_ge
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
@@ -81,7 +82,21 @@ class PeriodicTimeSeriesGenerator(BaseTimeSeriesGenerator):
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> dict[Hashable, torch.Tensor]:
+        r"""Generate a batch of periodic time series.
+
+        Args:
+            seq_len: The sequence length.
+            batch_size: The batch size.
+            rng: An optional random number generator.
+
+        Returns:
+            A batch of time series, where each value has shape ``(batch_size, seq_len, *)``.
+
+        Raises:
+            RuntimeError: if the sampled period is lower than 1.
+        """
         period = int(self._period.generate((1,), rng=rng).item())
+        check_integer_ge(period, low=1, name="period")
         if isinstance(self._timeseries, BasePeriodicTimeSeriesGenerator):
             return self._timeseries.generate(
                 seq_len=seq_len, period=period, batch_size=batch_size, rng=rng

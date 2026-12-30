@@ -26,6 +26,19 @@ def test_periodic_str() -> None:
     )
 
 
+@pytest.mark.parametrize("sequence", [RandUniform(), Repeat(RandUniform())])
+@pytest.mark.parametrize(("low", "high"), [(0, 1), (-3, -2)])
+def test_periodic_generate_incorrect_period(
+    sequence: BaseSequenceGenerator | BasePeriodicSequenceGenerator, low: int, high: int
+) -> None:
+    # Regression test: a period equal to 0 raised a bare ZeroDivisionError.
+    generator = Periodic(sequence=sequence, period=RandInt(low, high))
+    with pytest.raises(
+        RuntimeError, match=r"Incorrect value for period. Expected a value greater or equal to 1"
+    ):
+        generator.generate(batch_size=2, seq_len=6)
+
+
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("seq_len", SIZES)
 @pytest.mark.parametrize("sequence", [RandUniform(), Repeat(RandUniform())])

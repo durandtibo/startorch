@@ -23,6 +23,15 @@ def test_repeat_str() -> None:
     assert str(Repeat(RandUniform())).startswith("RepeatPeriodicSequenceGenerator(")
 
 
+@pytest.mark.parametrize("period", [0, -1])
+def test_repeat_generate_incorrect_period(period: int) -> None:
+    # Regression test: a period equal to 0 raised a bare ZeroDivisionError.
+    with pytest.raises(
+        RuntimeError, match=r"Incorrect value for period. Expected a value greater or equal to 1"
+    ):
+        Repeat(RandUniform()).generate(batch_size=2, seq_len=6, period=period)
+
+
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("seq_len", SIZES)
 @pytest.mark.parametrize("period", SIZES)
