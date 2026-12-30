@@ -1,44 +1,27 @@
 from __future__ import annotations
 
-import pytest
-from coola.factory import OBJECT_TARGET
+from coola.factory.config import OBJECT_TARGET
 
-from startorch.base import is_config
-from startorch.transformer import (
-    BaseTransformer,
-    Identity,
-)
+from startorch.transformer import ExampleTransformer, Identity, TensorTransformer
+from startorch.transformer.example import Identity as ExampleIdentity
 
-####################################################
-#     Tests for is_config with BaseTransformer     #
-####################################################
+#######################################
+#     Tests for TensorTransformer     #
+#######################################
 
 
-def test_is_config_transformer_true() -> None:
-    assert is_config({OBJECT_TARGET: "startorch.transformer.Identity"}, BaseTransformer)
+def test_tensor_transformer_resolve_dict() -> None:
+    transformer = TensorTransformer.resolve({OBJECT_TARGET: "startorch.transformer.Identity"})
+    assert isinstance(transformer, Identity)
 
 
-def test_is_config_transformer_false() -> None:
-    assert not is_config({OBJECT_TARGET: "torch.nn.Identity"}, BaseTransformer)
+########################################
+#     Tests for ExampleTransformer     #
+########################################
 
 
-#############################################
-#     Tests for BaseTransformer.resolve     #
-#############################################
-
-
-def test_transformer_resolve_object() -> None:
-    transformer = Identity()
-    assert BaseTransformer.resolve(transformer) is transformer
-
-
-def test_transformer_resolve_dict() -> None:
-    assert isinstance(
-        BaseTransformer.resolve({OBJECT_TARGET: "startorch.transformer.Identity"}),
-        Identity,
+def test_example_transformer_resolve_dict() -> None:
+    transformer = ExampleTransformer.resolve(
+        {OBJECT_TARGET: "startorch.transformer.example.Identity"}
     )
-
-
-def test_transformer_resolve_incorrect_type() -> None:
-    with pytest.raises(TypeError, match=r"Received object is not a"):
-        BaseTransformer.resolve({OBJECT_TARGET: "startorch.tensor.Integer", "low": 0, "high": 10})
+    assert isinstance(transformer, ExampleIdentity)

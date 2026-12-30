@@ -1,80 +1,33 @@
-r"""Contain data transformers."""
+r"""Contain the transformers.
+
+This package contains the tensor transformers. The transformers of
+batches of examples are in ``startorch.transformer.example``.
+"""
 
 from __future__ import annotations
 
 __all__ = [
-    "Add",
-    "AddTransformer",
-    "BaseTensorTransformer",
-    "BaseTransformer",
-    "Div",
-    "DivTransformer",
+    "UNARY_OPS",
+    "Cast",
+    "Clamp",
+    "ExampleTransformer",
     "Exponential",
-    "ExponentialTransformer",
-    "Fmod",
-    "FmodTransformer",
     "Identity",
-    "IdentityTransformer",
-    "Linear",
-    "LinearTransformer",
-    "LookupTable",
-    "LookupTableTransformer",
-    "Mul",
-    "MulTransformer",
+    "Logit",
+    "MaskSquare",
+    "Normalize",
     "Poisson",
-    "PoissonTransformer",
-    "RemoveKeys",
-    "RemoveKeysTransformer",
-    "SelectKeys",
-    "SelectKeysTransformer",
+    "Pow",
+    "Round",
     "Sequential",
-    "SequentialTransformer",
-    "SineWave",
-    "SineWaveTransformer",
-    "Sub",
-    "SubTransformer",
     "TensorTransformer",
-    "linear",
-    "sine_wave",
+    "Unary",
 ]
 
-from startorch.transformer.arithmetic import (
-    AddTransformer,
-    AddTransformer as Add,
-    DivTransformer,
-    DivTransformer as Div,
-    FmodTransformer,
-    FmodTransformer as Fmod,
-    MulTransformer,
-    MulTransformer as Mul,
-    SubTransformer,
-    SubTransformer as Sub,
-)
-from startorch.transformer.base import (
-    BaseTensorTransformer,
-    BaseTransformer,
-)
-from startorch.transformer.exponential import (
-    ExponentialTransformer,
-    ExponentialTransformer as Exponential,
-)
-from startorch.transformer.identity import IdentityTransformer, IdentityTransformer as Identity
-from startorch.transformer.linear import LinearTransformer, LinearTransformer as Linear, linear
-from startorch.transformer.lut import LookupTableTransformer, LookupTableTransformer as LookupTable
-from startorch.transformer.poisson import PoissonTransformer, PoissonTransformer as Poisson
-from startorch.transformer.selection import (
-    RemoveKeysTransformer,
-    RemoveKeysTransformer as RemoveKeys,
-    SelectKeysTransformer,
-    SelectKeysTransformer as SelectKeys,
-)
-from startorch.transformer.sequential import (
-    SequentialTransformer,
-    SequentialTransformer as Sequential,
-)
-from startorch.transformer.tensor import TensorTransformer
-from startorch.transformer.wave import (
-    SineWaveTransformer,
-    SineWaveTransformer as SineWave,
-    sine_wave,
-)
+from startorch.transformer.base import ExampleTransformer, TensorTransformer
+from startorch.transformer.identity import Identity
+from startorch.transformer.math import Cast, Clamp, Logit, Pow, Round
+from startorch.transformer.matrix import MaskSquare, Normalize
+from startorch.transformer.noise import Exponential, Poisson
+from startorch.transformer.sequential import Sequential
+from startorch.transformer.unary import UNARY_OPS, Unary

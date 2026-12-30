@@ -1,0 +1,74 @@
+r"""Contain the transformer that applies a tensor transformer to a key."""
+
+from __future__ import annotations
+
+__all__ = ["Apply"]
+
+from typing import TYPE_CHECKING
+
+from startorch.transformer.base import ExampleTransformer, TensorTransformer
+from startorch.transformer.utils import add_item, check_input_keys
+
+if TYPE_CHECKING:
+    from collections.abc import Hashable
+
+    import torch
+
+
+class Apply(ExampleTransformer):
+    r"""Implement a transformer that applies a tensor transformer to the
+    value of a key.
+
+    Args:
+        transformer: A tensor transformer or its configuration.
+        input: The key of the input tensor.
+        output: The key of the output tensor.
+        exist_ok: If ``False``, an exception is raised if the output key
+            already exists.
+
+    Raises:
+        KeyError: if an input key is missing, or if the output key exists
+            and ``exist_ok`` is ``False``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.transformer.example import Apply
+    >>> from startorch.transformer import Unary
+    >>> transformer = Apply(Unary("abs"), input="a", output="b")
+    >>> transformer.transform({"a": torch.tensor([-1.0, 2.0])})
+    {'a': tensor([-1.,  2.]), 'b': tensor([1., 2.])}
+
+    ```
+    """
+
+    def __init__(
+        self,
+        transformer: TensorTransformer | dict,
+        input: str,  # noqa: A002
+        output: str,
+        exist_ok: bool = False,
+    ) -> None:
+        super().__init__()
+        self._transformer = TensorTransformer.resolve(transformer)
+        self._input = input
+        self._output = output
+        self._exist_ok = exist_ok
+
+    def transform(
+        self,
+        data: dict[Hashable, torch.Tensor],
+        *,
+        rng: torch.Generator | None = None,
+    ) -> dict[Hashable, torch.Tensor]:
+        check_input_keys(data=data, keys=[self._input])
+        data = data.copy()
+        add_item(
+            data=data,
+            key=self._output,
+            value=self._transformer.transform(data[self._input], rng=rng),
+            exist_ok=self._exist_ok,
+        )
+        return data

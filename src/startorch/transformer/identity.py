@@ -1,29 +1,22 @@
-r"""Contain the implementation of a tensor identity transformer."""
+r"""Contain the identity tensor transformer."""
 
 from __future__ import annotations
 
-__all__ = ["IdentityTransformer"]
+__all__ = ["Identity"]
 
-import copy
-import logging
 from typing import TYPE_CHECKING
 
-from startorch.transformer.base import BaseTransformer
+from startorch.transformer.base import TensorTransformer
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
-
     import torch
 
-logger = logging.getLogger(__name__)
 
-
-class IdentityTransformer(BaseTransformer):
-    r"""Implement the identity transformation.
+class Identity(TensorTransformer):
+    r"""Implement a tensor transformer that returns its input.
 
     Args:
-        copy: If ``True``, it returns a copy of the input tensor,
-            otherwise it returns the input tensor.
+        copy: If ``True``, a copy of the input is returned.
 
     Example usage:
 
@@ -32,13 +25,8 @@ class IdentityTransformer(BaseTransformer):
     >>> import torch
     >>> from startorch.transformer import Identity
     >>> transformer = Identity()
-    >>> transformer
-    IdentityTransformer(copy=True)
-    >>> data = {"key": torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])}
-    >>> out = transformer.transform(data)
-    >>> out
-    {'key': tensor([[1., 2., 3.],
-                    [4., 5., 6.]])}
+    >>> transformer.transform(torch.tensor([1.0, 2.0]))
+    tensor([1., 2.])
 
     ```
     """
@@ -49,10 +37,8 @@ class IdentityTransformer(BaseTransformer):
 
     def transform(
         self,
-        data: dict[Hashable, torch.Tensor],
+        tensor: torch.Tensor,
         *,
         rng: torch.Generator | None = None,  # noqa: ARG002
-    ) -> dict[Hashable, torch.Tensor]:
-        if self._copy:
-            return copy.deepcopy(data)
-        return data
+    ) -> torch.Tensor:
+        return tensor.clone() if self._copy else tensor

@@ -2,8 +2,9 @@ r"""Contain utility functions for PyTorch tensors."""
 
 from __future__ import annotations
 
-__all__ = ["circulant", "shapes_are_equal"]
+__all__ = ["circulant", "linear", "shapes_are_equal", "sine_wave"]
 
+import math
 from typing import TYPE_CHECKING
 
 import torch
@@ -93,3 +94,59 @@ def circulant(vector: torch.Tensor) -> torch.Tensor:
         .unfold(0, n, 1)
         .flip((1,))
     )
+
+
+def linear(value: torch.Tensor, slope: torch.Tensor, intercept: torch.Tensor) -> torch.Tensor:
+    r"""Compute ``slope * value + intercept``.
+
+    Args:
+        value: The input values.
+        slope: The slopes.
+        intercept: The intercepts.
+
+    Returns:
+        The result, a new tensor.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.tensor import linear
+    >>> linear(torch.tensor(2.0), torch.tensor(3.0), torch.tensor(1.0))
+    tensor(7.)
+
+    ```
+    """
+    return value * slope + intercept
+
+
+def sine_wave(
+    value: torch.Tensor,
+    frequency: torch.Tensor,
+    phase: torch.Tensor,
+    amplitude: torch.Tensor,
+) -> torch.Tensor:
+    r"""Compute ``amplitude * sin(2 * pi * frequency * value + phase)``.
+
+    Args:
+        value: The input values.
+        frequency: The frequencies.
+        phase: The phases.
+        amplitude: The amplitudes.
+
+    Returns:
+        The result, a new tensor.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.tensor import sine_wave
+    >>> sine_wave(torch.tensor(0.0), torch.tensor(1.0), torch.tensor(0.0), torch.tensor(1.0))
+    tensor(0.)
+
+    ```
+    """
+    return torch.sin(2.0 * math.pi * frequency * value + phase) * amplitude

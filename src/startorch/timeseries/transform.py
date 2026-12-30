@@ -12,7 +12,7 @@ from startorch.timeseries.base import (
     BaseTimeSeriesGenerator,
 )
 from startorch.transformer.base import (
-    BaseTransformer,
+    ExampleTransformer,
 )
 
 if TYPE_CHECKING:
@@ -34,13 +34,13 @@ class TransformTimeSeriesGenerator(BaseTimeSeriesGenerator):
     ```pycon
 
     >>> from startorch.timeseries import TransformTimeSeriesGenerator, SequenceTimeSeries
-    >>> from startorch.transformer import TensorTransformer
+    >>> from startorch.transformer.example import Apply
     >>> from startorch.tensor import Uniform
-    >>> from startorch.tensor.transformer import Abs
+    >>> from startorch.transformer import Unary
     >>> generator = TransformTimeSeriesGenerator(
     ...     generator=SequenceTimeSeries({"time": Uniform(), "value": Uniform()}),
-    ...     transformer=TensorTransformer(
-    ...         transformer=Abs(), input="value", output="value_transformed"
+    ...     transformer=Apply(
+    ...         transformer=Unary("abs"), input="value", output="value_transformed"
     ...     ),
     ... )
     >>> generator
@@ -51,8 +51,8 @@ class TransformTimeSeriesGenerator(BaseTimeSeriesGenerator):
               (value): Uniform(low=0.0, high=1.0)
             }
         )
-      (transformer): TensorTransformer(
-          (transformer): AbsTensorTransformer()
+      (transformer): Apply(
+          (transformer): Unary(op='abs')
           (input): 'value'
           (output): 'value_transformed'
           (exist_ok): False
@@ -67,11 +67,11 @@ class TransformTimeSeriesGenerator(BaseTimeSeriesGenerator):
     def __init__(
         self,
         generator: BaseTimeSeriesGenerator | dict,
-        transformer: BaseTransformer | dict,
+        transformer: ExampleTransformer | dict,
     ) -> None:
         super().__init__()
         self._generator = BaseTimeSeriesGenerator.resolve(generator)
-        self._transformer = BaseTransformer.resolve(transformer)
+        self._transformer = ExampleTransformer.resolve(transformer)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

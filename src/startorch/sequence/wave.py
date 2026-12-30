@@ -4,11 +4,13 @@ from __future__ import annotations
 
 __all__ = ["SineWave"]
 
-import math
-
-import torch
+from typing import TYPE_CHECKING
 
 from startorch.tensor.base import TensorGenerator
+from startorch.utils.tensor import sine_wave
+
+if TYPE_CHECKING:
+    import torch
 
 
 class SineWave(TensorGenerator):
@@ -54,4 +56,4 @@ class SineWave(TensorGenerator):
         frequency = self._frequency.generate(size, rng=rng)
         phase = self._phase.generate(size, rng=rng)
         amplitude = self._amplitude.generate(size, rng=rng)
-        return torch.sin(2.0 * math.pi * frequency * value + phase) * amplitude
+        return sine_wave(value, frequency, phase, amplitude)

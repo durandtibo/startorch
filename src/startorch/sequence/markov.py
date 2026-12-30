@@ -42,7 +42,7 @@ class Markov(TensorGenerator):
     >>> import torch
     >>> from startorch.sequence import Markov
     >>> from startorch.tensor import Transform, Uniform
-    >>> from startorch.tensor.transformer import Normalize
+    >>> from startorch.transformer import Normalize
     >>> generator = Markov(transition=Transform(Uniform(), Normalize(p=1)), num_states=5)
     >>> generator.generate((2, 6))
     tensor([[...]])

@@ -1,0 +1,34 @@
+from __future__ import annotations
+
+import pytest
+import torch
+from coola.equality import objects_are_equal
+
+from startorch.transformer import Unary
+from startorch.transformer.example import Apply
+
+###########################
+#     Tests for Apply     #
+###########################
+
+
+def test_apply_transform() -> None:
+    data = {"a": torch.tensor([-1.0])}
+    out = Apply(Unary("abs"), input="a", output="b").transform(data)
+    assert objects_are_equal(out, {"a": torch.tensor([-1.0]), "b": torch.tensor([1.0])})
+
+
+def test_apply_transform_does_not_change_data() -> None:
+    data = {"a": torch.tensor([-1.0])}
+    Apply(Unary("abs"), input="a", output="a", exist_ok=True).transform(data)
+    assert objects_are_equal(data, {"a": torch.tensor([-1.0])})
+
+
+def test_apply_transform_missing_key() -> None:
+    with pytest.raises(KeyError, match=r"Missing key: a"):
+        Apply(Unary("abs"), input="a", output="b").transform({})
+
+
+def test_apply_transform_existing_output() -> None:
+    with pytest.raises(KeyError, match=r"Key a already exists"):
+        Apply(Unary("abs"), input="a", output="a").transform({"a": torch.ones(1)})

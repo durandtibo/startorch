@@ -8,7 +8,7 @@ __all__ = ["Transform"]
 from typing import TYPE_CHECKING
 
 from startorch.tensor.base import TensorGenerator
-from startorch.tensor.transformer.base import BaseTensorTransformer
+from startorch.transformer.base import TensorTransformer
 
 if TYPE_CHECKING:
     import torch
@@ -27,8 +27,8 @@ class Transform(TensorGenerator):
     ```pycon
 
     >>> from startorch.tensor import Full, Transform
-    >>> from startorch.tensor.transformer import Abs
-    >>> generator = Transform(generator=Full(-1.0), transformer=Abs())
+    >>> from startorch.transformer import Unary
+    >>> generator = Transform(generator=Full(-1.0), transformer=Unary("abs"))
     >>> generator.generate((2, 3))
     tensor([[1., 1., 1.],
             [1., 1., 1.]])
@@ -39,11 +39,11 @@ class Transform(TensorGenerator):
     def __init__(
         self,
         generator: TensorGenerator | dict | float,
-        transformer: BaseTensorTransformer | dict,
+        transformer: TensorTransformer | dict,
     ) -> None:
         super().__init__()
         self._generator = TensorGenerator.resolve(generator)
-        self._transformer = BaseTensorTransformer.resolve(transformer)
+        self._transformer = TensorTransformer.resolve(transformer)
 
     def generate(
         self, size: tuple[int, ...], *, rng: torch.Generator | None = None

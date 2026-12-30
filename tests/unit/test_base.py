@@ -12,6 +12,7 @@ from coola.factory import OBJECT_TARGET
 import startorch
 from startorch import example, tensor, timeseries, transformer
 from startorch.base import Configurable, _format_value, _has_configurable, is_config
+from startorch.transformer import example as example_transformer
 
 
 class Point(Configurable):
@@ -164,8 +165,8 @@ def _make_child(annotation: str) -> Configurable:
         "BaseTimeSeriesGenerator": lambda: timeseries.SequenceTimeSeries(
             {"value": tensor.Uniform(), "time": tensor.Uniform()}
         ),
-        "BaseTransformer": transformer.Identity,
-        "BaseTensorTransformer": tensor.transformer.Identity,
+        "ExampleTransformer": example_transformer.Identity,
+        "TensorTransformer": transformer.Identity,
     }
     name = next(part.strip() for part in annotation.split("|") if part.strip() in factories)
     return factories[name]()
@@ -189,6 +190,8 @@ def _make_argument(parameter: inspect.Parameter) -> Any:
         "min": 0.0,
         "min_value": 0.0,
         "num_categories": 3,
+        "op": "abs",
+        "dtype": "long",
         "num_mask": 1,
         "transition": torch.ones(3, 3),
         "value": 2.0,
@@ -196,7 +199,7 @@ def _make_argument(parameter: inspect.Parameter) -> Any:
     }
     if parameter.name == "data" and annotation == "torch.Tensor":
         return torch.ones(2, 3)
-    if "Base" not in annotation and "TensorGenerator" not in annotation:
+    if not any(name in annotation for name in ("Base", "Generator", "Transformer")):
         return values.get(parameter.name, "key")
     return _make_children(annotation)
 
@@ -224,6 +227,10 @@ def _make_object(cls: type[Configurable]) -> Configurable:
     }
     if cls.__name__ == "BlobsClassificationExampleGenerator":
         kwargs["cluster_std"] = 1.0
+    if cls.__name__ == "Clamp":
+        kwargs["min"] = 0.0
+    if cls.__name__ == "Binary":
+        kwargs["op"] = "add"
     if cls.__name__ == "Cat":
         kwargs["generators"] = [tensor.Uniform(), tensor.Uniform()]
         kwargs["changepoints"] = [1]

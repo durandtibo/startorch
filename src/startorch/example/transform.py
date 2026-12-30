@@ -12,7 +12,7 @@ from startorch.example.base import (
     BaseExampleGenerator,
 )
 from startorch.transformer.base import (
-    BaseTransformer,
+    ExampleTransformer,
 )
 
 if TYPE_CHECKING:
@@ -34,20 +34,20 @@ class TransformExampleGenerator(BaseExampleGenerator):
     ```pycon
 
     >>> from startorch.example import TransformExampleGenerator, HypercubeClassification
-    >>> from startorch.transformer import TensorTransformer
-    >>> from startorch.tensor.transformer import Abs
+    >>> from startorch.transformer.example import Apply
+    >>> from startorch.transformer import Unary
     >>> generator = TransformExampleGenerator(
     ...     generator=HypercubeClassification(num_classes=5, feature_size=6),
-    ...     transformer=TensorTransformer(
-    ...         transformer=Abs(), input="feature", output="feature_transformed"
+    ...     transformer=Apply(
+    ...         transformer=Unary("abs"), input="feature", output="feature_transformed"
     ...     ),
     ... )
     >>> generator
     TransformExampleGenerator(
       (generator): HypercubeClassificationExampleGenerator(num_classes=5, feature_size=6,
     noise_std=0.2)
-      (transformer): TensorTransformer(
-          (transformer): AbsTensorTransformer()
+      (transformer): Apply(
+          (transformer): Unary(op='abs')
           (input): 'feature'
           (output): 'feature_transformed'
           (exist_ok): False
@@ -62,11 +62,11 @@ class TransformExampleGenerator(BaseExampleGenerator):
     def __init__(
         self,
         generator: BaseExampleGenerator | dict,
-        transformer: BaseTransformer | dict,
+        transformer: ExampleTransformer | dict,
     ) -> None:
         super().__init__()
         self._generator = BaseExampleGenerator.resolve(generator)
-        self._transformer = BaseTransformer.resolve(transformer)
+        self._transformer = ExampleTransformer.resolve(transformer)
 
     def generate(
         self, batch_size: int = 1, rng: torch.Generator | None = None
