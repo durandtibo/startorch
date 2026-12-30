@@ -64,7 +64,7 @@ Not guaranteed, and documented as such:
 1. **Simple and easy to maintain.** The package is about 7,800 lines. A change adds a check in one
    shared place, not in each class, and removes code where it can.
 2. **Breaking changes are fine.** `0.3.0` is not released and the README says that the API is not
-   stable. No alias and no deprecation period. `CHANGELOG.md` lists the changes.
+   stable. No alias and no deprecation period. The pull request descriptions list the changes.
 3. **Keep what works.** On `51208e71`, 2,451 tests pass and 230 are skipped, with 100% line and
    branch coverage, `ruff`, `ty` and `import-linter` are clean, and `src` has no `noqa`,
    `type: ignore` or `pragma` **[verified]**.
@@ -236,7 +236,7 @@ Every other public name and signature stays.
   requests, so run them in the pull requests that change these calls.
 - **Tests.** The golden tests change only for the rows of section 4 that change values.
   `tests/package/checks.py` runs against the published package.
-- **Tracking.** `CHANGELOG.md` in each pull request, and the PR numbers in section 7.
+- **Tracking.** The PR numbers in section 7.
 
 ## 6. Evidence: prototypes
 
@@ -253,7 +253,7 @@ Not prototyped: the helper of section 3.2, and CUDA or MPS for any of the new co
 ## 7. Changes to reach the target state
 
 One branch and one pull request per step, stacked where a step touches the files of the previous
-one. Each step updates its tests, docs, notebooks and `CHANGELOG.md`.
+one. Each step updates its tests, docs and notebooks.
 
 | Step | Branch                            | Change                                                                                              | Fixes    | Breaking     | PR |
 | ---- | --------------------------------- | --------------------------------------------------------------------------------------------------- | -------- | ------------ | -- |

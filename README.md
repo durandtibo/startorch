@@ -86,7 +86,8 @@ The [user guide](https://durandtibo.github.io/startorch/guide/quickstart/) expla
 generators, create examples and time series, and control the randomness.
 The [properties](https://durandtibo.github.io/startorch/guide/properties/) that the package
 guarantees are listed there too.
-The changes of the last release are in [CHANGELOG.md](CHANGELOG.md).
+The changes of each release are in the
+[release notes](https://github.com/durandtibo/startorch/releases).
 
 ## Dependencies
 
