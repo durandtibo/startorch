@@ -4,12 +4,16 @@ import math
 from typing import Any
 
 import pytest
+import torch
 
 from startorch.utils.validation import (
     check_feature_size,
     check_integer_ge,
     check_interval,
     check_num_examples,
+    check_ordered,
+    check_positive,
+    check_same_shape,
     check_std,
 )
 
@@ -172,3 +176,47 @@ def test_check_std_incorrect_value_custom_name() -> None:
         RuntimeError, match=r"Incorrect value for noise_std. Expected a value greater or equal to 0"
     ):
         check_std(-1, name="noise_std")
+
+
+####################################
+#     Tests for check_positive     #
+####################################
+
+
+@pytest.mark.parametrize("value", [torch.tensor([1.0, 2.0]), torch.tensor([]), torch.tensor(1)])
+def test_check_positive_valid(value: torch.Tensor) -> None:
+    check_positive(value, name="scale")
+
+
+@pytest.mark.parametrize("value", [0.0, -1.0])
+def test_check_positive_invalid(value: float) -> None:
+    with pytest.raises(ValueError, match=r"All the `scale` values have to be greater than 0"):
+        check_positive(torch.tensor([1.0, value]), name="scale")
+
+
+###################################
+#     Tests for check_ordered     #
+###################################
+
+
+def test_check_ordered_valid() -> None:
+    check_ordered(torch.tensor([1.0, 2.0]), torch.tensor([1.0, 3.0]), "low", "high")
+
+
+def test_check_ordered_invalid() -> None:
+    with pytest.raises(ValueError, match=r"`low` that is higher than its associated value"):
+        check_ordered(torch.tensor([1.0, 2.0]), torch.tensor([1.0, 1.0]), "low", "high")
+
+
+######################################
+#     Tests for check_same_shape     #
+######################################
+
+
+def test_check_same_shape_valid() -> None:
+    check_same_shape(a=torch.zeros(2, 3), b=torch.ones(2, 3))
+
+
+def test_check_same_shape_invalid() -> None:
+    with pytest.raises(ValueError, match=r"Incorrect shapes.*a=torch.Size\(\[2\]\)"):
+        check_same_shape(a=torch.zeros(2), b=torch.ones(3))

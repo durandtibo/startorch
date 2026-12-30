@@ -59,7 +59,7 @@ class NormalTensorGenerator(BaseTensorGenerator):
         return normal(
             mean=self._mean.generate(size=size, rng=rng),
             std=self._std.generate(size=size, rng=rng),
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -102,7 +102,7 @@ class RandNormalTensorGenerator(BaseTensorGenerator):
             size=size,
             mean=self._mean,
             std=self._std,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -161,7 +161,7 @@ class RandTruncNormalTensorGenerator(BaseTensorGenerator):
             std=self._std,
             min_value=self._min_value,
             max_value=self._max_value,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -222,5 +222,5 @@ class TruncNormalTensorGenerator(BaseTensorGenerator):
             std=self._std.generate(size=size, rng=rng),
             min_value=self._min_value.generate(size=size, rng=rng),
             max_value=self._max_value.generate(size=size, rng=rng),
-            generator=rng,
+            rng=rng,
         )

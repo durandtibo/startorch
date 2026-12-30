@@ -62,4 +62,4 @@ class ExponentialTransformer(BaseTensorTransformer):
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
-        return exponential(tensor, generator=rng)
+        return exponential(tensor, rng=rng)

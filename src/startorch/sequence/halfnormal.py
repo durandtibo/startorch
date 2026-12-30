@@ -60,7 +60,7 @@ class HalfNormalSequenceGenerator(BaseSequenceGenerator):
     ) -> torch.Tensor:
         return half_normal(
             std=self._std.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -105,7 +105,7 @@ class RandHalfNormalSequenceGenerator(BaseSequenceGenerator):
         return rand_half_normal(
             size=(batch_size, seq_len, *self._feature_size),
             std=self._std,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -160,7 +160,7 @@ class RandTruncHalfNormalSequenceGenerator(BaseSequenceGenerator):
             size=(batch_size, seq_len, *self._feature_size),
             std=self._std,
             max_value=self._max_value,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -207,5 +207,5 @@ class TruncHalfNormalSequenceGenerator(BaseSequenceGenerator):
         return trunc_half_normal(
             std=self._std.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
             max_value=self._max_value.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
-            generator=rng,
+            rng=rng,
         )

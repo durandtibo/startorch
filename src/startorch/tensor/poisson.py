@@ -83,4 +83,4 @@ class RandPoissonTensorGenerator(BaseTensorGenerator):
         self._rate = float(rate)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return rand_poisson(size=size, rate=self._rate, generator=rng)
+        return rand_poisson(size=size, rate=self._rate, rng=rng)

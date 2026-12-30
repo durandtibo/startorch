@@ -59,7 +59,7 @@ class ExponentialTensorGenerator(BaseTensorGenerator):
         self._rate = BaseTensorGenerator.resolve(rate)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return exponential(self._rate.generate(size=size, rng=rng), generator=rng)
+        return exponential(self._rate.generate(size=size, rng=rng), rng=rng)
 
 
 class RandExponentialTensorGenerator(BaseTensorGenerator):
@@ -94,7 +94,7 @@ class RandExponentialTensorGenerator(BaseTensorGenerator):
         self._rate = float(rate)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return rand_exponential(size=size, rate=self._rate, generator=rng)
+        return rand_exponential(size=size, rate=self._rate, rng=rng)
 
 
 class RandTruncExponentialTensorGenerator(BaseTensorGenerator):
@@ -139,7 +139,7 @@ class RandTruncExponentialTensorGenerator(BaseTensorGenerator):
             size=size,
             rate=self._rate,
             max_value=self._max_value,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -184,5 +184,5 @@ class TruncExponentialTensorGenerator(BaseTensorGenerator):
         return trunc_exponential(
             rate=self._rate.generate(size=size, rng=rng),
             max_value=self._max_value.generate(size=size, rng=rng),
-            generator=rng,
+            rng=rng,
         )

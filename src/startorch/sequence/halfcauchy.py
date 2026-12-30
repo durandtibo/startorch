@@ -60,7 +60,7 @@ class HalfCauchySequenceGenerator(BaseSequenceGenerator):
     ) -> torch.Tensor:
         return half_cauchy(
             scale=self._scale.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -107,7 +107,7 @@ class RandHalfCauchySequenceGenerator(BaseSequenceGenerator):
         return rand_half_cauchy(
             size=(batch_size, seq_len, *self._feature_size),
             scale=self._scale,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -162,7 +162,7 @@ class RandTruncHalfCauchySequenceGenerator(BaseSequenceGenerator):
             size=(batch_size, seq_len, *self._feature_size),
             scale=self._scale,
             max_value=self._max_value,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -209,5 +209,5 @@ class TruncHalfCauchySequenceGenerator(BaseSequenceGenerator):
         return trunc_half_cauchy(
             scale=self._scale.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
             max_value=self._max_value.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
-            generator=rng,
+            rng=rng,
         )

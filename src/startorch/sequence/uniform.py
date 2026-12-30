@@ -71,7 +71,7 @@ class AsinhUniformSequenceGenerator(BaseSequenceGenerator):
         return asinh_uniform(
             low=self._low.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
             high=self._high.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -116,7 +116,7 @@ class LogUniformSequenceGenerator(BaseSequenceGenerator):
         return log_uniform(
             low=self._low.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
             high=self._high.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -168,7 +168,7 @@ class RandAsinhUniformSequenceGenerator(BaseSequenceGenerator):
             size=(batch_size, seq_len, *self._feature_size),
             low=self._low,
             high=self._high,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -277,7 +277,7 @@ class RandLogUniformSequenceGenerator(BaseSequenceGenerator):
             size=(batch_size, seq_len, *self._feature_size),
             low=self._low,
             high=self._high,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -329,7 +329,7 @@ class RandUniformSequenceGenerator(BaseSequenceGenerator):
             size=(batch_size, seq_len, *self._feature_size),
             low=self._low,
             high=self._high,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -374,5 +374,5 @@ class UniformSequenceGenerator(BaseSequenceGenerator):
         return uniform(
             low=self._low.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
             high=self._high.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
-            generator=rng,
+            rng=rng,
         )

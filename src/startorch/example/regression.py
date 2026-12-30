@@ -189,12 +189,10 @@ def make_linear_regression(
     check_num_examples(num_examples)
     check_std(noise_std, "noise_std")
     feature_size = weights.shape[0]
-    features = rand_normal(size=(num_examples, feature_size), generator=generator)
+    features = rand_normal(size=(num_examples, feature_size), rng=generator)
     targets = torch.mm(features, weights.view(feature_size, 1)) + bias
     if noise_std > 0.0:
-        features += rand_normal(
-            size=(num_examples, feature_size), std=noise_std, generator=generator
-        )
+        features += rand_normal(size=(num_examples, feature_size), std=noise_std, rng=generator)
     return {ct.TARGET: targets.flatten(), ct.FEATURE: features}
 
 
@@ -237,7 +235,7 @@ def get_uniform_weights(
     informative_feature_size = min(feature_size, informative_feature_size)
     weights = torch.zeros(feature_size)
     weights[:informative_feature_size] = 100 * rand_uniform(
-        size=(informative_feature_size,), generator=generator
+        size=(informative_feature_size,), rng=generator
     )
     permutation = torch.randperm(feature_size, generator=generator)
     return weights[permutation]

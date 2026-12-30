@@ -57,7 +57,7 @@ class HalfCauchyTensorGenerator(BaseTensorGenerator):
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return half_cauchy(
             scale=self._scale.generate(size=size, rng=rng),
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -96,7 +96,7 @@ class RandHalfCauchyTensorGenerator(BaseTensorGenerator):
         return rand_half_cauchy(
             size=size,
             scale=self._scale,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -146,7 +146,7 @@ class RandTruncHalfCauchyTensorGenerator(BaseTensorGenerator):
             size=size,
             scale=self._scale,
             max_value=self._max_value,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -193,5 +193,5 @@ class TruncHalfCauchyTensorGenerator(BaseTensorGenerator):
         return trunc_half_cauchy(
             scale=self._scale.generate(size=size, rng=rng),
             max_value=self._max_value.generate(size=size, rng=rng),
-            generator=rng,
+            rng=rng,
         )

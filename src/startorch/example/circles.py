@@ -177,7 +177,7 @@ def make_circles_classification(
     )
 
     if noise_std > 0.0:
-        features += rand_normal(size=(num_examples, 2), std=noise_std, generator=generator)
+        features += rand_normal(size=(num_examples, 2), std=noise_std, rng=generator)
 
     batch = {ct.TARGET: targets, ct.FEATURE: features}
     if shuffle:

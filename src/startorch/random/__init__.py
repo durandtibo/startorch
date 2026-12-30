@@ -11,6 +11,7 @@ __all__ = [
     "log_normal",
     "log_uniform",
     "normal",
+    "poisson",
     "rand_asinh_uniform",
     "rand_cauchy",
     "rand_exponential",
@@ -56,7 +57,7 @@ from startorch.random.bounded import (
     trunc_normal,
     uniform,
 )
-from startorch.random.discrete import rand_poisson
+from startorch.random.discrete import poisson, rand_poisson
 from startorch.random.infinite import cauchy, normal, rand_cauchy, rand_normal
 from startorch.random.semi_infinite import (
     exponential,
