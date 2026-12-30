@@ -65,6 +65,7 @@ there is one class for each behaviour.
 - Draw on the device of `rng` with the default data type and merge the `random` modules (#1033).
 - Convert and copy the data arguments at construction (#1034).
 - Call every generator of a `Choice`, reject wrong change points and share the mixture and periodic helpers (#1035).
+- Add `Combine` and the tensor `Lut`, and remove the `copy` argument of `Identity` (#1036).
 
 ### Other behaviour changes
 

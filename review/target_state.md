@@ -413,7 +413,7 @@ step updates its tests, docs, notebooks and `CHANGELOG.md`.
 | 5    | Device and dtype: device on every draw, `random/functions.py`.                                                                                                                    | F1, F2, F13        | yes (`rng` keyword-only)  | #1033 |
 | 6    | Data arguments converted and copied at construction.                                                                                                                              | F9, F10            | yes (no sharing)          | #1034 |
 | 7    | `utils/mixture.py` and `utils/periodic.py`; every child of `Choice` is called; `Cat` rejects a bad change point.                                                                  | F4, F8, F12        | yes (values for a seed)   | #1035 |
-| 8    | `Combine`, tensor `Lut`, `Identity` without `copy`.                                                                                                                               | F10, F12           | yes                       |       |
+| 8    | `Combine`, tensor `Lut`, `Identity` without `copy`.                                                                                                                               | F10, F12           | yes                       | #1036 |
 | 9    | `coola` for seeds and conversions, `make_*` factories, clean `utils`, the `layers` contract, smoke and golden tests, README and badges, delete `loss.ipynb` and `suggestions.md`. | F13, F16, F17, F19 | yes (names, default seed) |       |
 
 Steps 1 and 2 are independent of the others and can be merged first. Step 7 needs step 4. Step 1
