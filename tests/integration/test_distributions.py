@@ -15,6 +15,7 @@ from startorch.random import (
     half_cauchy,
     half_normal,
     log_normal,
+    negative_binomial,
     normal,
 )
 from startorch.random.laws import (
@@ -107,3 +108,13 @@ def test_truncated_functions_do_not_collapse(
     values: Callable[[torch.Generator], torch.Tensor],
 ) -> None:
     assert values(make_torch_generator(1)).unique().numel() > 100
+
+
+def test_negative_binomial_mean_and_variance() -> None:
+    values = negative_binomial(
+        torch.full((100000,), 3.0), torch.full((100000,), 0.25), rng=make_torch_generator(1)
+    )
+    # mean = r (1 - p) / p = 9, variance = mean / p = 36
+    assert torch.allclose(
+        torch.stack([values.mean(), values.var()]), torch.tensor([9.0, 36.0]), rtol=0.03
+    )

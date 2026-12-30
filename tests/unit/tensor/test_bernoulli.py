@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
-from startorch.tensor import Bernoulli, Binomial, Uniform
+from startorch.tensor import Bernoulli, Binomial, NegativeBinomial, Uniform
 
 ###############################
 #     Tests for Bernoulli     #
@@ -86,3 +86,38 @@ def test_binomial_incorrect_sampled_num_trials() -> None:
     generator = Binomial(Uniform(0.2, 0.8))
     with pytest.raises(ValueError, match=r"All the `num_trials` values have to be integers"):
         generator.generate((4,))
+
+
+######################################
+#     Tests for NegativeBinomial     #
+######################################
+
+
+def test_negative_binomial_repr() -> None:
+    generator = NegativeBinomial(3.0, 0.2)
+    assert repr(generator) == "NegativeBinomial(num_successes=3.0, prob=0.2)"
+
+
+def test_negative_binomial_generate_certain_success() -> None:
+    assert torch.equal(NegativeBinomial(5.0, 1.0).generate((4, 3)), torch.zeros(4, 3))
+
+
+def test_negative_binomial_generate_values_are_counts() -> None:
+    values = NegativeBinomial(2.5, 0.3).generate((1000,), rng=make_torch_generator(1))
+    assert torch.all((values >= 0) & (values == values.round()))
+
+
+def test_negative_binomial_generate_parameter_generators() -> None:
+    generator = NegativeBinomial(Uniform(1.0, 2.0), Uniform(1.0, 1.0))
+    assert torch.equal(generator.generate((3,)), torch.zeros(3))
+
+
+def test_negative_binomial_incorrect_num_successes() -> None:
+    with pytest.raises(ValueError, match=r"All the `num_successes` values have to be greater"):
+        NegativeBinomial(0.0)
+
+
+@pytest.mark.parametrize(("prob", "match"), [(0.0, "greater than 0"), (1.1, r"in \[0, 1\]")])
+def test_negative_binomial_incorrect_prob(prob: float, match: str) -> None:
+    with pytest.raises(ValueError, match=match):
+        NegativeBinomial(prob=prob)
