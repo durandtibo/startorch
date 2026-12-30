@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.mechanism import Linear
+from startorch.mechanism import MLP, Linear
 from startorch.mechanism.linear import _prepare_inputs, _sample_weights, _validate_dimension
 
 #########################################
@@ -113,3 +113,52 @@ def test_linear_incorrect_bias() -> None:
 def test_linear_incorrect_seed() -> None:
     with pytest.raises(TypeError, match=r"seed"):
         Linear(1, 1, seed=1.5)
+
+
+#########################
+#     Tests for MLP     #
+#########################
+
+
+def test_mlp_repr() -> None:
+    assert repr(MLP(3, 4, 2, seed=1)) == "MLP(in_size=3, hidden_size=4, out_size=2, seed=1)"
+
+
+@pytest.mark.parametrize("size", [(4,), (2, 5), (0,), ()])
+def test_mlp_apply_shape(size: tuple[int, ...]) -> None:
+    assert MLP(3, 4, 2).apply(torch.ones(*size, 3)).shape == (*size, 2)
+
+
+def test_mlp_apply_is_not_affine() -> None:
+    mechanism = MLP(1, 8, 1, seed=1)
+    low, middle, high = (mechanism.apply(torch.full((1,), x)) for x in (-2.0, 0.0, 2.0))
+    assert not middle.allclose((low + high) / 2)
+
+
+def test_mlp_apply_same_seed() -> None:
+    inputs = torch.ones(3)
+    assert objects_are_equal(MLP(3, 4, 2, seed=1).apply(inputs), MLP(3, 4, 2, seed=1).apply(inputs))
+
+
+def test_mlp_apply_different_seeds() -> None:
+    inputs = torch.ones(3)
+    assert not MLP(3, 4, 2, seed=1).apply(inputs).equal(MLP(3, 4, 2, seed=2).apply(inputs))
+
+
+def test_mlp_apply_incorrect_size() -> None:
+    with pytest.raises(ValueError, match=r"last dimension"):
+        MLP(3, 4, 2).apply(torch.ones(4))
+
+
+@pytest.mark.parametrize(
+    ("sizes", "name"),
+    [((0, 1, 1), "in_size"), ((1, 0, 1), "hidden_size"), ((1, 1, 0), "out_size")],
+)
+def test_mlp_incorrect_size(sizes: tuple[int, int, int], name: str) -> None:
+    with pytest.raises(ValueError, match=name):
+        MLP(*sizes)
+
+
+def test_mlp_incorrect_seed() -> None:
+    with pytest.raises(TypeError, match=r"seed"):
+        MLP(1, 1, 1, seed="a")

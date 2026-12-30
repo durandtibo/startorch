@@ -4,9 +4,10 @@ parents in a directed acyclic graph."""
 from __future__ import annotations
 
 __all__ = [
+    "MLP",
     "Linear",
     "Mechanism",
 ]
 
 from startorch.mechanism.base import Mechanism
-from startorch.mechanism.linear import Linear
+from startorch.mechanism.linear import MLP, Linear
