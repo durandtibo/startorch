@@ -174,3 +174,16 @@ def test_merge_by_time_missing_time_key() -> None:
 def test_merge_no_generator() -> None:
     with pytest.raises(ValueError, match=r"generators must not be empty"):
         Merge([])
+
+
+@pytest.mark.parametrize("time", [torch.zeros(2, 3, 2), torch.zeros(2, 3, 1, 1)])
+def test_merge_by_time_incorrect_time_shape(time: torch.Tensor) -> None:
+    with pytest.raises(ValueError, match=r"The time has to have shape"):
+        _merge_by_time([{ct.TIME: time}])
+
+
+def test_merge_by_time_different_keys() -> None:
+    with pytest.raises(KeyError, match=r"The generators have different keys"):
+        _merge_by_time(
+            [{ct.TIME: torch.zeros(1, 2)}, {ct.TIME: torch.zeros(1, 2), "a": torch.zeros(1, 2)}]
+        )

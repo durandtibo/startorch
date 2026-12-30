@@ -243,3 +243,20 @@ def test_blobs_classification_cluster_std_infinite() -> None:
 def test_blobs_classification_cluster_std_numpy_scalar() -> None:
     generator = BlobsClassification(torch.ones(2, 3), cluster_std=np.float32(0.5))
     assert generator.generate((4,))["feature"].shape == (4, 3)
+
+
+def test_blobs_classification_cluster_std_bool() -> None:
+    with pytest.raises(TypeError, match=r"`cluster_std` has to be a number or a tensor"):
+        BlobsClassification(torch.ones(2, 3), cluster_std=True)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"num_clusters": 0}, r"num_clusters must be greater than or equal to 1"),
+        ({"feature_size": -1}, r"feature_size must be greater than or equal to 0"),
+    ],
+)
+def test_make_uniform_blobs_incorrect_size(kwargs: dict, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        make_uniform_blobs(**kwargs)

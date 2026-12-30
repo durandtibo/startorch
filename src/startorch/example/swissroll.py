@@ -28,11 +28,14 @@ class SwissRoll(FlatExampleGenerator):
 
     Args:
         noise_std: The standard deviation of the Gaussian noise.
-        spin: The number of spins of the Swiss roll.
+        spin: The number of spins of the Swiss roll without a hole.
+            ``None`` means 1.5. It cannot be given with
+            ``hole=True``.
         hole: If ``True`` generates the Swiss roll with a hole.
 
     Raises:
-        ValueError: if one of the parameters is not valid.
+        ValueError: if one of the parameters is not valid, or if
+            ``spin`` is given while ``hole`` is ``True``.
 
     Example usage:
 
@@ -41,7 +44,7 @@ class SwissRoll(FlatExampleGenerator):
     >>> from startorch.example import SwissRoll
     >>> generator = SwissRoll()
     >>> generator
-    SwissRoll(noise_std=0.0, spin=1.5, hole=False)
+    SwissRoll(noise_std=0.0, spin=None, hole=False)
     >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
@@ -53,17 +56,22 @@ class SwissRoll(FlatExampleGenerator):
         self,
         *,
         noise_std: float = 0.0,
-        spin: float = 1.5,
+        spin: float | None = None,
         hole: bool = False,
     ) -> None:
         super().__init__()
         self._noise_std = validate_noise_std(noise_std)
 
-        validate_finite(spin, name="spin")
-        validate_ge(spin, 1e-10, name="spin")
-        self._spin = float(spin)
         validate_isinstance(hole, bool, name="hole")
         self._hole = hole
+        if spin is not None:
+            validate_finite(spin, name="spin")
+            validate_ge(spin, 1e-10, name="spin")
+            if hole:
+                msg = "`spin` cannot be given if `hole` is True: the hole has a fixed shape"
+                raise ValueError(msg)
+            spin = float(spin)
+        self._spin = spin
 
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
@@ -100,7 +108,7 @@ class SwissRoll(FlatExampleGenerator):
                 torch.rand(num_examples, 1, generator=rng, device=device)
                 .mul(2.0)
                 .add(1.0)
-                .mul(self._spin * math.pi)
+                .mul((1.5 if self._spin is None else self._spin) * math.pi)
             )
             y = torch.rand(num_examples, 1, generator=rng, device=device).mul(21.0)
 

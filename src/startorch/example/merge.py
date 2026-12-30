@@ -38,7 +38,11 @@ class Merge(ExampleGenerator):
         time_key: The key of the time.
 
     Raises:
-        ValueError: if there is no generator.
+        ValueError: if there is no generator, or at generation if the
+            time does not have shape ``(batch_size, seq_len)`` or
+            ``(batch_size, seq_len, 1)``.
+        KeyError: at generation, if the generators create different
+            keys or no time.
 
     Example usage:
 
@@ -135,6 +139,10 @@ def _merge_by_time(
 
     ```
     """
+    keys = [sorted(data, key=str) for data in timeseries]
+    if any(other != keys[0] for other in keys):
+        msg = f"The generators have different keys: {keys}"
+        raise KeyError(msg)
     ts = cat_along_seq(timeseries)
     batch_time = ts.get(time_key, None)
     if batch_time is None:
@@ -142,6 +150,12 @@ def _merge_by_time(
             f"The key {time_key} is not in batch. Available keys are: {sorted(ts.keys(), key=str)}"
         )
         raise KeyError(msg)
+    if batch_time.ndim not in (2, 3) or (batch_time.ndim == 3 and batch_time.shape[2] != 1):
+        msg = (
+            "The time has to have shape (batch_size, seq_len) or (batch_size, seq_len, 1) "
+            f"(received shape: {tuple(batch_time.shape)})"
+        )
+        raise ValueError(msg)
     indices = argsort_along_seq(batch_time, descending=False, stable=True)
     # batchtensor only accepts 1-D or 2-D indices: remove the feature dimension of the time.
     indices = indices.squeeze(dim=-1) if indices.ndim == 3 else indices
