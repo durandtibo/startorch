@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from coola.validation import validate_ge, validate_int
+
 __all__ = ["BlobsClassification", "make_blobs_classification"]
 
 import math
@@ -18,7 +20,6 @@ from startorch.example.base import ExampleGenerator
 from startorch.example.utils import make_examples
 from startorch.random import normal
 from startorch.utils.seed import get_torch_generator
-from startorch.utils.validation import check_num_examples
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -41,7 +42,7 @@ class BlobsClassification(ExampleGenerator):
 
     Raises:
         TypeError: if one of the parameters has an invalid type.
-        RuntimeError: if one of the parameters is not valid.
+        ValueError: if one of the parameters is not valid.
 
     Example usage:
 
@@ -76,7 +77,7 @@ class BlobsClassification(ExampleGenerator):
                 f"centers and cluster_std do not match: {self._centers.shape} "
                 f"vs {self._cluster_std.shape}"
             )
-            raise RuntimeError(msg)
+            raise ValueError(msg)
 
     def generate(
         self, size: Size, *, rng: torch.Generator | None = None
@@ -174,7 +175,7 @@ def make_blobs_classification(
                 the targets.
 
     Raises:
-        RuntimeError: if one of the parameters is not valid.
+        ValueError: if one of the parameters is not valid.
 
     Example usage:
 
@@ -188,13 +189,14 @@ def make_blobs_classification(
 
     ```
     """
-    check_num_examples(num_examples)
+    validate_int(num_examples, name="num_examples")
+    validate_ge(num_examples, 1, name="num_examples")
     num_centers, feature_size = centers.shape
     if not torch.is_tensor(cluster_std):
         cluster_std = torch.full_like(centers, cluster_std)
     if centers.shape != cluster_std.shape:
         msg = f"centers and cluster_std do not match: {centers.shape} vs {cluster_std.shape}"
-        raise RuntimeError(msg)
+        raise ValueError(msg)
     num_examples_per_center = math.ceil(num_examples / num_centers)
 
     features = torch.empty(num_examples_per_center * num_centers, feature_size, dtype=torch.float)

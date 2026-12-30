@@ -7,9 +7,13 @@ __all__ = ["Cauchy", "HalfCauchy"]
 from typing import TYPE_CHECKING
 
 from startorch.random import cauchy, half_cauchy
-from startorch.tensor.base import TensorGenerator, check_constant, draw_float
-from startorch.tensor.utils import check_constant_bounds
-from startorch.utils.validation import check_positive
+from startorch.tensor.base import (
+    TensorGenerator,
+    sample_float,
+    validate_constant,
+    validate_constant_bounds,
+)
+from startorch.utils.validation import validate_all_finite, validate_positive
 
 if TYPE_CHECKING:
     import torch
@@ -31,8 +35,9 @@ class Cauchy(TensorGenerator):
         max_value: The optional maximum value.
 
     Raises:
-        ValueError: if ``scale`` is not greater than 0 or if ``min_value`` is higher than
-            ``max_value``.
+        ValueError: if a constant ``loc`` or ``scale`` is not finite, if
+            ``scale`` is not greater than 0 or if the bounds are not
+            valid.
 
     Example usage:
 
@@ -55,20 +60,22 @@ class Cauchy(TensorGenerator):
     ) -> None:
         super().__init__()
         self._loc = TensorGenerator.resolve(loc)
+        validate_constant(self._loc, validate_all_finite, "loc")
         self._scale = TensorGenerator.resolve(scale)
-        self._min_value = None if min_value is None else TensorGenerator.resolve(min_value)
-        self._max_value = None if max_value is None else TensorGenerator.resolve(max_value)
-        check_constant(self._scale, check_positive, "scale")
-        check_constant_bounds(self._min_value, self._max_value)
+        self._min_value = TensorGenerator.resolve_optional(min_value)
+        self._max_value = TensorGenerator.resolve_optional(max_value)
+        validate_constant(self._scale, validate_positive, "scale")
+        validate_constant(self._scale, validate_all_finite, "scale")
+        validate_constant_bounds(self._min_value, self._max_value)
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        loc = draw_float(self._loc, size, rng)
-        scale = draw_float(self._scale, size, rng)
+        loc = sample_float(self._loc, size, rng)
+        scale = sample_float(self._scale, size, rng)
         return cauchy(
             loc,
             scale,
-            min_value=draw_float(self._min_value, size, rng),
-            max_value=draw_float(self._max_value, size, rng),
+            min_value=sample_float(self._min_value, size, rng),
+            max_value=sample_float(self._max_value, size, rng),
             rng=rng,
         )
 
@@ -86,7 +93,8 @@ class HalfCauchy(TensorGenerator):
         max_value: The optional maximum value.
 
     Raises:
-        ValueError: if ``scale`` is not greater than 0 or if the bounds are not valid.
+        ValueError: if a constant parameter is not finite, if ``scale`` is not
+            greater than 0 or if the bounds are not valid.
 
     Example usage:
 
@@ -108,16 +116,17 @@ class HalfCauchy(TensorGenerator):
     ) -> None:
         super().__init__()
         self._scale = TensorGenerator.resolve(scale)
-        self._min_value = None if min_value is None else TensorGenerator.resolve(min_value)
-        self._max_value = None if max_value is None else TensorGenerator.resolve(max_value)
-        check_constant(self._scale, check_positive, "scale")
-        check_constant_bounds(self._min_value, self._max_value)
+        self._min_value = TensorGenerator.resolve_optional(min_value)
+        self._max_value = TensorGenerator.resolve_optional(max_value)
+        validate_constant(self._scale, validate_positive, "scale")
+        validate_constant(self._scale, validate_all_finite, "scale")
+        validate_constant_bounds(self._min_value, self._max_value)
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        scale = draw_float(self._scale, size, rng)
+        scale = sample_float(self._scale, size, rng)
         return half_cauchy(
             scale,
-            min_value=draw_float(self._min_value, size, rng),
-            max_value=draw_float(self._max_value, size, rng),
+            min_value=sample_float(self._min_value, size, rng),
+            max_value=sample_float(self._max_value, size, rng),
             rng=rng,
         )

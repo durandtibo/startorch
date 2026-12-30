@@ -2,6 +2,8 @@ r"""Contain the transformer that applies an elementwise function."""
 
 from __future__ import annotations
 
+from coola.validation import validate_in
+
 __all__ = ["UNARY_OPS", "Unary"]
 
 from typing import TYPE_CHECKING
@@ -40,6 +42,7 @@ UNARY_OPS: dict[str, Callable[[torch.Tensor], torch.Tensor]] = {
 }
 r"""The elementwise functions that ``Unary`` can apply."""
 
+
 class Unary(TensorTransformer):
     r"""Implement a tensor transformer that applies an elementwise function
     without argument.
@@ -65,9 +68,7 @@ class Unary(TensorTransformer):
 
     def __init__(self, op: str) -> None:
         super().__init__()
-        if op not in UNARY_OPS:
-            msg = f"Incorrect operation: {op!r}. The valid operations are: {sorted(UNARY_OPS)}"
-            raise ValueError(msg)
+        validate_in(op, tuple(sorted(UNARY_OPS)), name="op")
         self._op = op
 
     def transform(

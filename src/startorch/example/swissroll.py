@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from coola.validation import validate_finite, validate_ge, validate_int, validate_isinstance
+
 __all__ = ["SwissRoll", "make_swiss_roll"]
 
 import math
@@ -14,7 +16,6 @@ import torch
 from startorch import constants as ct
 from startorch.example.base import ExampleGenerator
 from startorch.example.utils import make_examples
-from startorch.utils.validation import check_interval, check_num_examples, check_std
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -62,12 +63,15 @@ class SwissRoll(ExampleGenerator):
         hole: bool = False,
     ) -> None:
         super().__init__()
-        check_std(noise_std, "noise_std")
+        validate_finite(noise_std, name="noise_std")
+        validate_ge(noise_std, 0, name="noise_std")
         self._noise_std = float(noise_std)
 
-        check_interval(spin, low=1e-10, high=math.inf, name="spin")
+        validate_finite(spin, name="spin")
+        validate_ge(spin, 1e-10, name="spin")
         self._spin = float(spin)
-        self._hole = bool(hole)
+        validate_isinstance(hole, bool, name="hole")
+        self._hole = hole
 
     def generate(
         self, size: Size, *, rng: torch.Generator | None = None
@@ -115,7 +119,7 @@ def make_swiss_roll(
                 the targets.
 
     Raises:
-        RuntimeError: if one of the parameters is not valid.
+        ValueError: if one of the parameters is not valid.
 
     Example usage:
 
@@ -128,9 +132,12 @@ def make_swiss_roll(
 
     ```
     """
-    check_num_examples(num_examples)
-    check_std(noise_std, "noise_std")
-    check_interval(spin, low=1e-10, high=math.inf, name="spin")
+    validate_int(num_examples, name="num_examples")
+    validate_ge(num_examples, 1, name="num_examples")
+    validate_finite(noise_std, name="noise_std")
+    validate_ge(noise_std, 0, name="noise_std")
+    validate_finite(spin, name="spin")
+    validate_ge(spin, 1e-10, name="spin")
     if hole:
         corners = torch.tensor(
             [[math.pi * (1.5 + i), j * 7] for i in range(3) for j in range(3) if (i != 1 or j != 1)]

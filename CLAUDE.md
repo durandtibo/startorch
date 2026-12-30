@@ -54,8 +54,9 @@
   their own tests, not as private functions imported across modules. `startorch.utils` must not
   import other `startorch` packages (enforced by `import-linter`), and library code must not
   import `startorch.testing`.
-- Validate an argument with `startorch.utils.validation` (`check_integer_ge`, `check_interval`,
-  `check_feature_size`, ...) when a suitable check exists, and do not add a validator that is one
+- Validate a scalar argument with `coola.validation` (`validate_int`, `validate_ge`,
+  `validate_range`, `validate_finite`, `validate_isinstance`, ...) and a tensor or a size with
+  `startorch.utils.validation`, when a suitable check exists, and do not add a validator that is one
   `isinstance` or one comparison.
 - Keep new options keyword-only (`*`) when the surrounding API does so.
 - `torch`, `numpy`, `coola` and `batchtensor` are required dependencies and can be

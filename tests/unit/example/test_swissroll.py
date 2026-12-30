@@ -13,9 +13,9 @@ from startorch.utils.seed import get_torch_generator
 SIZES = [1, 2, 4]
 
 
-###############################################
+###############################
 #     Tests for SwissRoll     #
-###############################################
+###############################
 
 
 def test_swiss_roll_str() -> None:
@@ -24,17 +24,15 @@ def test_swiss_roll_str() -> None:
 
 def test_swiss_roll_incorrect_noise_std() -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         SwissRoll(noise_std=-1)
 
 
 @pytest.mark.parametrize("spin", [0, -0.1, -1.0])
 def test_swiss_roll_incorrect_spin(spin: float) -> None:
-    with pytest.raises(
-        RuntimeError, match=r"Incorrect value for spin. Expected a value in interval"
-    ):
+    with pytest.raises(ValueError, match=r"spin must be greater than or equal to 1e-10"):
         SwissRoll(spin=spin)
 
 
@@ -108,25 +106,23 @@ def test_swiss_roll_generate_mock(
 @pytest.mark.parametrize("num_examples", [0, -1])
 def test_make_swiss_roll_incorrect_num_examples(num_examples: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for num_examples. Expected a value greater or equal to 1",
+        ValueError,
+        match=r"num_examples must be greater than or equal to 1",
     ):
         make_swiss_roll(num_examples=num_examples)
 
 
 def test_make_swiss_roll_incorrect_noise_std() -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         make_swiss_roll(noise_std=-1)
 
 
 @pytest.mark.parametrize("spin", [0, -1])
 def test_make_swiss_roll_incorrect_spin(spin: int) -> None:
-    with pytest.raises(
-        RuntimeError, match=r"Incorrect value for spin. Expected a value in interval"
-    ):
+    with pytest.raises(ValueError, match=r"spin must be greater than or equal to 1e-10"):
         make_swiss_roll(num_examples=10, spin=spin)
 
 
@@ -196,3 +192,8 @@ def test_make_swiss_roll_create_same_random_seed_hole() -> None:
         make_swiss_roll(num_examples=64, hole=True, rng=get_torch_generator(1)),
         make_swiss_roll(num_examples=64, hole=False, rng=get_torch_generator(1)),
     )
+
+
+def test_swissroll_incorrect_hole() -> None:
+    with pytest.raises(TypeError, match=r"hole must be"):
+        SwissRoll(hole="no")

@@ -6,6 +6,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from coola.validation import (
+    validate_finite,
+    validate_ge,
+    validate_int,
+    validate_isinstance,
+    validate_range,
+)
+
 __all__ = ["CirclesClassification", "make_circles_classification"]
 
 import math
@@ -16,7 +24,6 @@ from batchtensor.nested import shuffle_along_batch
 from startorch import constants as ct
 from startorch.example.base import ExampleGenerator
 from startorch.example.utils import make_examples
-from startorch.utils.validation import check_interval, check_num_examples, check_std
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -41,7 +48,7 @@ class CirclesClassification(ExampleGenerator):
 
     Raises:
         TypeError: if one of the parameters is not valid.
-        RuntimeError: if one of the parameters is not valid.
+        ValueError: if one of the parameters is not valid.
 
     Example usage:
 
@@ -72,14 +79,16 @@ class CirclesClassification(ExampleGenerator):
         ratio: float = 0.5,
     ) -> None:
         super().__init__()
-        self._shuffle = bool(shuffle)
-        check_std(noise_std, "noise_std")
+        validate_isinstance(shuffle, bool, name="shuffle")
+        self._shuffle = shuffle
+        validate_finite(noise_std, name="noise_std")
+        validate_ge(noise_std, 0, name="noise_std")
         self._noise_std = float(noise_std)
 
-        check_interval(factor, low=0.0, high=1.0, name="factor")
+        validate_range(factor, 0.0, 1.0, high_inclusive=False, name="factor")
         self._factor = float(factor)
 
-        check_interval(ratio, low=0.0, high=1.0, name="ratio")
+        validate_range(ratio, 0.0, 1.0, high_inclusive=False, name="ratio")
         self._ratio = float(ratio)
 
     def generate(
@@ -134,7 +143,7 @@ def make_circles_classification(
                 the targets.
 
     Raises:
-        RuntimeError: if one of the parameters is not valid.
+        ValueError: if one of the parameters is not valid.
 
     Example usage:
 
@@ -147,10 +156,12 @@ def make_circles_classification(
 
     ```
     """
-    check_num_examples(num_examples)
-    check_std(noise_std, "noise_std")
-    check_interval(factor, low=0.0, high=1.0, name="factor")
-    check_interval(ratio, low=0.0, high=1.0, name="ratio")
+    validate_int(num_examples, name="num_examples")
+    validate_ge(num_examples, 1, name="num_examples")
+    validate_finite(noise_std, name="noise_std")
+    validate_ge(noise_std, 0, name="noise_std")
+    validate_range(factor, 0.0, 1.0, high_inclusive=False, name="factor")
+    validate_range(ratio, 0.0, 1.0, high_inclusive=False, name="ratio")
 
     num_examples_out = math.ceil(num_examples * ratio)
     num_examples_in = num_examples - num_examples_out

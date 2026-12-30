@@ -2,12 +2,14 @@ r"""Contain the generator of sequences sorted over time."""
 
 from __future__ import annotations
 
+from coola.validation import validate_isinstance
+
 __all__ = ["Sort"]
 
 from typing import TYPE_CHECKING
 
 from startorch.tensor.base import TensorGenerator
-from startorch.utils.validation import check_sequence_size
+from startorch.utils.validation import validate_sequence_size
 
 if TYPE_CHECKING:
     import torch
@@ -23,6 +25,9 @@ class Sort(TensorGenerator):
         generator: A tensor generator or its configuration.
         descending: If ``True``, the values are sorted in descending
             order.
+
+    Raises:
+        TypeError: if ``descending`` is not a ``bool``.
 
     Example usage:
 
@@ -40,9 +45,10 @@ class Sort(TensorGenerator):
     def __init__(self, generator: TensorGenerator | dict | float, descending: bool = False) -> None:
         super().__init__()
         self._generator = TensorGenerator.resolve(generator)
-        self._descending = bool(descending)
+        validate_isinstance(descending, bool, name="descending")
+        self._descending = descending
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        check_sequence_size(size)
+        validate_sequence_size(size)
         values = self._generator.generate(size, rng=rng)
         return values.sort(dim=1, descending=self._descending).values

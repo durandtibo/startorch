@@ -2,6 +2,8 @@ r"""Contain the transformer that combines two keys."""
 
 from __future__ import annotations
 
+from coola.validation import validate_in, validate_isinstance
+
 __all__ = ["BINARY_OPS", "Binary"]
 
 from typing import TYPE_CHECKING
@@ -9,7 +11,7 @@ from typing import TYPE_CHECKING
 import torch
 
 from startorch.transformer.base import ExampleTransformer
-from startorch.transformer.utils import add_item, check_input_keys
+from startorch.transformer.utils import add_item, validate_keys
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -57,13 +59,12 @@ class Binary(ExampleTransformer):
 
     def __init__(self, op: str, left: str, right: str, output: str, exist_ok: bool = False) -> None:
         super().__init__()
-        if op not in BINARY_OPS:
-            msg = f"Incorrect operation: {op!r}. The valid operations are: {sorted(BINARY_OPS)}"
-            raise ValueError(msg)
+        validate_in(op, tuple(sorted(BINARY_OPS)), name="op")
         self._op = op
         self._left = left
         self._right = right
         self._output = output
+        validate_isinstance(exist_ok, bool, name="exist_ok")
         self._exist_ok = exist_ok
 
     def transform(
@@ -72,7 +73,7 @@ class Binary(ExampleTransformer):
         *,
         rng: torch.Generator | None = None,  # noqa: ARG002
     ) -> dict[str, torch.Tensor]:
-        check_input_keys(data=data, keys=[self._left, self._right])
+        validate_keys(data=data, keys=[self._left, self._right])
         data = data.copy()
         add_item(
             data=data,

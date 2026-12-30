@@ -2,13 +2,15 @@ r"""Contain the generator of periodic sequences."""
 
 from __future__ import annotations
 
+from functools import partial
+
 __all__ = ["Periodic"]
 
 import math
 from typing import TYPE_CHECKING
 
-from startorch.tensor.base import TensorGenerator, check_constant
-from startorch.utils.validation import check_positive, check_sequence_size
+from startorch.tensor.base import TensorGenerator, sample_int, validate_constant
+from startorch.utils.validation import validate_integer, validate_sequence_size
 
 if TYPE_CHECKING:
     import torch
@@ -30,7 +32,7 @@ class Periodic(TensorGenerator):
             configuration.
 
     Raises:
-        ValueError: if the period is lower than 1.
+        ValueError: if the period is not an integer or is lower than 1.
 
     Example usage:
 
@@ -53,13 +55,11 @@ class Periodic(TensorGenerator):
         super().__init__()
         self._generator = TensorGenerator.resolve(generator)
         self._period = TensorGenerator.resolve(period)
-        check_constant(self._period, check_positive, "period")
+        validate_constant(self._period, partial(validate_integer, low=1), "period")
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        check_sequence_size(size)
-        period = self._period.generate((1,), rng=rng).long()
-        check_positive(period, "period")
-        period = int(period.item())
+        validate_sequence_size(size)
+        period = sample_int(self._period, rng, name="period", low=1)
         values = self._generator.generate((size[0], period, *size[2:]), rng=rng)
         repeats = (1, math.ceil(size[1] / period), *(1,) * (len(size) - 2))
         return values.repeat(repeats)[:, : size[1]]

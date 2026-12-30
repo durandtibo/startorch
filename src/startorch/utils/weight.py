@@ -2,6 +2,8 @@ r"""Contain utility functions to prepare weighted generators."""
 
 from __future__ import annotations
 
+from startorch.utils.validation import validate_all_finite
+
 __all__ = ["prepare_probabilities", "prepare_weights"]
 
 
@@ -46,6 +48,7 @@ def prepare_probabilities(weights: torch.Tensor | Sequence[float]) -> torch.Tens
     if weights.ndim != 1:
         msg = f"weights has to be a 1D tensor (received a {weights.ndim}D tensor)"
         raise ValueError(msg)
+    validate_all_finite(weights, "weights")
     if weights.min() < 0:
         msg = (
             f"The values in weights have to be positive (min: {weights.min()}  weights: {weights})"

@@ -7,7 +7,7 @@ __all__ = ["Constant"]
 from typing import TYPE_CHECKING
 
 from startorch.tensor.base import TensorGenerator
-from startorch.utils.validation import check_sequence_size
+from startorch.utils.validation import validate_sequence_size
 
 if TYPE_CHECKING:
     import torch
@@ -42,6 +42,6 @@ class Constant(TensorGenerator):
         self._generator = TensorGenerator.resolve(generator)
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        check_sequence_size(size)
+        validate_sequence_size(size)
         values = self._generator.generate((size[0], 1, *size[2:]), rng=rng)
         return values.expand(size).clone()

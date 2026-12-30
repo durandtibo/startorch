@@ -44,7 +44,7 @@ def test_markov_missing_num_states() -> None:
 
 
 def test_markov_incorrect_num_states() -> None:
-    with pytest.raises(RuntimeError, match=r"Incorrect value for num_states"):
+    with pytest.raises(ValueError, match=r"num_states must be greater than or equal to 1"):
         Markov(Eye(), num_states=0)
 
 
@@ -71,3 +71,8 @@ def test_make_markov_chain_incorrect_transition(transition: torch.Tensor) -> Non
 def test_make_markov_chain_incorrect_init() -> None:
     with pytest.raises(ValueError, match=r"init has to have shape"):
         make_markov_chain(2, 2, torch.ones(3, 3), init=torch.ones(2))
+
+
+def test_markov_incorrect_num_states_type() -> None:
+    with pytest.raises(TypeError, match=r"num_states must be an int"):
+        Markov(transition=torch.ones(3, 3), num_states=3.0)

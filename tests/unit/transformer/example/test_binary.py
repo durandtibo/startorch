@@ -26,10 +26,15 @@ def test_binary_transform_does_not_change_data() -> None:
 
 
 def test_binary_incorrect_op() -> None:
-    with pytest.raises(ValueError, match=r"Incorrect operation: 'nope'"):
+    with pytest.raises(ValueError, match=r"op must be one of .* got 'nope'"):
         Binary("nope", left="a", right="b", output="c")
 
 
 def test_binary_transform_missing_key() -> None:
     with pytest.raises(KeyError, match=r"Missing key: b"):
         Binary("add", left="a", right="b", output="c").transform({"a": torch.ones(1)})
+
+
+def test_binary_incorrect_exist_ok() -> None:
+    with pytest.raises(TypeError, match=r"exist_ok must be"):
+        Binary(op="add", left="a", right="b", output="c", exist_ok="no")

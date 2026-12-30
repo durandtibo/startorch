@@ -50,3 +50,9 @@ def test_remove_transform_missing_ok() -> None:
 def test_remove_transform_missing_key() -> None:
     with pytest.raises(KeyError, match=r"Missing key: c"):
         Remove(["c"]).transform({"a": torch.ones(1)})
+
+
+@pytest.mark.parametrize("cls", [Select, Remove])
+def test_selection_incorrect_missing_ok(cls: type) -> None:
+    with pytest.raises(TypeError, match=r"missing_ok must be"):
+        cls(keys=["a"], missing_ok="no")

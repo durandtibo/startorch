@@ -8,7 +8,7 @@ __all__ = ["poisson"]
 
 import torch
 
-from startorch.utils.validation import check_positive
+from startorch.utils.validation import validate_all_finite, validate_positive
 
 
 def poisson(rate: torch.Tensor, rng: torch.Generator | None = None) -> torch.Tensor:
@@ -24,8 +24,8 @@ def poisson(rate: torch.Tensor, rng: torch.Generator | None = None) -> torch.Ten
         A tensor with the same shape as ``rate``.
 
     Raises:
-        ValueError: if at least one value of ``rate`` is not greater
-            than 0.
+        ValueError: if at least one value of ``rate`` is not finite or not
+            greater than 0.
 
     Example usage:
 
@@ -38,5 +38,6 @@ def poisson(rate: torch.Tensor, rng: torch.Generator | None = None) -> torch.Ten
 
     ```
     """
-    check_positive(rate, "rate")
+    validate_positive(rate, "rate")
+    validate_all_finite(rate, "rate")
     return torch.poisson(rate.to(torch.get_default_dtype()), generator=rng)

@@ -1,10 +1,17 @@
 from __future__ import annotations
 
+import math
+from typing import TYPE_CHECKING
+
 import pytest
 import torch
+from coola.factory import OBJECT_TARGET
 
-from startorch.tensor import Multinomial
+from startorch.tensor import Multinomial, TensorGenerator
 from startorch.utils.seed import get_torch_generator
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 #################################
 #     Tests for Multinomial     #
@@ -53,3 +60,37 @@ def test_multinomial_create_exp_weights() -> None:
     assert repr(Multinomial.create_exp_weights(3, scale=1.0)) == (
         "Multinomial(\n  (weights): tensor([1.0000, 0.3679, 0.1353])\n)"
     )
+
+
+@pytest.mark.parametrize(
+    "factory",
+    [
+        Multinomial.create_uniform_weights,
+        Multinomial.create_linear_weights,
+        Multinomial.create_exp_weights,
+    ],
+)
+def test_multinomial_factory_incorrect_num_categories(factory: Callable) -> None:
+    with pytest.raises(ValueError, match=r"num_categories must be greater than or equal to 1"):
+        factory(0)
+
+
+def test_multinomial_create_exp_weights_not_finite_scale() -> None:
+    with pytest.raises(ValueError, match=r"scale must be finite"):
+        Multinomial.create_exp_weights(3, scale=math.nan)
+
+
+@pytest.mark.parametrize(
+    "name", ["create_uniform_weights", "create_linear_weights", "create_exp_weights"]
+)
+def test_multinomial_resolve_factory_config(name: str) -> None:
+    generator = TensorGenerator.resolve(
+        {OBJECT_TARGET: f"startorch.tensor.Multinomial.{name}", "num_categories": 3}
+    )
+    assert isinstance(generator, Multinomial)
+
+
+@pytest.mark.parametrize("value", [math.nan, math.inf])
+def test_multinomial_not_finite_weights(value: float) -> None:
+    with pytest.raises(ValueError, match=r"All the `weights` values have to be finite"):
+        Multinomial(torch.tensor([1.0, value]))

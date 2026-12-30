@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from coola.validation import validate_ge, validate_int
+
 __all__ = ["Markov", "make_markov_chain"]
 
 import math
@@ -12,7 +14,7 @@ import torch
 
 from startorch.tensor.base import TensorGenerator
 from startorch.utils.seed import get_generator_device
-from startorch.utils.validation import check_integer_ge, check_sequence_size
+from startorch.utils.validation import validate_sequence_size
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -67,7 +69,8 @@ class Markov(TensorGenerator):
                 msg = "num_states is required if transition is not a tensor"
                 raise ValueError(msg)
             num_states = transition.shape[0]
-        check_integer_ge(num_states, low=1, name="num_states")
+        validate_int(num_states, name="num_states")
+        validate_ge(num_states, 1, name="num_states")
         self._num_states = num_states
         self._transition = (
             transition
@@ -81,7 +84,7 @@ class Markov(TensorGenerator):
         )
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        check_sequence_size(size)
+        validate_sequence_size(size)
         n = self._num_states
         transition = self._transition
         if isinstance(transition, TensorGenerator):

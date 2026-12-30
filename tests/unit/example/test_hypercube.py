@@ -12,9 +12,9 @@ from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
 
-#############################################################
+#############################################
 #     Tests for HypercubeClassification     #
-#############################################################
+#############################################
 
 
 def test_hypercube_classification_str() -> None:
@@ -24,16 +24,16 @@ def test_hypercube_classification_str() -> None:
 @pytest.mark.parametrize("num_classes", [0, -1])
 def test_hypercube_classification_incorrect_num_classes(num_classes: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for num_classes. Expected a value greater or equal to 1",
+        ValueError,
+        match=r"num_classes must be greater than or equal to 1",
     ):
         HypercubeClassification(num_classes=num_classes)
 
 
 def test_hypercube_classification_incorrect_feature_size() -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for feature_size. Expected a value greater or equal to 50",
+        ValueError,
+        match=r"feature_size must be greater than or equal to 50",
     ):
         HypercubeClassification(num_classes=50, feature_size=32)
 
@@ -41,8 +41,8 @@ def test_hypercube_classification_incorrect_feature_size() -> None:
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
 def test_hypercube_classification_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         HypercubeClassification(noise_std=noise_std)
 
@@ -113,8 +113,8 @@ def test_hypercube_classification_generate_mock(
 @pytest.mark.parametrize("num_examples", [0, -1])
 def test_make_hypercube_classification_incorrect_num_examples(num_examples: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for num_examples. Expected a value greater or equal to 1",
+        ValueError,
+        match=r"num_examples must be greater than or equal to 1",
     ):
         make_hypercube_classification(num_examples=num_examples)
 
@@ -122,16 +122,16 @@ def test_make_hypercube_classification_incorrect_num_examples(num_examples: int)
 @pytest.mark.parametrize("num_classes", [0, -1])
 def test_make_hypercube_classification_incorrect_num_classes(num_classes: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for num_classes. Expected a value greater or equal to 1",
+        ValueError,
+        match=r"num_classes must be greater than or equal to 1",
     ):
         make_hypercube_classification(num_classes=num_classes)
 
 
 def test_make_hypercube_classification_incorrect_feature_size() -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for feature_size. Expected a value greater or equal to 50",
+        ValueError,
+        match=r"feature_size must be greater than or equal to 50",
     ):
         make_hypercube_classification(num_classes=50, feature_size=32)
 
@@ -139,8 +139,8 @@ def test_make_hypercube_classification_incorrect_feature_size() -> None:
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
 def test_make_hypercube_classification_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         make_hypercube_classification(noise_std=noise_std)
 

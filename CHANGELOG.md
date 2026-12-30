@@ -28,6 +28,11 @@ there is one class for each behaviour.
 | `startorch.plot.plotly`, the `plotly` extra                                               | removed                                                         |
 | `startorch.utils.imports`                                                                 | `coola.utils.imports`                                           |
 | `startorch.utils.batch.scale_batch`                                                       | removed, use the `scale` argument of `hist_sequence`            |
+| `utils.validation.check_integer_ge`, `check_interval`, `check_std`, ...                   | `coola.validation`                                              |
+| `utils.validation.check_positive`, `check_ordered`, `check_same_shape`, ...               | `validate_positive`, `validate_ordered`, `validate_same_shape`  |
+| `tensor.base.check_constant`, `draw_float`, `tensor.utils.check_constant_bounds`          | `validate_constant`, `sample_float`, `validate_constant_bounds` |
+| `transformer.utils.check_input_keys`                                                      | `validate_keys`                                                 |
+| `utils.seed.setup_torch_generator`                                                        | removed                                                         |
 | `startorch.base.is_config`                                                                | `coola.factory.is_object_config`                                |
 | `generator=` in `startorch.random` and `make_*`                                           | `rng=`                                                          |
 
@@ -57,4 +62,9 @@ there is one class for each behaviour.
 - `repr` and `str` of an object show one argument per line.
 - `resolve` calls a `_target_` only if it is known to build the expected class: a function needs a
   return type annotation.
+- A wrong argument raises `TypeError` or `ValueError`, never `RuntimeError`, and the messages are
+  those of `coola.validation`.
+- Non-finite parameters, fractional integers, negative change points, unknown `Fields` keys, empty
+  collections and non-`bool` options raise instead of being accepted.
+- Every real number (NumPy scalars included) is accepted as a generator argument.
 - The outputs for a given seed differ from the previous release.

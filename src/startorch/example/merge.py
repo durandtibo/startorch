@@ -2,6 +2,8 @@ r"""Contain the example generator that merges time series by time."""
 
 from __future__ import annotations
 
+from coola.validation import validate_not_empty
+
 __all__ = ["Merge", "merge_by_time"]
 
 from typing import TYPE_CHECKING
@@ -15,7 +17,7 @@ from batchtensor.nested import (
 
 from startorch import constants as ct
 from startorch.example.base import ExampleGenerator
-from startorch.utils.validation import check_sequence_size
+from startorch.utils.validation import validate_sequence_size
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -33,6 +35,9 @@ class Merge(ExampleGenerator):
     Args:
         generators: The time series generators or their configurations.
         time_key: The key of the time.
+
+    Raises:
+        ValueError: if there is no generator.
 
     Example usage:
 
@@ -52,6 +57,7 @@ class Merge(ExampleGenerator):
         self, generators: Sequence[ExampleGenerator | dict], time_key: str = ct.TIME
     ) -> None:
         super().__init__()
+        validate_not_empty(generators, name="generators")
         self._generators = tuple(ExampleGenerator.resolve(generator) for generator in generators)
         self._time_key = time_key
 
@@ -61,7 +67,7 @@ class Merge(ExampleGenerator):
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:
-        check_sequence_size(size)
+        validate_sequence_size(size)
         batches = [generator.generate(size, rng=rng) for generator in self._generators]
         data = merge_by_time(batches, time_key=self._time_key)
         return slice_along_seq(data, stop=size[1])
@@ -128,7 +134,7 @@ def merge_by_time(
     """
     if not timeseries:
         msg = "No time series is provided so it is not possible to merge time series"
-        raise RuntimeError(msg)
+        raise ValueError(msg)
     ts = cat_along_seq(timeseries)
     batch_time = ts.get(time_key, None)
     if batch_time is None:

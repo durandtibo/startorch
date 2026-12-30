@@ -7,8 +7,8 @@ __all__ = ["Poisson"]
 from typing import TYPE_CHECKING
 
 from startorch.random import poisson
-from startorch.tensor.base import TensorGenerator, check_constant, draw_float
-from startorch.utils.validation import check_positive
+from startorch.tensor.base import TensorGenerator, sample_float, validate_constant
+from startorch.utils.validation import validate_all_finite, validate_positive
 
 if TYPE_CHECKING:
     import torch
@@ -25,7 +25,7 @@ class Poisson(TensorGenerator):
             generator or the configuration of a tensor generator.
 
     Raises:
-        ValueError: if ``rate`` is not greater than 0.
+        ValueError: if ``rate`` is not finite or not greater than 0.
 
     Example usage:
 
@@ -46,7 +46,8 @@ class Poisson(TensorGenerator):
     def __init__(self, rate: TensorGenerator | dict | float = 1.0) -> None:
         super().__init__()
         self._rate = TensorGenerator.resolve(rate)
-        check_constant(self._rate, check_positive, "rate")
+        validate_constant(self._rate, validate_positive, "rate")
+        validate_constant(self._rate, validate_all_finite, "rate")
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        return poisson(draw_float(self._rate, size, rng), rng=rng)
+        return poisson(sample_float(self._rate, size, rng), rng=rng)

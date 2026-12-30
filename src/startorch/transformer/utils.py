@@ -2,7 +2,9 @@ r"""Contain utility functions."""
 
 from __future__ import annotations
 
-__all__ = ["add_item", "check_input_keys"]
+from coola.utils.selection import sort_items
+
+__all__ = ["add_item", "validate_keys"]
 
 from typing import TYPE_CHECKING, Any
 
@@ -30,7 +32,7 @@ def add_item(*, data: dict, key: Hashable, value: Any, exist_ok: bool = False) -
     data[key] = value
 
 
-def check_input_keys(*, data: dict, keys: Sequence[Hashable]) -> None:
+def validate_keys(*, data: dict, keys: Sequence[Hashable]) -> None:
     r"""Check if the keys exist.
 
     Args:
@@ -42,5 +44,5 @@ def check_input_keys(*, data: dict, keys: Sequence[Hashable]) -> None:
     """
     for key in keys:
         if key not in data:
-            msg = f"Missing key: {key}. The available keys are: {sorted(data.keys())}"
+            msg = f"Missing key: {key}. The available keys are: {sort_items(data.keys())}"
             raise KeyError(msg)

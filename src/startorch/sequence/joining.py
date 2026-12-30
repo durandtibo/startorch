@@ -2,14 +2,16 @@ r"""Contain the generator that concatenates sequences over time."""
 
 from __future__ import annotations
 
+from functools import partial
+
 __all__ = ["Cat"]
 
 from typing import TYPE_CHECKING
 
 import torch
 
-from startorch.tensor.base import TensorGenerator
-from startorch.utils.validation import check_sequence_size
+from startorch.tensor.base import TensorGenerator, sample_int, validate_constant
+from startorch.utils.validation import validate_integer, validate_sequence_size
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -32,7 +34,8 @@ class Cat(TensorGenerator):
 
     Raises:
         ValueError: if the number of change points is not the number of
-            generators minus 1.
+            generators minus 1, or if a change point is not an integer
+            or is negative.
 
     Example usage:
 
@@ -61,13 +64,15 @@ class Cat(TensorGenerator):
             raise ValueError(msg)
         self._generators = tuple(TensorGenerator.resolve(generator) for generator in generators)
         self._changepoints = tuple(TensorGenerator.resolve(point) for point in changepoints)
+        for point in self._changepoints:
+            validate_constant(point, partial(validate_integer, low=0), "changepoints")
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        check_sequence_size(size)
+        validate_sequence_size(size)
         ends = []
         start = 0
         for changepoint in self._changepoints:
-            value = int(changepoint.generate((1,), rng=rng).item())
+            value = sample_int(changepoint, rng, name="changepoints", low=0)
             start = max(min(value, size[1]), start)
             ends.append(start)
         ends.append(size[1])

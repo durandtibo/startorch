@@ -7,9 +7,13 @@ __all__ = ["HalfNormal", "LogNormal", "Normal"]
 from typing import TYPE_CHECKING
 
 from startorch.random import half_normal, log_normal, normal
-from startorch.tensor.base import TensorGenerator, check_constant, draw_float
-from startorch.tensor.utils import check_constant_bounds
-from startorch.utils.validation import check_positive
+from startorch.tensor.base import (
+    TensorGenerator,
+    sample_float,
+    validate_constant,
+    validate_constant_bounds,
+)
+from startorch.utils.validation import validate_all_finite, validate_positive
 
 if TYPE_CHECKING:
     import torch
@@ -31,8 +35,8 @@ class Normal(TensorGenerator):
         max_value: The optional maximum value.
 
     Raises:
-        ValueError: if ``std`` is not greater than 0 or if ``min_value`` is higher than
-            ``max_value``.
+        ValueError: if a constant ``mean`` or ``std`` is not finite, if ``std``
+            is not greater than 0 or if the bounds are not valid.
 
     Example usage:
 
@@ -55,20 +59,22 @@ class Normal(TensorGenerator):
     ) -> None:
         super().__init__()
         self._mean = TensorGenerator.resolve(mean)
+        validate_constant(self._mean, validate_all_finite, "mean")
         self._std = TensorGenerator.resolve(std)
-        self._min_value = None if min_value is None else TensorGenerator.resolve(min_value)
-        self._max_value = None if max_value is None else TensorGenerator.resolve(max_value)
-        check_constant(self._std, check_positive, "std")
-        check_constant_bounds(self._min_value, self._max_value)
+        self._min_value = TensorGenerator.resolve_optional(min_value)
+        self._max_value = TensorGenerator.resolve_optional(max_value)
+        validate_constant(self._std, validate_positive, "std")
+        validate_constant(self._std, validate_all_finite, "std")
+        validate_constant_bounds(self._min_value, self._max_value)
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        mean = draw_float(self._mean, size, rng)
-        std = draw_float(self._std, size, rng)
+        mean = sample_float(self._mean, size, rng)
+        std = sample_float(self._std, size, rng)
         return normal(
             mean,
             std,
-            min_value=draw_float(self._min_value, size, rng),
-            max_value=draw_float(self._max_value, size, rng),
+            min_value=sample_float(self._min_value, size, rng),
+            max_value=sample_float(self._max_value, size, rng),
             rng=rng,
         )
 
@@ -86,7 +92,8 @@ class HalfNormal(TensorGenerator):
         max_value: The optional maximum value.
 
     Raises:
-        ValueError: if ``std`` is not greater than 0 or if the bounds are not valid.
+        ValueError: if a constant parameter is not finite, if ``std`` is not
+            greater than 0 or if the bounds are not valid.
 
     Example usage:
 
@@ -108,17 +115,18 @@ class HalfNormal(TensorGenerator):
     ) -> None:
         super().__init__()
         self._std = TensorGenerator.resolve(std)
-        self._min_value = None if min_value is None else TensorGenerator.resolve(min_value)
-        self._max_value = None if max_value is None else TensorGenerator.resolve(max_value)
-        check_constant(self._std, check_positive, "std")
-        check_constant_bounds(self._min_value, self._max_value)
+        self._min_value = TensorGenerator.resolve_optional(min_value)
+        self._max_value = TensorGenerator.resolve_optional(max_value)
+        validate_constant(self._std, validate_positive, "std")
+        validate_constant(self._std, validate_all_finite, "std")
+        validate_constant_bounds(self._min_value, self._max_value)
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        std = draw_float(self._std, size, rng)
+        std = sample_float(self._std, size, rng)
         return half_normal(
             std,
-            min_value=draw_float(self._min_value, size, rng),
-            max_value=draw_float(self._max_value, size, rng),
+            min_value=sample_float(self._min_value, size, rng),
+            max_value=sample_float(self._max_value, size, rng),
             rng=rng,
         )
 
@@ -138,7 +146,8 @@ class LogNormal(TensorGenerator):
         max_value: The optional maximum value.
 
     Raises:
-        ValueError: if ``std`` is not greater than 0 or if the bounds are not valid.
+        ValueError: if a constant parameter is not finite, if ``std`` is not
+            greater than 0 or if the bounds are not valid.
 
     Example usage:
 
@@ -161,19 +170,21 @@ class LogNormal(TensorGenerator):
     ) -> None:
         super().__init__()
         self._mean = TensorGenerator.resolve(mean)
+        validate_constant(self._mean, validate_all_finite, "mean")
         self._std = TensorGenerator.resolve(std)
-        self._min_value = None if min_value is None else TensorGenerator.resolve(min_value)
-        self._max_value = None if max_value is None else TensorGenerator.resolve(max_value)
-        check_constant(self._std, check_positive, "std")
-        check_constant_bounds(self._min_value, self._max_value)
+        self._min_value = TensorGenerator.resolve_optional(min_value)
+        self._max_value = TensorGenerator.resolve_optional(max_value)
+        validate_constant(self._std, validate_positive, "std")
+        validate_constant(self._std, validate_all_finite, "std")
+        validate_constant_bounds(self._min_value, self._max_value)
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        mean = draw_float(self._mean, size, rng)
-        std = draw_float(self._std, size, rng)
+        mean = sample_float(self._mean, size, rng)
+        std = sample_float(self._std, size, rng)
         return log_normal(
             mean,
             std,
-            min_value=draw_float(self._min_value, size, rng),
-            max_value=draw_float(self._max_value, size, rng),
+            min_value=sample_float(self._min_value, size, rng),
+            max_value=sample_float(self._max_value, size, rng),
             rng=rng,
         )

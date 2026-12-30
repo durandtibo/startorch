@@ -3,7 +3,19 @@ generator."""
 
 from __future__ import annotations
 
-__all__ = ["Full", "TensorGenerator", "check_constant", "draw_float"]
+import math
+import numbers
+
+from startorch.utils.validation import validate_integer, validate_ordered
+
+__all__ = [
+    "Full",
+    "TensorGenerator",
+    "sample_float",
+    "sample_int",
+    "validate_constant",
+    "validate_constant_bounds",
+]
 
 from abc import abstractmethod
 from typing import TYPE_CHECKING, Any, Self, overload
@@ -78,7 +90,7 @@ class TensorGenerator(Configurable):
         Args:
             value: A tensor generator, a configuration with the key
                 ``_target_``, or a number to build a constant
-                generator.
+                generator (a Python or NumPy real number).
 
         Returns:
             The tensor generator.
@@ -100,9 +112,34 @@ class TensorGenerator(Configurable):
 
         ```
         """
-        if isinstance(value, (int, float)) and not isinstance(value, bool):
-            value = Full(value)
+        if isinstance(value, numbers.Real) and not isinstance(value, bool):
+            value = Full(int(value) if isinstance(value, numbers.Integral) else float(value))
         return super().resolve(value)
+
+    @classmethod
+    def resolve_optional(cls, value: object) -> Self | None:
+        r"""Get a tensor generator from an optional value.
+
+        Args:
+            value: ``None``, or a value accepted by ``resolve``.
+
+        Returns:
+            The tensor generator, or ``None`` if ``value`` is ``None``.
+
+        Raises:
+            TypeError: if the value is not ``None`` and is not accepted
+                by ``resolve``.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.tensor import TensorGenerator
+        >>> TensorGenerator.resolve_optional(None)
+
+        ```
+        """
+        return None if value is None else cls.resolve(value)
 
 
 class Full(TensorGenerator):
@@ -145,7 +182,7 @@ class Full(TensorGenerator):
         return torch.full(size, self._value, dtype=self._dtype, device=get_generator_device(rng))
 
 
-def check_constant(
+def validate_constant(
     generator: TensorGenerator | None,
     check: Callable[[torch.Tensor, str], None],
     name: str,
@@ -168,9 +205,9 @@ def check_constant(
 
     ```pycon
 
-    >>> from startorch.tensor.base import Full, check_constant
-    >>> from startorch.utils.validation import check_positive
-    >>> check_constant(Full(1.0), check_positive, "std")
+    >>> from startorch.tensor.base import Full, validate_constant
+    >>> from startorch.utils.validation import validate_positive
+    >>> validate_constant(Full(1.0), validate_positive, "std")
 
     ```
     """
@@ -179,18 +216,18 @@ def check_constant(
 
 
 @overload
-def draw_float(
+def sample_float(
     generator: TensorGenerator, size: Size, rng: torch.Generator | None
 ) -> torch.Tensor: ...
 
 
 @overload
-def draw_float(
+def sample_float(
     generator: TensorGenerator | None, size: Size, rng: torch.Generator | None
 ) -> torch.Tensor | None: ...
 
 
-def draw_float(
+def sample_float(
     generator: TensorGenerator | None,
     size: Size,
     rng: torch.Generator | None,
@@ -210,8 +247,8 @@ def draw_float(
 
     ```pycon
 
-    >>> from startorch.tensor.base import Full, draw_float
-    >>> draw_float(Full(1), (3,), None)
+    >>> from startorch.tensor.base import Full, sample_float
+    >>> sample_float(Full(1), (3,), None)
     tensor([1., 1., 1.])
 
     ```
@@ -219,3 +256,75 @@ def draw_float(
     if generator is None:
         return None
     return generator.generate(size, rng=rng).to(torch.get_default_dtype())
+
+
+def validate_constant_bounds(
+    min_value: TensorGenerator | None,
+    max_value: TensorGenerator | None,
+    min_name: str = "min_value",
+    max_name: str = "max_value",
+) -> None:
+    r"""Check the order of two constant bounds.
+
+    A bound that is not constant is checked when it is sampled. A
+    missing bound is unbounded, and an infinite bound is valid.
+
+    Args:
+        min_value: The generator of the minimum value, or ``None``.
+        max_value: The generator of the maximum value, or ``None``.
+        min_name: The name of the minimum value.
+        max_name: The name of the maximum value.
+
+    Raises:
+        ValueError: if a constant bound is ``nan``, or if both bounds
+            are constant and the minimum is higher than the maximum.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor.base import Full, validate_constant_bounds
+    >>> validate_constant_bounds(Full(0.0), Full(1.0))
+
+    ```
+    """
+    low = min_value._value if isinstance(min_value, Full) else -math.inf
+    high = max_value._value if isinstance(max_value, Full) else math.inf
+    validate_ordered(torch.as_tensor(low), torch.as_tensor(high), min_name, max_name)
+
+
+def sample_int(
+    generator: TensorGenerator,
+    rng: torch.Generator | None,
+    *,
+    name: str,
+    low: int,
+) -> int:
+    r"""Sample a structural integer, such as a period or a length.
+
+    Args:
+        generator: The generator of the value.
+        rng: An optional random number generator.
+        name: The name of the parameter.
+        low: The minimum value (inclusive).
+
+    Returns:
+        The value.
+
+    Raises:
+        ValueError: if the value is not an integer or is lower than
+            ``low``. Nothing is truncated or clamped.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor.base import Full, sample_int
+    >>> sample_int(Full(3), None, name="period", low=1)
+    3
+
+    ```
+    """
+    value = generator.generate((1,), rng=rng)
+    validate_integer(value, name, low=low)
+    return int(value.item())

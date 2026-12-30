@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 import pytest
@@ -66,3 +67,28 @@ def test_cast_transform_returns_a_copy() -> None:
 def test_cast_incorrect_dtype(dtype: object) -> None:
     with pytest.raises(TypeError, match=r"Incorrect data type"):
         Cast(dtype)
+
+
+@pytest.mark.parametrize(
+    ("min_value", "max_value"), [(math.nan, None), (None, math.nan), (2.0, 1.0)]
+)
+def test_clamp_incorrect_bounds(min_value: float | None, max_value: float | None) -> None:
+    with pytest.raises(ValueError, match=r"must be greater than or equal to"):
+        Clamp(min=min_value, max=max_value)
+
+
+@pytest.mark.parametrize("exponent", [math.nan, math.inf])
+def test_pow_not_finite_exponent(exponent: float) -> None:
+    with pytest.raises(ValueError, match=r"exponent must be finite"):
+        Pow(exponent)
+
+
+def test_round_incorrect_decimals() -> None:
+    with pytest.raises(TypeError, match=r"decimals must be an int"):
+        Round("a")
+
+
+@pytest.mark.parametrize("eps", [-0.1, 0.6, math.nan])
+def test_logit_incorrect_eps(eps: float) -> None:
+    with pytest.raises(ValueError, match=r"eps must be in the range"):
+        Logit(eps)

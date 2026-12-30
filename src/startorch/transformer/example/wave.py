@@ -2,12 +2,14 @@ r"""Contain the sine wave transformer."""
 
 from __future__ import annotations
 
+from coola.validation import validate_isinstance
+
 __all__ = ["Wave"]
 
 from typing import TYPE_CHECKING
 
 from startorch.transformer.base import ExampleTransformer
-from startorch.transformer.utils import add_item, check_input_keys
+from startorch.transformer.utils import add_item, validate_keys
 from startorch.utils.tensor import sine_wave
 
 if TYPE_CHECKING:
@@ -60,6 +62,7 @@ class Wave(ExampleTransformer):
         self._phase = phase
         self._amplitude = amplitude
         self._output = output
+        validate_isinstance(exist_ok, bool, name="exist_ok")
         self._exist_ok = exist_ok
 
     def transform(
@@ -68,9 +71,7 @@ class Wave(ExampleTransformer):
         *,
         rng: torch.Generator | None = None,  # noqa: ARG002
     ) -> dict[str, torch.Tensor]:
-        check_input_keys(
-            data=data, keys=[self._value, self._frequency, self._phase, self._amplitude]
-        )
+        validate_keys(data=data, keys=[self._value, self._frequency, self._phase, self._amplitude])
         data = data.copy()
         add_item(
             data=data,

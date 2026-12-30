@@ -9,9 +9,9 @@ from startorch.example import CirclesClassification
 SIZES = [1, 2, 4]
 
 
-#########################################
+###########################################
 #     Tests for CirclesClassification     #
-#########################################
+###########################################
 
 
 @pytest.mark.parametrize("batch_size", SIZES)

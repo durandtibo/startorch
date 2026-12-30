@@ -34,7 +34,7 @@ class Eye(TensorGenerator):
     """
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        _check_square_size(size)
+        _validate_square_size(size)
         eye = torch.eye(size[-1], device=get_generator_device(rng))
         return eye.expand(size).clone()
 
@@ -56,14 +56,14 @@ class Permutation(TensorGenerator):
     """
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        _check_square_size(size)
+        _validate_square_size(size)
         device = get_generator_device(rng)
         noise = torch.rand(size[:-1], generator=rng, device=device)
         eye = torch.eye(size[-1], device=device)
         return eye[noise.argsort(dim=-1)].clone()
 
 
-def _check_square_size(size: Size) -> None:
+def _validate_square_size(size: Size) -> None:
     r"""Check that a size is the size of square matrices.
 
     Args:

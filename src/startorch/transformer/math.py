@@ -2,6 +2,10 @@ r"""Contain the elementwise transformers that have arguments."""
 
 from __future__ import annotations
 
+import math
+
+from coola.validation import validate_finite, validate_ge, validate_int, validate_range
+
 __all__ = ["Cast", "Clamp", "Logit", "Pow", "Round"]
 
 import torch
@@ -17,7 +21,8 @@ class Clamp(TensorTransformer):
         max: The upper bound, or ``None``.
 
     Raises:
-        ValueError: if ``min`` and ``max`` are both ``None``.
+        ValueError: if ``min`` and ``max`` are both ``None``, if one is
+            ``nan`` or if ``min`` is higher than ``max``.
 
     Example usage:
 
@@ -37,6 +42,10 @@ class Clamp(TensorTransformer):
         if min is None and max is None:
             msg = "`min` and `max` cannot be both None"
             raise ValueError(msg)
+        if min is not None:
+            validate_ge(min, -math.inf, name="min")
+        if max is not None:
+            validate_ge(max, -math.inf if min is None else min, name="max")
         self._min = min
         self._max = max
 
@@ -55,6 +64,9 @@ class Pow(TensorTransformer):
     Args:
         exponent: The exponent.
 
+    Raises:
+        ValueError: if ``exponent`` is not finite.
+
     Example usage:
 
     ```pycon
@@ -70,6 +82,7 @@ class Pow(TensorTransformer):
 
     def __init__(self, exponent: float) -> None:
         super().__init__()
+        validate_finite(exponent, name="exponent")
         self._exponent = exponent
 
     def transform(
@@ -87,6 +100,9 @@ class Round(TensorTransformer):
     Args:
         decimals: The number of decimals.
 
+    Raises:
+        TypeError: if ``decimals`` is not an integer.
+
     Example usage:
 
     ```pycon
@@ -102,6 +118,7 @@ class Round(TensorTransformer):
 
     def __init__(self, decimals: int = 0) -> None:
         super().__init__()
+        validate_int(decimals, name="decimals")
         self._decimals = decimals
 
     def transform(
@@ -120,6 +137,9 @@ class Logit(TensorTransformer):
         eps: The value used to clamp the input to ``[eps, 1 - eps]``,
             or ``None``.
 
+    Raises:
+        ValueError: if ``eps`` is not in ``[0, 0.5]``.
+
     Example usage:
 
     ```pycon
@@ -135,6 +155,8 @@ class Logit(TensorTransformer):
 
     def __init__(self, eps: float | None = None) -> None:
         super().__init__()
+        if eps is not None:
+            validate_range(eps, 0.0, 0.5, name="eps")
         self._eps = eps
 
     def transform(
