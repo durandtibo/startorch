@@ -192,6 +192,10 @@ CASES: dict[str, Callable[[], object]] = {
     "example.CheckerboardClassification.noise_std": lambda: example.CheckerboardClassification(
         noise_std=NAN
     ),
+    "sequence.OrnsteinUhlenbeck.mean": lambda: sequence.OrnsteinUhlenbeck(mean=NAN),
+    "sequence.OrnsteinUhlenbeck.theta": lambda: sequence.OrnsteinUhlenbeck(theta=NAN),
+    "sequence.OrnsteinUhlenbeck.sigma": lambda: sequence.OrnsteinUhlenbeck(sigma=NAN),
+    "sequence.OrnsteinUhlenbeck.dt": lambda: sequence.OrnsteinUhlenbeck(dt=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

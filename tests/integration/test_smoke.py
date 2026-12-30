@@ -107,6 +107,7 @@ TENSOR_GENERATORS = {
     "sequence.Arma": {"ar": [0.5], "ma": [0.5]},
     "sequence.PoissonProcess": {},
     "sequence.Garch": {},
+    "sequence.OrnsteinUhlenbeck": {},
 }
 
 NODE = config(
@@ -668,6 +669,7 @@ POSITIONAL_PARAMETERS = {
     "sequence.Garch": [],
     "example.Reverse": [],
     "example.CheckerboardClassification": [],
+    "sequence.OrnsteinUhlenbeck": [],
 }
 
 
