@@ -15,8 +15,8 @@ from startorch.tensor import Integer, TensorGenerator, Uniform
     ("changepoints", "values"),
     [
         ([1, 3], [0.0, 1.0, 1.0, 2.0]),
-        ([0, 10], [1.0, 1.0, 1.0, 1.0]),
-        ([3, 1], [0.0, 0.0, 0.0, 2.0]),
+        ([0, 4], [1.0, 1.0, 1.0, 1.0]),
+        ([2, 2], [0.0, 0.0, 2.0, 2.0]),
     ],
 )
 def test_cat_generate(changepoints: list[int], values: list[float]) -> None:
@@ -31,6 +31,13 @@ def test_cat_generate_one_generator() -> None:
 def test_cat_generate_sampled_changepoint() -> None:
     generator = Cat([0.0, 1.0], changepoints=[Integer(2, 3)])
     assert torch.equal(generator.generate((1, 4)), torch.tensor([[0.0, 0.0, 1.0, 1.0]]))
+
+
+@pytest.mark.parametrize("changepoints", [[0, 10], [5, 5], [3, 1]])
+def test_cat_changepoint_outside_range(changepoints: list[int]) -> None:
+    generator = Cat([0.0, 1.0, 2.0], changepoints=changepoints)
+    with pytest.raises(ValueError, match=r"A change point has to be in"):
+        generator.generate((1, 4))
 
 
 def test_cat_incorrect_number_of_changepoints() -> None:

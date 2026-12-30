@@ -4,17 +4,17 @@ from __future__ import annotations
 
 from startorch.utils.validation import validate_all_finite
 
-__all__ = ["prepare_probabilities", "prepare_weights"]
+__all__ = ["prepare_probabilities"]
 
 
 from typing import TYPE_CHECKING
-
-import torch
 
 from startorch.utils.conversion import to_tensor
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    import torch
 
 
 def prepare_probabilities(weights: torch.Tensor | Sequence[float]) -> torch.Tensor:
@@ -61,41 +61,3 @@ def prepare_probabilities(weights: torch.Tensor | Sequence[float]) -> torch.Tens
         )
         raise ValueError(msg)
     return weights.float() / weights.sum()
-
-
-def prepare_weights(weights: Sequence[float] | torch.Tensor | None, num: int) -> torch.Tensor:
-    r"""Prepare the weights of a mixture.
-
-    Args:
-        weights: The weight of each item. ``None`` means that all the
-            items have the same weight.
-        num: The number of items.
-
-    Returns:
-        A float tensor of shape ``(num,)``.
-
-    Raises:
-        ValueError: if the number of weights is not ``num``, if a
-            weight is negative or not finite, or if all the weights are
-            0.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.utils.weight import prepare_weights
-    >>> prepare_weights([1.0, 3.0], 2)
-    tensor([1., 3.])
-
-    ```
-    """
-    if weights is None:
-        return torch.ones(num)
-    weights = torch.as_tensor(weights, dtype=torch.float)
-    if weights.shape != (num,):
-        msg = f"Expected {num} weights but received a tensor of shape {tuple(weights.shape)}"
-        raise ValueError(msg)
-    if not torch.isfinite(weights).all() or torch.any(weights < 0) or weights.sum() == 0:
-        msg = f"The weights have to be finite, positive and not all equal to 0: {weights}"
-        raise ValueError(msg)
-    return weights
