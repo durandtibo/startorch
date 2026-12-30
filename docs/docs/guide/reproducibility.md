@@ -41,6 +41,7 @@ True
 | `Copy`                 | the symbols, then the lengths                                 |
 | `Survival`             | the features, the event times, the censoring times            |
 | `PoissonProcess`       | the times between the events                                  |
+| `Parentheses`          | the lengths, the arrangements, the types                      |
 | `DAG`                  | the nodes in topological order: the mechanism, then the noise |
 | `MultivariateNormal`   | the mean, the covariance, the values                          |
 | `Add`, `Sub`, ...      | the operands from left to right                               |
