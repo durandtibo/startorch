@@ -13,6 +13,7 @@ __all__ = [
     "Cat",
     "Constant",
     "Cumsum",
+    "Garch",
     "Markov",
     "Periodic",
     "PoissonProcess",
@@ -32,4 +33,5 @@ from startorch.sequence.periodic import Periodic
 from startorch.sequence.process import PoissonProcess
 from startorch.sequence.range import Arange
 from startorch.sequence.sort import Sort
+from startorch.sequence.volatility import Garch
 from startorch.sequence.wiener import Wiener

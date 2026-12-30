@@ -180,6 +180,10 @@ CASES: dict[str, Callable[[], object]] = {
     "example.SpiralsClassification.num_turns": lambda: example.SpiralsClassification(num_turns=NAN),
     "example.SpiralsClassification.noise_std": lambda: example.SpiralsClassification(noise_std=NAN),
     "example.SpiralsClassification.ratio": lambda: example.SpiralsClassification(ratio=NAN),
+    "sequence.Garch.omega": lambda: sequence.Garch(omega=NAN),
+    "sequence.Garch.alpha": lambda: sequence.Garch(alpha=NAN),
+    "sequence.Garch.beta": lambda: sequence.Garch(beta=NAN),
+    "sequence.Garch.warmup": lambda: sequence.Garch(warmup=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
