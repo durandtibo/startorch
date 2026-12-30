@@ -5,10 +5,17 @@ from __future__ import annotations
 __all__ = ["Configurable"]
 
 import inspect
+import sys
 from typing import Any, Self
 
+import torch
 from coola.factory import resolve_object
 from coola.formatting.structure import str_indent
+
+from startorch.utils.tensor import make_tensor
+
+# the target of the configuration of a tensor
+_TENSOR_TARGET = "startorch.utils.tensor.make_tensor"
 
 
 class Configurable:
@@ -19,6 +26,9 @@ class Configurable:
     attribute ``self._x``, which is what ``repr`` prints. The
     representation is on one line, except if an argument is another
     configurable object or its representation has several lines.
+
+    ``to_config`` returns the configuration of an object, and
+    ``resolve`` builds an equivalent object from it.
 
     Example usage:
 
@@ -63,6 +73,41 @@ class Configurable:
             if parameter.kind not in variadic
         }
 
+    def to_config(self) -> dict[str, Any]:
+        r"""Get the configuration of the object.
+
+        The configuration has the key ``_target_``, the import path of
+        the class, and one key per constructor argument. It contains
+        only dictionaries, lists, strings, numbers, booleans and
+        ``None``. A tensor is written with its values, data type and
+        shape, so the configuration of an object with a large tensor is
+        large. The device of a tensor is not kept.
+
+        Returns:
+            The configuration. ``resolve`` builds an equivalent object
+                from it.
+
+        Raises:
+            TypeError: if an argument cannot be written in a
+                configuration.
+            ValueError: if the class cannot be imported, for example
+                because it is defined in a function.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.tensor import Uniform
+        >>> Uniform(high=2.0).to_config()
+        {'_target_': 'startorch.tensor.Uniform', 'low': 0.0, 'high': 2.0}
+
+        ```
+        """
+        config = {"_target_": _find_target(type(self))}
+        for name, value in self._get_repr_args().items():
+            config[name] = _to_config_value(value)
+        return config
+
     @classmethod
     def resolve(cls, value: Any) -> Self:
         r"""Get an object of this class from an object or its
@@ -93,7 +138,7 @@ class Configurable:
 
         ```
         """
-        return resolve_object(value, cls, strict=True)
+        return resolve_object(_decode_arguments(value), cls, strict=True)
 
 
 def _has_configurable(value: object) -> bool:
@@ -133,3 +178,102 @@ def _format_value(value: Any) -> str:
     lines = "\n".join(f"({key}): {_format_value(item)}" for key, item in items)
     opening, closing = ("{", "}") if isinstance(value, dict) else ("(", ")")
     return str_indent(f"{opening}\n  {str_indent(lines)}\n{closing}")
+
+
+def _find_target(cls: type) -> str:
+    r"""Find the import path of a class.
+
+    The shortest package that exports the class is used, such as
+    ``startorch.tensor.Uniform``.
+
+    Args:
+        cls: The class.
+
+    Returns:
+        The import path.
+
+    Raises:
+        ValueError: if the class cannot be imported.
+    """
+    parts = cls.__module__.split(".")
+    for end in range(1, len(parts) + 1):
+        module = ".".join(parts[:end])
+        if getattr(sys.modules.get(module), cls.__name__, None) is cls:
+            return f"{module}.{cls.__name__}"
+    msg = f"The class {cls.__qualname__!r} of the module {cls.__module__!r} cannot be imported"
+    raise ValueError(msg)
+
+
+def _to_config_value(value: Any) -> Any:
+    r"""Convert the value of an argument to its configuration.
+
+    Args:
+        value: The value. Lists, tuples and dictionaries are converted
+            item by item.
+
+    Returns:
+        The value written with dictionaries, lists, strings, numbers,
+            booleans and ``None``.
+
+    Raises:
+        TypeError: if the value cannot be written in a configuration.
+    """
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if isinstance(value, Configurable):
+        return value.to_config()
+    if isinstance(value, torch.Tensor):
+        return {
+            "_target_": _TENSOR_TARGET,
+            "data": value.tolist(),
+            "dtype": _to_config_value(value.dtype),
+            "shape": list(value.shape),
+        }
+    if isinstance(value, torch.dtype):
+        return str(value).removeprefix("torch.")
+    if isinstance(value, dict):
+        return {key: _to_config_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_to_config_value(item) for item in value]
+    msg = f"A value of type {type(value).__name__} cannot be written in a configuration"
+    raise TypeError(msg)
+
+
+def _decode_arguments(value: Any) -> Any:
+    r"""Build the tensors written in the arguments of a configuration.
+
+    Args:
+        value: An object or a configuration with the key ``_target_``.
+
+    Returns:
+        The configuration with tensors in its arguments, or ``value``
+            if it is not a configuration. The input is not modified.
+    """
+    if not isinstance(value, dict) or "_target_" not in value:
+        return value
+    return {key: _decode_tensors(item) for key, item in value.items()}
+
+
+def _decode_tensors(value: Any) -> Any:
+    r"""Build the tensors written in a configuration.
+
+    The configurations of other objects are not built: their
+    constructor arguments are decoded when they are resolved.
+
+    Args:
+        value: A value of a configuration. Lists and dictionaries
+            without ``_target_`` are searched recursively.
+
+    Returns:
+        The value with tensors instead of their configurations. The
+            input is not modified.
+    """
+    if isinstance(value, dict):
+        if value.get("_target_") == _TENSOR_TARGET:
+            return make_tensor(**{key: item for key, item in value.items() if key != "_target_"})
+        if "_target_" in value:
+            return value
+        return {key: _decode_tensors(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_decode_tensors(item) for item in value]
+    return value

@@ -8,11 +8,21 @@ from typing import Any
 
 import pytest
 import torch
+from coola.equality import objects_are_equal
 from coola.factory import OBJECT_TARGET
 
 import startorch
 from startorch import example, mechanism, tensor, transformer
-from startorch.base import Configurable, _format_value, _has_configurable
+from startorch.base import (
+    Configurable,
+    _decode_arguments,
+    _decode_tensors,
+    _find_target,
+    _format_value,
+    _has_configurable,
+    _to_config_value,
+)
+from startorch.tensor import TensorGenerator, Uniform
 from startorch.transformer import example as example_transformer
 
 CALLS: list[str] = []
@@ -147,6 +157,123 @@ def test_configurable_resolve_qualified_name() -> None:
 def test_configurable_resolve_wrong_type(value: Any) -> None:
     with pytest.raises(TypeError, match=r"Received object is not a Point instance"):
         Point.resolve(value)
+
+
+###############################
+#     Tests for to_config     #
+###############################
+
+
+class Holder(Configurable):
+    def __init__(self, value: Any) -> None:
+        self._value = value
+
+
+def test_configurable_to_config() -> None:
+    assert Holder([1, Holder((2.0,))]).to_config() == {
+        "_target_": f"{__name__}.Holder",
+        "value": [1, {"_target_": f"{__name__}.Holder", "value": [2.0]}],
+    }
+
+
+def test_configurable_to_config_resolve() -> None:
+    config = Uniform(low=1.0, high=3.0).to_config()
+    assert repr(TensorGenerator.resolve(config)) == repr(Uniform(low=1.0, high=3.0))
+
+
+def test_configurable_resolve_tensor_in_config() -> None:
+    value = torch.tensor([[1.0]], dtype=torch.float64)
+    holder = Holder.resolve(Holder({"a": value}).to_config())
+    assert objects_are_equal(holder._value, {"a": value})
+
+
+def test_configurable_resolve_does_not_modify_config() -> None:
+    config = Holder(torch.ones(1)).to_config()
+    Holder.resolve(config)
+    assert config == Holder(torch.ones(1)).to_config()
+
+
+##################################
+#     Tests for _find_target     #
+##################################
+
+
+def test_find_target_shortest_package() -> None:
+    assert _find_target(Uniform) == "startorch.tensor.Uniform"
+
+
+def test_find_target_module() -> None:
+    assert _find_target(Holder) == f"{__name__}.Holder"
+
+
+def test_find_target_local_class() -> None:
+    class Local(Configurable):
+        pass
+
+    with pytest.raises(ValueError, match=r"cannot be imported"):
+        _find_target(Local)
+
+
+######################################
+#     Tests for _to_config_value     #
+######################################
+
+
+@pytest.mark.parametrize("value", [None, True, 1, 1.5, "a"])
+def test_to_config_value_scalar(value: Any) -> None:
+    assert _to_config_value(value) is value
+
+
+def test_to_config_value_containers() -> None:
+    assert _to_config_value({"a": (1, [2])}) == {"a": [1, [2]]}
+
+
+def test_to_config_value_dtype() -> None:
+    assert _to_config_value(torch.int64) == "int64"
+
+
+def test_to_config_value_tensor() -> None:
+    assert _to_config_value(torch.zeros(0, 2, dtype=torch.long)) == {
+        "_target_": "startorch.utils.tensor.make_tensor",
+        "data": [],
+        "dtype": "int64",
+        "shape": [0, 2],
+    }
+
+
+def test_to_config_value_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"type object cannot be written"):
+        _to_config_value(object())
+
+
+#######################################
+#     Tests for _decode_arguments     #
+#######################################
+
+
+def test_decode_arguments_configuration() -> None:
+    config = {"_target_": "a.B", "value": _to_config_value(torch.ones(2))}
+    assert objects_are_equal(_decode_arguments(config), {"_target_": "a.B", "value": torch.ones(2)})
+
+
+@pytest.mark.parametrize("value", [1, {"a": 1}])
+def test_decode_arguments_not_a_configuration(value: Any) -> None:
+    assert _decode_arguments(value) is value
+
+
+#####################################
+#     Tests for _decode_tensors     #
+#####################################
+
+
+def test_decode_tensors_nested() -> None:
+    value = {"a": [_to_config_value(torch.ones(2))], "b": 1}
+    assert objects_are_equal(_decode_tensors(value), {"a": [torch.ones(2)], "b": 1})
+
+
+def test_decode_tensors_keeps_other_configurations() -> None:
+    value = {"_target_": "startorch.tensor.Full", "value": _to_config_value(torch.ones(2))}
+    assert _decode_tensors(value) is value
 
 
 #######################################
