@@ -1,41 +1,28 @@
 # `startorch`: target state and the changes to reach it
 
-This document describes the design that `startorch` should have, then the changes to make to the
-current implementation (`main`, `b786610`) to get there. The design follows the rules of the
-documentation (`docs/docs/index.md`, `docs/docs/sequence.md`, `CLAUDE.md`: modular recipes,
+`startorch` generates synthetic data (sequences, time series, small datasets) from recipes that
+the user composes. This document gives, first, the **properties** the package must have, then the
+design that makes each of them true by construction, then the changes to make to the current
+implementation (`main`, `85bacbb`) to get there. The properties come from the documentation
+(`docs/docs/index.md`, `docs/docs/sequence.md`, the README) and from `CLAUDE.md`: modular recipes,
 batches of shape `(batch, seq, *)`, reproducibility through an explicit `rng`, `_target_`
-configurations, validated arguments, one abstract method to implement a custom generator). Its aim
-is a small library that is easy to maintain: **one contract for the shape, one way to pass a
-parameter, one class per behaviour, one place for the repr and the configuration**. Breaking changes
-are accepted, and the future state is more important than the past one.
+configurations, validated arguments, one abstract method to implement a custom generator. The aim is
+a small library that is easy to maintain: **one contract for the shape, one way to pass a parameter,
+one class per behaviour, one place for the repr and the configuration**. Breaking changes are
+accepted, and the future state is more important than the past one.
 
-Evidence comes from probes and a throw-away prototype run on `main` (torch 2.15, scripts
-kept outside the repository; the probes ran in `.venv`, Python 3.14.10). Items marked **[verified]** were reproduced; **[reading]** comes from
-the code. Nothing in `src`, `tests` or `docs` was changed. `review/suggestions.md` stays the list of
-bugs and chores; this document is the design that makes most of them impossible instead of fixing
-them one by one (section 2 says which claims of that file were re-run).
+Evidence comes from probes run on `main` (`.venv`, Python 3.14.10, torch 2.16.0, coola 2.0.1,
+objectory 0.3.1, batchtensor 0.2.0) and from a throw-away prototype of the truncated sampler (torch
+2.15, scripts kept outside the repository). Items marked **[verified]** were reproduced on the
+baseline above; **[reading]** comes from the code; **[prototype]** comes from the prototype of
+section 6. Nothing in `src`, `tests` or `docs` was changed. `review/suggestions.md` stays the list
+of bugs and chores; this document is the design that makes most of them impossible instead of
+fixing them one by one.
 
-## Constraints
-
-1. **Simple and easy to maintain.** The package is 141 files, 19,881 lines, 225 generator and
-   transformer classes, 186 hand-written `__repr__`, 10 copies of `setup_*` / `is_*_config`.
-   Distributions alone are 6,014 lines spread over three layers (`random` 1,657, `tensor` 1,986,
-   `sequence` 2,371) and unary and binary maths another 3,823 lines (sequence, tensor, tensor
-   transformer, dict transformer). The target removes the code that exists only because of the
-   design instead of adding code next to it.
-2. **One breaking release.** `0.3.0` is an alpha and the README says that the API is not stable.
-   No adapter, no alias, no deprecation period: the old names are removed. The release notes list
-   the renamings (section 4.3).
-3. **Reproducibility is a contract, values may move once.** The order of random draws changes in
-   the refactor. The change is made in one release, with golden-value tests that are re-baselined in
-   one reviewed PR (section 8).
-4. **No slower than today** for the common path (a composite generator on a `(64, 128, 1)` batch).
-   Truncated sampling may cost more if it becomes correct (section 6); the gate of section 8 states
-   how much.
-5. **Optional libraries stay lazy** (`matplotlib`, `plotly`); `torch`, `numpy`, `coola`,
-   `batchtensor` and `objectory` are required and are imported at module level (`CLAUDE.md`).
-6. **The idea of the library stays**: the user writes the recipe by composing generators, and every
-   recipe can be written as a configuration.
+This version replaces the one written at `b786610` (PR #969). Since then the repository moved to
+coola 2 and batchtensor 0.2 (PRs #996 to #1000) and gained two notebooks (#1004). The design is
+unchanged except where the new dependencies settle a former open question: **coola 2 now provides
+the factory and the validation helpers, so `objectory` is dropped (D8, section 3.2)**.
 
 ## 1. Properties of the package
 
@@ -51,9 +38,9 @@ the 225 classes.
 | Reproducible               | Randomness comes only from the `rng` argument (a `torch.Generator`; `None` means the global torch RNG). The same seed gives the same output. The order of draws is part of the contract: children are drawn in the order of the arguments. | the base class, golden tests                    |
 | Pure                       | `generate` never changes the generator, its arguments or any tensor owned by another generator. The returned tensor belongs to the caller and can be modified in place. The only stateful generator is `Cache`, and it says so.            | out-of-place ops, copy in `Vanilla` and `Cache` |
 | Correct                    | A distribution generator returns samples of the documented law and respects its bounds. A bound is never enforced by a silent `clamp` of a wrong sample.                                                                                   | the sampler, statistical tests                  |
-| Strict                     | A wrong argument raises at construction (`ValueError` for a value, `TypeError` for a type) with a message that names the argument and the value. A parameter sampled by a generator is validated with the same message at `generate` time. | `startorch.utils.validation`                    |
+| Strict                     | A wrong argument raises at construction (`ValueError` for a value, `TypeError` for a type) with a message that names the argument and the value. A parameter sampled by a generator is validated with the same message at `generate` time. | `coola.validation` and `startorch.utils.validation` |
 | Device and dtype aware     | The output is on the device of `rng` (CPU if `None`) and has the default floating dtype of torch (`torch.get_default_dtype()`); integer generators return `int64`. Nothing is hard-coded to CPU or `float32`.                              | the sampler                                     |
-| Extensible with one method | A custom generator is a subclass that implements `generate`. The repr, the configuration and the validation of generator arguments come for free.                                                                                          | `Configurable`                                  |
+| Extensible with one method | A custom generator is a subclass that implements `generate`. The repr, the configuration (built with `coola.factory`) and the validation of generator arguments come for free.                                                                                          | `Configurable`                                  |
 | Small surface              | One public name per class, one class per behaviour, one naming rule (section 4.2). A behaviour that is a composition of two classes is not a third class.                                                                                  | review rule, `__all__` check                    |
 | Lazy optional libraries    | Importing `startorch` does not import `matplotlib` or `plotly`.                                                                                                                                                                            | `startorch.utils.imports`, `import-linter`      |
 
@@ -66,23 +53,48 @@ Not guaranteed, and documented as such:
   output is one tensor. A _value_ parameter is drawn per element. A mixture (`Choice`) is per example.
 - **Thread safety of `Cache`.** Every other generator is stateless and can be shared by threads.
 
+## Constraints
+
+1. **Simple and easy to maintain.** The package is 141 files, 19,797 lines, 225 generator and
+   transformer classes, 186 hand-written `__repr__`, 10 copies of `setup_*` / `is_*_config`.
+   Distributions alone are 6,014 lines spread over three layers (`random` 1,657, `tensor` 1,986,
+   `sequence` 2,371; measured at `b786610`, these files did not change since) and unary and binary
+   maths another 3,823 lines (sequence, tensor, tensor
+   transformer, dict transformer). The target removes the code that exists only because of the
+   design instead of adding code next to it.
+2. **One breaking release.** `0.3.0a0` is an alpha and the README says that the API is not stable.
+   No adapter, no alias, no deprecation period: the old names are removed. The release notes list
+   the renamings (section 4.3).
+3. **Reproducibility is a contract, values may move once.** The order of random draws changes in
+   the refactor. The change is made in one release, with golden-value tests that are re-baselined in
+   one reviewed PR (section 8).
+4. **No slower than today** for the common path (a composite generator on a `(64, 128, 1)` batch).
+   Truncated sampling may cost more if it becomes correct (section 6); the gate of section 8 states
+   how much.
+5. **Optional libraries stay lazy** (`matplotlib`, `plotly`); `torch`, `numpy`, `coola` and
+   `batchtensor` are required and are imported at module level (`CLAUDE.md`). `objectory` leaves
+   the required dependencies (D8).
+6. **The idea of the library stays**: the user writes the recipe by composing generators, and every
+   recipe can be written as a configuration.
+
 ## 2. What differs today
 
 | #   | Property                   | Today                                                                                                                                                                                                                                                                                                                                                                                                                | Evidence                                      |
 | --- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | 1   | Caller-owned shape         | Each sequence generator owns a `feature_size` (about 70 signatures). The default is `1` for `RandUniform` and `()` for `RandInt`. A composite takes the shape of its children. Tensor, sequence, time series, example, transition and periodic generators each have a different `generate` signature (6 of them).                                                                                                    | [reading]                                     |
 | 2   | Composable with numbers    | A distribution exists as `X` (parameters are generators), `RandX` (parameters are numbers), `TruncX`, `RandTruncX`, once for tensors and once for sequences: up to 8 classes per distribution. `RandNormalSequenceGenerator` is `TensorSequenceGenerator(RandNormalTensorGenerator())` written again.                                                                                                                | [reading], 4,357 lines in the two layers      |
-| 3   | Configurable               | `Base.factory(**config)` does **not** check the kind: `A.factory(_target_="...B")` builds a sibling and even `A.factory(_target_="startorch.sequence.RandUniform")` builds a foreign class. `setup_*` then only logs a warning (9 `logger.warning` calls), so a wrong kind fails later with an unrelated `AttributeError`.                                                                                           | **[verified]** (`objectory` probe)            |
+| 3   | Configurable               | `Base.factory(**config)` does **not** check the kind: `A.factory(_target_="...B")` builds a sibling and even `A.factory(_target_="startorch.sequence.RandUniform")` builds a foreign class. `setup_*` then only logs a warning (9 `logger.warning` calls), so a wrong kind fails later with an unrelated `AttributeError`.                                                                                           | **[verified]** (`objectory` probe at `b786610`; the factory is unchanged) |
 | 4   | Complete repr              | 186 hand-written `__repr__`. The omissions reported in `suggestions.md` 1.6 for `MulScalar` were **not** reproduced (the sequence version prints `value`); the class of bug is still possible.                                                                                                                                                                                                                       | [reading], **[verified]** (not reproduced)    |
 | 5   | Pure                       | `Add`, `AddScalar`, `Mul`, `MulScalar`, `Fmod` use `add_`, `mul_` on the tensor returned by a child. `Vanilla*` returns views of the stored data. `AddScalar(Vanilla(zeros), 1.0)` called twice leaves the stored data at `2.0`.                                                                                                                                                                                     | **[verified]**                                |
 | 6   | Correct: tails             | Truncated laws are `icdf(uniform(cdf(min), cdf(max))).clamp(min, max)`. For bounds in the far tail `cdf(min) == cdf(max)`, `icdf` returns `inf` and the clamp hides it: `rand_trunc_normal((5,), 0, 1, 9, 10)` returns `[10, 10, 10, 10, 10]`.                                                                                                                                                                       | **[verified]**                                |
 | 7   | Correct: arguments ignored | `make_sparse_uncorrelated_regression` validates `noise_std` and never uses it (`std=torch.ones(...)`): the residual std is 1.007 for `noise_std=0` and for `100`. `make_markov_chain` with a 1-D `init` gives the same first state to every row (`[2, 2, 2, 2, 2, 2, 2, 2]`). `make_linear_regression` adds the noise to the features, not to the target, unlike scikit-learn and Friedman.                          | **[verified]** (first two), [reading] (third) |
 | 8   | Per-example mixture        | `MultinomialChoice*` draws one child for the whole batch: three rows of `Choice(Full(0), Full(1))` are all `1.0`.                                                                                                                                                                                                                                                                                                    | **[verified]**                                |
-| 9   | Strict                     | 22 `RuntimeError`, 119 `ValueError`, 3 `TypeError` for argument errors; `check_integer_ge(True, ...)` accepts a `bool`; `check_std` says "greater than 0" and accepts 0; `period == 0` raises a bare `ZeroDivisionError` at generate time.                                                                                                                                                                           | **[verified]** (bool), [reading] (the others) |
+| 9   | Strict                     | 22 `RuntimeError`, 119 `ValueError`, 3 `TypeError` for argument errors; `check_integer_ge(True, ...)` accepts a `bool` (coola 2 `validate_int(True)` raises `TypeError`); `check_std(0.0, ...)` says "greater than 0" and accepts 0 (coola 2 `validate_gt(0, 0)` raises); `period == 0` raises a bare `ZeroDivisionError` at generate time.                                                                                                                                                                           | **[verified]** (bool, `check_std`), [reading] (the others) |
 | 10  | Device and dtype           | `torch.randn(size, generator=rng)` and friends are called without `device`; a CUDA generator cannot be used. Everything is `float32`.                                                                                                                                                                                                                                                                                | [reading]                                     |
-| 11  | Small surface              | Every class is exported twice (`Abs` and `AbsSequenceGenerator`), and not consistently: `startorch.sequence` has no `Vanilla`. The keyword for the generator is `rng` in `generate` and `generator` in `startorch.random` and in `make_*`. `ConcatenateTimeSeriesGenerator` does not concatenate; it merges keys and a duplicated key silently overwrites. `constants.SEQUENCE`, `SEQ_LEN`, `BATCH_SIZE` are unused. | **[verified]** (`ImportError`), [reading]     |
+| 11  | Small surface              | Every class is exported twice (`Abs` and `AbsSequenceGenerator`), and not consistently: neither `startorch.sequence` nor `startorch.tensor` has a `Vanilla` (only `startorch.example` does, and under a different suffix). `MultinomialChoice` needs its children wrapped in `{"weight": ..., "generator": ...}` dicts, unlike every other composite. The keyword for the generator is `rng` in `generate` and `generator` in `startorch.random` and in `make_*`. `ConcatenateTimeSeriesGenerator` does not concatenate; it merges keys and a duplicated key silently overwrites. `constants.SEQUENCE`, `SEQ_LEN`, `BATCH_SIZE` are unused. | **[verified]** (`ImportError`), [reading]     |
 | 12  | Duplicated families        | Elementwise maths exist four times (tensor generator, sequence generator, tensor transformer, dict transformer). `Vanilla`, `Cache`, `Choice`, `Transform`, `Concatenate` exist at several levels. `periodic/` (616 lines) re-implements `ceil(seq_len / period)`, `repeat`, `slice` in four places. `transition/` is a tensor generator of size `(n, n)` with three small extras.                                   | [reading]                                     |
-| 13  | Dead or unnamed code       | `Mixed` / `mix2sequences` (swaps the odd positions of two keys) is used nowhere in the docs or the notebooks and is mutating. `utils/imports.py` has 238 lines for three packages, including three `objectory` helpers for a required dependency.                                                                                                                                                                    | [reading], `grep` of docs and notebooks       |
+| 13  | Dead or unnamed code       | `Mixed` / `mix2sequences` (swaps the odd positions of two keys) is used nowhere in the docs or the notebooks and is mutating. `utils/imports.py` has 152 lines for three packages (it was 238 before the coola 2 migration, which moved the helpers to `coola.utils.imports`), including three `objectory` helpers for a required dependency.                                                                                                                                                                    | [reading], `grep` of docs and notebooks       |
+| 14  | Documentation                | The user guide is `sequence.md` only; `get_started.md` describes `poetry`, `make conda` and Python 3.8+ (`pyproject.toml`: `requires-python >=3.11`, `uv.lock`). Every example uses `generate(seq_len=..., batch_size=...)`.                                                                                                                                              | [reading]                                     |
 
 ## 3. Architecture
 
@@ -141,9 +153,26 @@ class Configurable(ABC, metaclass=AbstractFactory):
   rejected.
 - The `is_*_config` functions are replaced by one `is_config(config, base)` in `startorch.utils`
   (it must not import another `startorch` package).
-- `AbstractFactory` stays as the registry. Whether `coola.factory` can replace `objectory` is a
-  separate decision (D8): `coola 2` is **not installed** here (`uv.lock` has `coola 0.11.1`), so the
-  claims of `suggestions.md` section 7.1 about it were not verified.
+- **The factory is `coola.factory`, not `objectory` (D8).** `coola 2.0.1` is installed and its
+  `resolve_object(obj, cls)` does what `resolve` needs: a `dict` with `_target_` is built, and the
+  result is checked against `cls`. **[verified]**: with `class B(A)`,
+  `resolve_object({"_target_": "__main__.B", "x": 3}, A)` builds a `B`, and
+  `resolve_object({"_target_": "collections.Counter"}, A)` raises
+  `TypeError: Received object is not a A instance (the target 'collections.Counter' does not build one: it was not called)`:
+  the kind is checked **before** the foreign object is built, which `objectory` never did. There is
+  no registry to maintain and no `AbstractFactory` metaclass: any importable class can be a
+  `_target_`, so a user subclass works without registering anything. `is_object_config(config, cls)`
+  replaces `is_object_config` of `objectory`. Consequences: the `objectory` dependency and its three
+  helpers in `utils/imports.py` are deleted; the repr-completeness test iterates over the concrete
+  subclasses (`__subclasses__()` recursively) instead of the registry. `resolve_object` resolves the
+  top level only, so `Configurable.__init__` resolves each generator argument itself (as the
+  `setup_*` functions do today); a nested `_target_` is never built silently.
+- **Validation: `coola.validation` first.** It provides `validate_int` (rejects `bool`),
+  `validate_gt`, `validate_ge`, `validate_range`, `validate_isinstance`, `validate_not_empty`,
+  `validate_finite`, all keyword-name based (`name=`). `startorch.utils.validation` keeps only the
+  domain checks that `coola` does not have (`check_feature_size`, `check_sequence_size`,
+  `check_weights`, ...) and its wrappers of one `isinstance` or one comparison are deleted, as
+  `CLAUDE.md` already asks.
 
 ### 3.3 One class per distribution, parameters are values or generators
 
@@ -298,7 +327,7 @@ function in `startorch.plot.utils` (no matplotlib import) used by both backends:
   `setup_torch_generator`; `get_random_seed` only if used), `weight`, `mask` (vectorised:
   `argsort` of one `rand` call instead of a loop over rows), `conversion` (`to_tuple`, `to_tensor`),
   `format` (`str_target_object` moves with `Configurable`), `imports` (two families, `matplotlib` and
-  `plotly`, generated by one small factory function; the three `objectory` helpers are deleted),
+  `plotly`, built on `coola.utils.imports`; the three `objectory` helpers are deleted with the dependency),
   `tensor.circulant` (with an empty-input check).
 - `constants.py` keeps `TARGET`, `FEATURE`, `TIME`, `VALUE`, `DEFAULT_SEED`; `SEQUENCE`, `SEQ_LEN`,
   `BATCH_SIZE` are deleted.
@@ -336,8 +365,8 @@ startorch/
                    imports, typing                                  (~450)
 ```
 
-The line counts are **estimates** (not measured); they total about 4,900 lines against 19,881
-today, and about 80 classes against 225. The tests shrink in the same proportion (21,236 lines
+The line counts are **estimates** (not measured); they total about 4,900 lines against 19,797
+today, and about 80 classes against 225. The tests shrink in the same proportion (21,541 lines
 today), because the duplicated families disappear with their tests.
 
 ### 4.2 Naming rule
@@ -375,7 +404,7 @@ today), because the duplicated families disappear with their tests.
 
 ## 5. Dependents and dependencies
 
-- **Inside the repository.** `docs/docs/sequence.md`, `docs/docs/index.md`, the README and the four
+- **Inside the repository.** `docs/docs/sequence.md`, `docs/docs/index.md`, the README and the six
   tracked notebooks use `generate(seq_len=..., batch_size=...)`, `RandX`, `Add`, `Constant` and
   `setup_*`. They are rewritten in the same release; the notebooks are executed in CI afterwards
   (section 8). `mkdocs.yml` loses the pages `periodic`, `timeseries`, `transition` and
@@ -384,7 +413,8 @@ today), because the duplicated families disappear with their tests.
   `startorch.base` imports only `startorch.utils`. The existing `import-linter` contracts are updated
   for the removed packages.
 - **Dependencies stay the same.** `batchtensor` is kept (23 import lines of nested and per-axis
-  helpers, used by the sequence and dict generators); `objectory` is kept (D8). Nothing in the target needs `coola 2`.
+  helpers, used by the sequence and dict generators); `objectory` is removed and replaced by `coola.factory` (D8); `coola` is already a required
+  dependency (`>=2.0,<3.0`), so the change adds nothing to the install.
 - **External users.** The API is documented as unstable until 1.0; no compatibility layer.
 
 ## 6. Evidence: a prototype of the parametric, truncated generator
@@ -428,7 +458,7 @@ One branch and one pull request per step, stacked where a step depends on the pr
 | Step | Change                                                                                                                                                                                                                                                                                                         | Result                                                                                                                      |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | 1    | **Bug-fix PRs**, each with a regression test that fails without the fix: Markov `init`, `noise_std` of sparse-uncorrelated, `period == 0`, `LogUniform` with `low <= 0`, `bool` as `int`, `check_std` message. Delete the dead constants and the commented code.                                               | Real bugs fixed whatever the redesign.                                                                                      |
-| 2    | **`Configurable`** (repr, `resolve`, `is_config`) with the repr-completeness test, applied to the existing classes by deleting their `__repr__` and `setup_*`. `TypeError` for a wrong kind.                                                                                                                   | Section 3.2; about 180 `__repr__` and 10 `setup_*` removed; no behaviour change except the repr format and the `TypeError`. |
+| 2    | **`Configurable`** (repr, `resolve`, `is_config`) with the repr-completeness test, applied to the existing classes by deleting their `__repr__` and `setup_*`. `TypeError` for a wrong kind. Built on `coola.factory`; remove `objectory` and its helpers (D8).                                                                                                                   | Section 3.2; about 180 `__repr__` and 10 `setup_*` removed, one dependency removed; no behaviour change except the repr format and the `TypeError`. |
 | 3    | **Sampler.** `random/` table of laws, `sample_truncated` with the survival function and float64, `rng` keyword, device from `rng`. Statistical tests (KS against the analytic cdf) and the far-tail test.                                                                                                      | Section 3.4; bug 6 fixed; `bounded.py` shrinks.                                                                             |
 | 4    | **Out-of-place combinators and copies** in `Vanilla` and `Cache`; the aliasing tests (`generate` twice, mutate the output, `Vanilla` data unchanged).                                                                                                                                                          | Property _Pure_; bug 5 fixed.                                                                                               |
 | 5    | **Shape contract and tensor level.** `TensorGenerator.generate(size, *, rng)`, one class per distribution with number-or-generator parameters and `min_value` / `max_value`; `Full`, `Add`, `Sub`, `Mul`, `Div`, `Fmod`, `Transform`, `Choice` (per example), `Shaped`. Golden-value tests of the new classes. | Sections 3.1, 3.3, 3.5, 3.8; the `tensor` package is final.                                                                 |
@@ -436,7 +466,7 @@ One branch and one pull request per step, stacked where a step depends on the pr
 | 7    | **Transformers.** `Unary`, `Clamp`, `Pow`, `Round`, `Logit`, `Cast`, `Normalize`, `Apply`, `Binary`; delete the 40 duplicated classes.                                                                                                                                                                         | Section 3.5.                                                                                                                |
 | 8    | **Examples.** `ExampleGenerator.generate(size)`, `Fields`, `Union` (raises on a duplicate key), `Merge`, `VariableLength`, `Periodic`; datasets use `rng`, validate with `validation`, fix the noise of `make_linear_regression`; delete `startorch.timeseries`.                                               | Section 3.7.                                                                                                                |
 | 9    | **Plots** with shared preparation and one line per feature; `py.typed`, `__version__`, `Size` alias, `imports.py` factory, `DEFAULT_SEED`.                                                                                                                                                                     | Sections 3.9, 3.10.                                                                                                         |
-| 10   | **Docs.** Rewrite the README, `index.md`, `sequence.md`; add the user guide pages listed in section 8; generate the list of generators from `__all__`; execute the notebooks in CI; add `CHANGELOG.md` with the renaming table of section 4.3.                                                                 | Documentation matches the code, with the PR numbers.                                                                        |
+| 10   | **Docs.** Rewrite the README, `index.md`, `sequence.md`; fix `get_started.md` (it still describes `poetry`, `make conda` and Python 3.8+, while the package uses `uv` and requires Python 3.11); add the user guide pages listed in section 8; generate the list of generators from `__all__`; execute the notebooks in CI; add `CHANGELOG.md` with the renaming table of section 4.3.                                                                 | Documentation matches the code, with the PR numbers.                                                                        |
 
 Steps 5 to 8 are the breaking release. They can be delivered as one stacked series merged together,
 so that `main` never contains two APIs.
@@ -494,7 +524,7 @@ Each decision has a recommendation; the design above assumes the recommendation.
 | D5  | Remove `startorch.periodic` (`SineWavePeriodic` with a sampled period is not reproduced)         | **Yes**, unless `SineWavePeriodic` is used by a downstream project; then keep one `PeriodicSineWave(period, cycles, ...)` class.                                       | Keeping the package keeps 616 lines for 5 classes that appear in 5 test files and in no documentation or notebook.    |
 | D6  | `make_linear_regression` noise on the target; `Hypercube` documented as one-hot plus noise       | **Yes** for the noise (matches scikit-learn and Friedman). Keep the `Hypercube` name and fix the docstring.                                                            | A `feature_noise_std` option keeps the errors-in-variables behaviour for who needs it.                                |
 | D7  | One `Unary(op)` transformer with a table of names                                                | **Yes.** The names are validated and listed in the error and in the docs. A table is easier to maintain than 25 classes of 8 lines.                                    | Keeping classes gives a named type per function in the config (`_target_`), at 25 times the code.                     |
-| D8  | Replace `objectory` by `coola.factory`                                                           | **Not now.** `coola 2` is not installed and its API was not verified in this review. `Configurable` isolates the factory in one place so the change is one file later. | Doing it first couples the redesign to a dependency upgrade.                                                          |
+| D8  | Replace `objectory` by `coola.factory`                                                           | **Yes** (decided in this version). `coola 2.0.1` is installed, `resolve_object` checks the kind before building, and no registry is needed. `Configurable` isolates it in one place. | Keeping `objectory` keeps a dependency and a registry that does not check the kind.                                   |
 | D9  | `DEFAULT_SEED` for the datasets, or require the seed                                             | **`DEFAULT_SEED`** (current behaviour with one named constant).                                                                                                        | Requiring the seed is more explicit but changes every call.                                                           |
 | D10 | `dtype` / `device` as arguments of `generate`                                                    | **No.** The device follows `rng` and the dtype follows `torch.get_default_dtype()`: no new argument on 80 classes.                                                     | An explicit argument is more flexible but touches every signature and every composite.                                |
 
@@ -514,6 +544,7 @@ Each decision has a recommendation; the design above assumes the recommendation.
   the bugs of section 2. The 6,014 lines of distribution code were read by pattern; a defect in one
   of the copy-pasted variants could have been missed, which is the argument for the table of laws.
 - It did not prototype `Choice`, `Periodic`, `Markov` or the example generators; section 6 says so.
-- It did not verify `coola 2`, `objectory` replacement, `batchtensor` upgrades or CUDA behaviour
-  (no GPU, `scipy` not installed).
+- It did not verify CUDA behaviour (no GPU) or run a KS test with `scipy` (not installed). It
+  verified `coola.factory` and `coola.validation` on the three behaviours quoted in section 3.2, not
+  their whole API; the use of `coola.recursive` for dict transformers was not evaluated.
 - It did not measure the line and class counts of the target; they are estimates.
