@@ -19,6 +19,7 @@ from startorch.random import (
     log_normal,
     negative_binomial,
     normal,
+    student_t,
 )
 from startorch.random.laws import (
     CAUCHY,
@@ -140,3 +141,14 @@ def test_gamma_mean_and_variance() -> None:
     assert torch.allclose(
         torch.stack([values.mean(), values.var()]), torch.tensor([1.5, 0.75]), rtol=0.03
     )
+
+
+def test_student_t_variance() -> None:
+    values = student_t(
+        torch.full((100000,), 10.0),
+        torch.zeros(100000),
+        torch.ones(100000),
+        rng=make_torch_generator(1),
+    )
+    # variance = df / (df - 2)
+    assert torch.allclose(values.var(), torch.tensor(1.25), rtol=0.03)

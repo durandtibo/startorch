@@ -95,6 +95,7 @@ TENSOR_GENERATORS = {
     "tensor.NegativeBinomial": {},
     "tensor.Beta": {},
     "tensor.Gamma": {},
+    "tensor.StudentT": {"df": 3.0},
 }
 
 EXAMPLE_GENERATORS = {
@@ -537,6 +538,7 @@ POSITIONAL_PARAMETERS = {
     "tensor.NegativeBinomial": ["num_successes", "prob"],
     "tensor.Beta": ["alpha", "beta"],
     "tensor.Gamma": ["concentration", "rate"],
+    "tensor.StudentT": ["df", "loc", "scale"],
 }
 
 

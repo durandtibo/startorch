@@ -257,3 +257,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | NegativeBinomial     | #1073 |
 | Beta                 | #1074 |
 | Gamma                | #1075 |
+| StudentT             | #1076 |

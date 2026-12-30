@@ -23,6 +23,7 @@ from startorch.random import (
     log_uniform,
     negative_binomial,
     normal,
+    student_t,
     uniform,
 )
 
@@ -1090,3 +1091,31 @@ def test_gamma_incorrect_parameter(concentration: float, rate: float, name: str)
 def test_gamma_incorrect_shapes() -> None:
     with pytest.raises(ValueError, match=r"Incorrect shapes"):
         gamma(torch.ones(2), torch.ones(3))
+
+
+###############################
+#     Tests for student_t     #
+###############################
+
+
+def test_student_t_shape() -> None:
+    assert student_t(torch.ones(2, 3), torch.zeros(2, 3), torch.ones(2, 3)).shape == (2, 3)
+
+
+def test_student_t_same_seed() -> None:
+    zeros, ones = torch.zeros(10), torch.ones(10)
+    assert objects_are_equal(
+        student_t(ones, zeros, ones, rng=make_torch_generator(1)),
+        student_t(ones, zeros, ones, rng=make_torch_generator(1)),
+    )
+
+
+@pytest.mark.parametrize(("df", "scale", "name"), [(0.0, 1.0, "df"), (1.0, -1.0, "scale")])
+def test_student_t_incorrect_parameter(df: float, scale: float, name: str) -> None:
+    with pytest.raises(ValueError, match=rf"All the `{name}` values have to be greater than 0"):
+        student_t(torch.tensor([df]), torch.zeros(1), torch.tensor([scale]))
+
+
+def test_student_t_incorrect_shapes() -> None:
+    with pytest.raises(ValueError, match=r"Incorrect shapes"):
+        student_t(torch.ones(2), torch.zeros(3), torch.ones(2))
