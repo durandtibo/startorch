@@ -281,6 +281,9 @@ def _make_object(cls: type[Configurable]) -> Configurable:
     if cls.__name__ == "BlockMissing":
         kwargs["num_blocks"] = 1
         kwargs["length"] = 2
+    if cls.__name__ == "Outliers":
+        kwargs["rate"] = 0.5
+        kwargs["scale"] = 2.0
     if cls.__name__ == "MissingValues":
         kwargs["rate"] = 0.5
     if cls.__name__ == "LowRank":
