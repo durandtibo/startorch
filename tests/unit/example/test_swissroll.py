@@ -14,17 +14,12 @@ SIZES = [1, 2, 4]
 
 
 ###############################################
-#     Tests for SwissRollExampleGenerator     #
+#     Tests for SwissRoll     #
 ###############################################
 
 
 def test_swiss_roll_str() -> None:
-    assert str(SwissRoll()).startswith("SwissRollExampleGenerator(")
-
-
-@pytest.mark.parametrize("noise_std", [0, 0.1, 1])
-def test_swiss_roll_noise_std(noise_std: float) -> None:
-    assert SwissRoll(noise_std=noise_std).noise_std == noise_std
+    assert str(SwissRoll()).startswith("SwissRoll(")
 
 
 def test_swiss_roll_incorrect_noise_std() -> None:
@@ -33,11 +28,6 @@ def test_swiss_roll_incorrect_noise_std() -> None:
         match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         SwissRoll(noise_std=-1)
-
-
-@pytest.mark.parametrize("spin", [0.1, 1, 2.0])
-def test_swiss_roll_spin(spin: float) -> None:
-    assert SwissRoll(spin=spin).spin == spin
 
 
 @pytest.mark.parametrize("spin", [0, -0.1, -1.0])
@@ -50,7 +40,7 @@ def test_swiss_roll_incorrect_spin(spin: float) -> None:
 
 @pytest.mark.parametrize("batch_size", SIZES)
 def test_swiss_roll_generate(batch_size: int) -> None:
-    data = SwissRoll().generate(batch_size)
+    data = SwissRoll().generate((batch_size,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -66,8 +56,8 @@ def test_swiss_roll_generate(batch_size: int) -> None:
 def test_swiss_roll_generate_same_random_seed(noise_std: float, hole: bool) -> None:
     generator = SwissRoll(noise_std=noise_std, hole=hole)
     assert objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
     )
 
 
@@ -76,8 +66,8 @@ def test_swiss_roll_generate_same_random_seed(noise_std: float, hole: bool) -> N
 def test_swiss_roll_generate_different_random_seeds(noise_std: float, hole: bool) -> None:
     generator = SwissRoll(noise_std=noise_std, hole=hole)
     assert not objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(2)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(2)),
     )
 
 
@@ -85,8 +75,8 @@ def test_swiss_roll_generate_same_random_seed_hole() -> None:
     generator1 = SwissRoll(hole=True)
     generator2 = SwissRoll(hole=False)
     assert not objects_are_equal(
-        generator1.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator2.generate(batch_size=64, rng=get_torch_generator(1)),
+        generator1.generate((64,), rng=get_torch_generator(1)),
+        generator2.generate((64,), rng=get_torch_generator(1)),
     )
 
 
@@ -100,13 +90,13 @@ def test_swiss_roll_generate_mock(
 ) -> None:
     generator = SwissRoll(noise_std=noise_std, hole=hole, spin=spin)
     with patch("startorch.example.swissroll.make_swiss_roll") as make_mock:
-        generator.generate(batch_size=batch_size, rng=rng)
+        generator.generate((batch_size,), rng=rng)
         make_mock.assert_called_once_with(
             num_examples=batch_size,
             noise_std=noise_std,
             spin=spin,
             hole=hole,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -180,10 +170,10 @@ def test_make_swiss_roll_num_examples(num_examples: int) -> None:
 def test_make_swiss_roll_create_same_random_seed(noise_std: float, hole: bool) -> None:
     assert objects_are_equal(
         make_swiss_roll(
-            num_examples=64, noise_std=noise_std, hole=hole, generator=get_torch_generator(1)
+            num_examples=64, noise_std=noise_std, hole=hole, rng=get_torch_generator(1)
         ),
         make_swiss_roll(
-            num_examples=64, noise_std=noise_std, hole=hole, generator=get_torch_generator(1)
+            num_examples=64, noise_std=noise_std, hole=hole, rng=get_torch_generator(1)
         ),
     )
 
@@ -193,16 +183,16 @@ def test_make_swiss_roll_create_same_random_seed(noise_std: float, hole: bool) -
 def test_make_swiss_roll_create_different_random_seeds(noise_std: float, hole: bool) -> None:
     assert not objects_are_equal(
         make_swiss_roll(
-            num_examples=64, noise_std=noise_std, hole=hole, generator=get_torch_generator(1)
+            num_examples=64, noise_std=noise_std, hole=hole, rng=get_torch_generator(1)
         ),
         make_swiss_roll(
-            num_examples=64, noise_std=noise_std, hole=hole, generator=get_torch_generator(2)
+            num_examples=64, noise_std=noise_std, hole=hole, rng=get_torch_generator(2)
         ),
     )
 
 
 def test_make_swiss_roll_create_same_random_seed_hole() -> None:
     assert not objects_are_equal(
-        make_swiss_roll(num_examples=64, hole=True, generator=get_torch_generator(1)),
-        make_swiss_roll(num_examples=64, hole=False, generator=get_torch_generator(1)),
+        make_swiss_roll(num_examples=64, hole=True, rng=get_torch_generator(1)),
+        make_swiss_roll(num_examples=64, hole=False, rng=get_torch_generator(1)),
     )

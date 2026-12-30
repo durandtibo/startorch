@@ -10,8 +10,6 @@ from startorch.transformer.base import ExampleTransformer, TensorTransformer
 from startorch.transformer.utils import add_item, check_input_keys
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
-
     import torch
 
 
@@ -59,10 +57,10 @@ class Apply(ExampleTransformer):
 
     def transform(
         self,
-        data: dict[Hashable, torch.Tensor],
+        data: dict[str, torch.Tensor],
         *,
         rng: torch.Generator | None = None,
-    ) -> dict[Hashable, torch.Tensor]:
+    ) -> dict[str, torch.Tensor]:
         check_input_keys(data=data, keys=[self._input])
         data = data.copy()
         add_item(

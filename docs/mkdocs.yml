@@ -28,7 +28,6 @@ nav:
       - random: refs/random.md
       - sequence: refs/sequence.md
       - tensor: refs/tensor.md
-      - timeseries: refs/timeseries.md
       - transformer: refs/transformer.md
       - utils: refs/utils.md
   - GitHub: https://github.com/durandtibo/startorch

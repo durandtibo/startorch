@@ -4,48 +4,30 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.example import VanillaExampleGenerator
+from startorch.example import Vanilla
 
-SIZES = (1, 2, 4)
-
-
-#############################################
-#     Tests for VanillaExampleGenerator     #
-#############################################
+#############################
+#     Tests for Vanilla     #
+#############################
 
 
-def test_vanilla_str() -> None:
-    assert str(
-        VanillaExampleGenerator({"value": torch.ones(10, 3), "time": torch.arange(10)})
-    ).startswith("VanillaExampleGenerator(")
+def test_vanilla_generate() -> None:
+    data = {"a": torch.arange(6).view(3, 2)}
+    assert objects_are_equal(Vanilla(data).generate((2,)), {"a": torch.tensor([[0, 1], [2, 3]])})
 
 
-def test_vanilla_incorrect_data() -> None:
+def test_vanilla_generate_returns_a_copy() -> None:
+    data = {"a": torch.zeros(2)}
+    Vanilla(data).generate((2,))["a"].add_(1)
+    assert objects_are_equal(data, {"a": torch.zeros(2)})
+
+
+def test_vanilla_empty_data() -> None:
     with pytest.raises(ValueError, match=r"data cannot be empty"):
-        VanillaExampleGenerator({})
+        Vanilla({})
 
 
-@pytest.mark.parametrize("batch_size", SIZES)
-def test_vanilla_batch_size(batch_size: int) -> None:
-    assert (
-        VanillaExampleGenerator(
-            {"value": torch.ones(batch_size, 3), "time": torch.arange(batch_size)}
-        )._batch_size
-        == batch_size
-    )
-
-
-@pytest.mark.parametrize("batch_size", [1, 2, 4, 10])
-def test_vanilla_lower_batch_size(batch_size: int) -> None:
-    out = VanillaExampleGenerator({"value": torch.ones(10, 3), "time": torch.arange(10)}).generate(
-        batch_size=batch_size
-    )
-    assert objects_are_equal(
-        out, {"value": torch.ones(batch_size, 3), "time": torch.arange(batch_size)}
-    )
-
-
-def test_vanilla_larger_batch_size() -> None:
-    generator = VanillaExampleGenerator({"value": torch.ones(10, 3), "time": torch.arange(10)})
-    with pytest.raises(RuntimeError, match=r"Incorrect batch_size: 11."):
-        generator.generate(batch_size=11)
+@pytest.mark.parametrize("size", [(4,), (2, 2)])
+def test_vanilla_generate_incorrect_size(size: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"Incorrect size"):
+        Vanilla({"a": torch.zeros(3)}).generate(size)

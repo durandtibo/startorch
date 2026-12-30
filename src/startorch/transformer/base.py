@@ -10,8 +10,6 @@ from typing import TYPE_CHECKING
 from startorch.base import Configurable
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
-
     import torch
 
 
@@ -79,8 +77,8 @@ class ExampleTransformer(Configurable):
 
     @abstractmethod
     def transform(
-        self, data: dict[Hashable, torch.Tensor], *, rng: torch.Generator | None = None
-    ) -> dict[Hashable, torch.Tensor]:
+        self, data: dict[str, torch.Tensor], *, rng: torch.Generator | None = None
+    ) -> dict[str, torch.Tensor]:
         r"""Transform a batch of examples.
 
         Args:

@@ -6,12 +6,8 @@ import pytest
 import torch
 from torch import Tensor
 
-from startorch.tensor import Normal, Uniform
 from startorch.utils.weight import (
-    GENERATOR,
-    WEIGHT,
     prepare_probabilities,
-    prepare_weighted_generators,
     prepare_weights,
 )
 
@@ -60,49 +56,6 @@ def test_prepare_probabilities_incorrect_weights_not_positive() -> None:
 def test_prepare_probabilities_incorrect_weights_sum_zero() -> None:
     with pytest.raises(ValueError, match=r"The sum of the weights has to be greater than 0"):
         prepare_probabilities(torch.zeros(5))
-
-
-#################################################
-#     Tests for prepare_weighted_generators     #
-#################################################
-
-
-@pytest.mark.parametrize(
-    "generators",
-    [
-        (
-            {WEIGHT: 2.0, GENERATOR: Uniform()},
-            {WEIGHT: 1.0, GENERATOR: Normal()},
-        ),
-        [
-            {WEIGHT: 2.0, GENERATOR: Uniform()},
-            {WEIGHT: 1.0, GENERATOR: Normal()},
-        ],
-        (
-            {WEIGHT: 2.0, GENERATOR: Uniform()},
-            {GENERATOR: Normal()},
-        ),
-    ],
-)
-def test_prepare_weighted_generators_2_generators(generators: Sequence[dict]) -> None:
-    generators, weights = prepare_weighted_generators(generators)
-    assert len(generators) == 2
-    assert isinstance(generators[0], Uniform)
-    assert isinstance(generators[1], Normal)
-    assert weights == (2.0, 1.0)
-
-
-def test_prepare_weighted_generators_missing_weight() -> None:
-    _generators, weights = prepare_weighted_generators(
-        ({GENERATOR: Uniform()}, {GENERATOR: Normal()})
-    )
-    assert weights == (1.0, 1.0)
-
-
-def test_prepare_weighted_generators_empty() -> None:
-    generators, weights = prepare_weighted_generators([])
-    assert generators == ()
-    assert weights == ()
 
 
 #####################################

@@ -9,14 +9,14 @@ from startorch.example import CirclesClassification
 SIZES = [1, 2, 4]
 
 
-###########################################################
-#     Tests for CirclesClassificationExampleGenerator     #
-###########################################################
+#########################################
+#     Tests for CirclesClassification     #
+#########################################
 
 
 @pytest.mark.parametrize("batch_size", SIZES)
 def test_circles_classification_generate(batch_size: int) -> None:
-    data = CirclesClassification().generate(batch_size)
+    data = CirclesClassification().generate((batch_size,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)

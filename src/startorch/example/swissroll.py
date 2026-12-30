@@ -3,23 +3,19 @@ Swiss roll pattern."""
 
 from __future__ import annotations
 
-__all__ = ["SwissRollExampleGenerator", "make_swiss_roll"]
+__all__ = ["SwissRoll", "make_swiss_roll"]
 
 import math
-from typing import TYPE_CHECKING
 
 import torch
 
 from startorch import constants as ct
-from startorch.example.base import BaseExampleGenerator
-from startorch.random import rand_normal, rand_uniform
+from startorch.example.base import ExampleGenerator
+from startorch.example.utils import make_examples
 from startorch.utils.validation import check_interval, check_num_examples, check_std
 
-if TYPE_CHECKING:
-    from collections.abc import Hashable
 
-
-class SwissRollExampleGenerator(BaseExampleGenerator):
+class SwissRoll(ExampleGenerator):
     r"""Implements a manifold example generator based on the Swiss roll
     pattern.
 
@@ -41,8 +37,8 @@ class SwissRollExampleGenerator(BaseExampleGenerator):
     >>> from startorch.example import SwissRoll
     >>> generator = SwissRoll()
     >>> generator
-    SwissRollExampleGenerator(noise_std=0.0, spin=1.5, hole=False)
-    >>> batch = generator.generate(batch_size=10)
+    SwissRoll(noise_std=0.0, spin=1.5, hole=False)
+    >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
 
@@ -64,25 +60,18 @@ class SwissRollExampleGenerator(BaseExampleGenerator):
         self._spin = float(spin)
         self._hole = bool(hole)
 
-    @property
-    def noise_std(self) -> float:
-        r"""The standard deviation of the Gaussian noise."""
-        return self._noise_std
-
-    @property
-    def spin(self) -> float:
-        r"""The number of spins."""
-        return self._spin
-
     def generate(
-        self, batch_size: int = 1, rng: torch.Generator | None = None
-    ) -> dict[Hashable, torch.Tensor]:
-        return make_swiss_roll(
-            num_examples=batch_size,
-            noise_std=self._noise_std,
-            spin=self._spin,
-            hole=self._hole,
-            generator=rng,
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> dict[str, torch.Tensor]:
+        return make_examples(
+            lambda num_examples: make_swiss_roll(
+                num_examples=num_examples,
+                noise_std=self._noise_std,
+                spin=self._spin,
+                hole=self._hole,
+                rng=rng,
+            ),
+            size,
         )
 
 
@@ -92,8 +81,8 @@ def make_swiss_roll(
     noise_std: float = 0.0,
     spin: float = 1.5,
     hole: bool = False,
-    generator: torch.Generator | None = None,
-) -> dict[Hashable, torch.Tensor]:
+    rng: torch.Generator | None = None,
+) -> dict[str, torch.Tensor]:
     r"""Generate a toy manifold dataset based on Swiss roll pattern.
 
     The implementation is based on
@@ -105,7 +94,7 @@ def make_swiss_roll(
             noise.
         spin: The number of spins of the Swiss roll.
         hole: If ``True`` generates the Swiss roll with hole dataset.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A batch with two items:
@@ -138,23 +127,19 @@ def make_swiss_roll(
             [[math.pi * (1.5 + i), j * 7] for i in range(3) for j in range(3) if (i != 1 or j != 1)]
         )
         corner_index = torch.multinomial(
-            torch.ones(8), num_examples, replacement=True, generator=generator
+            torch.ones(8), num_examples, replacement=True, generator=rng
         )
-        parameters = rand_uniform(size=(num_examples, 2), rng=generator) * torch.tensor(
-            [[math.pi, 7.0]]
-        )
+        parameters = torch.rand(num_examples, 2, generator=rng) * torch.tensor([[math.pi, 7.0]])
         values = corners[corner_index] + parameters
         targets, y = values[:, 0:1], values[:, 1:2]
     else:
-        targets = rand_uniform(size=(num_examples, 1), low=1.0, high=3.0, rng=generator).mul(
-            spin * math.pi
-        )
-        y = rand_uniform(size=(num_examples, 1), low=0.0, high=21.0, rng=generator)
+        targets = torch.rand(num_examples, 1, generator=rng).mul(2.0).add(1.0).mul(spin * math.pi)
+        y = torch.rand(num_examples, 1, generator=rng).mul(21.0)
 
     x = targets.cos().mul(targets)
     z = targets.sin().mul(targets)
 
     features = torch.cat((x, y, z), dim=1)
     if noise_std > 0.0:
-        features += rand_normal(size=(num_examples, 3), std=noise_std, rng=generator)
+        features += noise_std * torch.randn(num_examples, 3, generator=rng)
     return {ct.TARGET: targets.flatten(), ct.FEATURE: features}

@@ -2,18 +2,14 @@ r"""Contain utility functions to prepare weighted generators."""
 
 from __future__ import annotations
 
-__all__ = ["prepare_probabilities", "prepare_weighted_generators", "prepare_weights"]
+__all__ = ["prepare_probabilities", "prepare_weights"]
 
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import torch
 
 from startorch.utils.conversion import to_tensor
-
-GENERATOR = "generator"
-WEIGHT = "weight"
-
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -62,54 +58,6 @@ def prepare_probabilities(weights: torch.Tensor | Sequence[float]) -> torch.Tens
         )
         raise ValueError(msg)
     return weights.float() / weights.sum()
-
-
-def prepare_weighted_generators(
-    generators: Sequence[dict],
-) -> tuple[tuple[Any, ...], tuple[float, ...]]:
-    r"""Prepare the tensor generators.
-
-    Each dictionary in the input tuple/list should have the
-    following items:
-
-        - a key ``'generator'`` which indicates the tensor generator
-            or its configuration.
-        - an optional key ``'weight'`` with a float value which
-            indicates the weight of the tensor generator.
-            If this key is absent, the weight is set to ``1.0``.
-
-    Args:
-        generators: The tensor generators and their weights.
-            See above to learn about the expected format.
-
-    Returns:
-        A tuple with two items:
-            - a tuple of generators or their configurations
-            - a tuple of generator weights
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.utils.weight import prepare_weighted_generators
-    >>> from startorch.tensor import Uniform, Normal
-    >>> prepare_weighted_generators(
-    ...     (
-    ...         {"weight": 2.0, "generator": Uniform()},
-    ...         {"weight": 1.0, "generator": Normal()},
-    ...     )
-    ... )
-    ((Uniform(low=0.0, high=1.0), Normal(mean=0.0, std=1.0, min_value=None, max_value=None)),
-     (2.0, 1.0))
-
-    ```
-    """
-    gens = []
-    weights = []
-    for generator in generators:
-        gens.append(generator[GENERATOR])
-        weights.append(float(generator.get(WEIGHT, 1.0)))
-    return tuple(gens), tuple(weights)
 
 
 def prepare_weights(weights: Sequence[float] | torch.Tensor | None, num: int) -> torch.Tensor:

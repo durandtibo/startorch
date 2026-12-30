@@ -263,7 +263,6 @@ source_modules = [
   "startorch.random",
   "startorch.sequence",
   "startorch.tensor",
-  "startorch.timeseries",
   "startorch.transformer",
   "startorch.utils",
 ]
@@ -280,7 +279,6 @@ forbidden_modules = [
   "startorch.random",
   "startorch.sequence",
   "startorch.tensor",
-  "startorch.timeseries",
   "startorch.transformer",
   "startorch.testing",
 ]
@@ -295,7 +293,6 @@ forbidden_modules = [
   "startorch.random",
   "startorch.sequence",
   "startorch.tensor",
-  "startorch.timeseries",
   "startorch.transformer",
   "startorch.testing",
 ]

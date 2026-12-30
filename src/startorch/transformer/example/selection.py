@@ -10,7 +10,7 @@ from startorch.transformer.base import ExampleTransformer
 from startorch.transformer.utils import check_input_keys
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable, Sequence
+    from collections.abc import Sequence
 
     import torch
 
@@ -46,10 +46,10 @@ class Select(ExampleTransformer):
 
     def transform(
         self,
-        data: dict[Hashable, torch.Tensor],
+        data: dict[str, torch.Tensor],
         *,
         rng: torch.Generator | None = None,  # noqa: ARG002
-    ) -> dict[Hashable, torch.Tensor]:
+    ) -> dict[str, torch.Tensor]:
         if not self._missing_ok:
             check_input_keys(data=data, keys=self._keys)
         return {key: data[key] for key in self._keys if key in data}
@@ -86,10 +86,10 @@ class Remove(ExampleTransformer):
 
     def transform(
         self,
-        data: dict[Hashable, torch.Tensor],
+        data: dict[str, torch.Tensor],
         *,
         rng: torch.Generator | None = None,  # noqa: ARG002
-    ) -> dict[Hashable, torch.Tensor]:
+    ) -> dict[str, torch.Tensor]:
         if not self._missing_ok:
             check_input_keys(data=data, keys=self._keys)
         return {key: value for key, value in data.items() if key not in self._keys}

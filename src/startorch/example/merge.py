@@ -1,25 +1,73 @@
-r"""Contain utility functions to merge batches."""
+r"""Contain the example generator that merges time series by time."""
 
 from __future__ import annotations
 
-__all__ = ["merge_by_time"]
+__all__ = ["Merge", "merge_by_time"]
 
 from typing import TYPE_CHECKING
 
-from batchtensor.nested import cat_along_seq, index_select_along_seq
-from batchtensor.tensor import argsort_along_seq
+from batchtensor.nested import (
+    argsort_along_seq,
+    cat_along_seq,
+    index_select_along_seq,
+    slice_along_seq,
+)
 
 from startorch import constants as ct
+from startorch.example.base import ExampleGenerator
+from startorch.utils.validation import check_sequence_size
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable, Sequence
+    from collections.abc import Sequence
 
     import torch
 
 
+class Merge(ExampleGenerator):
+    r"""Implement an example generator that merges several time series along
+    the sequence dimension, sorted by time, and keeps the first
+    ``seq_len`` steps.
+
+    Args:
+        generators: The time series generators or their configurations.
+        time_key: The key of the time.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.example import Fields, Merge
+    >>> from startorch.sequence import create_uniform_time
+    >>> series = Fields({"time": create_uniform_time()}, feature_size=(1,))
+    >>> generator = Merge([series, series])
+    >>> generator.generate((2, 4))
+    {'time': tensor([[[...]]])}
+
+    ```
+    """
+
+    def __init__(
+        self, generators: Sequence[ExampleGenerator | dict], time_key: str = ct.TIME
+    ) -> None:
+        super().__init__()
+        self._generators = tuple(ExampleGenerator.resolve(generator) for generator in generators)
+        self._time_key = time_key
+
+    def generate(
+        self,
+        size: tuple[int, ...],
+        *,
+        rng: torch.Generator | None = None,
+    ) -> dict[str, torch.Tensor]:
+        check_sequence_size(size)
+        batches = [generator.generate(size, rng=rng) for generator in self._generators]
+        data = merge_by_time(batches, time_key=self._time_key)
+        return slice_along_seq(data, stop=size[1])
+
+
 def merge_by_time(
-    timeseries: Sequence[dict[Hashable, torch.Tensor]], time_key: str = ct.TIME
-) -> dict[Hashable, torch.Tensor]:
+    timeseries: Sequence[dict[str, torch.Tensor]], time_key: str = ct.TIME
+) -> dict[str, torch.Tensor]:
     r"""Merge multiple time series by using the time.
 
     The sequence are merged based on the time information i.e. the
@@ -57,7 +105,7 @@ def merge_by_time(
 
     >>> import torch
     >>> from startorch import constants as ct
-    >>> from startorch.timeseries.utils import merge_by_time
+    >>> from startorch.example import merge_by_time
     >>> batch = merge_by_time(
     ...     [
     ...         {

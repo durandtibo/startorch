@@ -11,10 +11,6 @@ from startorch.random import (
     half_cauchy,
     half_normal,
     log_normal,
-    rand_exponential,
-    rand_half_cauchy,
-    rand_half_normal,
-    rand_log_normal,
 )
 from startorch.utils.seed import get_torch_generator
 
@@ -26,54 +22,6 @@ TOLERANCE = 0.05
 ######################################
 #     Tests for rand_exponential     #
 ######################################
-
-
-def test_rand_exponential_1d() -> None:
-    values = rand_exponential((100000,), rng=get_torch_generator(1))
-    assert values.shape == (100000,)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(1.0), atol=TOLERANCE)
-    assert values.median().allclose(torch.tensor(2.0).log(), atol=TOLERANCE)
-    assert values.std().allclose(torch.tensor(1.0), atol=TOLERANCE)
-    assert values.min() >= 0.0
-
-
-def test_rand_exponential_2d() -> None:
-    values = rand_exponential((1000, 100), rng=get_torch_generator(1))
-    assert values.shape == (1000, 100)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(1.0), atol=TOLERANCE)
-    assert values.median().allclose(torch.tensor(2.0).log(), atol=TOLERANCE)
-    assert values.std().allclose(torch.tensor(1.0), atol=TOLERANCE)
-    assert values.min() >= 0.0
-
-
-@pytest.mark.parametrize("rate", [0.5, 2.0])
-def test_rand_exponential_rate(rate: float) -> None:
-    values = rand_exponential((100000,), rate=rate, rng=get_torch_generator(1))
-    assert values.shape == (100000,)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(1.0).div(rate), atol=TOLERANCE)
-    assert values.median().allclose(torch.tensor(2.0).log().div(rate), atol=TOLERANCE)
-    assert values.std().allclose(torch.tensor(1.0).div(rate**2).sqrt(), atol=TOLERANCE)
-    assert values.min() >= 0.0
-
-
-def test_rand_exponential_incorrect_rate() -> None:
-    with pytest.raises(ValueError, match=r"rate has to be greater than 0"):
-        rand_exponential((1000,), rate=0, rng=get_torch_generator(1))
-
-
-def test_rand_exponential_same_random_seed() -> None:
-    assert rand_exponential((1000,), rng=get_torch_generator(1)).equal(
-        rand_exponential((1000,), rng=get_torch_generator(1))
-    )
-
-
-def test_rand_exponential_different_random_seeds() -> None:
-    assert not rand_exponential((1000,), rng=get_torch_generator(1)).equal(
-        rand_exponential((1000,), rng=get_torch_generator(2))
-    )
 
 
 #################################
@@ -134,52 +82,6 @@ def test_exponential_different_random_seeds() -> None:
 ######################################
 
 
-def test_rand_half_cauchy_1d() -> None:
-    values = rand_half_cauchy((100000,), rng=get_torch_generator(1))
-    assert values.shape == (100000,)
-    assert values.dtype == torch.float
-    assert values.min() >= 0.0
-
-
-def test_rand_half_cauchy_2d() -> None:
-    values = rand_half_cauchy((1000, 100), rng=get_torch_generator(1))
-    assert values.shape == (1000, 100)
-    assert values.dtype == torch.float
-    assert values.min() >= 0.0
-
-
-def test_rand_half_cauchy_scale() -> None:
-    assert not rand_half_cauchy(
-        (100000,),
-        scale=1.0,
-        rng=get_torch_generator(1),
-    ).equal(
-        rand_half_cauchy(
-            (100000,),
-            scale=2.0,
-            rng=get_torch_generator(1),
-        )
-    )
-
-
-@pytest.mark.parametrize("scale", [0.0, -1.0])
-def test_rand_half_cauchy_scale_incorrect(scale: float) -> None:
-    with pytest.raises(ValueError, match=r"scale has to be greater than 0"):
-        rand_half_cauchy((1000,), scale=scale, rng=get_torch_generator(1))
-
-
-def test_rand_half_cauchy_same_random_seed() -> None:
-    assert rand_half_cauchy((1000,), rng=get_torch_generator(1)).equal(
-        rand_half_cauchy((1000,), rng=get_torch_generator(1))
-    )
-
-
-def test_rand_half_cauchy_different_random_seeds() -> None:
-    assert not rand_half_cauchy((1000,), rng=get_torch_generator(1)).equal(
-        rand_half_cauchy((1000,), rng=get_torch_generator(2))
-    )
-
-
 #################################
 #     Tests for half_cauchy     #
 #################################
@@ -234,49 +136,6 @@ def test_half_cauchy_different_random_seeds() -> None:
 ######################################
 
 
-def test_rand_half_normal_1d() -> None:
-    values = rand_half_normal((100000,), rng=get_torch_generator(1))
-    assert values.shape == (100000,)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(math.sqrt(2.0 / math.pi)), atol=TOLERANCE)
-    assert values.min() >= 0.0
-
-
-def test_rand_half_normal_2d() -> None:
-    values = rand_half_normal((1000, 100), rng=get_torch_generator(1))
-    assert values.shape == (1000, 100)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(math.sqrt(2.0 / math.pi)), atol=TOLERANCE)
-    assert values.min() >= 0.0
-
-
-@pytest.mark.parametrize("std", [0.5, 1.0])
-def test_rand_half_normal_rate(std: float) -> None:
-    values = rand_half_normal((100000,), std=std, rng=get_torch_generator(1))
-    assert values.shape == (100000,)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(math.sqrt(2.0 / math.pi)).mul(std), atol=TOLERANCE)
-    assert values.min() >= 0.0
-
-
-@pytest.mark.parametrize("std", [0.0, -1.0])
-def test_rand_half_normal_std_incorrect(std: float) -> None:
-    with pytest.raises(ValueError, match=r"std has to be greater than 0"):
-        rand_half_normal((1000,), std=std, rng=get_torch_generator(1))
-
-
-def test_rand_half_normal_same_random_seed() -> None:
-    assert rand_half_normal((1000,), rng=get_torch_generator(1)).equal(
-        rand_half_normal((1000,), rng=get_torch_generator(1))
-    )
-
-
-def test_rand_half_normal_different_random_seeds() -> None:
-    assert not rand_half_normal((1000,), rng=get_torch_generator(1)).equal(
-        rand_half_normal((1000,), rng=get_torch_generator(2))
-    )
-
-
 #################################
 #     Tests for half_normal     #
 #################################
@@ -328,76 +187,6 @@ def test_half_normal_different_random_seeds() -> None:
 #####################################
 #     Tests for rand_log_normal     #
 #####################################
-
-
-def test_rand_log_normal_1d() -> None:
-    values = rand_log_normal((100000,), rng=get_torch_generator(1))
-    assert values.shape == (100000,)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(0.5).exp(), rtol=TOLERANCE)
-    assert values.median().allclose(torch.tensor(1.0), rtol=TOLERANCE)
-    assert values.std().allclose(
-        torch.tensor(1.0).exp().sub(1.0).mul(torch.tensor(1.0).exp()).sqrt(), rtol=TOLERANCE
-    )
-    assert values.min() >= 0.0
-
-
-def test_rand_log_normal_2d() -> None:
-    values = rand_log_normal((1000, 100), rng=get_torch_generator(1))
-    assert values.shape == (1000, 100)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(0.5).exp(), rtol=TOLERANCE)
-    assert values.median().allclose(torch.tensor(1.0), rtol=TOLERANCE)
-    assert values.std().allclose(
-        torch.tensor(1.0).exp().sub(1.0).mul(torch.tensor(1.0).exp()).sqrt(), rtol=TOLERANCE
-    )
-    assert values.min() >= 0.0
-
-
-@pytest.mark.parametrize("mean", [-1.0, 0.0, 1.0])
-def test_rand_log_normal_mean(mean: float) -> None:
-    values = rand_log_normal((100000,), mean=mean, rng=get_torch_generator(1))
-    assert values.shape == (100000,)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(mean + 0.5).exp(), rtol=TOLERANCE)
-    assert values.median().allclose(torch.tensor(mean).exp(), rtol=TOLERANCE)
-    assert values.std().allclose(
-        torch.tensor(1.0).exp().sub(1.0).mul(torch.tensor(2.0 * mean + 1.0).exp()).sqrt(),
-        rtol=TOLERANCE,
-    )
-    assert values.min() >= 0.0
-
-
-@pytest.mark.parametrize("std", [0.25, 0.5, 1.0])
-def test_rand_log_normal_std(std: float) -> None:
-    values = rand_log_normal((100000,), std=std, rng=get_torch_generator(1))
-    assert values.shape == (100000,)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(0.5 * std**2).exp(), rtol=TOLERANCE)
-    assert values.median().allclose(torch.tensor(1.0), rtol=TOLERANCE)
-    assert values.std().allclose(
-        torch.tensor(std**2).exp().sub(1.0).mul(torch.tensor(std**2).exp()).sqrt(),
-        rtol=TOLERANCE,
-    )
-    assert values.min() >= 0.0
-
-
-@pytest.mark.parametrize("std", [0.0, -1.0])
-def test_rand_log_normal_std_incorrect(std: float) -> None:
-    with pytest.raises(ValueError, match=r"std has to be greater than 0"):
-        rand_log_normal((1000,), std=std, rng=get_torch_generator(1))
-
-
-def test_rand_log_normal_same_random_seed() -> None:
-    assert rand_log_normal((1000,), rng=get_torch_generator(1)).equal(
-        rand_log_normal((1000,), rng=get_torch_generator(1))
-    )
-
-
-def test_rand_log_normal_different_random_seeds() -> None:
-    assert not rand_log_normal((1000,), rng=get_torch_generator(1)).equal(
-        rand_log_normal((1000,), rng=get_torch_generator(2))
-    )
 
 
 ################################

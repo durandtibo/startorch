@@ -1,33 +1,23 @@
-r"""Contain a cache example generator that caches the last batch and
-returns it every time a batch is generated."""
+r"""Contain the example generator that caches a batch."""
 
 from __future__ import annotations
 
-__all__ = ["CacheExampleGenerator"]
+__all__ = ["Cache"]
 
 from typing import TYPE_CHECKING
 
-from startorch.example.base import (
-    BaseExampleGenerator,
-)
+from startorch.example.base import ExampleGenerator
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
-
     import torch
 
 
-class CacheExampleGenerator(BaseExampleGenerator):
-    r"""Implement an example generator that caches the last batch and
-    returns it every time a batch is generated.
-
-    A new batch is generated only if the batch size changes. Each call
-    returns a copy of the cached batch, so the returned tensors can be
-    modified in place. It is the only stateful generator.
+class Cache(ExampleGenerator):
+    r"""Implement an example generator that generates a batch once and returns
+    copies of it, until another size is requested.
 
     Args:
-        generator: The example generator or its
-            configuration.
+        generator: An example generator or its configuration.
 
     Example usage:
 
@@ -35,30 +25,25 @@ class CacheExampleGenerator(BaseExampleGenerator):
 
     >>> from startorch.example import Cache, SwissRoll
     >>> generator = Cache(SwissRoll())
-    >>> generator
-    CacheExampleGenerator(
-      (generator): SwissRollExampleGenerator(noise_std=0.0, spin=1.5, hole=False)
-    )
-    >>> batch = generator.generate(batch_size=10)
-    >>> batch
+    >>> generator.generate((2,))
     {'target': tensor([...]), 'feature': tensor([[...]])}
 
     ```
     """
 
-    def __init__(self, generator: BaseExampleGenerator | dict) -> None:
+    def __init__(self, generator: ExampleGenerator | dict) -> None:
         super().__init__()
-        self._generator = BaseExampleGenerator.resolve(generator)
-
-        # This variable is used to store the cached value.
-        self._cache = None
-        self._cache_batch_size = 0
+        self._generator = ExampleGenerator.resolve(generator)
+        self._cache: dict[str, torch.Tensor] | None = None
+        self._cache_size: tuple[int, ...] | None = None
 
     def generate(
-        self, batch_size: int = 1, rng: torch.Generator | None = None
-    ) -> dict[Hashable, torch.Tensor]:
-        if self._cache is None or self._cache_batch_size != batch_size:
-            self._cache = self._generator.generate(batch_size=batch_size, rng=rng)
-        tensors = self._cache
-        self._cache_batch_size = next(iter(tensors.values())).shape[0]
-        return {key: value.clone() for key, value in tensors.items()}
+        self,
+        size: tuple[int, ...],
+        *,
+        rng: torch.Generator | None = None,
+    ) -> dict[str, torch.Tensor]:
+        if self._cache is None or self._cache_size != tuple(size):
+            self._cache = self._generator.generate(size, rng=rng)
+            self._cache_size = tuple(size)
+        return {key: value.clone() for key, value in self._cache.items()}

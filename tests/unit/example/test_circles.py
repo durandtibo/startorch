@@ -14,17 +14,12 @@ SIZES = [1, 2, 4]
 
 
 ###########################################################
-#     Tests for CirclesClassificationExampleGenerator     #
+#     Tests for CirclesClassification     #
 ###########################################################
 
 
 def test_circles_classification_str() -> None:
-    assert str(CirclesClassification()).startswith("CirclesClassificationExampleGenerator(")
-
-
-@pytest.mark.parametrize("noise_std", [0, 0.1, 1])
-def test_circles_classification_noise_std(noise_std: float) -> None:
-    assert CirclesClassification(noise_std=noise_std).noise_std == noise_std
+    assert str(CirclesClassification()).startswith("CirclesClassification(")
 
 
 def test_circles_classification_incorrect_noise_std() -> None:
@@ -35,22 +30,12 @@ def test_circles_classification_incorrect_noise_std() -> None:
         CirclesClassification(noise_std=-1)
 
 
-@pytest.mark.parametrize("factor", [0.5, 0.8])
-def test_circles_classification_factor(factor: float) -> None:
-    assert CirclesClassification(factor=factor).factor == factor
-
-
 @pytest.mark.parametrize("factor", [-0.1, 1.0])
 def test_circles_classification_incorrect_factor(factor: float) -> None:
     with pytest.raises(
         RuntimeError, match=r"Incorrect value for factor. Expected a value in interval"
     ):
         CirclesClassification(factor=factor)
-
-
-@pytest.mark.parametrize("ratio", [0.5, 0.8])
-def test_circles_classification_ratio(ratio: float) -> None:
-    assert CirclesClassification(ratio=ratio).ratio == ratio
 
 
 @pytest.mark.parametrize("ratio", [-0.1, 1.0])
@@ -63,7 +48,7 @@ def test_circles_classification_incorrect_ratio(ratio: float) -> None:
 
 @pytest.mark.parametrize("batch_size", SIZES)
 def test_circles_classification_generate(batch_size: int) -> None:
-    data = CirclesClassification().generate(batch_size)
+    data = CirclesClassification().generate((batch_size,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -79,8 +64,8 @@ def test_circles_classification_generate(batch_size: int) -> None:
 def test_circles_classification_generate_same_random_seed(noise_std: float, shuffle: bool) -> None:
     generator = CirclesClassification(noise_std=noise_std, shuffle=shuffle)
     assert objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
     )
 
 
@@ -88,8 +73,8 @@ def test_circles_classification_generate_same_random_seed(noise_std: float, shuf
 def test_circles_classification_generate_different_random_seeds(noise_std: float) -> None:
     generator = CirclesClassification(noise_std=noise_std)
     assert not objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(2)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(2)),
     )
 
 
@@ -113,14 +98,14 @@ def test_circles_classification_generate_mock(
         noise_std=noise_std, shuffle=shuffle, ratio=ratio, factor=factor
     )
     with patch("startorch.example.circles.make_circles_classification") as make_mock:
-        generator.generate(batch_size=batch_size, rng=rng)
+        generator.generate((batch_size,), rng=rng)
         make_mock.assert_called_once_with(
             num_examples=batch_size,
             shuffle=shuffle,
             noise_std=noise_std,
             factor=factor,
             ratio=ratio,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -234,12 +219,12 @@ def test_make_circles_classification_same_random_seed(noise_std: float) -> None:
         make_circles_classification(
             num_examples=64,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         make_circles_classification(
             num_examples=64,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
     )
 
@@ -250,11 +235,11 @@ def test_make_circles_classification_different_random_seeds(noise_std: float) ->
         make_circles_classification(
             num_examples=64,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         make_circles_classification(
             num_examples=64,
             noise_std=noise_std,
-            generator=get_torch_generator(2),
+            rng=get_torch_generator(2),
         ),
     )

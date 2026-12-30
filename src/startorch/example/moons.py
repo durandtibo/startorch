@@ -4,24 +4,20 @@ circle in 2d."""
 
 from __future__ import annotations
 
-__all__ = ["MoonsClassificationExampleGenerator", "make_moons_classification"]
+__all__ = ["MoonsClassification", "make_moons_classification"]
 
 import math
-from typing import TYPE_CHECKING
 
 import torch
 from batchtensor.nested import shuffle_along_batch
 
 from startorch import constants as ct
-from startorch.example.base import BaseExampleGenerator
-from startorch.random import rand_normal
+from startorch.example.base import ExampleGenerator
+from startorch.example.utils import make_examples
 from startorch.utils.validation import check_interval, check_num_examples, check_std
 
-if TYPE_CHECKING:
-    from collections.abc import Hashable
 
-
-class MoonsClassificationExampleGenerator(BaseExampleGenerator):
+class MoonsClassification(ExampleGenerator):
     r"""Implements a binary classification example generator where the
     data are generated with a large circle containing a smaller circle
     in 2d.
@@ -47,8 +43,8 @@ class MoonsClassificationExampleGenerator(BaseExampleGenerator):
     >>> from startorch.example import MoonsClassification
     >>> generator = MoonsClassification()
     >>> generator
-    MoonsClassificationExampleGenerator(shuffle=True, noise_std=0.0, ratio=0.5)
-    >>> batch = generator.generate(batch_size=10)
+    MoonsClassification(shuffle=True, noise_std=0.0, ratio=0.5)
+    >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
 
@@ -64,26 +60,18 @@ class MoonsClassificationExampleGenerator(BaseExampleGenerator):
         check_interval(ratio, low=0.0, high=1.0, name="ratio")
         self._ratio = float(ratio)
 
-    @property
-    def noise_std(self) -> float:
-        r"""The standard deviation of the Gaussian noise."""
-        return self._noise_std
-
-    @property
-    def ratio(self) -> float:
-        r"""The ratio between the number of examples in outer circle and
-        inner circle."""
-        return self._ratio
-
     def generate(
-        self, batch_size: int = 1, rng: torch.Generator | None = None
-    ) -> dict[Hashable, torch.Tensor]:
-        return make_moons_classification(
-            num_examples=batch_size,
-            shuffle=self._shuffle,
-            noise_std=self._noise_std,
-            ratio=self._ratio,
-            generator=rng,
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> dict[str, torch.Tensor]:
+        return make_examples(
+            lambda num_examples: make_moons_classification(
+                num_examples=num_examples,
+                shuffle=self._shuffle,
+                noise_std=self._noise_std,
+                ratio=self._ratio,
+                rng=rng,
+            ),
+            size,
         )
 
 
@@ -93,8 +81,8 @@ def make_moons_classification(
     shuffle: bool = True,
     noise_std: float = 0.0,
     ratio: float = 0.5,
-    generator: torch.Generator | None = None,
-) -> dict[Hashable, torch.Tensor]:
+    rng: torch.Generator | None = None,
+) -> dict[str, torch.Tensor]:
     r"""Generate a binary classification dataset where the data are two
     interleaving half circles in 2d.
 
@@ -108,7 +96,7 @@ def make_moons_classification(
             noise.
         ratio: The ratio between the number of examples in
             outer circle and inner circle.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A dictionary with two items:
@@ -155,9 +143,9 @@ def make_moons_classification(
     )
 
     if noise_std > 0.0:
-        features += rand_normal(size=(num_examples, 2), std=noise_std, rng=generator)
+        features += noise_std * torch.randn(num_examples, 2, generator=rng)
 
     batch = {ct.TARGET: targets, ct.FEATURE: features}
     if shuffle:
-        batch = shuffle_along_batch(batch, generator=generator)
+        batch = shuffle_along_batch(batch, generator=rng)
     return batch
