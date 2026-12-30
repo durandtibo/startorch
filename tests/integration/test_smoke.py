@@ -160,8 +160,8 @@ def make(cases: dict, name: str) -> Any:
 
 
 def send_to_process(obj: Any) -> Any:
-    r"""Pickle and unpickle an object through a ``multiprocessing`` pipe,
-    like an object sent to a worker process."""
+    r"""Pickle and unpickle an object through a ``multiprocessing``
+    pipe, like an object sent to a worker process."""
     receiver, sender = multiprocessing.Pipe(duplex=False)
     with receiver, sender:
         sender.send(obj)
