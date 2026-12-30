@@ -8,8 +8,7 @@ import logging
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
-from objectory import AbstractFactory
-from objectory.utils import is_object_config
+from coola.factory import is_object_config, resolve_object
 
 from startorch.utils.format import str_target_object
 
@@ -19,7 +18,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class BaseTensorGenerator(ABC, metaclass=AbstractFactory):
+class BaseTensorGenerator(ABC):
     r"""Define the base class to generate tensor.
 
     A child class has to implement the ``generate`` method.
@@ -119,7 +118,7 @@ def setup_tensor_generator(generator: BaseTensorGenerator | dict) -> BaseTensorG
             "Initializing a tensor generator from its configuration... %s",
             str_target_object(generator),
         )
-        generator = BaseTensorGenerator.factory(**generator)
+        generator = resolve_object(generator, BaseTensorGenerator)
     if not isinstance(generator, BaseTensorGenerator):
         logger.warning("generator is not a `BaseTensorGenerator` (received: %s)", type(generator))
     return generator

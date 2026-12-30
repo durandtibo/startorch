@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
-from objectory import OBJECT_TARGET
+from coola.factory import OBJECT_TARGET
 
 from startorch.tensor import Full, RandUniform
 from startorch.transition import (
@@ -29,7 +29,7 @@ def test_mask_transition_generator_str() -> None:
     [
         TensorTransitionGenerator(Full(1.0)),
         {
-            OBJECT_TARGET: "TensorTransitionGenerator",
+            OBJECT_TARGET: "startorch.transition.TensorTransitionGenerator",
             "generator": {OBJECT_TARGET: "startorch.tensor.Full", "value": 1.0},
         },
     ],

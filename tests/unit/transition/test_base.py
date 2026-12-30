@@ -1,19 +1,13 @@
 from __future__ import annotations
 
-import logging
-from typing import TYPE_CHECKING
+import pytest
+from coola.factory import OBJECT_TARGET
 
-from objectory import OBJECT_TARGET
-
-from startorch.sequence import RandInt
 from startorch.transition import (
     Diagonal,
     is_transition_generator_config,
     setup_transition_generator,
 )
-
-if TYPE_CHECKING:
-    import pytest
 
 ####################################################
 #     Tests for is_transition_generator_config     #
@@ -45,12 +39,8 @@ def test_setup_transition_generator_dict() -> None:
     )
 
 
-def test_setup_transition_generator_incorrect_type(caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(level=logging.WARNING):
-        assert isinstance(
-            setup_transition_generator(
-                {OBJECT_TARGET: "startorch.sequence.RandInt", "low": 0, "high": 10}
-            ),
-            RandInt,
+def test_setup_transition_generator_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"Received object is not a"):
+        setup_transition_generator(
+            {OBJECT_TARGET: "startorch.sequence.RandInt", "low": 0, "high": 10}
         )
-        assert caplog.messages

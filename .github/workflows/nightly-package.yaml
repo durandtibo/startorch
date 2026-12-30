@@ -15,7 +15,7 @@ jobs:
       contents: read
     uses: ./.github/workflows/lib-get-package-deps.yaml
     with:
-      extra-values: '["batchtensor", "coola", "numpy", "objectory", "torch"]'
+      extra-values: '["batchtensor", "coola", "numpy", "torch"]'
   # Load the shared python-version/OS matrix from the default config of
   # durandtibo/workflow-config-action
   # once, and pass it down to every job below that needs it.

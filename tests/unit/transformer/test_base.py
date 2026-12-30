@@ -1,15 +1,9 @@
 from __future__ import annotations
 
-import logging
-from typing import TYPE_CHECKING
+import pytest
+from coola.factory import OBJECT_TARGET
 
-from objectory import OBJECT_TARGET
-
-from startorch.sequence import RandInt
 from startorch.transformer import Identity, is_transformer_config, setup_transformer
-
-if TYPE_CHECKING:
-    import pytest
 
 ##################################################
 #     Tests for is_transformer_config     #
@@ -41,10 +35,6 @@ def test_setup_transformer_dict() -> None:
     )
 
 
-def test_setup_transformer_incorrect_type(caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(level=logging.WARNING):
-        assert isinstance(
-            setup_transformer({OBJECT_TARGET: "startorch.sequence.RandInt", "low": 0, "high": 10}),
-            RandInt,
-        )
-        assert caplog.messages
+def test_setup_transformer_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"Received object is not a"):
+        setup_transformer({OBJECT_TARGET: "startorch.sequence.RandInt", "low": 0, "high": 10})

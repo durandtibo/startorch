@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
-from objectory import OBJECT_TARGET
+from coola.factory import OBJECT_TARGET
 
 from startorch.tensor import BaseTensorGenerator, RandUniform
 from startorch.transition import TensorTransitionGenerator

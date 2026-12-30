@@ -58,7 +58,7 @@
   `check_feature_size`, ...) when a suitable check exists, and do not add a validator that is one
   `isinstance` or one comparison.
 - Keep new options keyword-only (`*`) when the surrounding API does so.
-- `torch`, `numpy`, `coola`, `batchtensor` and `objectory` are required dependencies and can be
+- `torch`, `numpy`, `coola` and `batchtensor` are required dependencies and can be
   imported at module level. Optional libraries (`matplotlib`, `plotly`) are imported
   lazily or guarded with `startorch.utils.imports` (`check_*`, `is_*_available`); do not import
   them at module level in `src`.

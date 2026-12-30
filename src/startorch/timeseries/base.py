@@ -12,8 +12,7 @@ import logging
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
-from objectory import AbstractFactory
-from objectory.utils import is_object_config
+from coola.factory import is_object_config, resolve_object
 
 from startorch.utils.format import str_target_object
 
@@ -25,7 +24,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class BaseTimeSeriesGenerator(ABC, metaclass=AbstractFactory):
+class BaseTimeSeriesGenerator(ABC):
     r"""Define the base class to implement a time series generator.
 
     Example usage:
@@ -153,7 +152,7 @@ def setup_timeseries_generator(
             "Initializing a time-series generator from its configuration... %s",
             str_target_object(generator),
         )
-        generator = BaseTimeSeriesGenerator.factory(**generator)
+        generator = resolve_object(generator, BaseTimeSeriesGenerator)
     if not isinstance(generator, BaseTimeSeriesGenerator):
         logger.warning(
             "generator is not a `BaseTimeSeriesGenerator` (received: %s)", type(generator)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
-from objectory import OBJECT_TARGET
+from coola.factory import OBJECT_TARGET
 
 from startorch.tensor import (
     Abs,

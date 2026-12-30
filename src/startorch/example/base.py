@@ -12,8 +12,7 @@ import logging
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Generic, TypeVar
 
-from objectory import AbstractFactory
-from objectory.utils import is_object_config
+from coola.factory import is_object_config, resolve_object
 
 from startorch.utils.format import str_target_object
 
@@ -27,7 +26,7 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
 
-class BaseExampleGenerator(ABC, Generic[T], metaclass=AbstractFactory):
+class BaseExampleGenerator(ABC, Generic[T]):
     r"""Define the base class to generate examples.
 
     Example usage:
@@ -132,7 +131,7 @@ def setup_example_generator(
             "Initializing an example generator from its configuration... %s",
             str_target_object(generator),
         )
-        generator = BaseExampleGenerator.factory(**generator)
+        generator = resolve_object(generator, BaseExampleGenerator)
     if not isinstance(generator, BaseExampleGenerator):
         logger.warning("generator is not a `BaseExampleGenerator` (received: %s)", type(generator))
     return generator
