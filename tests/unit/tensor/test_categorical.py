@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 import torch
+from coola.equality import objects_are_equal
 from coola.factory import OBJECT_TARGET
 
 from startorch.tensor import Multinomial, TensorGenerator
@@ -94,3 +95,11 @@ def test_multinomial_resolve_factory_config(name: str) -> None:
 def test_multinomial_not_finite_weights(value: float) -> None:
     with pytest.raises(ValueError, match=r"All the `weights` values have to be finite"):
         Multinomial(torch.tensor([1.0, value]))
+
+
+def test_multinomial_does_not_share_data() -> None:
+    weights = torch.tensor([1.0, 0.0])
+    generator = Multinomial(weights)
+    weights[0] = 0.0
+    weights[1] = 1.0
+    assert objects_are_equal(generator.generate((3,)), torch.tensor([0, 0, 0]))

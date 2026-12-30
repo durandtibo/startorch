@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import pytest
 import torch
+from coola.equality import objects_are_equal
 
 from startorch.sequence import Markov, make_markov_chain
+from startorch.sequence.markov import _prepare_weights
 from startorch.tensor import Eye, Full, Permutation
 from startorch.utils.seed import get_torch_generator
 
@@ -76,3 +78,33 @@ def test_make_markov_chain_incorrect_init() -> None:
 def test_markov_incorrect_num_states_type() -> None:
     with pytest.raises(TypeError, match=r"num_states must be an int"):
         Markov(transition=torch.ones(3, 3), num_states=3.0)
+
+
+def test_markov_transition_does_not_share_data() -> None:
+    data = torch.eye(2)
+    generator = Markov(data)
+    expected = generator.generate((2, 8), rng=get_torch_generator(1))
+    data.fill_(1.0)
+    assert objects_are_equal(generator.generate((2, 8), rng=get_torch_generator(1)), expected)
+
+
+def test_markov_init_does_not_share_data() -> None:
+    data = torch.tensor([1.0, 0.0])
+    generator = Markov(torch.eye(2), init=data)
+    expected = generator.generate((2, 8), rng=get_torch_generator(1))
+    data.fill_(1.0)
+    assert objects_are_equal(generator.generate((2, 8), rng=get_torch_generator(1)), expected)
+
+
+def test_markov_nested_lists() -> None:
+    generator = Markov([[0, 1], [1, 0]], init=[1, 0])
+    assert objects_are_equal(generator.generate((1, 4)), torch.tensor([[0, 1, 0, 1]]))
+
+
+def test_prepare_weights_integer_data() -> None:
+    assert objects_are_equal(_prepare_weights([1, 2]), torch.tensor([1.0, 2.0]))
+
+
+def test_prepare_weights_generator() -> None:
+    generator = Full(1.0)
+    assert _prepare_weights(generator) is generator

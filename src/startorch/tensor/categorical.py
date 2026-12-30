@@ -3,6 +3,7 @@ sampled from a categorical distribution."""
 
 from __future__ import annotations
 
+from coola.utils.tensor import to_tensor
 from coola.validation import validate_finite, validate_ge, validate_int
 
 __all__ = ["Multinomial"]
@@ -53,8 +54,8 @@ class Multinomial(TensorGenerator):
 
     def __init__(self, weights: torch.Tensor | Sequence[float]) -> None:
         super().__init__()
-        self._weights = weights
-        self._probabilities = prepare_probabilities(weights)
+        self._weights = to_tensor(weights).clone()
+        self._probabilities = prepare_probabilities(self._weights)
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         if math.prod(size) == 0:

@@ -79,3 +79,5 @@ there is one class for each behaviour.
 - The outputs for a given seed differ from the previous release.
 - The datasets use the default floating data type, and the datasets, `Markov` and the masks draw on
   the device of `rng`.
+- Data arguments are converted and copied at construction: a list works like a tensor, and mutating
+  the argument afterwards has no effect.

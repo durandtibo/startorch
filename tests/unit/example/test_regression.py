@@ -190,3 +190,11 @@ def test_linear_regression_not_finite_bias() -> None:
 def test_linear_regression_generate_size(size: tuple[int, ...]) -> None:
     data = LinearRegression(weights=[1.0], noise_std=0.1).generate(size)
     assert all(value.shape[: len(size)] == size for value in data.values())
+
+
+def test_linear_regression_does_not_share_data() -> None:
+    data = torch.ones(2)
+    generator = LinearRegression(weights=data)
+    expected = generator.generate((2,), rng=get_torch_generator(1))
+    data.fill_(3.0)
+    assert objects_are_equal(generator.generate((2,), rng=get_torch_generator(1)), expected)

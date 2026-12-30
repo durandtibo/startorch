@@ -57,3 +57,11 @@ def test_choice_empty() -> None:
 def test_choice_incorrect_weights() -> None:
     with pytest.raises(ValueError, match=r"Expected 1 weights"):
         Choice([Uniform()], weights=[1.0, 1.0])
+
+
+def test_choice_does_not_share_weights() -> None:
+    weights = torch.tensor([1.0, 0.0])
+    generator = Choice([0.0, 1.0], weights=weights)
+    weights[0] = 0.0
+    weights[1] = 1.0
+    assert "1., 0." in repr(generator)
