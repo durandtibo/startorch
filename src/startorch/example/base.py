@@ -35,7 +35,7 @@ class ExampleGenerator(Configurable, ABC):
     >>> from startorch.example import HypercubeClassification
     >>> generator = HypercubeClassification(num_classes=5, feature_size=6)
     >>> generator
-    HypercubeClassification(num_classes=5, feature_size=6, noise_std=0.2)
+    HypercubeClassification(num_classes=5, feature_size=6, noise_std=0.0)
     >>> generator.generate((10,))
     {'target': tensor([...]), 'feature': tensor([[...]])}
 

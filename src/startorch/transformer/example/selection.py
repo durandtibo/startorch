@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from typing_extensions import override
 
-from startorch.transformer.base import ExampleTransformer
+from startorch.transformer.example.base import ExampleTransformer
 from startorch.utils.keys import validate_keys
 
 if TYPE_CHECKING:

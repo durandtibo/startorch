@@ -274,6 +274,8 @@ def _make_object(cls: type[Configurable]) -> Configurable:
     if cls.__name__ == "Cat":
         kwargs["generators"] = [tensor.Uniform(), tensor.Uniform()]
         kwargs["changepoints"] = [1]
+    if cls.__name__ == "Shaped":
+        kwargs["feature_size"] = 2
     if cls.__name__ == "Markov":
         kwargs["transition"] = torch.ones(3, 3)
     return cls(**kwargs)

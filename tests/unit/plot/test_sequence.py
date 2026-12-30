@@ -371,3 +371,9 @@ def test_validate_sizes_too_low() -> None:
 def test_validate_sizes_not_integer() -> None:
     with pytest.raises(TypeError, match=r"seq_len must be"):
         _validate_sizes(seq_len=1.0)
+
+
+@pytest.mark.parametrize("plot", [hist_sequence, plot_sequence])
+@matplotlib_available
+def test_sequence_plot_generator_keyword(plot: Callable) -> None:
+    assert isinstance(plot(generator=Full(1.0), seq_len=4, batch_size=1), plt.Figure)

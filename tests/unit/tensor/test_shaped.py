@@ -31,3 +31,8 @@ def test_shaped_negative_feature_size(feature_size: object) -> None:
 def test_shaped_feature_size_not_integer(feature_size: object) -> None:
     with pytest.raises(TypeError, match=r"`feature_size`"):
         Shaped(Uniform(), feature_size=feature_size)
+
+
+def test_shaped_feature_size_required() -> None:
+    with pytest.raises(TypeError, match=r"feature_size"):
+        Shaped(Uniform())

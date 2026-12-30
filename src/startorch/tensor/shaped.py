@@ -46,7 +46,7 @@ class Shaped(TensorGenerator):
     def __init__(
         self,
         generator: TensorGenerator | dict | float,
-        feature_size: Size | list[int] | int = (),
+        feature_size: Size | int,
     ) -> None:
         super().__init__()
         self._generator = TensorGenerator.resolve(generator)

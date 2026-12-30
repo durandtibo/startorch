@@ -25,7 +25,8 @@ from startorch.example import (
     make_uniform_linear_regression,
 )
 from startorch.tensor import TensorGenerator
-from startorch.transformer import ExampleTransformer, TensorTransformer
+from startorch.transformer import TensorTransformer
+from startorch.transformer.example import ExampleTransformer
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
