@@ -99,6 +99,7 @@ there is one class for each behaviour.
 - Rename the transformers and their arguments, and remove the suppressed warnings (#1045).
 - Share the code of the datasets and draw only the initial values of `AutoRegressive` (#1046).
 - Fix the `feature_size` mapping shared between `Fields` and its caller (#1047).
+- Describe `startorch` as a synthetic data library and list its properties (#1048).
 
 ### Other behaviour changes
 
