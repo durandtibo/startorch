@@ -53,7 +53,7 @@ def test_friedman1_regression_noise_std(noise_std: float) -> None:
 def test_friedman1_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
         RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater than 0",
+        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         Friedman1Regression(noise_std=noise_std)
 
@@ -143,7 +143,7 @@ def test_friedman2_regression_noise_std(noise_std: float) -> None:
 def test_friedman2_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
         RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater than 0",
+        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         Friedman2Regression(noise_std=noise_std)
 
@@ -233,7 +233,7 @@ def test_friedman3_regression_noise_std(noise_std: float) -> None:
 def test_friedman3_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
         RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater than 0",
+        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         Friedman3Regression(noise_std=noise_std)
 
@@ -318,7 +318,7 @@ def test_make_friedman1_regression_incorrect_feature_size(feature_size: int) -> 
 def test_make_friedman1_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
         RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater than 0",
+        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         make_friedman1_regression(noise_std=noise_std)
 
@@ -412,7 +412,7 @@ def test_make_friedman2_regression_incorrect_feature_size(feature_size: int) -> 
 def test_make_friedman2_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
         RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater than 0",
+        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         make_friedman2_regression(noise_std=noise_std)
 
@@ -540,7 +540,7 @@ def test_make_friedman3_regression_incorrect_feature_size(feature_size: int) -> 
 def test_make_friedman3_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
         RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater than 0",
+        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         make_friedman3_regression(noise_std=noise_std)
 

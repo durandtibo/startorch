@@ -137,7 +137,7 @@ def check_std(value: float | Any, name: str = "std") -> None:
 
     Raises:
         TypeError: if the input is not an integer or float (a ``bool`` is rejected).
-        RuntimeError: if the value is not greater than 0
+        RuntimeError: if the value is negative (0 is valid: it means no noise).
 
     Example usage:
 
@@ -153,5 +153,8 @@ def check_std(value: float | Any, name: str = "std") -> None:
         msg = f"Incorrect type for {name}. Expected an integer or float but received {type(value)}"
         raise TypeError(msg)
     if value < 0:
-        msg = f"Incorrect value for {name}. Expected a value greater than 0 but received {value}"
+        msg = (
+            f"Incorrect value for {name}. Expected a value greater or equal to 0 but "
+            f"received {value}"
+        )
         raise RuntimeError(msg)

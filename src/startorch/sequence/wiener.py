@@ -22,7 +22,7 @@ class RandWienerProcessSequenceGenerator(BaseSequenceGenerator):
         step_size: The time step size.
 
     Raises:
-        ValueError: if ``step_size`` is not a positive number.
+        ValueError: if ``step_size`` is negative.
 
     Example usage:
 
@@ -41,7 +41,7 @@ class RandWienerProcessSequenceGenerator(BaseSequenceGenerator):
     def __init__(self, step_size: float = 1.0) -> None:
         super().__init__()
         if step_size < 0:
-            msg = f"step_size has to be greater than 0 (received: {step_size})"
+            msg = f"step_size has to be greater or equal to 0 (received: {step_size})"
             raise ValueError(msg)
         self._step_size = float(step_size)
 
@@ -81,7 +81,7 @@ def wiener_process(
             ``(batch size, sequence length)``.
 
     Raises:
-        ValueError: if ``step_size`` is not a positive number.
+        ValueError: if ``step_size`` is negative.
 
     Example usage:
 
@@ -94,7 +94,7 @@ def wiener_process(
     ```
     """
     if step_size < 0:
-        msg = f"step_size has to be greater than 0 (received: {step_size})"
+        msg = f"step_size has to be greater or equal to 0 (received: {step_size})"
         raise ValueError(msg)
     increments = torch.randn((batch_size, seq_len), generator=generator).mul(math.sqrt(step_size))
     increments[:, 0] = 0
