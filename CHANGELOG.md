@@ -97,6 +97,7 @@ there is one class for each behaviour.
 - Move `Linear`, `SineWave` and `Vanilla` to `tensor` and remove the one-line factories and
   `Identity` (#1044).
 - Rename the transformers and their arguments, and remove the suppressed warnings (#1045).
+- Share the code of the datasets and draw only the initial values of `AutoRegressive` (#1046).
 
 ### Other behaviour changes
 
