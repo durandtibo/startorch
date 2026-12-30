@@ -1105,39 +1105,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#startorch.utils.imports.matplotlib_available" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        matplotlib_available
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#startorch.utils.imports.objectory_available" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        objectory_available
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#startorch.utils.imports.plotly_available" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        plotly_available
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -1599,39 +1566,6 @@
     <span class="md-ellipsis">
       
         is_plotly_available
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#startorch.utils.imports.matplotlib_available" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        matplotlib_available
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#startorch.utils.imports.objectory_available" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        objectory_available
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#startorch.utils.imports.plotly_available" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        plotly_available
       
     </span>
   </a>
@@ -2628,11 +2562,12 @@ indentation.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="RuntimeError">RuntimeError</span></code>
+                  <code>MissingPackageError</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if the <code>matplotlib</code> package is not installed.</p>
+                <p>if the <code>matplotlib</code> package is not
+installed.</p>
               </div>
             </td>
           </tr>
@@ -2675,11 +2610,12 @@ indentation.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="RuntimeError">RuntimeError</span></code>
+                  <code>MissingPackageError</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if the <code>objectory</code> package is not installed.</p>
+                <p>if the <code>objectory</code> package is not
+installed.</p>
               </div>
             </td>
           </tr>
@@ -2722,11 +2658,12 @@ indentation.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="RuntimeError">RuntimeError</span></code>
+                  <code>MissingPackageError</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if the <code>plotly</code> package is not installed.</p>
+                <p>if the <code>plotly</code> package is not
+installed.</p>
               </div>
             </td>
           </tr>
@@ -2755,10 +2692,34 @@ indentation.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Indicate if the <code>matplotlib</code> package is installed or not.</p>
-<p>Example usage:</p>
+        <p>Indicate if the <code>matplotlib</code> package is installed and can be
+imported.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>True</code> if <code>matplotlib</code> is available otherwise <code>False</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+        <p>Example usage:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.utils.imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_matplotlib_available</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">is_matplotlib_available</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">is_matplotlib_available</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 
 
@@ -2779,7 +2740,8 @@ indentation.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Indicate if the <code>objectory</code> package is installed or not.</p>
+        <p>Indicate if the <code>objectory</code> package is installed and can be
+imported.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -2805,7 +2767,7 @@ indentation.</p>
     </table>
         <p>Example usage:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.utils.imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_objectory_available</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">is_objectory_available</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">is_objectory_available</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 
 
@@ -2826,268 +2788,34 @@ indentation.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Indicate if the <code>plotly</code> package is installed or not.</p>
-<p>Example usage:</p>
+        <p>Indicate if the <code>plotly</code> package is installed and can be
+imported.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>True</code> if <code>plotly</code> is available otherwise <code>False</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+        <p>Example usage:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.utils.imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_plotly_available</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">is_plotly_available</span><span class="p">()</span>
-</code></pre></div>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="startorch.utils.imports.matplotlib_available" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">startorch.utils.imports.matplotlib_available</span>
-
-
-<a href="#startorch.utils.imports.matplotlib_available" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">matplotlib_available</span><span class="p">(</span>
-    <span class="n">fn</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Implement a decorator to execute a function only if
-<code>matplotlib</code> package is installed.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>fn</code>
-            </td>
-            <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="typing.Any">Any</span>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The function to execute.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="typing.Any">Any</span>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>A wrapper around <code>fn</code> if <code>matplotlib</code> package is installed,
-otherwise <code>None</code>.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-        <p>Example usage:</p>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.utils.imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">matplotlib_available</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nd">@matplotlib_available</span>
-<span class="gp">... </span><span class="k">def</span><span class="w"> </span><span class="nf">my_function</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="gp">... </span>    <span class="k">return</span> <span class="mi">42</span> <span class="o">+</span> <span class="n">n</span>
-<span class="gp">...</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">my_function</span><span class="p">()</span>
-</code></pre></div>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="startorch.utils.imports.objectory_available" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">startorch.utils.imports.objectory_available</span>
-
-
-<a href="#startorch.utils.imports.objectory_available" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">objectory_available</span><span class="p">(</span>
-    <span class="n">fn</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Implement a decorator to execute a function only if <code>objectory</code>
-package is installed.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>fn</code>
-            </td>
-            <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="typing.Any">Any</span>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The function to execute.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="typing.Any">Any</span>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>A wrapper around <code>fn</code> if <code>objectory</code> package is installed,
-otherwise <code>None</code>.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-        <p>Example usage:</p>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.utils.imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">objectory_available</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nd">@objectory_available</span>
-<span class="gp">... </span><span class="k">def</span><span class="w"> </span><span class="nf">my_function</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="gp">... </span>    <span class="k">return</span> <span class="mi">42</span> <span class="o">+</span> <span class="n">n</span>
-<span class="gp">...</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">my_function</span><span class="p">()</span>
-</code></pre></div>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="startorch.utils.imports.plotly_available" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">startorch.utils.imports.plotly_available</span>
-
-
-<a href="#startorch.utils.imports.plotly_available" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">plotly_available</span><span class="p">(</span>
-    <span class="n">fn</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Implement a decorator to execute a function only if <code>plotly</code>
-package is installed.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>fn</code>
-            </td>
-            <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="typing.Any">Any</span>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The function to execute.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="typing.Any">Any</span>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>A wrapper around <code>fn</code> if <code>plotly</code> package is installed,
-otherwise <code>None</code>.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-        <p>Example usage:</p>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.utils.imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">plotly_available</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nd">@plotly_available</span>
-<span class="gp">... </span><span class="k">def</span><span class="w"> </span><span class="nf">my_function</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="gp">... </span>    <span class="k">return</span> <span class="mi">42</span> <span class="o">+</span> <span class="n">n</span>
-<span class="gp">...</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">my_function</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">is_plotly_available</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 
 
