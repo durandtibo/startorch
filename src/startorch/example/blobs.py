@@ -49,9 +49,14 @@ class BlobsClassification(ExampleGenerator):
 
     >>> import torch
     >>> from startorch.example import BlobsClassification
-    >>> generator = BlobsClassification(torch.rand(5, 4))
+    >>> generator = BlobsClassification(torch.zeros(2, 3))
     >>> generator
-    BlobsClassification(centers=tensor(...), cluster_std=tensor(...))
+    BlobsClassification(
+      (centers): tensor([[0., 0., 0.],
+                [0., 0., 0.]])
+      (cluster_std): tensor([[1., 1., 1.],
+                [1., 1., 1.]])
+    )
     >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
@@ -111,7 +116,14 @@ class BlobsClassification(ExampleGenerator):
         >>> from startorch.example import BlobsClassification
         >>> generator = BlobsClassification.create_uniform_centers()
         >>> generator
-        BlobsClassification(centers=tensor(...), cluster_std=tensor(...))
+        BlobsClassification(
+          (centers): tensor([[ 3.8536,  2.9586],
+                    [ 2.2147, -4.4290],
+                    [ 4.9818,  5.1388]])
+          (cluster_std): tensor([[1., 1.],
+                    [1., 1.],
+                    [1., 1.]])
+        )
         >>> batch = generator.generate((10,))
         >>> batch
         {'target': tensor([...]), 'feature': tensor([[...]])}

@@ -11,8 +11,10 @@ from coola.factory import OBJECT_TARGET
 
 import startorch
 from startorch import example, tensor, transformer
-from startorch.base import Configurable, _format_value, _has_configurable, is_config
+from startorch.base import Configurable, _format_value, _has_configurable, _is_classmethod_factory
 from startorch.transformer import example as example_transformer
+
+CALLS: list[str] = []
 
 
 class Point(Configurable):
@@ -20,9 +22,30 @@ class Point(Configurable):
         self._x = x
         self._y = y
 
+    @classmethod
+    def origin(cls) -> Point:
+        return cls(0)
+
+    @classmethod
+    def record(cls):  # noqa: ANN206
+        CALLS.append("record")
+
 
 class Point3(Point):
     pass
+
+
+class Outer:
+    class Inner(Configurable):
+        pass
+
+
+def make_point() -> Point:
+    return Point(1)
+
+
+def record_call():  # noqa: ANN201
+    CALLS.append("record_call")
 
 
 class NoArgument(Configurable):
@@ -39,12 +62,12 @@ class Variadic(Configurable):
 ##################################
 
 
-def test_configurable_repr_inline() -> None:
+def test_configurable_repr() -> None:
     assert repr(Point(1, 2.5)) == "Point(x=1, y=2.5)"
 
 
-def test_configurable_repr_string() -> None:
-    assert repr(Point("abc")) == "Point(x='abc', y=0.0)"
+def test_configurable_str() -> None:
+    assert str(Point("abc")) == "Point(x='abc', y=0.0)"
 
 
 def test_configurable_repr_no_argument() -> None:
@@ -65,6 +88,20 @@ def test_configurable_repr_nested_sequence() -> None:
     )
 
 
+def test_configurable_str_nested() -> None:
+    assert str(Point(Point(1), 2.0)) == "Point(\n  (x): Point(x=1, y=0.0)\n  (y): 2.0\n)"
+
+
+def test_configurable_repr_multiline_value() -> None:
+    assert repr(Point(torch.eye(2))) == (
+        "Point(\n  (x): tensor([[1., 0.],\n            [0., 1.]])\n  (y): 0.0\n)"
+    )
+
+
+def test_configurable_get_repr_args() -> None:
+    assert Point(1, 2.5)._get_repr_args() == {"x": 1, "y": 2.5}
+
+
 def test_configurable_resolve_object() -> None:
     point = Point(1)
     assert Point.resolve(point) is point
@@ -76,7 +113,32 @@ def test_configurable_resolve_child_object() -> None:
 
 
 def test_configurable_resolve_config() -> None:
-    assert repr(Point.resolve({OBJECT_TARGET: f"{__name__}.Point", "x": 3})) == "Point(x=3, y=0.0)"
+    point = Point.resolve({OBJECT_TARGET: f"{__name__}.Point", "x": 3})
+    assert point._get_repr_args() == {"x": 3, "y": 0.0}
+
+
+def test_configurable_resolve_function_with_return_annotation() -> None:
+    point = Point.resolve({OBJECT_TARGET: f"{__name__}.make_point"})
+    assert isinstance(point, Point)
+
+
+def test_configurable_resolve_classmethod_factory() -> None:
+    point = Point.resolve({OBJECT_TARGET: f"{__name__}.Point.origin"})
+    assert isinstance(point, Point)
+
+
+def test_configurable_resolve_function_without_annotation_is_not_called() -> None:
+    CALLS.clear()
+    with pytest.raises(TypeError, match=r"it was not called"):
+        Point.resolve({OBJECT_TARGET: f"{__name__}.record_call"})
+    assert CALLS == []
+
+
+def test_configurable_resolve_classmethod_without_annotation_is_not_called() -> None:
+    CALLS.clear()
+    with pytest.raises(TypeError, match=r"it was not called"):
+        Point.resolve({OBJECT_TARGET: f"{__name__}.Point.record"})
+    assert CALLS == []
 
 
 def test_configurable_resolve_config_wrong_kind() -> None:
@@ -84,23 +146,41 @@ def test_configurable_resolve_config_wrong_kind() -> None:
         Point.resolve({OBJECT_TARGET: "collections.Counter"})
 
 
-@pytest.mark.parametrize("value", [1, "abc", None, NoArgument()])
+def test_configurable_resolve_qualified_name() -> None:
+    with pytest.raises(TypeError, match=r"is not a Outer\.Inner instance"):
+        Outer.Inner.resolve(1)
+
+
+@pytest.mark.parametrize("value", [1, "abc", None, {"x": 1}, NoArgument()])
 def test_configurable_resolve_wrong_type(value: Any) -> None:
-    with pytest.raises(TypeError, match=r"expected a Point, got"):
+    with pytest.raises(TypeError, match=r"Received object is not a Point instance"):
         Point.resolve(value)
 
 
-###############################
-#     Tests for is_config     #
-###############################
+#############################################
+#     Tests for _is_classmethod_factory     #
+#############################################
 
 
-def test_is_config_true() -> None:
-    assert is_config({OBJECT_TARGET: f"{__name__}.Point3"}, Point)
+@pytest.mark.parametrize("target", [f"{__name__}.Point.origin", f"{__name__}.Point3.origin"])
+def test_is_classmethod_factory_true(target: str) -> None:
+    assert _is_classmethod_factory({OBJECT_TARGET: target}, Point)
 
 
-def test_is_config_false() -> None:
-    assert not is_config({OBJECT_TARGET: f"{__name__}.NoArgument"}, Point)
+@pytest.mark.parametrize(
+    "target", [f"{__name__}.Point", f"{__name__}.make_point", f"{__name__}.Point.record"]
+)
+def test_is_classmethod_factory_false(target: str) -> None:
+    assert not _is_classmethod_factory({OBJECT_TARGET: target}, Point)
+
+
+def test_is_classmethod_factory_other_class() -> None:
+    assert not _is_classmethod_factory({OBJECT_TARGET: f"{__name__}.Point.origin"}, NoArgument)
+
+
+@pytest.mark.parametrize("value", [1, None, {}, {"x": 1}, NoArgument()])
+def test_is_classmethod_factory_not_a_config(value: Any) -> None:
+    assert not _is_classmethod_factory(value, Point)
 
 
 #######################################
@@ -222,8 +302,6 @@ def _make_object(cls: type[Configurable]) -> Configurable:
         if parameter.default is inspect.Parameter.empty
         and parameter.kind not in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD)
     }
-    if cls.__name__ == "BlobsClassificationExampleGenerator":
-        kwargs["cluster_std"] = 1.0
     if cls.__name__ == "Clamp":
         kwargs["min"] = 0.0
     if cls.__name__ == "Binary":
