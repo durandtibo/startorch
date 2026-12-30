@@ -2,10 +2,10 @@
 
 Every generator is called with a `size` and fills it. A generator does not own a feature size.
 
-| Kind               | Call                             | Returns                                    |
-| ------------------ | -------------------------------- | ------------------------------------------ |
-| `TensorGenerator`  | `generate(size, *, rng=None)`    | a tensor of shape `size`                   |
-| `ExampleGenerator` | `generate(size, *, rng=None)`    | a dictionary; every value starts with `size` |
+| Kind               | Call                          | Returns                                      |
+| ------------------ | ----------------------------- | -------------------------------------------- |
+| `TensorGenerator`  | `generate(size, *, rng=None)` | a tensor of shape `size`                     |
+| `ExampleGenerator` | `generate(size, *, rng=None)` | a dictionary; every value starts with `size` |
 
 A _sequence generator_ is a tensor generator that needs a time axis: its size is
 `(batch_size, seq_len, *features)` and it needs at least 2 dimensions.

@@ -28,7 +28,8 @@ def exponential(
     max_value: torch.Tensor | None = None,
     rng: torch.Generator | None = None,
 ) -> torch.Tensor:
-    r"""Create a tensor filled with values sampled from an Exponential distribution.
+    r"""Create a tensor filled with values sampled from an Exponential
+    distribution.
 
     Args:
         rate: The rate, greater than 0.
@@ -78,7 +79,8 @@ def half_cauchy(
     max_value: torch.Tensor | None = None,
     rng: torch.Generator | None = None,
 ) -> torch.Tensor:
-    r"""Create a tensor filled with values sampled from a half-Cauchy distribution.
+    r"""Create a tensor filled with values sampled from a half-Cauchy
+    distribution.
 
     Args:
         scale: The scale, greater than 0.
@@ -123,7 +125,8 @@ def half_normal(
     max_value: torch.Tensor | None = None,
     rng: torch.Generator | None = None,
 ) -> torch.Tensor:
-    r"""Create a tensor filled with values sampled from a half-Normal distribution.
+    r"""Create a tensor filled with values sampled from a half-Normal
+    distribution.
 
     Args:
         std: The standard deviation of the underlying Normal
@@ -168,7 +171,8 @@ def log_normal(
     max_value: torch.Tensor | None = None,
     rng: torch.Generator | None = None,
 ) -> torch.Tensor:
-    r"""Create a tensor filled with values sampled from a log-Normal distribution.
+    r"""Create a tensor filled with values sampled from a log-Normal
+    distribution.
 
     Args:
         mean: The mean of the underlying Normal distribution.

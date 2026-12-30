@@ -40,7 +40,6 @@ UNARY_OPS: dict[str, Callable[[torch.Tensor], torch.Tensor]] = {
 }
 r"""The elementwise functions that ``Unary`` can apply."""
 
-
 class Unary(TensorTransformer):
     r"""Implement a tensor transformer that applies an elementwise function
     without argument.

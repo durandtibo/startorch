@@ -1,4 +1,5 @@
-r"""Contain the example generator that merges the keys of several generators."""
+r"""Contain the example generator that merges the keys of several
+generators."""
 
 from __future__ import annotations
 

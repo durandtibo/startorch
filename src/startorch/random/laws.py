@@ -1,9 +1,9 @@
 r"""Contain the table of the continuous laws and the sampler of the
 truncated laws.
 
-Each law is described by its standardized form (location 0 and scale
-1) in float64. ``cdf`` and ``icdf`` are accurate in the lower tail,
-``sf`` (survival) and ``isf`` (inverse survival) in the upper tail.
+Each law is described by its standardized form (location 0 and scale 1)
+in float64. ``cdf`` and ``icdf`` are accurate in the lower tail, ``sf``
+(survival) and ``isf`` (inverse survival) in the upper tail.
 """
 
 from __future__ import annotations

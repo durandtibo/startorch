@@ -21,7 +21,8 @@ def cauchy(
     max_value: torch.Tensor | None = None,
     rng: torch.Generator | None = None,
 ) -> torch.Tensor:
-    r"""Create a tensor filled with values sampled from a Cauchy distribution.
+    r"""Create a tensor filled with values sampled from a Cauchy
+    distribution.
 
     Args:
         loc: The location of the distribution.
@@ -66,7 +67,8 @@ def normal(
     max_value: torch.Tensor | None = None,
     rng: torch.Generator | None = None,
 ) -> torch.Tensor:
-    r"""Create a tensor filled with values sampled from a Normal distribution.
+    r"""Create a tensor filled with values sampled from a Normal
+    distribution.
 
     Args:
         mean: The mean of the distribution.
