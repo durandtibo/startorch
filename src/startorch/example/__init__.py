@@ -6,6 +6,7 @@ from __future__ import annotations
 __all__ = [
     "DAG",
     "Adding",
+    "Arithmetic",
     "BlobsClassification",
     "CheckerboardClassification",
     "Choice",
@@ -42,6 +43,7 @@ __all__ = [
 ]
 
 from startorch.example.adding import Adding
+from startorch.example.arithmetic import Arithmetic
 from startorch.example.base import ExampleGenerator, FlatExampleGenerator
 from startorch.example.blobs import BlobsClassification, make_uniform_blobs
 from startorch.example.checkerboard import CheckerboardClassification
