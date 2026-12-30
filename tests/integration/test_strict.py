@@ -220,6 +220,10 @@ CASES: dict[str, Callable[[], object]] = {
     "example.Lorenz.beta": lambda: example.Lorenz(beta=NAN),
     "example.Lorenz.dt": lambda: example.Lorenz(dt=NAN),
     "example.Lorenz.warmup": lambda: example.Lorenz(warmup=NAN),
+    "example.NGram.num_tokens": lambda: example.NGram(num_tokens=NAN),
+    "example.NGram.order": lambda: example.NGram(order=NAN),
+    "example.NGram.concentration": lambda: example.NGram(concentration=NAN),
+    "example.NGram.seed": lambda: example.NGram(seed=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

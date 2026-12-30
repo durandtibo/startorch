@@ -159,6 +159,7 @@ EXAMPLE_GENERATORS = {
     "example.Arithmetic": {},
     "example.Ranking": {},
     "example.Lorenz": {},
+    "example.NGram": {},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -690,6 +691,7 @@ POSITIONAL_PARAMETERS = {
     "sequence.HawkesProcess": [],
     "example.Ranking": [],
     "example.Lorenz": [],
+    "example.NGram": [],
 }
 
 
