@@ -6,6 +6,7 @@ from coola.validation import validate_isinstance
 
 __all__ = ["Remove", "Select"]
 
+from abc import ABC
 from typing import TYPE_CHECKING
 
 from typing_extensions import override
@@ -19,7 +20,44 @@ if TYPE_CHECKING:
     import torch
 
 
-class Select(ExampleTransformer):
+class _KeyTransformer(ExampleTransformer, ABC):
+    r"""Define the base class of the transformers that work on a set of
+    keys.
+
+    Args:
+        keys: The keys.
+        missing_ok: If ``False``, an exception is raised if a key is
+            missing.
+
+    Raises:
+        TypeError: if ``keys`` is a string or ``missing_ok`` is not a
+            ``bool``.
+    """
+
+    def __init__(self, keys: Sequence[str], *, missing_ok: bool = False) -> None:
+        super().__init__()
+        if isinstance(keys, str):
+            msg = f"`keys` has to be a collection of keys, not a string (received {keys!r})"
+            raise TypeError(msg)
+        self._keys = tuple(keys)
+        validate_isinstance(missing_ok, bool, name="missing_ok")
+        self._missing_ok = missing_ok
+
+    def _check_keys(self, data: dict[str, torch.Tensor]) -> None:
+        r"""Check that the keys exist, unless they can be missing.
+
+        Args:
+            data: The batch of examples.
+
+        Raises:
+            KeyError: if a key is missing and ``missing_ok`` is
+                ``False``.
+        """
+        if not self._missing_ok:
+            validate_keys(data=data, keys=self._keys)
+
+
+class Select(_KeyTransformer):
     r"""Implement a transformer that keeps only some keys.
 
     Args:
@@ -43,15 +81,6 @@ class Select(ExampleTransformer):
     ```
     """
 
-    def __init__(self, keys: Sequence[str], *, missing_ok: bool = False) -> None:
-        super().__init__()
-        if isinstance(keys, str):
-            msg = f"`keys` has to be a collection of keys, not a string (received {keys!r})"
-            raise TypeError(msg)
-        self._keys = tuple(keys)
-        validate_isinstance(missing_ok, bool, name="missing_ok")
-        self._missing_ok = missing_ok
-
     @override
     def transform(
         self,
@@ -59,12 +88,11 @@ class Select(ExampleTransformer):
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:
-        if not self._missing_ok:
-            validate_keys(data=data, keys=self._keys)
+        self._check_keys(data)
         return {key: data[key] for key in self._keys if key in data}
 
 
-class Remove(ExampleTransformer):
+class Remove(_KeyTransformer):
     r"""Implement a transformer that removes some keys.
 
     Args:
@@ -88,15 +116,6 @@ class Remove(ExampleTransformer):
     ```
     """
 
-    def __init__(self, keys: Sequence[str], *, missing_ok: bool = False) -> None:
-        super().__init__()
-        if isinstance(keys, str):
-            msg = f"`keys` has to be a collection of keys, not a string (received {keys!r})"
-            raise TypeError(msg)
-        self._keys = tuple(keys)
-        validate_isinstance(missing_ok, bool, name="missing_ok")
-        self._missing_ok = missing_ok
-
     @override
     def transform(
         self,
@@ -104,6 +123,5 @@ class Remove(ExampleTransformer):
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:
-        if not self._missing_ok:
-            validate_keys(data=data, keys=self._keys)
+        self._check_keys(data)
         return {key: value for key, value in data.items() if key not in self._keys}

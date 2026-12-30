@@ -4,18 +4,12 @@ from __future__ import annotations
 
 __all__ = ["Exponential"]
 
-from typing import TYPE_CHECKING
 
 from startorch.random import exponential
-from startorch.tensor.base import TensorGenerator, resolve_bounds, resolve_parameter, sample_float
-
-if TYPE_CHECKING:
-    import torch
-
-    from startorch.utils.typing import Size
+from startorch.tensor.base import BoundedGenerator, TensorGenerator, resolve_parameter
 
 
-class Exponential(TensorGenerator):
+class Exponential(BoundedGenerator):
     r"""Implement a tensor generator that samples values from an Exponential distribution.
 
     Each parameter is a number, a tensor generator or the
@@ -50,15 +44,5 @@ class Exponential(TensorGenerator):
         min_value: TensorGenerator | dict | float | None = None,
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
-        super().__init__()
         self._rate = resolve_parameter(rate, "rate", positive=True)
-        self._min_value, self._max_value = resolve_bounds(min_value, max_value)
-
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        rate = sample_float(self._rate, size, rng)
-        return exponential(
-            rate,
-            min_value=sample_float(self._min_value, size, rng),
-            max_value=sample_float(self._max_value, size, rng),
-            rng=rng,
-        )
+        super().__init__(exponential, (self._rate,), min_value=min_value, max_value=max_value)

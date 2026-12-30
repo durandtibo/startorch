@@ -36,6 +36,13 @@ has at least 2 dimensions.
 A generator of independent examples subclasses `FlatExampleGenerator` and implements
 `_generate_flat(num_examples, *, rng)`, which creates a flat batch: any `size` then works.
 
+Two more base classes hold what several generators share:
+
+- `startorch.tensor.base.BoundedGenerator`, for a law with optional `min_value` and `max_value`: it
+  samples the parameters, then the bounds, and calls the function of the law.
+- `startorch.example.base.NoisyRegression`, for a regression dataset: a child implements
+  `_make_data`, which creates the features and the targets without noise.
+
 An example generator subclasses `ExampleGenerator`, implements `_generate` and returns a dictionary whose values start
 with `size`.
 

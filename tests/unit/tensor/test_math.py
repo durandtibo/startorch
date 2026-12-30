@@ -4,9 +4,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 import torch
+from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.tensor import Add, Div, Fmod, Full, Mul, Normal, Sub
+from startorch.tensor.math import _BinaryGenerator, _ReduceGenerator
 
 if TYPE_CHECKING:
     from startorch.tensor import TensorGenerator
@@ -104,3 +106,13 @@ def test_combinator_generate_same_random_seed(generator: TensorGenerator) -> Non
         generator.generate((2, 3), rng=make_torch_generator(1)),
         generator.generate((2, 3), rng=make_torch_generator(1)),
     )
+
+
+def test__reduce_generator_left_to_right() -> None:
+    generator = _ReduceGenerator([Full(10), Full(3), Full(2)], torch.sub)
+    assert objects_are_equal(generator.generate((2,)), torch.full((2,), 5))
+
+
+def test__binary_generator_operand_order() -> None:
+    generator = _BinaryGenerator(Full(10), Full(3), torch.sub)
+    assert objects_are_equal(generator.generate((2,)), torch.full((2,), 7))

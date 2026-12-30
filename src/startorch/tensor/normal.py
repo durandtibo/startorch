@@ -4,18 +4,12 @@ from __future__ import annotations
 
 __all__ = ["HalfNormal", "LogNormal", "Normal"]
 
-from typing import TYPE_CHECKING
 
 from startorch.random import half_normal, log_normal, normal
-from startorch.tensor.base import TensorGenerator, resolve_bounds, resolve_parameter, sample_float
-
-if TYPE_CHECKING:
-    import torch
-
-    from startorch.utils.typing import Size
+from startorch.tensor.base import BoundedGenerator, TensorGenerator, resolve_parameter
 
 
-class Normal(TensorGenerator):
+class Normal(BoundedGenerator):
     r"""Implement a tensor generator that samples values from a Normal distribution.
 
     Each parameter is a number, a tensor generator or the
@@ -52,24 +46,12 @@ class Normal(TensorGenerator):
         min_value: TensorGenerator | dict | float | None = None,
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
-        super().__init__()
         self._mean = resolve_parameter(mean, "mean")
         self._std = resolve_parameter(std, "std", positive=True)
-        self._min_value, self._max_value = resolve_bounds(min_value, max_value)
-
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        mean = sample_float(self._mean, size, rng)
-        std = sample_float(self._std, size, rng)
-        return normal(
-            mean,
-            std,
-            min_value=sample_float(self._min_value, size, rng),
-            max_value=sample_float(self._max_value, size, rng),
-            rng=rng,
-        )
+        super().__init__(normal, (self._mean, self._std), min_value=min_value, max_value=max_value)
 
 
-class HalfNormal(TensorGenerator):
+class HalfNormal(BoundedGenerator):
     r"""Implement a tensor generator that samples values from a half-Normal distribution.
 
     Each parameter is a number, a tensor generator or the
@@ -104,21 +86,11 @@ class HalfNormal(TensorGenerator):
         min_value: TensorGenerator | dict | float | None = None,
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
-        super().__init__()
         self._std = resolve_parameter(std, "std", positive=True)
-        self._min_value, self._max_value = resolve_bounds(min_value, max_value)
-
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        std = sample_float(self._std, size, rng)
-        return half_normal(
-            std,
-            min_value=sample_float(self._min_value, size, rng),
-            max_value=sample_float(self._max_value, size, rng),
-            rng=rng,
-        )
+        super().__init__(half_normal, (self._std,), min_value=min_value, max_value=max_value)
 
 
-class LogNormal(TensorGenerator):
+class LogNormal(BoundedGenerator):
     r"""Implement a tensor generator that samples values from a log-Normal distribution.
 
     Each parameter is a number, a tensor generator or the
@@ -156,18 +128,8 @@ class LogNormal(TensorGenerator):
         min_value: TensorGenerator | dict | float | None = None,
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
-        super().__init__()
         self._mean = resolve_parameter(mean, "mean")
         self._std = resolve_parameter(std, "std", positive=True)
-        self._min_value, self._max_value = resolve_bounds(min_value, max_value)
-
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        mean = sample_float(self._mean, size, rng)
-        std = sample_float(self._std, size, rng)
-        return log_normal(
-            mean,
-            std,
-            min_value=sample_float(self._min_value, size, rng),
-            max_value=sample_float(self._max_value, size, rng),
-            rng=rng,
+        super().__init__(
+            log_normal, (self._mean, self._std), min_value=min_value, max_value=max_value
         )

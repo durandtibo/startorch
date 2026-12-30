@@ -62,3 +62,14 @@ def test_selection_incorrect_missing_ok(cls: type) -> None:
 def test_selection_string_keys(cls: type) -> None:
     with pytest.raises(TypeError, match=r"`keys` has to be a collection of keys"):
         cls("abc")
+
+
+def test__key_transformer_check_keys_missing() -> None:
+    with pytest.raises(KeyError, match=r"Missing key: a"):
+        Select(["a"])._check_keys({})
+
+
+def test__key_transformer_check_keys_missing_ok() -> None:
+    data = {}
+    Select(["a"], missing_ok=True)._check_keys(data)
+    assert data == {}

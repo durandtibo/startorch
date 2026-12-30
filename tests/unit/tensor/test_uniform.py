@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import math
+from unittest.mock import Mock
 
 import pytest
 import torch
+from coola.equality import objects_are_equal
 
-from startorch.tensor import Add, AsinhUniform, Integer, LogUniform, Uniform
-from startorch.tensor.uniform import _validate_integer_range
+from startorch.tensor import Add, AsinhUniform, Full, Integer, LogUniform, Uniform
+from startorch.tensor.uniform import _UniformFamilyGenerator, _validate_integer_range
 
 #############################################
 #     Tests for _validate_integer_range     #
@@ -44,3 +46,14 @@ def test_uniform_infinite_sampled_bound() -> None:
     generator = Uniform(0.0, Add([math.inf]))
     with pytest.raises(ValueError, match=r"`high` values have to be finite"):
         generator.generate((4,))
+
+
+def test__uniform_family_generator_calls_the_law() -> None:
+    law = Mock(return_value=torch.ones(2))
+    _UniformFamilyGenerator(law, Full(1.0), Full(2.0)).generate((2,))
+    assert objects_are_equal(law.call_args.args, (torch.ones(2), torch.full((2,), 2.0)))
+
+
+def test__uniform_family_generator_incorrect_bounds() -> None:
+    with pytest.raises(ValueError, match=r"`low` that is higher"):
+        _UniformFamilyGenerator(Mock(), Full(2.0), Full(1.0))
