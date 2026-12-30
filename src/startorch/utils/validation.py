@@ -16,6 +16,7 @@ __all__ = [
     "validate_noise_std",
     "validate_ordered",
     "validate_positive",
+    "validate_probability",
     "validate_same_shape",
     "validate_size",
 ]
@@ -259,6 +260,32 @@ def validate_positive(value: torch.Tensor, name: str) -> None:
     """
     if not torch.all(value > 0):
         msg = f"All the `{name}` values have to be greater than 0"
+        raise ValueError(msg)
+
+
+def validate_probability(value: torch.Tensor, name: str) -> None:
+    r"""Check if all the values of a tensor are probabilities.
+
+    Args:
+        value: The tensor to check.
+        name: The variable name.
+
+    Raises:
+        ValueError: if at least one value is not in ``[0, 1]`` (``nan``
+            is not).
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.validation import validate_probability
+    >>> validate_probability(torch.tensor([0.0, 0.5, 1.0]), name="prob")
+
+    ```
+    """
+    if not torch.all((value >= 0) & (value <= 1)):
+        msg = f"All the `{name}` values have to be in [0, 1]"
         raise ValueError(msg)
 
 

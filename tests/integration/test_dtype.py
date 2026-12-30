@@ -57,6 +57,10 @@ def test_poisson_dtype(dtype: torch.dtype) -> None:
     assert random.poisson(torch.ones(3, dtype=dtype)).dtype == torch.float32
 
 
+def test_bernoulli_dtype() -> None:
+    assert random.bernoulli(torch.ones(3, dtype=torch.float64)).dtype == torch.float32
+
+
 def test_normal_same_values_for_float32_and_float64_parameters() -> None:
     values = [
         random.normal(

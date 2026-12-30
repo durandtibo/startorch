@@ -49,6 +49,7 @@ if TYPE_CHECKING:
             [[0.390448213, 0.600895345], [0.256572485, 0.793641329]],
         ),
         (t.Add([t.Normal(), 1.0]), [[1.336690426, 1.128809452], [1.234462380, 1.230333090]]),
+        (t.Bernoulli(0.5), [[0.0, 0.0], [1.0, 0.0]]),
     ],
     ids=lambda value: type(value).__name__ if not isinstance(value, list) else "",
 )

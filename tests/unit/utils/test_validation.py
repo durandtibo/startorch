@@ -15,6 +15,7 @@ from startorch.utils.validation import (
     validate_noise_std,
     validate_ordered,
     validate_positive,
+    validate_probability,
     validate_same_shape,
     validate_size,
 )
@@ -249,3 +250,19 @@ def test_validate_finite_width(low: float | list, high: float | list) -> None:
 def test_validate_finite_width_incorrect(low: float | list, high: float | list) -> None:
     with pytest.raises(ValueError, match=r"All the `high - low` values have to be finite"):
         validate_finite_width(torch.tensor(low), torch.tensor(high), "low", "high")
+
+
+##########################################
+#     Tests for validate_probability     #
+##########################################
+
+
+@pytest.mark.parametrize("value", [[], [0.0], [0.5, 1.0]])
+def test_validate_probability_valid(value: list[float]) -> None:
+    validate_probability(torch.tensor(value), "prob")
+
+
+@pytest.mark.parametrize("value", [-0.1, 1.1, math.nan, math.inf])
+def test_validate_probability_invalid(value: float) -> None:
+    with pytest.raises(ValueError, match=r"All the `prob` values have to be in \[0, 1\]"):
+        validate_probability(torch.tensor([0.5, value]), "prob")

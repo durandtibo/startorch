@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __all__ = [
     "asinh_uniform",
+    "bernoulli",
     "cauchy",
     "exponential",
     "half_cauchy",
@@ -17,6 +18,7 @@ __all__ = [
 
 from startorch.random.functions import (
     asinh_uniform,
+    bernoulli,
     cauchy,
     exponential,
     half_cauchy,

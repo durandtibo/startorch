@@ -13,6 +13,7 @@ from coola.random import make_torch_generator
 from startorch.tensor import (
     Add,
     AsinhUniform,
+    Bernoulli,
     Cauchy,
     Exponential,
     HalfCauchy,
@@ -46,6 +47,7 @@ GENERATORS = [
     Normal(min_value=-1.0, max_value=1.0),
     Poisson(),
     Uniform(),
+    Bernoulli(),
 ]
 
 ##########################################

@@ -12,6 +12,7 @@ from startorch.utils.validation import (
     validate_integer,
     validate_ordered,
     validate_positive,
+    validate_probability,
     validate_size,
 )
 
@@ -22,6 +23,7 @@ __all__ = [
     "resolve_bounds",
     "resolve_int",
     "resolve_parameter",
+    "resolve_probability",
     "sample_float",
     "sample_int",
 ]
@@ -347,6 +349,42 @@ def resolve_parameter(value: object, name: str, *, positive: bool = False) -> Te
         if positive:
             validate_positive(tensor, name)
         validate_all_finite(tensor, name)
+    return generator
+
+
+def resolve_probability(value: object, name: str, *, positive: bool = False) -> TensorGenerator:
+    r"""Get the generator of a probability.
+
+    A constant value is checked here. The values of another generator
+    are checked when they are sampled.
+
+    Args:
+        value: A tensor generator, its configuration or a number.
+        name: The name of the parameter.
+        positive: If ``True``, a constant value has to be greater than
+            0.
+
+    Returns:
+        The tensor generator.
+
+    Raises:
+        TypeError: if the value does not give a tensor generator.
+        ValueError: if the value is constant and is not in ``[0, 1]``,
+            or is 0 while ``positive`` is ``True``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor.base import resolve_probability
+    >>> resolve_probability(0.5, "prob")
+    Full(value=0.5, dtype=None)
+
+    ```
+    """
+    generator = resolve_parameter(value, name, positive=positive)
+    if isinstance(generator, Full):
+        validate_probability(torch.as_tensor(generator._value), name)
     return generator
 
 

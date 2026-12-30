@@ -10,6 +10,7 @@ from __future__ import annotations
 
 __all__ = [
     "asinh_uniform",
+    "bernoulli",
     "cauchy",
     "exponential",
     "half_cauchy",
@@ -40,6 +41,7 @@ from startorch.utils.validation import (
     validate_finite_width,
     validate_ordered,
     validate_positive,
+    validate_probability,
     validate_same_shape,
 )
 
@@ -179,6 +181,37 @@ def asinh_uniform(
     values = torch.rand(size=high.shape, generator=rng, device=get_device(rng))
     asinh_low = low.asinh()
     return values.mul(high.asinh() - asinh_low).add(asinh_low).sinh().clamp(min=low, max=high)
+
+
+def bernoulli(prob: torch.Tensor, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    r"""Create a tensor filled with values sampled from a Bernoulli
+    distribution.
+
+    Args:
+        prob: The probability of 1, in ``[0, 1]``.
+        rng: An optional random number generator.
+
+    Returns:
+        A tensor of 0 and 1 of the default floating data type, with the
+            shape of ``prob``, on the device of ``rng``.
+
+    Raises:
+        ValueError: if a value of ``prob`` is not in ``[0, 1]``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.random import bernoulli
+    >>> bernoulli(torch.tensor([0.0, 1.0]))
+    tensor([0., 1.])
+
+    ```
+    """
+    (prob,) = _prepare(rng, prob=prob)
+    validate_probability(prob, "prob")
+    return torch.bernoulli(prob, generator=rng)
 
 
 def cauchy(
