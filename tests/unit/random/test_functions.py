@@ -12,6 +12,7 @@ from coola.random import make_torch_generator
 from startorch.random import (
     asinh_uniform,
     bernoulli,
+    beta,
     binomial,
     cauchy,
     exponential,
@@ -1022,3 +1023,39 @@ def test_negative_binomial_incorrect_parameter(
 ) -> None:
     with pytest.raises(ValueError, match=match):
         negative_binomial(torch.tensor([num_successes]), torch.tensor([prob]))
+
+
+##########################
+#     Tests for beta     #
+##########################
+
+
+def test_beta_shape_and_range() -> None:
+    values = beta(torch.ones(2, 3), torch.ones(2, 3), rng=make_torch_generator(1))
+    assert values.shape == (2, 3)
+
+
+def test_beta_range() -> None:
+    values = beta(torch.ones(100), torch.ones(100), rng=make_torch_generator(1))
+    assert torch.all((values >= 0) & (values <= 1))
+
+
+def test_beta_same_seed() -> None:
+    parameter = torch.ones(10)
+    assert objects_are_equal(
+        beta(parameter, parameter, rng=make_torch_generator(1)),
+        beta(parameter, parameter, rng=make_torch_generator(1)),
+    )
+
+
+@pytest.mark.parametrize(
+    ("alpha", "beta_value", "name"), [(0.0, 1.0, "alpha"), (1.0, -1.0, "beta")]
+)
+def test_beta_incorrect_parameter(alpha: float, beta_value: float, name: str) -> None:
+    with pytest.raises(ValueError, match=rf"All the `{name}` values have to be greater than 0"):
+        beta(torch.tensor([alpha]), torch.tensor([beta_value]))
+
+
+def test_beta_incorrect_shapes() -> None:
+    with pytest.raises(ValueError, match=r"Incorrect shapes"):
+        beta(torch.ones(2), torch.ones(3))

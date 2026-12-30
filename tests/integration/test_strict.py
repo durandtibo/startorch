@@ -121,6 +121,8 @@ CASES: dict[str, Callable[[], object]] = {
     "tensor.Binomial.prob": lambda: tensor.Binomial(prob=NAN),
     "tensor.NegativeBinomial.num_successes": lambda: tensor.NegativeBinomial(num_successes=NAN),
     "tensor.NegativeBinomial.prob": lambda: tensor.NegativeBinomial(prob=NAN),
+    "tensor.Beta.alpha": lambda: tensor.Beta(alpha=NAN),
+    "tensor.Beta.beta": lambda: tensor.Beta(beta=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
