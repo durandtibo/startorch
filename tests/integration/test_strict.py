@@ -175,6 +175,8 @@ CASES: dict[str, Callable[[], object]] = {
     "example.Survival.censoring_scale": lambda: example.Survival(censoring_scale=NAN),
     "example.Survival.seed": lambda: example.Survival(seed=NAN),
     "sequence.PoissonProcess.rate": lambda: sequence.PoissonProcess(rate=NAN),
+    "example.Parentheses.num_types": lambda: example.Parentheses(num_types=NAN),
+    "example.Parentheses.min_pairs": lambda: example.Parentheses(min_pairs=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

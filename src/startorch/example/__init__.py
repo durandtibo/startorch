@@ -21,6 +21,7 @@ __all__ = [
     "Merge",
     "MoonsClassification",
     "Node",
+    "Parentheses",
     "Periodic",
     "SparseUncorrelated",
     "Survival",
@@ -43,6 +44,7 @@ from startorch.example.fields import Fields
 from startorch.example.friedman import Friedman1Regression, Friedman2Regression, Friedman3Regression
 from startorch.example.hypercube import HypercubeClassification
 from startorch.example.merge import Merge
+from startorch.example.parentheses import Parentheses
 from startorch.example.periodic import Periodic
 from startorch.example.regression import LinearRegression, make_uniform_linear_regression
 from startorch.example.sparse_uncorrelated import SparseUncorrelated
