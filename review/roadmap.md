@@ -281,3 +281,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Mask convention      | #1099 |
 | Classification       | #1100 |
 | Arma                 | #1101 |
+| Copy task            | #1102 |

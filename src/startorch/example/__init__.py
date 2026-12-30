@@ -9,6 +9,7 @@ __all__ = [
     "Choice",
     "CirclesClassification",
     "Classification",
+    "Copy",
     "ExampleGenerator",
     "Fields",
     "FlatExampleGenerator",
@@ -35,6 +36,7 @@ from startorch.example.base import ExampleGenerator, FlatExampleGenerator
 from startorch.example.blobs import BlobsClassification, make_uniform_blobs
 from startorch.example.choice import Choice
 from startorch.example.classification import Classification
+from startorch.example.copy import Copy
 from startorch.example.dag import DAG, Node
 from startorch.example.fields import Fields
 from startorch.example.friedman import Friedman1Regression, Friedman2Regression, Friedman3Regression
