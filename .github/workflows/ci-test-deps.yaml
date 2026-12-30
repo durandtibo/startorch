@@ -16,7 +16,8 @@ permissions: {}
 jobs:
   # Get the extra names from pyproject.toml, and their version bounds from
   # dev/config/package_versions.json.
-  # The required dependencies are not extras, so they are added explicitly.
+  # The required dependencies are not extras, so they are added explicitly, as is
+  # numpy, which the matplotlib extra installs.
   get-deps:
     permissions:
       contents: read

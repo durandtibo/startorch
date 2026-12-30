@@ -19,7 +19,8 @@ PyTorch, from recipes that you compose. The properties below hold for every publ
 | Extensible with one method | A [custom generator](writing_generator.md) implements one method. The size check, `repr`, configuration and reshaping come for free.                                                                                                                   |
 | Small surface              | One public name per class, one class per behaviour, one way to create a given output, except the shortcut `tensor.Linear`. `sequence` is for what needs a time axis.                                                                                   |
 | Consistent with `coola`    | A helper that `coola` provides is used, not rewritten, and names follow `coola` (`validate_*`, `resolve_*`, `make_*`, `sample_*`).                                                                                                                     |
-| Lazy optional libraries    | `matplotlib` is the only optional library. Importing `startorch`, or any of its subpackages, does not import it.                                                                                                                                       |
+| Lazy optional libraries    | `matplotlib` and `numpy` are optional and only `plot` uses them. Importing `startorch`, or any of its subpackages, needs neither.                                                                                                                      |
+| PyTorch first              | Data is a `torch.Tensor`, a number or a (nested) list. Only `plot` accepts NumPy arrays.                                                                                                                                                               |
 
 A tensor that `generate` returns belongs to the caller. An example transformer returns a new
 dictionary, but the values that it does not compute are the tensors of its input.
