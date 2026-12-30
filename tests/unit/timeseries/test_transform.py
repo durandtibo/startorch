@@ -4,13 +4,13 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.tensor import Normal
-from startorch.tensor.transformer import Clamp
 from startorch.timeseries import (
     SequenceTimeSeries,
     TransformTimeSeriesGenerator,
     VanillaTimeSeriesGenerator,
 )
-from startorch.transformer import TensorTransformer
+from startorch.transformer import Clamp
+from startorch.transformer.example import Apply
 from startorch.utils.seed import get_torch_generator
 
 ##################################################
@@ -27,7 +27,7 @@ def test_transform_str() -> None:
                     "label": torch.ones(4, 10),
                 }
             ),
-            transformer=TensorTransformer(
+            transformer=Apply(
                 transformer=Clamp(min=2.0, max=5.0), input="value", output="value_transformed"
             ),
         )
@@ -39,7 +39,7 @@ def test_transform_generate() -> None:
         generator=VanillaTimeSeriesGenerator(
             {"value": torch.arange(40, dtype=torch.float).view(4, 10), "label": torch.ones(4, 10)}
         ),
-        transformer=TensorTransformer(
+        transformer=Apply(
             transformer=Clamp(min=2.0, max=5.0), input="value", output="value_transformed"
         ),
     ).generate(batch_size=4, seq_len=10)
@@ -79,7 +79,7 @@ def test_transform_generate_same_random_seed() -> None:
         generator=SequenceTimeSeries(
             {"value": Normal(), "time": Normal()},
         ),
-        transformer=TensorTransformer(
+        transformer=Apply(
             transformer=Clamp(min=-1.0, max=1.0), input="value", output="value_transformed"
         ),
     )
@@ -94,7 +94,7 @@ def test_transform_generate_different_random_seeds() -> None:
         generator=SequenceTimeSeries(
             {"value": Normal(), "time": Normal()},
         ),
-        transformer=TensorTransformer(
+        transformer=Apply(
             transformer=Clamp(min=-1.0, max=1.0), input="value", output="value_transformed"
         ),
     )

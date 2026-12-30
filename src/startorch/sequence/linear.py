@@ -7,6 +7,7 @@ __all__ = ["Linear"]
 from typing import TYPE_CHECKING
 
 from startorch.tensor.base import TensorGenerator
+from startorch.utils.tensor import linear
 
 if TYPE_CHECKING:
     import torch
@@ -50,4 +51,4 @@ class Linear(TensorGenerator):
     ) -> torch.Tensor:
         value = self._value.generate(size, rng=rng)
         slope = self._slope.generate(size, rng=rng)
-        return value * slope + self._intercept.generate(size, rng=rng)
+        return linear(value, slope, self._intercept.generate(size, rng=rng))

@@ -8,8 +8,8 @@ from startorch.example import (
     TransformExampleGenerator,
     VanillaExampleGenerator,
 )
-from startorch.tensor.transformer import Clamp
-from startorch.transformer import TensorTransformer
+from startorch.transformer import Clamp
+from startorch.transformer.example import Apply
 from startorch.utils.seed import get_torch_generator
 
 ###############################################
@@ -23,7 +23,7 @@ def test_transform_str() -> None:
             generator=VanillaExampleGenerator(
                 {"value": torch.arange(30).view(10, 3), "label": torch.arange(10)}
             ),
-            transformer=TensorTransformer(
+            transformer=Apply(
                 transformer=Clamp(min=2.0, max=5.0), input="value", output="value_transformed"
             ),
         )
@@ -35,7 +35,7 @@ def test_transform_generate() -> None:
         generator=VanillaExampleGenerator(
             {"value": torch.arange(30, dtype=torch.float).view(10, 3), "label": torch.arange(10)}
         ),
-        transformer=TensorTransformer(
+        transformer=Apply(
             transformer=Clamp(min=2.0, max=5.0), input="value", output="value_transformed"
         ),
     ).generate(batch_size=5)
@@ -70,7 +70,7 @@ def test_transform_generate() -> None:
 def test_transform_generate_same_random_seed() -> None:
     generator = TransformExampleGenerator(
         generator=HypercubeClassification(num_classes=5, feature_size=6),
-        transformer=TensorTransformer(
+        transformer=Apply(
             transformer=Clamp(min=-1.0, max=1.0), input="feature", output="feature_transformed"
         ),
     )
@@ -83,7 +83,7 @@ def test_transform_generate_same_random_seed() -> None:
 def test_transform_generate_different_random_seeds() -> None:
     generator = TransformExampleGenerator(
         generator=HypercubeClassification(num_classes=5, feature_size=6),
-        transformer=TensorTransformer(
+        transformer=Apply(
             transformer=Clamp(min=-1.0, max=1.0), input="feature", output="vfeature_transformed"
         ),
     )

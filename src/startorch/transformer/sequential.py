@@ -1,88 +1,48 @@
-r"""Contain the implementation a transformer that sequentially computes
-transformations."""
+r"""Contain the sequential tensor transformer."""
 
 from __future__ import annotations
 
-__all__ = ["SequentialTransformer"]
+__all__ = ["Sequential"]
 
-import logging
 from typing import TYPE_CHECKING
 
-from startorch.transformer.base import (
-    BaseTransformer,
-)
+from startorch.transformer.base import TensorTransformer
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable, Sequence
+    from collections.abc import Sequence
 
     import torch
 
-logger = logging.getLogger(__name__)
 
-
-class SequentialTransformer(BaseTransformer):
-    r"""Implement a transformer that sequentially computes
-    transformations.
+class Sequential(TensorTransformer):
+    r"""Implement a tensor transformer that applies transformers in order.
 
     Args:
-        transformers: The sequence of transformers or their
-            configurations.
+        transformers: The tensor transformers or their configurations.
 
     Example usage:
 
     ```pycon
 
     >>> import torch
-    >>> from startorch.transformer import Sequential, TensorTransformer
-    >>> from startorch.tensor.transformer import Abs, Clamp
-    >>> transformer = Sequential(
-    ...     [
-    ...         TensorTransformer(transformer=Abs(), input="input", output="output1"),
-    ...         TensorTransformer(
-    ...             transformer=Clamp(min=-1, max=2), input="input", output="output2"
-    ...         ),
-    ...     ]
-    ... )
-    >>> transformer
-    SequentialTransformer(
-      (transformers): (
-          (0): TensorTransformer(
-              (transformer): AbsTensorTransformer()
-              (input): 'input'
-              (output): 'output1'
-              (exist_ok): False
-            )
-          (1): TensorTransformer(
-              (transformer): ClampTensorTransformer(min=-1, max=2)
-              (input): 'input'
-              (output): 'output2'
-              (exist_ok): False
-            )
-        )
-    )
-    >>> data = {"input": torch.tensor([[1.0, -2.0, 3.0], [-4.0, 5.0, -6.0]])}
-    >>> out = transformer.transform(data)
-    >>> out
-    {'input': tensor([[ 1., -2.,  3.],
-                      [-4.,  5., -6.]]),
-     'output1': tensor([[1., 2., 3.],
-                        [4., 5., 6.]]),
-     'output2': tensor([[ 1., -1.,  2.],
-                        [-1.,  2., -1.]])}
+    >>> from startorch.transformer import Sequential, Unary
+    >>> transformer = Sequential([Unary("abs"), Unary("sqrt")])
+    >>> transformer.transform(torch.tensor([-4.0, 9.0]))
+    tensor([2., 3.])
 
     ```
     """
 
-    def __init__(self, transformers: Sequence[BaseTransformer | dict]) -> None:
+    def __init__(self, transformers: Sequence[TensorTransformer | dict]) -> None:
         super().__init__()
-        self._transformers = [BaseTransformer.resolve(transformer) for transformer in transformers]
+        self._transformers = [TensorTransformer.resolve(item) for item in transformers]
 
     def transform(
         self,
-        data: dict[Hashable, torch.Tensor],
+        tensor: torch.Tensor,
         *,
         rng: torch.Generator | None = None,
-    ) -> dict[Hashable, torch.Tensor]:
+    ) -> torch.Tensor:
         for transformer in self._transformers:
-            data = transformer.transform(data, rng=rng)
-        return data
+            tensor = transformer.transform(tensor, rng=rng)
+        return tensor
