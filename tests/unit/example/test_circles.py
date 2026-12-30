@@ -30,7 +30,7 @@ def test_circles_classification_noise_std(noise_std: float) -> None:
 def test_circles_classification_incorrect_noise_std() -> None:
     with pytest.raises(
         RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater than 0",
+        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         CirclesClassification(noise_std=-1)
 
@@ -142,7 +142,7 @@ def test_make_circles_classification_incorrect_num_examples(num_examples: int) -
 def test_make_circles_classification_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
         RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater than 0",
+        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         make_circles_classification(noise_std=noise_std)
 

@@ -30,7 +30,7 @@ def test_swiss_roll_noise_std(noise_std: float) -> None:
 def test_swiss_roll_incorrect_noise_std() -> None:
     with pytest.raises(
         RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater than 0",
+        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         SwissRoll(noise_std=-1)
 
@@ -127,7 +127,7 @@ def test_make_swiss_roll_incorrect_num_examples(num_examples: int) -> None:
 def test_make_swiss_roll_incorrect_noise_std() -> None:
     with pytest.raises(
         RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater than 0",
+        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         make_swiss_roll(noise_std=-1)
 

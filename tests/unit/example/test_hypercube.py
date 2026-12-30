@@ -60,7 +60,7 @@ def test_hypercube_classification_noise_std(noise_std: float) -> None:
 def test_hypercube_classification_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
         RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater than 0",
+        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         HypercubeClassification(noise_std=noise_std)
 
@@ -158,7 +158,7 @@ def test_make_hypercube_classification_incorrect_feature_size() -> None:
 def test_make_hypercube_classification_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
         RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater than 0",
+        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         make_hypercube_classification(noise_std=noise_std)
 

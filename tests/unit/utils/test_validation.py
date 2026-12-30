@@ -138,7 +138,7 @@ def test_check_integer_ge_incorrect_value(value: int, low: int) -> None:
 ###############################
 
 
-@pytest.mark.parametrize("value", [1, 1.2, 2])
+@pytest.mark.parametrize("value", [0, 0.0, 1, 1.2, 2])
 def test_check_std_valid(value: int) -> None:
     check_std(value)
 
@@ -162,13 +162,13 @@ def test_check_std_incorrect_type_custom_name() -> None:
 @pytest.mark.parametrize("value", [-1, -4.2])
 def test_check_std_incorrect_value(value: int) -> None:
     with pytest.raises(
-        RuntimeError, match=r"Incorrect value for std. Expected a value greater than 0"
+        RuntimeError, match=r"Incorrect value for std. Expected a value greater or equal to 0"
     ):
         check_std(value)
 
 
 def test_check_std_incorrect_value_custom_name() -> None:
     with pytest.raises(
-        RuntimeError, match=r"Incorrect value for noise_std. Expected a value greater than 0"
+        RuntimeError, match=r"Incorrect value for noise_std. Expected a value greater or equal to 0"
     ):
         check_std(-1, name="noise_std")
