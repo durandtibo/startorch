@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 import torch
 from batchtensor.tensor import slice_along_seq
-from coola import objects_are_equal
+from coola.equality import objects_are_equal
 
 from startorch.periodic.sequence import BasePeriodicSequenceGenerator, Repeat
 from startorch.sequence import BaseSequenceGenerator, Periodic, RandUniform

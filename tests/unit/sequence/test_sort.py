@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 import torch
-from coola import objects_are_equal
+from coola.equality import objects_are_equal
 
 from startorch.sequence import RandUniform, Sort
 from startorch.utils.seed import get_torch_generator

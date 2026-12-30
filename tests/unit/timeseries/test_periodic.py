@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 import torch
 from batchtensor.nested import slice_along_seq
-from coola import objects_are_equal
+from coola.equality import objects_are_equal
 
 from startorch import constants as ct
 from startorch.periodic.timeseries import BasePeriodicTimeSeriesGenerator, Repeat

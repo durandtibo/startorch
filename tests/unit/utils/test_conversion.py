@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 import torch
-from coola import objects_are_equal
+from coola.equality import objects_are_equal
 
 from startorch.utils.conversion import to_array, to_tensor, to_tuple
 

@@ -4,7 +4,7 @@ import math
 
 import pytest
 import torch
-from coola import objects_are_allclose, objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 
 from startorch.sequence import (
     Cumsum,

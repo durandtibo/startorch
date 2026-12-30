@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
-from coola import objects_are_allclose, objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 
 from startorch.tensor.transformer import Abs
 from startorch.transformer import TensorTransformer

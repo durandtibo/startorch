@@ -3,7 +3,7 @@ from __future__ import annotations
 from unittest.mock import patch
 
 import pytest
-from coola import objects_are_equal
+from coola.equality import objects_are_equal
 
 from startorch.plot.plotly import hist_sequence, plot_sequence
 from startorch.sequence import BaseSequenceGenerator, RandNormal, RandUniform

@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 import pytest
 import torch
-from coola import objects_are_equal
+from coola.equality import objects_are_equal
 
 from startorch.periodic.sequence import Repeat
 from startorch.sequence import BaseSequenceGenerator, RandUniform
