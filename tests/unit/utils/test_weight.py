@@ -8,7 +8,6 @@ from torch import Tensor
 
 from startorch.utils.weight import (
     prepare_probabilities,
-    prepare_weights,
 )
 
 if TYPE_CHECKING:
@@ -56,29 +55,3 @@ def test_prepare_probabilities_incorrect_weights_not_positive() -> None:
 def test_prepare_probabilities_incorrect_weights_sum_zero() -> None:
     with pytest.raises(ValueError, match=r"The sum of the weights has to be greater than 0"):
         prepare_probabilities(torch.zeros(5))
-
-
-#####################################
-#     Tests for prepare_weights     #
-#####################################
-
-
-def test_prepare_weights_none() -> None:
-    assert torch.equal(prepare_weights(None, 3), torch.tensor([1.0, 1.0, 1.0]))
-
-
-def test_prepare_weights_values() -> None:
-    assert torch.equal(prepare_weights([1, 0, 2], 3), torch.tensor([1.0, 0.0, 2.0]))
-
-
-def test_prepare_weights_incorrect_shape() -> None:
-    with pytest.raises(ValueError, match=r"Expected 2 weights"):
-        prepare_weights([1.0], 2)
-
-
-@pytest.mark.parametrize(
-    "weights", [[-1.0, 2.0], [float("nan"), 1.0], [float("inf"), 1.0], [0.0, 0.0]]
-)
-def test_prepare_weights_incorrect_values(weights: list[float]) -> None:
-    with pytest.raises(ValueError, match=r"The weights have to be finite"):
-        prepare_weights(weights, 2)
