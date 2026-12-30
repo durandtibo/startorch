@@ -163,6 +163,5 @@ there is one class for each behaviour.
 - `MaskSquare` transforms batches of matrices `(*, n, n)` with one mask per matrix, and its values
   for a seed change. `Markov.init` has to have the shape `(num_states,)`: one initial distribution
   per sequence is not supported any more (#1052).
-- `tensor.Linear` and the `feature_size` argument of `example.Fields` are removed. Use
-  `tensor.Add([tensor.Mul([value, slope]), intercept])` and
+- The `feature_size` argument of `example.Fields` is removed. Use
   `Fields({key: tensor.Shaped(generator, feature_size)})` (#1053).

@@ -37,7 +37,7 @@ not in `docs/docs/guide/properties.md` today.
 | Strict _(extended)_                  | A wrong argument raises at construction (`TypeError` for a type, `ValueError` for a value) with a message that names it. Nothing is silently truncated, reinterpreted or **ignored**. A value that only exists at call time raises the same kind of error. | `resolve_*`, `coola.validation`, `utils.validation`           |
 | Regular signatures _(new)_           | What to generate (parameters of a law, children, data) can be positional. Bounds, flags and options are keyword-only. The same concept has the same name everywhere.                                                                                       | review rule                                                   |
 | Extensible with one method           | A custom generator implements one method. The size check, `repr`, configuration and reshaping come for free.                                                                                                                                               | the base classes                                              |
-| Small surface                        | One public name per class, one class per behaviour, one way to create a given output. `sequence` is for what needs a time axis.                                                                                                                            | review rule, `__all__`                                        |
+| Small surface                        | One public name per class, one class per behaviour, one way to create a given output, except the shortcut `tensor.Linear`. `sequence` is for what needs a time axis.                                                                                       | review rule, `__all__`                                        |
 | Consistent with `coola`              | A helper that `coola` provides is used, not rewritten, and names follow `coola` (`validate_*`, `resolve_*`, `make_*`, `sample_*`).                                                                                                                         | review rule                                                   |
 | Lazy optional libraries _(extended)_ | `matplotlib` and `numpy` are optional and only `plot` uses them. Importing `startorch`, or any of its subpackages, needs neither.                                                                                                                          | `lazy_exports`, package tests                                 |
 | PyTorch first _(new)_                | Data is a `torch.Tensor`, a number or a (nested) list. Only `plot` accepts NumPy arrays.                                                                                                                                                                   | type hints, contract tests                                    |
@@ -87,7 +87,7 @@ is written more than once.
 | F4  | Strict: message     | `Merge` with a time of 2 features fails inside `batchtensor` ("index must be a 1-D or 2-D tensor"). Children with different keys raise `ValueError` in `Merge` but `KeyError` in `Choice`.                                                                                                                                                                           | **[verified]** |
 | F5  | Batch-independent   | `MaskSquare` accepts only one 2D matrix, although `Eye` and `Permutation` create batches `(*, n, n)`.                                                                                                                                                                                                                                                                | **[verified]** |
 | F6  | Batch-independent   | `Markov` accepts `init` of shape `(batch_size, num_states)`, so the object works for one batch size only. The error for another size reports the batch multiplied by the number of features (`(8, 2)` for a batch of 4).                                                                                                                                             | **[verified]** |
-| F7  | Small surface       | `tensor.Linear(v, a, b)` gives the values of `Add([Mul([v, a]), b])`. `Fields(..., feature_size=3)` gives the values of `Fields` with `Shaped(..., 3)`.                                                                                                                                                                                                              | **[verified]** |
+| F7  | Small surface       | `Fields(..., feature_size=3)` gives the values of `Fields` with `Shaped(..., 3)`.                                                                                                                                                                                                                                                                                    | **[verified]** |
 | F8  | Regular signatures  | Options are keyword-only in some classes (`AutoRegressive`, `SwissRoll`, `HypercubeClassification`, ...), positional in others (`Sort(g, True)`, `Apply(t, "a", "b", True)`, `Friedman1Regression(10, 0.1)`). `Wiener(step_size)` is a variance, the other laws take `std`. `hist_sequence` and `plot_sequence` take an `int` seed and do not default to `rng=None`. | **[reading]**  |
 | F9  | Simple              | The same `__init__` and `_generate` are written 6 times for the truncated laws and 3 times for the uniform laws; `noise_std` and `feature_size` are set up in 4 regression datasets; `Add`/`Mul`, `Sub`/`Fmod` and `Select`/`Remove` are copies. `_make_markov_chain` checks shapes already checked, and `_mask_square_matrix` has an unused `mask_value`.           | **[reading]**  |
 | F10 | Documentation       | The `Merge` helper documents `BatchedTensorSeq`, which does not exist here. The circles and moons `ratio` is documented as "outer to inner" (it is the proportion of class 0). `HypercubeClassification` documents "greater than" where it checks "greater or equal".                                                                                                | **[reading]**  |
@@ -228,7 +228,6 @@ transformers.
 
 | Today                                    | After                                                          |
 | ---------------------------------------- | -------------------------------------------------------------- |
-| `tensor.Linear(value, slope, intercept)` | `tensor.Add([tensor.Mul([value, slope]), intercept])`          |
 | `Fields(generators, feature_size=3)`     | `Fields({key: Shaped(generator, 3)})`                          |
 | `Wiener(step_size=v)`                    | `Wiener(std=math.sqrt(v))`                                     |
 | `Markov(t, init)` with a 2D `init`       | removed                                                        |
@@ -246,8 +245,7 @@ without it, a linear combination of keys needs an intermediate key.
 
 ## 5. Dependents
 
-- **Notebooks.** `sequence_advanced` uses `tensor.Linear`, so it breaks at step 3. The other
-  notebooks already pass the changed options by name **[reading]**. The figures of the plot
+- **Notebooks.** They already pass the changed options by name **[reading]**. The figures of the plot
   functions change at step 4 (decision D7). Notebooks do not run on pull requests, so run them in
   the PRs of steps 2 to 4.
 - **Dependencies.** `pyproject.toml`, `uv.lock`, the dependency table of the README, `CLAUDE.md`
@@ -255,8 +253,7 @@ without it, a linear combination of keys needs an intermediate key.
 - **Docs.** The guides that use `Fields(feature_size=...)` (examples, shapes) change; the writing guide
   and `refs/` gain the two bases; the list of generators is regenerated with
   `dev/generate_generator_list.py`; `refs/plot.md` and the README are checked.
-- **Tests.** `tests/integration/test_smoke.py` has a case for `Linear`; the golden tests change only
-  as listed in section 7. `tests/package/checks.py` runs against the published package.
+- **Tests.** The golden tests change only as listed in section 7. `tests/package/checks.py` runs against the published package.
 
 ## 6. Evidence: prototypes
 
@@ -279,7 +276,7 @@ one. Each step updates its tests, docs, notebooks and `CHANGELOG.md`.
 | ---- | --------------------------------- | --------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------- | ----- |
 | 1    | `bugfix/strict-arguments`         | `SwissRoll.spin`, `Lut` indices, factory sizes, `cluster_std`, time of `Merge`, error of different keys.  | F1 - F4 | yes (errors)                           | #1051 |
 | 2    | `feat/batched-matrix-transformer` | Batched `MaskSquare`, 1D `Markov.init`, remove the dead checks of the two.                                | F5, F6  | yes (`Markov`, values of `MaskSquare`) | #1052 |
-| 3    | `refactor/one-way-to-create`      | Remove `tensor.Linear` and `Fields.feature_size`.                                                         | F7      | yes                                    | #1053 |
+| 3    | `refactor/one-way-to-create`      | Remove `Fields.feature_size`.                                                                             | F7      | yes                                    | #1053 |
 | 4    | `feat/regular-signatures`         | Keyword-only options, `Wiener(std)`, `rng` of the plots.                                                  | F8      | yes                                    | -     |
 | 5    | `refactor/share-generator-bases`  | The bases of section 3.3. No value changes.                                                               | F9      | no                                     | -     |
 | 6    | `docs/update-properties`          | Properties of section 1 in the user guide, docstrings of F10, `CONTRIBUTING` note: no stateful generator. | F10     | no                                     | -     |
@@ -307,11 +304,11 @@ for every bug, checked to fail without the fix). In addition:
 
 ## 9. Decisions for the maintainers
 
-The design assumes each recommendation. D8 is already decided.
+The design assumes each recommendation. D1 and D8 are already decided.
 
 | #  | Decision                             | Recommendation                                                                                                | Cost of the alternative                                                                         |
 | -- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| D1 | Remove `tensor.Linear`               | **Yes.** It is `Add` and `Mul`.                                                                               | Keep it for readability, next to `SineWave`, and weaken "one way to create a given output".     |
+| D1 | Keep `tensor.Linear`                 | **Decided: keep it**, as a shortcut for `Add` and `Mul`.                                                      | Remove it, to have one way to create a given output.                                            |
 | D2 | Remove `Fields.feature_size`         | **Yes.** `Shaped` does it; the mapping, its validation and its copy go (the source of the bug fixed in 1047). | It is shorter when all the keys share a shape.                                                  |
 | D3 | Remove the 2D `init` of `Markov`     | **Yes.** It is the only argument that fixes a batch size.                                                     | Keep it, document the exception and fix the error message.                                      |
 | D4 | `Wiener(std)` instead of `step_size` | **Yes.** Same word as the other laws.                                                                         | Keep the name; a user has to read that it is a variance.                                        |
