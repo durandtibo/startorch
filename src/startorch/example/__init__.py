@@ -24,6 +24,7 @@ __all__ = [
     "Parentheses",
     "Periodic",
     "SparseUncorrelated",
+    "SpiralsClassification",
     "Survival",
     "SwissRoll",
     "Transform",
@@ -51,7 +52,11 @@ from startorch.example.sparse_uncorrelated import SparseUncorrelated
 from startorch.example.survival import Survival
 from startorch.example.swissroll import SwissRoll
 from startorch.example.transform import Transform
-from startorch.example.two_classes import CirclesClassification, MoonsClassification
+from startorch.example.two_classes import (
+    CirclesClassification,
+    MoonsClassification,
+    SpiralsClassification,
+)
 from startorch.example.union import Union
 from startorch.example.vanilla import Vanilla
 from startorch.example.variable import VariableLength
