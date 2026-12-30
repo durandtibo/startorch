@@ -303,3 +303,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | NGram                | #1122 |
 | Interactions         | #1123 |
 | VectorAutoRegressive | #1124 |
+| KeyValueRecall       | #1125 |
