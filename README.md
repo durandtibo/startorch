@@ -38,8 +38,9 @@
 
 Collecting datasets to train Machine Learning models can be time consuming.
 Another alternative is to use synthetic datasets.
-`startorch` is a Python library to generate synthetic time-series.
-As the name suggest, `startorch` relies mostly on PyTorch to generate the time series and to control
+`startorch` is a Python library to generate synthetic data: tensors, sequences, time series and
+small datasets.
+As the name suggest, `startorch` relies mostly on PyTorch to generate the data and to control
 the randomness.
 `startorch` is built to be modular, flexible and extensible.
 Below show some generated sequences by `startorch` where the values are sampled from different
@@ -83,15 +84,17 @@ batch = generator.generate((4, 128, 1))  # (batch_size, seq_len, features)
 
 The [user guide](https://durandtibo.github.io/startorch/guide/quickstart/) explains how to compose
 generators, create examples and time series, and control the randomness.
+The [properties](https://durandtibo.github.io/startorch/guide/properties/) that the package
+guarantees are listed there too.
 The changes of the last release are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Dependencies
 
-| `startorch` | `batchtensor`  | `coola`      | `numpy`       | `torch`       | `matplotlib`<sup>*</sup> | `python`      |
-| ----------- | -------------- | ------------ | ------------- | ------------- | ------------------------ | ------------- |
-| `main`      | `>=0.2,<1.0`   | `>=2.0,<3.0` | `>=2.0,<3.0`  | `>=2.10,<3.0` | `>=3.7,<4.0`             | `>=3.11`      |
-| `0.2.0`     | `>=0.0.1,<0.1` | `>=0.2,<1.0` | `>=1.23,<2.0` | `>=2.0,<3.0`  | `>=3.6,<4.0`             | `>=3.9,<3.13` |
-| `0.1.0`     | `>=0.0.1,<0.1` | `>=0.2,<1.0` | `>=1.22,<2.0` | `>=2.0,<3.0`  | `>=3.6,<4.0`             | `>=3.9,<3.13` |
+| `startorch` | `batchtensor`  | `coola`      | `numpy`       | `torch`       | `matplotlib`<sup>*</sup> | `typing-extensions` | `python`      |
+| ----------- | -------------- | ------------ | ------------- | ------------- | ------------------------ | ------------------- | ------------- |
+| `main`      | `>=0.2,<1.0`   | `>=2.0,<3.0` | `>=2.0,<3.0`  | `>=2.10,<3.0` | `>=3.7,<4.0`             | `>=4.5,<5.0`        | `>=3.11`      |
+| `0.2.0`     | `>=0.0.1,<0.1` | `>=0.2,<1.0` | `>=1.23,<2.0` | `>=2.0,<3.0`  | `>=3.6,<4.0`             | not required        | `>=3.9,<3.13` |
+| `0.1.0`     | `>=0.0.1,<0.1` | `>=0.2,<1.0` | `>=1.22,<2.0` | `>=2.0,<3.0`  | `>=3.6,<4.0`             | not required        | `>=3.9,<3.13` |
 
 <sup>*</sup> indicates an optional dependency
 

@@ -52,12 +52,14 @@
 
 ## Overview
 
-`startorch` is a Python library to generate synthetic time-series.
-As the name suggest, `startorch` relies mostly on PyTorch to generate the time series and to control
+`startorch` is a Python library to generate synthetic data: tensors, sequences, time series and
+small datasets.
+As the name suggest, `startorch` relies mostly on PyTorch to generate the data and to control
 the randomness.
+The [properties of the package](guide/properties.md) list what it guarantees.
 `startorch` is built to be modular, flexible and extensible.
 For example, it is easy to combine multiple core generators to generate complex sequences.
-The user is responsible to define the recipe to generate the time series.
+The user is responsible to define the recipe to generate the data.
 Below show some generated sequences by `startorch` where the values are sampled from different
 distribution.
 
@@ -84,8 +86,8 @@ distribution.
 
 Collecting datasets to train Machine Learning models can be time consuming.
 Another alternative is to use synthetic datasets.
-`startorch` provides modules to easily generate synthetic time series.
-The user is responsible to define the recipe to generate the time series.
+`startorch` provides modules to easily generate synthetic data.
+The user is responsible to define the recipe to generate the data.
 The following example shows how to generate a batch of sequences whose values are sampled from a
 Normal distribution.
 
