@@ -5,6 +5,7 @@ blobs."""
 from __future__ import annotations
 
 from coola.utils.tensor import to_tensor
+from coola.validation import validate_ge, validate_int
 
 __all__ = ["BlobsClassification", "make_uniform_blobs"]
 
@@ -85,6 +86,9 @@ class BlobsClassification(FlatExampleGenerator):
             msg = "`centers` has to have at least one center"
             raise ValueError(msg)
         validate_all_finite(self._centers, "centers")
+        if isinstance(cluster_std, bool):
+            msg = f"`cluster_std` has to be a number or a tensor (received {cluster_std!r})"
+            raise TypeError(msg)
         if isinstance(cluster_std, (int, float, numbers.Real)):
             self._cluster_std = torch.full_like(self._centers, float(cluster_std))
         else:
@@ -148,6 +152,11 @@ def make_uniform_blobs(
     Returns:
         The example generator.
 
+    Raises:
+        TypeError: if a size is not an integer.
+        ValueError: if ``num_clusters`` is lower than 1 or
+            ``feature_size`` is negative.
+
     Example usage:
 
     ```pycon
@@ -169,6 +178,10 @@ def make_uniform_blobs(
 
     ```
     """
+    validate_int(num_clusters, name="num_clusters")
+    validate_ge(num_clusters, 1, name="num_clusters")
+    validate_int(feature_size, name="feature_size")
+    validate_ge(feature_size, 0, name="feature_size")
     return BlobsClassification(
         centers=torch.rand(
             num_clusters,

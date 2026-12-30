@@ -206,3 +206,19 @@ def test_linear_regression_does_not_share_data() -> None:
     expected = generator.generate((2,), rng=make_torch_generator(1))
     data.fill_(3.0)
     assert objects_are_equal(generator.generate((2,), rng=make_torch_generator(1)), expected)
+
+
+@pytest.mark.parametrize(
+    "kwargs", [{"feature_size": -1}, {"informative_feature_size": -1}], ids=str
+)
+def test_make_uniform_linear_regression_negative_size(kwargs: dict) -> None:
+    with pytest.raises(ValueError, match=r"feature_size must be greater than or equal to 0"):
+        make_uniform_linear_regression(**kwargs)
+
+
+@pytest.mark.parametrize(
+    "kwargs", [{"feature_size": 2.0}, {"informative_feature_size": 2.0}], ids=str
+)
+def test_make_uniform_linear_regression_size_not_integer(kwargs: dict) -> None:
+    with pytest.raises(TypeError, match=r"feature_size must be"):
+        make_uniform_linear_regression(**kwargs)

@@ -90,9 +90,8 @@ def test_swiss_roll() -> None:
 
 @pytest.mark.parametrize("spin", [0.5, 1.0, 1.5, 2.0])
 @pytest.mark.parametrize("noise_std", [0.0, 0.5, 1.0])
-@pytest.mark.parametrize("hole", [True, False])
-def test_swiss_roll_params(spin: float, noise_std: float, hole: bool) -> None:
-    data = SwissRoll(spin=spin, noise_std=noise_std, hole=hole).generate((64,))
+def test_swiss_roll_params(spin: float, noise_std: float) -> None:
+    data = SwissRoll(spin=spin, noise_std=noise_std).generate((64,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -145,3 +144,15 @@ def test_swissroll_incorrect_hole() -> None:
 def test_swiss_roll_generate_size(size: tuple[int, ...]) -> None:
     data = SwissRoll(noise_std=0.1, hole=True).generate(size)
     assert all(value.shape[: len(size)] == size for value in data.values())
+
+
+def test_swiss_roll_spin_with_hole() -> None:
+    with pytest.raises(ValueError, match=r"`spin` cannot be given if `hole` is True"):
+        SwissRoll(spin=2.0, hole=True)
+
+
+def test_swiss_roll_default_spin() -> None:
+    assert objects_are_equal(
+        SwissRoll().generate((8,), rng=make_torch_generator(1)),
+        SwissRoll(spin=1.5).generate((8,), rng=make_torch_generator(1)),
+    )

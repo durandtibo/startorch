@@ -156,3 +156,7 @@ there is one class for each behaviour.
 - `constants.DEFAULT_SEED` is lower than `2**63`, so the data of `make_uniform_blobs`,
   `make_uniform_linear_regression` and the default plots changes once.
 - A seed given to `plot` has to be lower than `2**63`.
+- `SwissRoll(hole=True, spin=...)`, `Lut` with indices that are not integers in
+  `[0, len(weights))`, negative sizes of the `make_*` factories, a `bool` `cluster_std` and a time
+  of `Merge` that is not a scalar per step raise. `Merge` raises `KeyError` for children with
+  different keys (#1051).

@@ -6,6 +6,7 @@ __all__ = ["Lut"]
 
 from typing import TYPE_CHECKING
 
+import torch
 from coola.utils.tensor import to_tensor
 from typing_extensions import override
 
@@ -13,8 +14,6 @@ from startorch.transformer.base import TensorTransformer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-
-    import torch
 
 
 class Lut(TensorTransformer):
@@ -28,7 +27,9 @@ class Lut(TensorTransformer):
         weights: The lookup table.
 
     Raises:
-        ValueError: if ``weights`` is a scalar.
+        ValueError: if ``weights`` is a scalar, or at transformation
+            if an index is not in ``[0, len(weights))``.
+        TypeError: at transformation, if the indices are not integers.
 
     Example usage:
 
@@ -57,5 +58,12 @@ class Lut(TensorTransformer):
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
+        if tensor.dtype == torch.bool or tensor.is_floating_point() or tensor.is_complex():
+            msg = f"The indices have to be integers (received {tensor.dtype})"
+            raise TypeError(msg)
+        num_values = self._weights.shape[0]
+        if torch.any((tensor < 0) | (tensor >= num_values)):
+            msg = f"All the indices have to be in [0, {num_values})"
+            raise ValueError(msg)
         # A 0-d index gives a view of the table, so the result is copied.
-        return self._weights.to(tensor.device)[tensor].clone()
+        return self._weights.to(tensor.device)[tensor.long()].clone()

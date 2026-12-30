@@ -4,7 +4,7 @@ uncorrelated features."""
 from __future__ import annotations
 
 from coola.utils.tensor import to_tensor
-from coola.validation import validate_finite
+from coola.validation import validate_finite, validate_ge, validate_int
 
 __all__ = ["LinearRegression", "make_uniform_linear_regression"]
 
@@ -124,6 +124,10 @@ def make_uniform_linear_regression(
     Returns:
         The example generator.
 
+    Raises:
+        TypeError: if a size is not an integer.
+        ValueError: if a size is negative.
+
     Example usage:
 
     ```pycon
@@ -135,6 +139,12 @@ def make_uniform_linear_regression(
 
     ```
     """
+    for value, name in (
+        (feature_size, "feature_size"),
+        (informative_feature_size, "informative_feature_size"),
+    ):
+        validate_int(value, name=name)
+        validate_ge(value, 0, name=name)
     return LinearRegression(
         weights=_get_uniform_weights(
             feature_size=feature_size,
