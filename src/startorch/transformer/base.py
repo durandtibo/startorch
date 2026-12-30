@@ -110,12 +110,6 @@ class BaseTensorTransformer(BaseTransformer):
         self._output = output
         self._exist_ok = exist_ok
 
-    # def __repr__(self) -> str:
-    #     return (
-    #         f"{self.__class__.__qualname__}(input={self._input}, output={self._output}, "
-    #         f"exist_ok={self._exist_ok})"
-    #     )
-
     def transform(
         self,
         data: dict[Hashable, torch.Tensor],
