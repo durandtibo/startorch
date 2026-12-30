@@ -12,7 +12,7 @@ __all__ = [
 
 from typing import TYPE_CHECKING
 
-from coola.utils.format import str_indent, str_mapping
+from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.random import normal, rand_normal, rand_trunc_normal, trunc_normal
 from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator

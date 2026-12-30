@@ -10,7 +10,7 @@ import math
 from typing import TYPE_CHECKING
 
 from batchtensor.nested import repeat_along_seq, slice_along_seq
-from coola.utils import str_indent, str_mapping
+from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.periodic.timeseries import BasePeriodicTimeSeriesGenerator
 from startorch.timeseries import BaseTimeSeriesGenerator, setup_timeseries_generator

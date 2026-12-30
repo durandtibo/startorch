@@ -8,7 +8,7 @@ __all__ = ["SequentialTensorTransformer"]
 import logging
 from typing import TYPE_CHECKING
 
-from coola.utils import repr_indent, repr_sequence
+from coola.formatting.structure import repr_indent, repr_sequence
 
 from startorch.tensor.transformer.base import (
     BaseTensorTransformer,

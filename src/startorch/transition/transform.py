@@ -8,7 +8,7 @@ __all__ = ["TransformTransitionGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.utils import str_indent, str_mapping
+from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.tensor.transformer import BaseTensorTransformer, setup_tensor_transformer
 from startorch.transition.base import (

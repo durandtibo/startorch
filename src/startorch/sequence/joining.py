@@ -8,7 +8,7 @@ __all__ = ["Cat2SequenceGenerator"]
 from typing import TYPE_CHECKING
 
 from batchtensor.tensor import cat_along_seq
-from coola.utils.format import str_indent, str_mapping
+from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
 from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator

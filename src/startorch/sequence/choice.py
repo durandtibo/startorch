@@ -9,7 +9,7 @@ __all__ = ["MultinomialChoiceSequenceGenerator"]
 from typing import TYPE_CHECKING
 
 import torch
-from coola.utils.format import str_indent
+from coola.formatting.structure import str_indent
 
 from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
 from startorch.utils.format import str_weighted_modules

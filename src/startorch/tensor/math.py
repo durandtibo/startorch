@@ -21,7 +21,7 @@ __all__ = [
 
 from typing import TYPE_CHECKING
 
-from coola.utils.format import str_indent, str_mapping, str_sequence
+from coola.formatting.structure import str_indent, str_mapping, str_sequence
 
 from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
 from startorch.tensor.wrapper import BaseWrapperTensorGenerator

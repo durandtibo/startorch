@@ -8,7 +8,7 @@ __all__ = ["SequentialTransformer"]
 import logging
 from typing import TYPE_CHECKING
 
-from coola.utils import repr_indent, repr_sequence
+from coola.formatting.structure import repr_indent, repr_sequence
 
 from startorch.transformer.base import BaseTransformer, setup_transformer
 

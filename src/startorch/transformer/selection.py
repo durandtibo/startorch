@@ -8,7 +8,7 @@ __all__ = ["RemoveKeysTransformer", "SelectKeysTransformer"]
 import logging
 from typing import TYPE_CHECKING
 
-from coola.utils import repr_indent, repr_mapping
+from coola.formatting.structure import repr_indent, repr_mapping
 
 from startorch.transformer.base import BaseTransformer
 

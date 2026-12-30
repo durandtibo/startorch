@@ -8,7 +8,7 @@ __all__ = ["MultinomialChoiceTensorGenerator"]
 from typing import TYPE_CHECKING
 
 import torch
-from coola.utils.format import str_indent
+from coola.formatting.structure import str_indent
 
 from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
 from startorch.utils.format import str_weighted_modules

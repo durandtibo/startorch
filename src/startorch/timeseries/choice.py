@@ -8,7 +8,7 @@ __all__ = ["MultinomialChoiceTimeSeriesGenerator"]
 from typing import TYPE_CHECKING
 
 import torch
-from coola.utils import str_indent
+from coola.formatting.structure import str_indent
 
 from startorch.timeseries.base import (
     BaseTimeSeriesGenerator,

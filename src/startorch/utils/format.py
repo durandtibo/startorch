@@ -6,7 +6,7 @@ __all__ = ["str_target_object", "str_weighted_modules"]
 
 from typing import TYPE_CHECKING
 
-from coola.utils import str_indent
+from coola.formatting.structure import str_indent
 from objectory import OBJECT_TARGET
 
 if TYPE_CHECKING:

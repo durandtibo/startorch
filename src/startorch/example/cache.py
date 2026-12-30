@@ -8,7 +8,7 @@ __all__ = ["CacheExampleGenerator"]
 import copy
 from typing import TYPE_CHECKING
 
-from coola.utils import str_indent, str_mapping
+from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.example.base import BaseExampleGenerator, setup_example_generator
 
