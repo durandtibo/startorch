@@ -1030,7 +1030,7 @@ def test_negative_binomial_incorrect_parameter(
 ##########################
 
 
-def test_beta_shape_and_range() -> None:
+def test_beta_shape() -> None:
     values = beta(torch.ones(2, 3), torch.ones(2, 3), rng=make_torch_generator(1))
     assert values.shape == (2, 3)
 
