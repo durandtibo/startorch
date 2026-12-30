@@ -44,6 +44,7 @@ there is one class for each behaviour.
   and `trunc_*` functions. `make_linear_regression` adds the noise to the target (#1024).
 - Draw one line per feature in the plots, add `__version__` and `py.typed` (#1025).
 - Rewrite the documentation and execute the notebooks in CI (#1026).
+- Remove the `plotly` backend and move `startorch.plot.matplotlib` to `startorch.plot` (#1029).
 
 ### Other behaviour changes
 

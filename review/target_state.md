@@ -404,17 +404,17 @@ Not prototyped: the mixture helper, `Combine`, and CUDA (no GPU).
 One branch and one pull request per step, stacked where a step depends on the previous one. Each
 step updates its tests, docs, notebooks and `CHANGELOG.md`.
 
-| Step | Change                                                                                                                                                                            | Fixes              | Breaking                  |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------- |
-| 1    | Remove `plotly`; move `startorch.plot.matplotlib` to `startorch.plot` with lazy exports (section 3.10).                                                                           | F14                | yes                       |
-| 2    | Reuse `coola` in `Configurable` (`resolve_object(strict=True)`, `is_object_config`, `MultilineDisplayMixin`); `cls.__qualname__`; delete the dead branch of the repr test.        | F15, F18, F19      | yes (repr, `is_config`)   |
-| 3    | Validation and names: `coola.validation`, the `validate_*` and `sample_*` renames, `resolve_optional`, `sample_int`, `numbers.Real`; `TypeError` / `ValueError` only.             | F3 to F6, F19      | yes (names, exceptions)   |
-| 4    | `FlatExampleGenerator`; delete the `make_*` functions; datasets accept 0 examples.                                                                                                | F7, F11            | yes                       |
-| 5    | Device and dtype: device on every draw, `random/functions.py`.                                                                                                                    | F1, F2, F13        | yes (`rng` keyword-only)  |
-| 6    | Data arguments converted and copied at construction.                                                                                                                              | F9, F10            | yes (no sharing)          |
-| 7    | `utils/mixture.py` and `utils/periodic.py`; every child of `Choice` is called; `Cat` rejects a bad change point.                                                                  | F4, F8, F12        | yes (values for a seed)   |
-| 8    | `Combine`, tensor `Lut`, `Identity` without `copy`.                                                                                                                               | F10, F12           | yes                       |
-| 9    | `coola` for seeds and conversions, `make_*` factories, clean `utils`, the `layers` contract, smoke and golden tests, README and badges, delete `loss.ipynb` and `suggestions.md`. | F13, F16, F17, F19 | yes (names, default seed) |
+| Step | Change                                                                                                                                                                            | Fixes              | Breaking                  | PR    |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------- | ----- |
+| 1    | Remove `plotly`; move `startorch.plot.matplotlib` to `startorch.plot` with lazy exports (section 3.10).                                                                           | F14                | yes                       | #1029 |
+| 2    | Reuse `coola` in `Configurable` (`resolve_object(strict=True)`, `is_object_config`, `MultilineDisplayMixin`); `cls.__qualname__`; delete the dead branch of the repr test.        | F15, F18, F19      | yes (repr, `is_config`)   |       |
+| 3    | Validation and names: `coola.validation`, the `validate_*` and `sample_*` renames, `resolve_optional`, `sample_int`, `numbers.Real`; `TypeError` / `ValueError` only.             | F3 to F6, F19      | yes (names, exceptions)   |       |
+| 4    | `FlatExampleGenerator`; delete the `make_*` functions; datasets accept 0 examples.                                                                                                | F7, F11            | yes                       |       |
+| 5    | Device and dtype: device on every draw, `random/functions.py`.                                                                                                                    | F1, F2, F13        | yes (`rng` keyword-only)  |       |
+| 6    | Data arguments converted and copied at construction.                                                                                                                              | F9, F10            | yes (no sharing)          |       |
+| 7    | `utils/mixture.py` and `utils/periodic.py`; every child of `Choice` is called; `Cat` rejects a bad change point.                                                                  | F4, F8, F12        | yes (values for a seed)   |       |
+| 8    | `Combine`, tensor `Lut`, `Identity` without `copy`.                                                                                                                               | F10, F12           | yes                       |       |
+| 9    | `coola` for seeds and conversions, `make_*` factories, clean `utils`, the `layers` contract, smoke and golden tests, README and badges, delete `loss.ipynb` and `suggestions.md`. | F13, F16, F17, F19 | yes (names, default seed) |       |
 
 Steps 1 and 2 are independent of the others and can be merged first. Step 7 needs step 4. Step 1
 uses `coola.utils.array.to_array` directly.
