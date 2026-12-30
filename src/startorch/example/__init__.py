@@ -23,6 +23,7 @@ __all__ = [
     "Node",
     "Periodic",
     "SparseUncorrelated",
+    "Survival",
     "SwissRoll",
     "Transform",
     "Union",
@@ -45,6 +46,7 @@ from startorch.example.merge import Merge
 from startorch.example.periodic import Periodic
 from startorch.example.regression import LinearRegression, make_uniform_linear_regression
 from startorch.example.sparse_uncorrelated import SparseUncorrelated
+from startorch.example.survival import Survival
 from startorch.example.swissroll import SwissRoll
 from startorch.example.transform import Transform
 from startorch.example.two_classes import CirclesClassification, MoonsClassification

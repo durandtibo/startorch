@@ -141,6 +141,7 @@ EXAMPLE_GENERATORS = {
     },
     "example.Classification": {},
     "example.Copy": {"min_length": 1},
+    "example.Survival": {},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -654,6 +655,7 @@ POSITIONAL_PARAMETERS = {
     "example.Classification": [],
     "sequence.Arma": [],
     "example.Copy": [],
+    "example.Survival": [],
 }
 
 
