@@ -40,7 +40,7 @@
 - When a PR conflicts with `main`, merge `origin/main` into the branch and resolve the conflicts
   (do not rebase and force-push). Most conflicts are two PRs appending tests at the end of the
   same test file: keep both. Check what `main` already contains before choosing a side.
-- Update any tracking document (changelog, status table, issue) affected by the change, with the
+- Update any tracking document (status table, issue) affected by the change, with the
   PR number.
 
 ## Code
