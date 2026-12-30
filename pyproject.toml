@@ -14,10 +14,10 @@ packages = ["src/startorch"]
 [project]
 name = "startorch"
 version = "0.3.0a0"
-description = "synthetic time-series generator in PyTorch"
+description = "synthetic data generator in PyTorch"
 readme = "README.md"
 authors = [{ name = "Thibaut Durand", email = "durand.tibo+gh@gmail.com" }]
-keywords = ["synthetic", "time-series", "pytorch"]
+keywords = ["synthetic", "synthetic-data", "time-series", "pytorch"]
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 

@@ -21,6 +21,7 @@ nav:
   - get_started.md
   - User Guide:
       - Quickstart: guide/quickstart.md
+      - Properties: guide/properties.md
       - Shapes and the size contract: guide/shapes.md
       - Composing generators: guide/composing.md
       - Reproducibility: guide/reproducibility.md

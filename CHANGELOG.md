@@ -122,6 +122,8 @@ there is one class for each behaviour.
 - `typing-extensions` is declared as a dependency (it was already installed with `torch`).
 - `Configurable` does not inherit `ABC`: a custom subclass that declares abstract methods has to
   inherit `ABC`.
+- The package is described as a generator of synthetic data, and the user guide lists its
+  properties.
 - `AutoRegressive` calls `value` with the size `(batch_size, order, *)` instead of the size of the
   whole warmed-up sequence, so its values change for a given seed.
 - `CirclesClassification` and `MoonsClassification` are in `example.two_classes`; the modules
