@@ -171,3 +171,5 @@ there is one class for each behaviour.
   a generator with a fixed default, so a figure differs at each call unless `rng` is given (#1055).
 - Add `tensor.base.BoundedGenerator` and `example.base.NoisyRegression`, the base classes of the
   truncated laws and of the noisy regression datasets (#1056).
+- Complete the properties of the package in the user guide, and fix the docstrings of `Merge`,
+  `CirclesClassification`, `MoonsClassification` and `HypercubeClassification` (#1057).

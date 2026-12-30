@@ -96,8 +96,8 @@ class CirclesClassification(_TwoCurvesClassification):
             noise.
         factor: The scale factor between inner and outer
             circle in the range ``[0, 1)``.
-        ratio: The ratio between the number of examples in
-            outer circle and inner circle.
+        ratio: The proportion of the examples in the class 0, the
+            outer circle, in the range ``[0, 1)``.
 
     Raises:
         TypeError: if one of the parameters is not valid.
@@ -152,8 +152,8 @@ class MoonsClassification(_TwoCurvesClassification):
         shuffle: If ``True``, the examples are shuffled.
         noise_std: The standard deviation of the Gaussian
             noise.
-        ratio: The ratio between the number of examples in
-            outer circle and inner circle.
+        ratio: The proportion of the examples in the class 0, the
+            outer half circle, in the range ``[0, 1)``.
 
     Raises:
         TypeError: if one of the parameters has an invalid type.

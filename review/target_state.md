@@ -279,7 +279,7 @@ one. Each step updates its tests, docs, notebooks and `CHANGELOG.md`.
 | 3    | `refactor/one-way-to-create`      | Remove `Fields.feature_size`.                                                                             | F7      | yes                                    | #1053 |
 | 4    | `feat/regular-signatures`         | Keyword-only options, `Wiener(std)`, `rng` of the plots.                                                  | F8      | yes                                    | #1055 |
 | 5    | `refactor/share-generator-bases`  | The bases of section 3.3. No value changes.                                                               | F9      | no                                     | #1056 |
-| 6    | `docs/update-properties`          | Properties of section 1 in the user guide, docstrings of F10, `CONTRIBUTING` note: no stateful generator. | F10     | no                                     | -     |
+| 6    | `docs/update-properties`          | Properties of section 1 in the user guide, docstrings of F10, `CONTRIBUTING` note: no stateful generator. | F10     | no                                     | #1057 |
 | 7    | `chore/make-numpy-optional`       | Move `numpy` to the `matplotlib` extra and the `dev` group, remove it from `Markov` (section 3.7).        | F12     | yes (arrays in `Markov`, dependencies) | -     |
 
 Before step 1, answer pull request 1043 and close issue 232 (decision D5), so that the contributor

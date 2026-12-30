@@ -28,7 +28,7 @@ class HypercubeClassification(FlatExampleGenerator):
     Args:
         num_classes: The number of classes.
         feature_size: The feature size. The feature size has
-            to be greater than the number of classes.
+            to be greater than or equal to the number of classes.
         noise_std: The standard deviation of the Gaussian
             noise.
 
