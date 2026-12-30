@@ -50,8 +50,8 @@ class Merge(ExampleGenerator):
 
     >>> from startorch.example import Fields, Merge
     >>> from startorch.sequence import Sort
-    >>> from startorch.tensor import Uniform
-    >>> series = Fields({"time": Sort(Uniform())}, feature_size=(1,))
+    >>> from startorch.tensor import Shaped, Uniform
+    >>> series = Fields({"time": Shaped(Sort(Uniform()), 1)})
     >>> generator = Merge([series, series])
     >>> generator.generate((2, 4))
     {'time': tensor([[[...]]])}
