@@ -81,6 +81,7 @@ there is one class for each behaviour.
 - Add `Combine` and the tensor `Lut`, and remove the `copy` argument of `Identity` (#1036).
 - Use `coola` for seeds and conversions, rename the `create_*` factories to `make_*` and clean `utils` (#1037).
 - Check the size in the base classes of the generators, add `sequence.SequenceGenerator` (#1040).
+- Apply one device rule with `utils.device.get_device` and remove `example.Cache` (#1041).
 
 ### Other behaviour changes
 
