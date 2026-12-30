@@ -55,6 +55,7 @@ there is one class for each behaviour.
 - Remove the `plotly` backend and move `startorch.plot.matplotlib` to `startorch.plot` (#1029).
 - Resolve configurations and build representations with `coola` (#1030).
 - Validate the arguments with `coola.validation`, reject wrong values and follow the `coola` names (#1031).
+- Add `example.FlatExampleGenerator`, remove the `make_*` dataset functions and accept 0 examples (#1032).
 
 ### Other behaviour changes
 
