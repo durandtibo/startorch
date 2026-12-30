@@ -1,52 +1,43 @@
-r"""Contain the implementation of sequence generators that generates
-periodic sequences."""
+r"""Contain the generator of periodic sequences."""
 
 from __future__ import annotations
 
-__all__ = ["PeriodicSequenceGenerator"]
+__all__ = ["Periodic"]
 
 import math
 from typing import TYPE_CHECKING
 
-from batchtensor.tensor import repeat_along_seq, slice_along_seq
-
-from startorch.periodic.sequence.base import BasePeriodicSequenceGenerator
-from startorch.sequence.base import (
-    BaseSequenceGenerator,
-)
-from startorch.tensor.base import (
-    TensorGenerator,
-)
-from startorch.utils.validation import check_integer_ge
+from startorch.tensor.base import TensorGenerator, check_constant
+from startorch.utils.validation import check_positive, check_sequence_size
 
 if TYPE_CHECKING:
     import torch
 
 
-class PeriodicSequenceGenerator(BaseSequenceGenerator):
-    r"""Implement a sequence generator to generate periodic sequence from
-    a regular sequence generator.
+class Periodic(TensorGenerator):
+    r"""Implement a sequence generator that repeats over time one period
+    of a generator.
+
+    The period is drawn once per call and shared by the whole batch.
 
     Args:
-        sequence: A sequence generator or its configuration
-            that is used to generate the periodic pattern.
-        period: The period length sampler or its
-            configuration. This sampler is used to sample the period
-            length at each batch.
+        generator: A tensor generator, or its configuration, that
+            creates one period: it is called with the size
+            ``(batch_size, period, *)``.
+        period: The period: an integer, a tensor generator or its
+            configuration.
+
+    Raises:
+        ValueError: if the period is lower than 1.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.sequence import Periodic, RandUniform
-    >>> from startorch.tensor import Integer
-    >>> generator = Periodic(sequence=RandUniform(), period=Integer(2, 5))
-    >>> generator
-    PeriodicSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-      (period): Integer(low=2, high=5)
-    )
-    >>> generator.generate(seq_len=10, batch_size=2)
+    >>> from startorch.sequence import Periodic
+    >>> from startorch.tensor import Uniform
+    >>> generator = Periodic(Uniform(), period=3)
+    >>> generator.generate((2, 6))
     tensor([[...]])
 
     ```
@@ -54,39 +45,21 @@ class PeriodicSequenceGenerator(BaseSequenceGenerator):
 
     def __init__(
         self,
-        sequence: BaseSequenceGenerator | BasePeriodicSequenceGenerator | dict,
-        period: TensorGenerator | dict,
+        generator: TensorGenerator | dict | float,
+        period: TensorGenerator | dict | int,
     ) -> None:
         super().__init__()
-        self._sequence = (
-            sequence
-            if isinstance(sequence, BasePeriodicSequenceGenerator)
-            else BaseSequenceGenerator.resolve(sequence)
-        )
+        self._generator = TensorGenerator.resolve(generator)
         self._period = TensorGenerator.resolve(period)
+        check_constant(self._period, check_positive, "period")
 
     def generate(
-        self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
     ) -> torch.Tensor:
-        r"""Generate a batch of periodic sequences.
-
-        Args:
-            seq_len: The sequence length.
-            batch_size: The batch size.
-            rng: An optional random number generator.
-
-        Returns:
-            A batch of sequences of shape ``(batch_size, seq_len, *)``.
-
-        Raises:
-            RuntimeError: if the sampled period is lower than 1.
-        """
-        period = int(self._period.generate((1,), rng=rng).item())
-        check_integer_ge(period, low=1, name="period")
-        if isinstance(self._sequence, BasePeriodicSequenceGenerator):
-            return self._sequence.generate(
-                seq_len=seq_len, period=period, batch_size=batch_size, rng=rng
-            )
-        sequence = self._sequence.generate(seq_len=period, batch_size=batch_size, rng=rng)
-        sequence = repeat_along_seq(sequence, math.ceil(seq_len / period))
-        return slice_along_seq(sequence, stop=seq_len)
+        check_sequence_size(size)
+        period = self._period.generate((1,), rng=rng).long()
+        check_positive(period, "period")
+        period = int(period.item())
+        values = self._generator.generate((size[0], period, *size[2:]), rng=rng)
+        repeats = (1, math.ceil(size[1] / period), *(1,) * (len(size) - 2))
+        return values.repeat(repeats)[:, : size[1]]

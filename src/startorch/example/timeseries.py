@@ -38,11 +38,10 @@ class TimeSeriesExampleGenerator(BaseExampleGenerator):
 
     >>> from startorch.example import TimeSeriesExampleGenerator
     >>> from startorch.timeseries import SequenceTimeSeriesGenerator
-    >>> from startorch.sequence import Periodic, RandUniform
-    >>> from startorch.tensor import Integer
+    >>> from startorch.tensor import Integer, Uniform
     >>> generator = TimeSeriesExampleGenerator(
     ...     generators=SequenceTimeSeriesGenerator(
-    ...         {"value": RandUniform(), "time": RandUniform()}
+    ...         {"value": Uniform(), "time": Uniform()}
     ...     ),
     ...     seq_len=Integer(2, 5),
     ... )
@@ -50,8 +49,8 @@ class TimeSeriesExampleGenerator(BaseExampleGenerator):
     TimeSeriesExampleGenerator(
       (generators): SequenceTimeSeriesGenerator(
           (generators): {
-              (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-              (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+              (value): Uniform(low=0.0, high=1.0)
+              (time): Uniform(low=0.0, high=1.0)
             }
         )
       (seq_len): Integer(low=2, high=5)

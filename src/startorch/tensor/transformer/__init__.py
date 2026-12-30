@@ -46,10 +46,12 @@ __all__ = [
     "LogitTensorTransformer",
     "Long",
     "LongTensorTransformer",
+    "MaskSquare",
     "Mul",
     "MulTensorTransformer",
     "Neg",
     "NegTensorTransformer",
+    "Normalize",
     "Poisson",
     "PoissonTensorTransformer",
     "Pow",
@@ -133,6 +135,7 @@ from startorch.tensor.transformer.math import (
     SqrtTensorTransformer,
     SqrtTensorTransformer as Sqrt,
 )
+from startorch.tensor.transformer.matrix import MaskSquare, Normalize
 from startorch.tensor.transformer.poisson import (
     PoissonTensorTransformer,
     PoissonTensorTransformer as Poisson,

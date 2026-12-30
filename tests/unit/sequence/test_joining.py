@@ -2,85 +2,37 @@ from __future__ import annotations
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
 
-from startorch.sequence import Cat2, RandUniform
+from startorch.sequence import Cat
 from startorch.tensor import Integer
-from startorch.utils.seed import get_torch_generator
 
-SIZES = [1, 2, 4]
-
-
-##########################
-#     Tests for Cat2     #
-##########################
+#########################
+#     Tests for Cat     #
+#########################
 
 
-def test_cat2_str() -> None:
-    assert str(
-        Cat2(
-            generator1=RandUniform(low=-1.0, high=0.0),
-            generator2=RandUniform(low=0.0, high=1.0),
-            changepoint=Integer(low=5, high=10),
-        )
-    ).startswith("Cat2SequenceGenerator(")
+@pytest.mark.parametrize(
+    ("changepoints", "values"),
+    [
+        ([1, 3], [0.0, 1.0, 1.0, 2.0]),
+        ([-1, 10], [1.0, 1.0, 1.0, 1.0]),
+        ([3, 1], [0.0, 0.0, 0.0, 2.0]),
+    ],
+)
+def test_cat_generate(changepoints: list[int], values: list[float]) -> None:
+    generator = Cat([0.0, 1.0, 2.0], changepoints=changepoints)
+    assert torch.equal(generator.generate((1, 4)), torch.tensor([values]))
 
 
-@pytest.mark.parametrize("batch_size", SIZES)
-@pytest.mark.parametrize("seq_len", SIZES)
-@pytest.mark.parametrize("feature_size", SIZES)
-def test_cat2_generate(batch_size: int, seq_len: int, feature_size: int) -> None:
-    batch = Cat2(
-        generator1=RandUniform(low=-1.0, high=0.0, feature_size=feature_size),
-        generator2=RandUniform(low=0.0, high=1.0, feature_size=feature_size),
-        changepoint=Integer(low=5, high=10),
-    ).generate(batch_size=batch_size, seq_len=seq_len)
-    assert isinstance(batch, torch.Tensor)
-    assert batch.shape == (batch_size, seq_len, feature_size)
-    assert batch.dtype == torch.float
+def test_cat_generate_one_generator() -> None:
+    assert torch.equal(Cat([1.0], changepoints=[]).generate((1, 2)), torch.tensor([[1.0, 1.0]]))
 
 
-def test_cat2_generate_negative_changepoint() -> None:
-    batch = Cat2(
-        generator1=RandUniform(low=-2.0, high=-1.0),
-        generator2=RandUniform(low=1.0, high=2.0),
-        changepoint=Integer(low=-10, high=-5),
-    ).generate(batch_size=4, seq_len=12)
-    assert isinstance(batch, torch.Tensor)
-    assert batch.shape == (4, 12, 1)
-    assert batch.min() > 0.0
+def test_cat_generate_sampled_changepoint() -> None:
+    generator = Cat([0.0, 1.0], changepoints=[Integer(2, 3)])
+    assert torch.equal(generator.generate((1, 4)), torch.tensor([[0.0, 0.0, 1.0, 1.0]]))
 
 
-def test_cat2_generate_large_changepoint() -> None:
-    batch = Cat2(
-        generator1=RandUniform(low=-2.0, high=-1.0),
-        generator2=RandUniform(low=1.0, high=2.0),
-        changepoint=Integer(low=100, high=200),
-    ).generate(batch_size=4, seq_len=12)
-    assert isinstance(batch, torch.Tensor)
-    assert batch.shape == (4, 12, 1)
-    assert batch.max() < 0.0
-
-
-def test_cat2_generate_same_random_seed() -> None:
-    generator = Cat2(
-        generator1=RandUniform(low=-1.0, high=0.0),
-        generator2=RandUniform(low=0.0, high=1.0),
-        changepoint=Integer(low=5, high=10),
-    )
-    assert objects_are_equal(
-        generator.generate(batch_size=4, seq_len=12, rng=get_torch_generator(1)),
-        generator.generate(batch_size=4, seq_len=12, rng=get_torch_generator(1)),
-    )
-
-
-def test_cat2_generate_different_random_seeds() -> None:
-    generator = Cat2(
-        generator1=RandUniform(low=-1.0, high=0.0),
-        generator2=RandUniform(low=0.0, high=1.0),
-        changepoint=Integer(low=5, high=10),
-    )
-    assert not objects_are_equal(
-        generator.generate(batch_size=4, seq_len=12, rng=get_torch_generator(1)),
-        generator.generate(batch_size=4, seq_len=12, rng=get_torch_generator(2)),
-    )
+def test_cat_incorrect_number_of_changepoints() -> None:
+    with pytest.raises(ValueError, match=r"The number of change points has to be"):
+        Cat([0.0, 1.0], changepoints=[])

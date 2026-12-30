@@ -46,19 +46,19 @@ class MultinomialChoiceTimeSeriesGenerator(BaseTimeSeriesGenerator):
     ```pycon
 
     >>> from startorch.timeseries import MultinomialChoice, SequenceTimeSeries
-    >>> from startorch.sequence import RandUniform, RandNormal
+    >>> from startorch.tensor import Uniform, Normal
     >>> generator = MultinomialChoice(
     ...     (
     ...         {
     ...             "weight": 2.0,
     ...             "generator": SequenceTimeSeries(
-    ...                 {"value": RandUniform(), "time": RandUniform()}
+    ...                 {"value": Uniform(), "time": Uniform()}
     ...             ),
     ...         },
     ...         {
     ...             "weight": 1.0,
     ...             "generator": SequenceTimeSeries(
-    ...                 {"value": RandNormal(), "time": RandNormal()}
+    ...                 {"value": Normal(), "time": Normal()}
     ...             ),
     ...         },
     ...     )
@@ -70,8 +70,8 @@ class MultinomialChoiceTimeSeriesGenerator(BaseTimeSeriesGenerator):
               (weight): 2.0
               (generator): SequenceTimeSeriesGenerator(
                   (generators): {
-                      (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-                      (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+                      (value): Uniform(low=0.0, high=1.0)
+                      (time): Uniform(low=0.0, high=1.0)
                     }
                 )
             }
@@ -79,8 +79,8 @@ class MultinomialChoiceTimeSeriesGenerator(BaseTimeSeriesGenerator):
               (weight): 1.0
               (generator): SequenceTimeSeriesGenerator(
                   (generators): {
-                      (value): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
-                      (time): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
+                      (value): Normal(mean=0.0, std=1.0, min_value=None, max_value=None)
+                      (time): Normal(mean=0.0, std=1.0, min_value=None, max_value=None)
                     }
                 )
             }

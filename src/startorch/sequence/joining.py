@@ -1,78 +1,79 @@
-r"""Contain the implementations of sequence generators that generate
-sequences by joining generated sequences."""
+r"""Contain the generator that concatenates sequences over time."""
 
 from __future__ import annotations
 
-__all__ = ["Cat2SequenceGenerator"]
+__all__ = ["Cat"]
 
 from typing import TYPE_CHECKING
 
-from batchtensor.tensor import cat_along_seq
+import torch
 
-from startorch.sequence.base import (
-    BaseSequenceGenerator,
-)
-from startorch.tensor.base import (
-    TensorGenerator,
-)
+from startorch.tensor.base import TensorGenerator
+from startorch.utils.validation import check_sequence_size
 
 if TYPE_CHECKING:
-    import torch
+    from collections.abc import Sequence
 
 
-class Cat2SequenceGenerator(BaseSequenceGenerator):
-    r"""Implement a sequence generator that concatenate two sequences
-    along the sequence dimension.
+class Cat(TensorGenerator):
+    r"""Implement a sequence generator that concatenates over time the
+    segments of several generators.
 
-    ``output = [sequence1, sequence2]``
+    The change points are drawn first, once per call, and shared by the
+    whole batch. The segment ``i`` ends at the change point ``i``, which
+    is clipped to be between the previous change point and ``seq_len``.
 
     Args:
-        generator1: The first sequence generator or its
-            configuration.
-        generator2: The second sequence generator or its
-            configuration.
-        changepoint: The change point generator or its
-            configuration.
+        generators: The N tensor generators or their configurations.
+        changepoints: The N-1 change points: integers, tensor
+            generators or their configurations.
+
+    Raises:
+        ValueError: if the number of change points is not the number of
+            generators minus 1.
 
     Example usage:
 
     ```pycon
 
-    >>> import torch
-    >>> from startorch.sequence import Cat2, RandUniform, RandNormal
-    >>> from startorch.tensor import Integer
-    >>> generator = Cat2(
-    ...     generator1=RandUniform(), generator2=RandNormal(), changepoint=Integer(0, 12)
-    ... )
-    >>> generator
-    Cat2SequenceGenerator(
-      (generator1): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-      (generator2): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
-      (changepoint): Integer(low=0, high=12)
-    )
-    >>> generator.generate(seq_len=12, batch_size=4)
-    tensor([[...]])
+    >>> from startorch.sequence import Cat
+    >>> generator = Cat([0.0, 1.0], changepoints=[2])
+    >>> generator.generate((2, 6))
+    tensor([[0., 0., 1., 1., 1., 1.],
+            [0., 0., 1., 1., 1., 1.]])
 
     ```
     """
 
     def __init__(
         self,
-        generator1: BaseSequenceGenerator | dict,
-        generator2: BaseSequenceGenerator | dict,
-        changepoint: TensorGenerator | dict,
+        generators: Sequence[TensorGenerator | dict | float],
+        changepoints: Sequence[TensorGenerator | dict | int],
     ) -> None:
         super().__init__()
-        self._generator1 = BaseSequenceGenerator.resolve(generator1)
-        self._generator2 = BaseSequenceGenerator.resolve(generator2)
-        self._changepoint = TensorGenerator.resolve(changepoint)
+        if len(changepoints) != len(generators) - 1:
+            msg = (
+                "The number of change points has to be the number of generators minus 1 "
+                f"but received {len(changepoints)} change points and {len(generators)} generators"
+            )
+            raise ValueError(msg)
+        self._generators = tuple(TensorGenerator.resolve(generator) for generator in generators)
+        self._changepoints = tuple(TensorGenerator.resolve(point) for point in changepoints)
 
     def generate(
-        self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
     ) -> torch.Tensor:
-        changepoint = max(min(int(self._changepoint.generate((1,), rng=rng).item()), seq_len), 0)
-        seq1 = self._generator1.generate(seq_len=changepoint, batch_size=batch_size, rng=rng)
-        seq2 = self._generator2.generate(
-            seq_len=seq_len - changepoint, batch_size=batch_size, rng=rng
-        )
-        return cat_along_seq([seq1, seq2])
+        check_sequence_size(size)
+        ends = []
+        start = 0
+        for changepoint in self._changepoints:
+            value = int(changepoint.generate((1,), rng=rng).item())
+            start = max(min(value, size[1]), start)
+            ends.append(start)
+        ends.append(size[1])
+        segments = []
+        start = 0
+        for generator, end in zip(self._generators, ends, strict=True):
+            segments.append(generator.generate((size[0], end - start, *size[2:]), rng=rng))
+            start = end
+        return torch.cat(segments, dim=1)

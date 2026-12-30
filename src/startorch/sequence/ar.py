@@ -1,72 +1,54 @@
-r"""Contain the implementation of sequence generators where the values
-are sampled from an autoregressive process."""
+r"""Contain the generator of auto-regressive sequences."""
 
 from __future__ import annotations
 
-__all__ = ["AutoRegressiveSequenceGenerator"]
-
+__all__ = ["AutoRegressive"]
 
 import torch
-from batchtensor.tensor import slice_along_seq
 
-from startorch.sequence.base import (
-    BaseSequenceGenerator,
-)
-from startorch.tensor.base import (
-    TensorGenerator,
-)
+from startorch.tensor.base import TensorGenerator, check_constant
+from startorch.utils.validation import check_positive, check_sequence_size
 
 
-class AutoRegressiveSequenceGenerator(BaseSequenceGenerator):
-    r"""Implement a class to generate sequence by sampling values from an
-    autoregressive process.
+class AutoRegressive(TensorGenerator):
+    r"""Implement a sequence generator of auto-regressive processes.
+
+    ``x[t] = clamp(sum(coefficient * x[t-order:t]) + noise[t])`` where
+    the values are clamped to ``[-max_abs_value, max_abs_value]``. The
+    order is drawn once per call. The time steps are computed one by one
+    in a Python loop, so it is the slowest generator.
 
     Args:
-        value: A sequence generator (or its configuration)
-            used to generate the initial sequence values. These values
-            are used to start the AR.
-        coefficient: A sequence generator (or its
-            configuration) used to generate the coefficients.
-        noise: A sequence generator (or its configuration)
-            used to generate the noise values.
-        order: A tensor generator (or its configuration)
-            used to generate the order of the AR.
+        value: A tensor generator, or its configuration, of the initial
+            values.
+        coefficient: A tensor generator, or its configuration, of the
+            coefficients. It is called with the size
+            ``(batch_size, order, *)``.
+        noise: A tensor generator, or its configuration, of the noise.
+        order: The order of the process: an integer, a tensor generator
+            or its configuration.
         max_abs_value: The maximum absolute value.
-            This argument ensures the values stay in the range
-            ``[-max_abs_value, max_abs_value]``.
-        warmup: The number of cycles used to
-            initiate the AR. The initial value sampled do not follow
-            an AR, so using warmup allows to initialize the AR so each
-            value follows an AR.
+        warmup: The number of cycles of ``order`` steps computed and
+            discarded before the output.
 
     Raises:
-        ValueError: if ``max_abs_value`` is not a positive number.
-        ValueError: if ``warmup`` is not a positive number.
+        ValueError: if ``order`` is lower than 1, ``max_abs_value`` is
+            not greater than 0 or ``warmup`` is negative.
 
     Example usage:
 
     ```pycon
 
-    >>> import torch
-    >>> from startorch.sequence import AutoRegressive, RandUniform, RandNormal, Full
-    >>> from startorch.tensor import Integer
+    >>> from startorch.sequence import AutoRegressive
+    >>> from startorch.tensor import Normal, Uniform
     >>> generator = AutoRegressive(
-    ...     value=RandNormal(),
-    ...     coefficient=RandUniform(low=-1.0, high=1.0),
-    ...     noise=Full(0.0),
-    ...     order=Integer(low=1, high=6),
-    ...     max_abs_value=100.0,
+    ...     value=Normal(),
+    ...     coefficient=Uniform(-1.0, 1.0),
+    ...     noise=0.0,
+    ...     order=2,
+    ...     max_abs_value=10.0,
     ... )
-    >>> generator
-    AutoRegressiveSequenceGenerator(
-      (value): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
-      (coefficient): RandUniformSequenceGenerator(low=-1.0, high=1.0, feature_size=(1,))
-      (noise): FullSequenceGenerator(value=0.0, feature_size=(1,))
-      (order): Integer(low=1, high=6)
-      (max_abs_value): 100.0
-      (warmup): 10
-    )
-    >>> generator.generate(seq_len=12, batch_size=4)
+    >>> generator.generate((2, 6))
     tensor([[...]])
 
     ```
@@ -75,19 +57,19 @@ class AutoRegressiveSequenceGenerator(BaseSequenceGenerator):
     def __init__(
         self,
         *,
-        value: BaseSequenceGenerator | dict,
-        coefficient: BaseSequenceGenerator | dict,
-        noise: BaseSequenceGenerator | dict,
-        order: TensorGenerator | dict,
+        value: TensorGenerator | dict | float,
+        coefficient: TensorGenerator | dict | float,
+        noise: TensorGenerator | dict | float,
+        order: TensorGenerator | dict | int,
         max_abs_value: float,
         warmup: int = 10,
     ) -> None:
         super().__init__()
-        self._value = BaseSequenceGenerator.resolve(value)
-        self._coefficient = BaseSequenceGenerator.resolve(coefficient)
-        self._noise = BaseSequenceGenerator.resolve(noise)
+        self._value = TensorGenerator.resolve(value)
+        self._coefficient = TensorGenerator.resolve(coefficient)
+        self._noise = TensorGenerator.resolve(noise)
         self._order = TensorGenerator.resolve(order)
-
+        check_constant(self._order, check_positive, "order")
         if max_abs_value <= 0.0:
             msg = f"`max_abs_value` has to be positive but received {max_abs_value}"
             raise ValueError(msg)
@@ -98,21 +80,21 @@ class AutoRegressiveSequenceGenerator(BaseSequenceGenerator):
         self._warmup = int(warmup)
 
     def generate(
-        self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
     ) -> torch.Tensor:
-        order = int(self._order.generate((1,), rng=rng).item())
-        if order < 1:
-            msg = f"Order must be a positive integer but received {order}"
-            raise RuntimeError(msg)
-        x = self._value.generate(
-            seq_len=seq_len + order * self._warmup, batch_size=batch_size, rng=rng
-        )
-        noise = self._noise.generate(
-            seq_len=seq_len + order * self._warmup, batch_size=batch_size, rng=rng
-        )
-        coeffs = self._coefficient.generate(seq_len=order, batch_size=batch_size, rng=rng)
-        for i in range(order, seq_len + order * self._warmup):
-            x[:, i] = torch.fmod(
-                torch.sum(coeffs * x[:, i - order : i], dim=1) + noise[:, i], self._max_abs_value
+        check_sequence_size(size)
+        order = self._order.generate((1,), rng=rng).long()
+        check_positive(order, "order")
+        order = int(order.item())
+        total = size[1] + order * self._warmup
+        full_size = (size[0], total, *size[2:])
+        x = self._value.generate(full_size, rng=rng).to(torch.get_default_dtype()).clone()
+        noise = self._noise.generate(full_size, rng=rng)
+        coefficients = self._coefficient.generate((size[0], order, *size[2:]), rng=rng)
+        for i in range(order, total):
+            x[:, i] = torch.clamp(
+                torch.sum(coefficients * x[:, i - order : i], dim=1) + noise[:, i],
+                min=-self._max_abs_value,
+                max=self._max_abs_value,
             )
-        return slice_along_seq(x, order * self._warmup)
+        return x[:, order * self._warmup : total]

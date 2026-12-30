@@ -6,7 +6,7 @@ import pytest
 from coola.equality import objects_are_equal
 
 from startorch.plot.plotly import hist_sequence, plot_sequence
-from startorch.sequence import BaseSequenceGenerator, RandNormal, RandUniform
+from startorch.tensor import Normal, TensorGenerator, Uniform
 from startorch.testing import plotly_available
 from startorch.utils.imports import is_plotly_available
 from startorch.utils.seed import get_torch_generator
@@ -20,22 +20,22 @@ if is_plotly_available():
 
 
 @plotly_available
-@pytest.mark.parametrize("generator", [RandUniform(), RandNormal()])
-def test_hist_sequence_generator(generator: BaseSequenceGenerator) -> None:
+@pytest.mark.parametrize("generator", [Uniform(), Normal()])
+def test_hist_sequence_generator(generator: TensorGenerator) -> None:
     assert isinstance(hist_sequence(generator, batch_size=2, seq_len=6), go.Figure)
 
 
 @plotly_available
 @pytest.mark.parametrize("scale", ["identity", "log", "log10", "log2", "log1p", "asinh"])
 def test_hist_sequence_scale(scale: str) -> None:
-    assert isinstance(hist_sequence(RandUniform(), batch_size=2, seq_len=6, scale=scale), go.Figure)
+    assert isinstance(hist_sequence(Uniform(), batch_size=2, seq_len=6, scale=scale), go.Figure)
 
 
 @patch("startorch.utils.imports.is_plotly_available", lambda: True)
 @pytest.mark.parametrize("seq_len", [1, 2, 4])
 def test_hist_sequence_seq_len(seq_len: int) -> None:
     with patch("startorch.plot.plotly.sequence.go") as go:
-        hist_sequence(RandUniform(), seq_len=seq_len, batch_size=1)
+        hist_sequence(Uniform(), seq_len=seq_len, batch_size=1)
         assert go.Histogram.call_args.kwargs["x"].shape[0] == seq_len
 
 
@@ -43,7 +43,7 @@ def test_hist_sequence_seq_len(seq_len: int) -> None:
 @pytest.mark.parametrize("batch_size", [1, 2, 4])
 def test_hist_sequence_batch_size(batch_size: int) -> None:
     with patch("startorch.plot.plotly.sequence.go") as go:
-        hist_sequence(RandUniform(), seq_len=1, batch_size=batch_size)
+        hist_sequence(Uniform(), seq_len=1, batch_size=batch_size)
         assert go.Histogram.call_args.kwargs["x"].shape[0] == batch_size
 
 
@@ -51,7 +51,7 @@ def test_hist_sequence_batch_size(batch_size: int) -> None:
 @pytest.mark.parametrize("num_batches", [1, 2, 4])
 def test_hist_sequence_num_batches(num_batches: int) -> None:
     with patch("startorch.plot.plotly.sequence.go") as go:
-        hist_sequence(RandUniform(), seq_len=1, batch_size=1, num_batches=num_batches)
+        hist_sequence(Uniform(), seq_len=1, batch_size=1, num_batches=num_batches)
         assert go.Histogram.call_args.kwargs["x"].shape[0] == num_batches
 
 
@@ -59,8 +59,8 @@ def test_hist_sequence_num_batches(num_batches: int) -> None:
 @pytest.mark.parametrize("seed", [1, 2, 4])
 def test_hist_sequence_rng(seed: int) -> None:
     with patch("startorch.plot.plotly.sequence.go") as go:
-        hist_sequence(RandUniform(), rng=seed)
-        hist_sequence(RandUniform(), rng=get_torch_generator(seed))
+        hist_sequence(Uniform(), rng=seed)
+        hist_sequence(Uniform(), rng=get_torch_generator(seed))
         assert objects_are_equal(
             go.Histogram.call_args_list[0].kwargs["x"],
             go.Histogram.call_args_list[1].kwargs["x"],
@@ -70,7 +70,7 @@ def test_hist_sequence_rng(seed: int) -> None:
 @patch("startorch.utils.imports.is_plotly_available", lambda: False)
 def test_hist_sequence_no_plotly() -> None:
     with pytest.raises(RuntimeError, match=r"'plotly' package is required but not installed."):
-        hist_sequence(RandUniform())
+        hist_sequence(Uniform())
 
 
 ###################################
@@ -79,8 +79,8 @@ def test_hist_sequence_no_plotly() -> None:
 
 
 @plotly_available
-@pytest.mark.parametrize("generator", [RandUniform(), RandNormal()])
-def test_plot_sequence_generator(generator: BaseSequenceGenerator) -> None:
+@pytest.mark.parametrize("generator", [Uniform(), Normal()])
+def test_plot_sequence_generator(generator: TensorGenerator) -> None:
     assert isinstance(plot_sequence(generator, batch_size=2, seq_len=6), go.Figure)
 
 
@@ -88,7 +88,7 @@ def test_plot_sequence_generator(generator: BaseSequenceGenerator) -> None:
 @pytest.mark.parametrize("seq_len", [1, 2, 4])
 def test_plot_sequence_seq_len(seq_len: int) -> None:
     with patch("startorch.plot.plotly.sequence.go") as go:
-        plot_sequence(RandUniform(), seq_len=seq_len)
+        plot_sequence(Uniform(), seq_len=seq_len)
         assert go.Scatter.call_args.kwargs["x"].shape[0] == seq_len
 
 
@@ -96,7 +96,7 @@ def test_plot_sequence_seq_len(seq_len: int) -> None:
 @pytest.mark.parametrize("batch_size", [1, 2, 4])
 def test_plot_sequence_batch_size(batch_size: int) -> None:
     with patch("startorch.plot.plotly.sequence.go") as go:
-        plot_sequence(RandUniform(), batch_size=batch_size)
+        plot_sequence(Uniform(), batch_size=batch_size)
         assert len(go.Scatter.call_args_list) == batch_size
 
 
@@ -104,7 +104,7 @@ def test_plot_sequence_batch_size(batch_size: int) -> None:
 @pytest.mark.parametrize("num_batches", [1, 2, 4])
 def test_plot_sequence_num_batches(num_batches: int) -> None:
     with patch("startorch.plot.plotly.sequence.go") as go:
-        plot_sequence(RandUniform(), batch_size=1, num_batches=num_batches)
+        plot_sequence(Uniform(), batch_size=1, num_batches=num_batches)
         assert len(go.Scatter.call_args_list) == num_batches
 
 
@@ -112,8 +112,8 @@ def test_plot_sequence_num_batches(num_batches: int) -> None:
 @pytest.mark.parametrize("seed", [1, 2, 4])
 def test_plot_sequence_rng(seed: int) -> None:
     with patch("startorch.plot.plotly.sequence.go") as go:
-        plot_sequence(RandUniform(), rng=seed)
-        plot_sequence(RandUniform(), rng=get_torch_generator(seed))
+        plot_sequence(Uniform(), rng=seed)
+        plot_sequence(Uniform(), rng=get_torch_generator(seed))
         assert objects_are_equal(
             go.Scatter.call_args_list[0].kwargs["x"],
             go.Scatter.call_args_list[1].kwargs["x"],
@@ -127,4 +127,4 @@ def test_plot_sequence_rng(seed: int) -> None:
 @patch("startorch.utils.imports.is_plotly_available", lambda: False)
 def test_plot_sequence_no_plotly() -> None:
     with pytest.raises(RuntimeError, match=r"'plotly' package is required but not installed."):
-        plot_sequence(RandUniform())
+        plot_sequence(Uniform())

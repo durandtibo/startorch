@@ -35,10 +35,10 @@ class TransformTimeSeriesGenerator(BaseTimeSeriesGenerator):
 
     >>> from startorch.timeseries import TransformTimeSeriesGenerator, SequenceTimeSeries
     >>> from startorch.transformer import TensorTransformer
-    >>> from startorch.sequence import RandUniform
+    >>> from startorch.tensor import Uniform
     >>> from startorch.tensor.transformer import Abs
     >>> generator = TransformTimeSeriesGenerator(
-    ...     generator=SequenceTimeSeries({"time": RandUniform(), "value": RandUniform()}),
+    ...     generator=SequenceTimeSeries({"time": Uniform(), "value": Uniform()}),
     ...     transformer=TensorTransformer(
     ...         transformer=Abs(), input="value", output="value_transformed"
     ...     ),
@@ -47,8 +47,8 @@ class TransformTimeSeriesGenerator(BaseTimeSeriesGenerator):
     TransformTimeSeriesGenerator(
       (generator): SequenceTimeSeriesGenerator(
           (generators): {
-              (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-              (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+              (time): Uniform(low=0.0, high=1.0)
+              (value): Uniform(low=0.0, high=1.0)
             }
         )
       (transformer): TensorTransformer(

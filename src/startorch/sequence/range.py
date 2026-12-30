@@ -1,51 +1,40 @@
-r"""Contain the implementation of sequence generators that generates
-sequences from a range of values."""
+r"""Contain the generator of time indices."""
 
 from __future__ import annotations
 
-__all__ = ["ArangeSequenceGenerator"]
-
+__all__ = ["Arange"]
 
 import torch
 
-from startorch.sequence.base import BaseSequenceGenerator
-from startorch.utils.conversion import to_tuple
+from startorch.tensor.base import TensorGenerator
+from startorch.utils.seed import get_generator_device
+from startorch.utils.validation import check_sequence_size
 
 
-class ArangeSequenceGenerator(BaseSequenceGenerator):
-    r"""Implement a class to generate sequence of consecutive integer
-    values between ``0`` and ``seq_len-1``.
+class Arange(TensorGenerator):
+    r"""Implement a sequence generator whose values are the time steps
+    ``0, 1, ..., seq_len - 1``.
 
-    Args:
-        feature_size: The feature size.
+    It is deterministic: the random number generator has no effect.
 
     Example usage:
 
     ```pycon
 
     >>> from startorch.sequence import Arange
-    >>> generator = Arange(feature_size=())
+    >>> generator = Arange()
     >>> generator
-    ArangeSequenceGenerator(feature_size=())
-    >>> generator.generate(seq_len=6, batch_size=2)
+    Arange()
+    >>> generator.generate((2, 6))
     tensor([[0, 1, 2, 3, 4, 5],
             [0, 1, 2, 3, 4, 5]])
 
     ```
     """
 
-    def __init__(self, feature_size: tuple[int, ...] | list[int] | int = 1) -> None:
-        super().__init__()
-        self._feature_size = to_tuple(feature_size)
-
     def generate(
-        self,
-        seq_len: int,
-        batch_size: int = 1,
-        rng: torch.Generator | None = None,  # noqa: ARG002
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
     ) -> torch.Tensor:
-        return (
-            torch.arange(0, seq_len)
-            .view(1, seq_len, *((1,) * len(self._feature_size)))
-            .repeat(batch_size, 1, *self._feature_size)
-        )
+        check_sequence_size(size)
+        values = torch.arange(size[1], device=get_generator_device(rng))
+        return values.view(1, size[1], *(1,) * (len(size) - 2)).expand(size).clone()

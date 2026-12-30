@@ -3,7 +3,7 @@ from __future__ import annotations
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.sequence import RandNormal
+from startorch.tensor import Normal
 from startorch.tensor.transformer import Clamp
 from startorch.timeseries import (
     SequenceTimeSeries,
@@ -77,7 +77,7 @@ def test_transform_generate() -> None:
 def test_transform_generate_same_random_seed() -> None:
     generator = TransformTimeSeriesGenerator(
         generator=SequenceTimeSeries(
-            {"value": RandNormal(), "time": RandNormal()},
+            {"value": Normal(), "time": Normal()},
         ),
         transformer=TensorTransformer(
             transformer=Clamp(min=-1.0, max=1.0), input="value", output="value_transformed"
@@ -92,7 +92,7 @@ def test_transform_generate_same_random_seed() -> None:
 def test_transform_generate_different_random_seeds() -> None:
     generator = TransformTimeSeriesGenerator(
         generator=SequenceTimeSeries(
-            {"value": RandNormal(), "time": RandNormal()},
+            {"value": Normal(), "time": Normal()},
         ),
         transformer=TensorTransformer(
             transformer=Clamp(min=-1.0, max=1.0), input="value", output="value_transformed"

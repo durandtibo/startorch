@@ -41,4 +41,4 @@ def test_transformer_resolve_dict() -> None:
 
 def test_transformer_resolve_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"Received object is not a"):
-        BaseTransformer.resolve({OBJECT_TARGET: "startorch.sequence.RandInt", "low": 0, "high": 10})
+        BaseTransformer.resolve({OBJECT_TARGET: "startorch.tensor.Integer", "low": 0, "high": 10})

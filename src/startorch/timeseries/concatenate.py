@@ -31,13 +31,13 @@ class ConcatenateTimeSeriesGenerator(BaseTimeSeriesGenerator):
     ```pycon
 
     >>> from startorch.timeseries import SequenceTimeSeriesGenerator, Concatenate
-    >>> from startorch.sequence import RandInt, RandUniform
+    >>> from startorch.tensor import Integer, Uniform
     >>> generator = Concatenate(
     ...     [
     ...         SequenceTimeSeriesGenerator(
-    ...             generators={"value": RandUniform(), "time": RandUniform()},
+    ...             generators={"value": Uniform(), "time": Uniform()},
     ...         ),
-    ...         SequenceTimeSeriesGenerator(generators={"label": RandInt(0, 10)}),
+    ...         SequenceTimeSeriesGenerator(generators={"label": Integer(0, 10)}),
     ...     ]
     ... )
     >>> generator
@@ -45,13 +45,13 @@ class ConcatenateTimeSeriesGenerator(BaseTimeSeriesGenerator):
       (generators): (
           (0): SequenceTimeSeriesGenerator(
               (generators): {
-                  (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-                  (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+                  (value): Uniform(low=0.0, high=1.0)
+                  (time): Uniform(low=0.0, high=1.0)
                 }
             )
           (1): SequenceTimeSeriesGenerator(
               (generators): {
-                  (label): RandIntSequenceGenerator(low=0, high=10, feature_size=())
+                  (label): Integer(low=0, high=10)
                 }
             )
         )

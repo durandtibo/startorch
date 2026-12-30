@@ -1,380 +1,214 @@
-r"""Contain the implementations of sequence generators to generate time
-sequences."""
+r"""Contain functions to create generators of time steps."""
 
 from __future__ import annotations
 
-__all__ = ["TimeSequenceGenerator"]
+__all__ = [
+    "create_exponential_constant_time_diff",
+    "create_exponential_time_diff",
+    "create_poisson_constant_time_diff",
+    "create_poisson_time_diff",
+    "create_uniform_constant_time_diff",
+    "create_uniform_time",
+    "create_uniform_time_diff",
+]
 
-from typing import TYPE_CHECKING
-
-from startorch.sequence.constant import ConstantSequenceGenerator
-from startorch.sequence.exponential import ExponentialSequenceGenerator
-from startorch.sequence.math import CumsumSequenceGenerator
-from startorch.sequence.poisson import RandPoissonSequenceGenerator
-from startorch.sequence.sort import SortSequenceGenerator
-from startorch.sequence.uniform import RandUniformSequenceGenerator
-from startorch.sequence.wrapper import BaseWrapperSequenceGenerator
-
-if TYPE_CHECKING:
-    import torch
+from startorch.sequence.constant import Constant
+from startorch.sequence.cumsum import Cumsum
+from startorch.sequence.sort import Sort
+from startorch.tensor import Exponential, Poisson, Uniform
 
 
-class TimeSequenceGenerator(BaseWrapperSequenceGenerator):
-    r"""Implement a sequence generator to generate time sequences.
+def create_exponential_constant_time_diff(rate: float = 1.0) -> Cumsum:
+    r"""Create a generator of times where the time difference is constant
+    in a sequence and follows an exponential distribution.
 
-    The time is represented as a float value. The unit depends on the
-    context. If the unit is the second:
+    Args:
+        rate: The rate of the exponential distribution.
 
-       - ``1.2`` -> ``00:00:01.200``
-       - ``61.2`` -> ``00:01:01.200``
-       - ``3661.2`` -> ``01:01:01.200``
+    Returns:
+        The generator of times.
 
     Example usage:
 
     ```pycon
 
-    >>> import torch
-    >>> from startorch.sequence import RandUniform, Time
-    >>> generator = Time(RandUniform())
-    >>> generator
-    TimeSequenceGenerator(
-      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-    )
-    >>> generator.generate(seq_len=12, batch_size=4)
-    tensor([[...]])
+    >>> from startorch.sequence import create_exponential_constant_time_diff
+    >>> create_exponential_constant_time_diff().generate((2, 6, 1))
+    tensor([[[...]]])
 
     ```
     """
+    return Cumsum(Constant(Exponential(rate)))
 
-    def generate(
-        self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
-        return self._generator.generate(seq_len=seq_len, batch_size=batch_size, rng=rng)
 
-    @classmethod
-    def create_exponential_constant_time_diff(cls, rate: float = 1.0) -> TimeSequenceGenerator:
-        r"""Create a time sequence generator where the time difference
-        between two consecutive steps is constant and is sampled from an
-        exponential distribution.
+def create_exponential_time_diff(rate: float = 1.0) -> Cumsum:
+    r"""Create a generator of times where the time differences follow an
+    exponential distribution.
 
-        Args:
-            rate: The rate of the exponential distribution.
+    Args:
+        rate: The rate of the exponential distribution.
 
-        Returns:
-            A time sequence generator where the time difference
-                between two consecutive steps is constant and is
-                sampled from an exponential distribution.
+    Returns:
+        The generator of times.
 
-        Example usage:
+    Example usage:
 
-        ```pycon
-        >>> import torch
-        >>> from startorch.sequence import RandUniform, Time
-        >>> generator = Time.create_exponential_constant_time_diff()
-        >>> generator
-        TimeSequenceGenerator(
-          (generator): CumsumSequenceGenerator(
-              (generator): ConstantSequenceGenerator(
-                  (generator): ExponentialSequenceGenerator(
-                      (rate): ConstantSequenceGenerator(
-                          (generator): RandUniformSequenceGenerator(low=1.0, high=1.0,
-        feature_size=(1,))
-                        )
-                    )
-                )
-            )
-        )
-        >>> generator.generate(seq_len=12, batch_size=4)
-        tensor([[...]])
+    ```pycon
 
-        ```
-        """
-        return cls(
-            CumsumSequenceGenerator(
-                ConstantSequenceGenerator(
-                    ExponentialSequenceGenerator.create_uniform_rate(
-                        min_rate=rate,
-                        max_rate=rate,
-                        feature_size=1,
-                    )
-                ),
-            ),
-        )
+    >>> from startorch.sequence import create_exponential_time_diff
+    >>> create_exponential_time_diff().generate((2, 6, 1))
+    tensor([[[...]]])
 
-    @classmethod
-    def create_exponential_time_diff(cls, rate: float = 1.0) -> TimeSequenceGenerator:
-        r"""Create a time sequence generator where the time difference
-        between two consecutive steps follows an exponential
-        distribution.
+    ```
+    """
+    return Cumsum(Exponential(rate))
 
-        Args:
-            rate: The rate of the exponential distribution.
 
-        Returns:
-            A time sequence generator where the time difference between
-                two consecutive steps follows an exponential
-                distribution.
+def create_poisson_constant_time_diff(rate: float = 1.0) -> Cumsum:
+    r"""Create a generator of times where the time difference is constant
+    in a sequence and follows a Poisson distribution.
 
-        Example usage:
+    Args:
+        rate: The rate of the Poisson distribution.
 
-        ```pycon
-        >>> import torch
-        >>> from startorch.sequence import RandUniform, Time
-        >>> generator = Time.create_exponential_time_diff()
-        >>> generator
-        TimeSequenceGenerator(
-          (generator): CumsumSequenceGenerator(
-              (generator): ExponentialSequenceGenerator(
-                  (rate): ConstantSequenceGenerator(
-                      (generator): RandUniformSequenceGenerator(low=1.0, high=1.0,
-        feature_size=(1,))
-                    )
-                )
-            )
-        )
-        >>> generator.generate(seq_len=12, batch_size=4)
-        tensor([[...]])
+    Returns:
+        The generator of times.
 
-        ```
-        """
-        return cls(
-            CumsumSequenceGenerator(
-                ExponentialSequenceGenerator.create_uniform_rate(
-                    min_rate=rate,
-                    max_rate=rate,
-                    feature_size=1,
-                ),
-            ),
-        )
+    Example usage:
 
-    @classmethod
-    def create_poisson_constant_time_diff(cls, rate: float = 1.0) -> TimeSequenceGenerator:
-        r"""Create a time sequence generator where the time difference
-        between two consecutive steps is constant and is sampled from a
-        Poisson distribution.
+    ```pycon
 
-        Args:
-            rate: The rate of the Poisson distribution.
+    >>> from startorch.sequence import create_poisson_constant_time_diff
+    >>> create_poisson_constant_time_diff().generate((2, 6, 1))
+    tensor([[[...]]])
 
-        Returns:
-            A time sequence generator where the time difference
-                between two consecutive steps is constant and is
-                sampled from a Poisson distribution.
+    ```
+    """
+    return Cumsum(Constant(Poisson(rate)))
 
-        Example usage:
 
-        ```pycon
-        >>> import torch
-        >>> from startorch.sequence import RandUniform, Time
-        >>> generator = Time.create_poisson_constant_time_diff()
-        >>> generator
-        TimeSequenceGenerator(
-          (generator): CumsumSequenceGenerator(
-              (generator): ConstantSequenceGenerator(
-                  (generator): RandPoissonSequenceGenerator(rate=1.0, feature_size=(1,))
-                )
-            )
-        )
-        >>> generator.generate(seq_len=12, batch_size=4)
-        tensor([[...]])
+def create_poisson_time_diff(rate: float = 1.0) -> Cumsum:
+    r"""Create a generator of times where the time differences follow a
+    Poisson distribution.
 
-        ```
-        """
-        return cls(
-            CumsumSequenceGenerator(
-                ConstantSequenceGenerator(RandPoissonSequenceGenerator(rate, feature_size=1)),
-            ),
-        )
+    Args:
+        rate: The rate of the Poisson distribution.
 
-    @classmethod
-    def create_poisson_time_diff(cls, rate: float = 1.0) -> TimeSequenceGenerator:
-        r"""Create a time sequence generator where the time difference
-        between two consecutive steps follows a Poisson distribution.
+    Returns:
+        The generator of times.
 
-        Args:
-            rate: The rate of the Poisson distribution.
+    Example usage:
 
-        Returns:
-            A time sequence generator where the time difference
-                between two consecutive steps follows a Poisson
-                distribution.
+    ```pycon
 
-        Example usage:
+    >>> from startorch.sequence import create_poisson_time_diff
+    >>> create_poisson_time_diff().generate((2, 6, 1))
+    tensor([[[...]]])
 
-        ```pycon
-        >>> import torch
-        >>> from startorch.sequence import RandUniform, Time
-        >>> generator = Time.create_poisson_time_diff()
-        >>> generator
-        TimeSequenceGenerator(
-          (generator): CumsumSequenceGenerator(
-              (generator): RandPoissonSequenceGenerator(rate=1.0, feature_size=(1,))
-            )
-        )
-        >>> generator.generate(seq_len=12, batch_size=4)
-        tensor([[...]])
+    ```
+    """
+    return Cumsum(Poisson(rate))
 
-        ```
-        """
-        return cls(CumsumSequenceGenerator(RandPoissonSequenceGenerator(rate, feature_size=1)))
 
-    @classmethod
-    def create_uniform_constant_time_diff(
-        cls,
-        min_time_diff: float = 0.0,
-        max_time_diff: float = 1.0,
-    ) -> TimeSequenceGenerator:
-        r"""Create a time sequence generator where the time difference
-        between two consecutive steps is constant and is sampled from a
-        uniform distribution.
+def create_uniform_constant_time_diff(
+    min_time_diff: float = 0.0, max_time_diff: float = 1.0
+) -> Cumsum:
+    r"""Create a generator of times where the time difference is constant
+    in a sequence and follows a uniform distribution.
 
-        Args:
-            min_time_diff: The minimum time difference
-                between two consecutive steps.
-            max_time_diff: The maximum time difference
-                between two consecutive steps.
+    Args:
+        min_time_diff: The minimum time difference.
+        max_time_diff: The maximum time difference.
 
-        Returns:
-            A time sequence generator where the time difference
-                between two consecutive steps is constant and is
-                sampled from a uniform distribution.
+    Returns:
+        The generator of times.
 
-        Raises:
-            ValueError: if ``min_time_diff`` is lower than 0.
+    Raises:
+        ValueError: if ``min_time_diff`` is negative or higher than
+            ``max_time_diff``.
 
-        Example usage:
+    Example usage:
 
-        ```pycon
-        >>> import torch
-        >>> from startorch.sequence import RandUniform, Time
-        >>> generator = Time.create_uniform_constant_time_diff()
-        >>> generator
-        TimeSequenceGenerator(
-          (generator): CumsumSequenceGenerator(
-              (generator): ConstantSequenceGenerator(
-                  (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-                )
-            )
-        )
-        >>> generator.generate(seq_len=12, batch_size=4)
-        tensor([[...]])
+    ```pycon
 
-        ```
-        """
-        if min_time_diff < 0:
-            msg = f"min_time_diff has to be greater or equal to 0 (received: {min_time_diff})"
-            raise ValueError(msg)
-        return cls(
-            CumsumSequenceGenerator(
-                ConstantSequenceGenerator(
-                    RandUniformSequenceGenerator(
-                        low=min_time_diff,
-                        high=max_time_diff,
-                        feature_size=1,
-                    )
-                ),
-            ),
-        )
+    >>> from startorch.sequence import create_uniform_constant_time_diff
+    >>> create_uniform_constant_time_diff().generate((2, 6, 1))
+    tensor([[[...]]])
 
-    @classmethod
-    def create_uniform_time_diff(
-        cls,
-        min_time_diff: float = 0.0,
-        max_time_diff: float = 1.0,
-    ) -> TimeSequenceGenerator:
-        r"""Create a time sequence generator where the time difference
-        between two consecutive steps follows a uniform distribution.
+    ```
+    """
+    _check_non_negative(min_time_diff, "min_time_diff")
+    return Cumsum(Constant(Uniform(min_time_diff, max_time_diff)))
 
-        Args:
-            min_time_diff: The minimum time difference
-                between two consecutive steps.
-            max_time_diff: The maximum time difference
-                between two consecutive steps.
 
-        Returns:
-            A time sequence generator where the time difference
-                between two consecutive steps follows a uniform
-                distribution.
+def create_uniform_time_diff(min_time_diff: float = 0.0, max_time_diff: float = 1.0) -> Cumsum:
+    r"""Create a generator of times where the time differences follow a
+    uniform distribution.
 
-        Raises:
-            ValueError: if ``min_time_diff`` is lower than 0.
+    Args:
+        min_time_diff: The minimum time difference.
+        max_time_diff: The maximum time difference.
 
-        Example usage:
+    Returns:
+        The generator of times.
 
-        ```pycon
-        >>> import torch
-        >>> from startorch.sequence import RandUniform, Time
-        >>> generator = Time.create_uniform_time_diff()
-        >>> generator
-        TimeSequenceGenerator(
-          (generator): CumsumSequenceGenerator(
-              (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-            )
-        )
-        >>> generator.generate(seq_len=12, batch_size=4)
-        tensor([[...]])
+    Raises:
+        ValueError: if ``min_time_diff`` is negative or higher than
+            ``max_time_diff``.
 
-        ```
-        """
-        if min_time_diff < 0:
-            msg = f"min_time_diff has to be greater or equal to 0 (received: {min_time_diff})"
-            raise ValueError(msg)
-        return cls(
-            CumsumSequenceGenerator(
-                RandUniformSequenceGenerator(
-                    low=min_time_diff,
-                    high=max_time_diff,
-                    feature_size=1,
-                ),
-            ),
-        )
+    Example usage:
 
-    @classmethod
-    def create_uniform_time(
-        cls,
-        min_time: float = 0.0,
-        max_time: float = 1.0,
-    ) -> TimeSequenceGenerator:
-        r"""Create a time sequence generator where the time is sampled
-        from a uniform distribution.
+    ```pycon
 
-        Args:
-            min_time: The minimum time.
-            max_time: The maximum time.
+    >>> from startorch.sequence import create_uniform_time_diff
+    >>> create_uniform_time_diff().generate((2, 6, 1))
+    tensor([[[...]]])
 
-        Returns:
-            A time sequence generator where the time is sampled from a
-                uniform distribution.
+    ```
+    """
+    _check_non_negative(min_time_diff, "min_time_diff")
+    return Cumsum(Uniform(min_time_diff, max_time_diff))
 
-        Raises:
-            ValueError: if ``min_time`` is lower than 0.
 
-        Example usage:
+def create_uniform_time(min_time: float = 0.0, max_time: float = 1.0) -> Sort:
+    r"""Create a generator of sorted times that follow a uniform
+    distribution.
 
-        ```pycon
+    Args:
+        min_time: The minimum time.
+        max_time: The maximum time.
 
-            >>> import torch
-            >>> from startorch.sequence import RandUniform, Time
-            >>> generator = Time.create_uniform_time()
-            >>> generator
-            TimeSequenceGenerator(
-              (generator): SortSequenceGenerator(
-                  (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-                  (descending): False
-                )
-            )
-            >>> generator.generate(seq_len=12, batch_size=4)
-            tensor([[...]])
-        """
-        if min_time < 0:
-            msg = f"min_time has to be greater or equal to 0 (received: {min_time})"
-            raise ValueError(msg)
-        return cls(
-            SortSequenceGenerator(
-                RandUniformSequenceGenerator(
-                    low=min_time,
-                    high=max_time,
-                    feature_size=1,
-                ),
-            ),
-        )
+    Returns:
+        The generator of times.
+
+    Raises:
+        ValueError: if ``min_time`` is negative or higher than
+            ``max_time``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.sequence import create_uniform_time
+    >>> create_uniform_time().generate((2, 6, 1))
+    tensor([[[...]]])
+
+    ```
+    """
+    _check_non_negative(min_time, "min_time")
+    return Sort(Uniform(min_time, max_time))
+
+
+def _check_non_negative(value: float, name: str) -> None:
+    r"""Check that a time is not negative.
+
+    Args:
+        value: The value to check.
+        name: The variable name.
+
+    Raises:
+        ValueError: if the value is negative.
+    """
+    if value < 0:
+        msg = f"{name} has to be greater or equal to 0 (received: {value})"
+        raise ValueError(msg)

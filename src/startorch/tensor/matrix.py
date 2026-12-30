@@ -1,0 +1,76 @@
+r"""Contain the tensor generators of square matrices."""
+
+from __future__ import annotations
+
+__all__ = ["Eye", "Permutation"]
+
+import torch
+
+from startorch.tensor.base import TensorGenerator
+from startorch.utils.seed import get_generator_device
+
+
+class Eye(TensorGenerator):
+    r"""Implement a tensor generator of identity matrices.
+
+    The size is ``(*, n, n)``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor import Eye
+    >>> Eye().generate((3, 3))
+    tensor([[1., 0., 0.],
+            [0., 1., 0.],
+            [0., 0., 1.]])
+
+    ```
+    """
+
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        _check_square_size(size)
+        eye = torch.eye(size[-1], device=get_generator_device(rng))
+        return eye.expand(size).clone()
+
+
+class Permutation(TensorGenerator):
+    r"""Implement a tensor generator of random permutation matrices.
+
+    The size is ``(*, n, n)``; each matrix has its own permutation.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor import Permutation
+    >>> Permutation().generate((3, 3))
+    tensor([[...]])
+
+    ```
+    """
+
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        _check_square_size(size)
+        device = get_generator_device(rng)
+        noise = torch.rand(size[:-1], generator=rng, device=device)
+        eye = torch.eye(size[-1], device=device)
+        return eye[noise.argsort(dim=-1)].clone()
+
+
+def _check_square_size(size: tuple[int, ...]) -> None:
+    r"""Check that a size is the size of square matrices.
+
+    Args:
+        size: The size to check.
+
+    Raises:
+        ValueError: if ``size`` is not ``(*, n, n)``.
+    """
+    if len(size) < 2 or size[-1] != size[-2]:
+        msg = f"size has to be (*, n, n) but received {tuple(size)}"
+        raise ValueError(msg)

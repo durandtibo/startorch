@@ -1,102 +1,47 @@
-r"""Contain the implementations of sequences generators where the values
-are constant."""
+r"""Contain the generator of sequences that are constant over time."""
 
 from __future__ import annotations
 
-__all__ = ["ConstantSequenceGenerator", "FullSequenceGenerator"]
+__all__ = ["Constant"]
+
+from typing import TYPE_CHECKING
+
+from startorch.tensor.base import TensorGenerator
+from startorch.utils.validation import check_sequence_size
+
+if TYPE_CHECKING:
+    import torch
 
 
-import torch
-from batchtensor.tensor import repeat_along_seq
+class Constant(TensorGenerator):
+    r"""Implement a sequence generator whose values do not change over
+    time.
 
-from startorch.sequence.base import BaseSequenceGenerator
-from startorch.sequence.wrapper import BaseWrapperSequenceGenerator
-from startorch.utils.conversion import to_tuple
-
-
-class ConstantSequenceGenerator(BaseWrapperSequenceGenerator):
-    r"""Implement a sequence generator to generate a batch of sequences
-    with constant values where the values for each sequence are sampled
-    from another sequence generator.
+    Args:
+        generator: A tensor generator, or its configuration, that
+            creates the value of each sequence. It is called with the
+            size ``(batch_size, 1, *)``.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.sequence import Constant, RandUniform
-    >>> generator = Constant(RandUniform())
-    >>> generator
-    ConstantSequenceGenerator(
-      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-    )
-    >>> generator.generate(seq_len=6, batch_size=2)
+    >>> from startorch.sequence import Constant
+    >>> from startorch.tensor import Uniform
+    >>> generator = Constant(Uniform())
+    >>> generator.generate((2, 6))
     tensor([[...]])
 
     ```
     """
 
-    def generate(
-        self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
-        data = self._generator.generate(seq_len=1, batch_size=batch_size, rng=rng)
-        return repeat_along_seq(data, seq_len)
-
-
-class FullSequenceGenerator(BaseSequenceGenerator):
-    r"""Implement a sequence generator to generate sequences filled with
-    a given value.
-
-    This sequence generator is fully deterministic and the random
-    seed has no effect.
-
-    Args:
-        value: The value.
-        feature_size: The feature size.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.sequence import Full
-    >>> generator = Full(42.0)
-    >>> generator
-    FullSequenceGenerator(value=42.0, feature_size=(1,))
-    >>> generator.generate(seq_len=6, batch_size=2)
-    tensor([[[42.],
-             [42.],
-             [42.],
-             [42.],
-             [42.],
-             [42.]],
-            [[42.],
-             [42.],
-             [42.],
-             [42.],
-             [42.],
-             [42.]]])
-    >>> generator = Full(42, feature_size=())
-    >>> generator
-    FullSequenceGenerator(value=42, feature_size=())
-    >>> generator.generate(seq_len=6, batch_size=2)
-    tensor([[42, 42, 42, 42, 42, 42],
-            [42, 42, 42, 42, 42, 42]])
-
-    ```
-    """
-
-    def __init__(
-        self,
-        value: float,
-        feature_size: tuple[int, ...] | list[int] | int = 1,
-    ) -> None:
+    def __init__(self, generator: TensorGenerator | dict | float) -> None:
         super().__init__()
-        self._value = value
-        self._feature_size = to_tuple(feature_size)
+        self._generator = TensorGenerator.resolve(generator)
 
     def generate(
-        self,
-        seq_len: int,
-        batch_size: int = 1,
-        rng: torch.Generator | None = None,  # noqa: ARG002
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
     ) -> torch.Tensor:
-        return torch.full((batch_size, seq_len, *self._feature_size), self._value)
+        check_sequence_size(size)
+        values = self._generator.generate((size[0], 1, *size[2:]), rng=rng)
+        return values.expand(size).clone()

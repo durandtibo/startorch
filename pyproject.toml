@@ -259,14 +259,12 @@ type = "forbidden"
 source_modules = [
   "startorch.base",
   "startorch.example",
-  "startorch.periodic",
   "startorch.plot",
   "startorch.random",
   "startorch.sequence",
   "startorch.tensor",
   "startorch.timeseries",
   "startorch.transformer",
-  "startorch.transition",
   "startorch.utils",
 ]
 forbidden_modules = ["startorch.testing"]
@@ -278,14 +276,12 @@ source_modules = ["startorch.utils"]
 forbidden_modules = [
   "startorch.base",
   "startorch.example",
-  "startorch.periodic",
   "startorch.plot",
   "startorch.random",
   "startorch.sequence",
   "startorch.tensor",
   "startorch.timeseries",
   "startorch.transformer",
-  "startorch.transition",
   "startorch.testing",
 ]
 
@@ -295,13 +291,11 @@ type = "forbidden"
 source_modules = ["startorch.base"]
 forbidden_modules = [
   "startorch.example",
-  "startorch.periodic",
   "startorch.plot",
   "startorch.random",
   "startorch.sequence",
   "startorch.tensor",
   "startorch.timeseries",
   "startorch.transformer",
-  "startorch.transition",
   "startorch.testing",
 ]

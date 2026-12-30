@@ -1,333 +1,52 @@
-r"""Contain sequence generators."""
+r"""Contain the generators that need a time axis.
+
+A sequence generator is a tensor generator called with a size
+``(batch_size, seq_len, *)``.
+"""
 
 from __future__ import annotations
 
 __all__ = [
-    "Abs",
-    "AbsSequenceGenerator",
-    "Acosh",
-    "AcoshSequenceGenerator",
-    "Add",
-    "AddScalar",
-    "AddScalarSequenceGenerator",
-    "AddSequenceGenerator",
     "Arange",
-    "ArangeSequenceGenerator",
-    "Asinh",
-    "AsinhSequenceGenerator",
-    "AsinhUniform",
-    "AsinhUniformSequenceGenerator",
-    "Atanh",
-    "AtanhSequenceGenerator",
     "AutoRegressive",
-    "AutoRegressiveSequenceGenerator",
-    "BaseSequenceGenerator",
-    "BaseWrapperSequenceGenerator",
-    "Cat2",
-    "Cat2SequenceGenerator",
-    "Cauchy",
-    "CauchySequenceGenerator",
-    "Clamp",
-    "ClampSequenceGenerator",
+    "Cat",
     "Constant",
-    "ConstantSequenceGenerator",
-    "Cosh",
-    "CoshSequenceGenerator",
     "Cumsum",
-    "CumsumSequenceGenerator",
-    "Div",
-    "DivSequenceGenerator",
-    "Exp",
-    "ExpSequenceGenerator",
-    "Exponential",
-    "ExponentialSequenceGenerator",
-    "Float",
-    "FloatSequenceGenerator",
-    "Fmod",
-    "FmodSequenceGenerator",
-    "Full",
-    "FullSequenceGenerator",
-    "HalfCauchy",
-    "HalfCauchySequenceGenerator",
-    "HalfNormal",
-    "HalfNormalSequenceGenerator",
     "Linear",
-    "LinearSequenceGenerator",
-    "Log",
-    "LogNormal",
-    "LogNormalSequenceGenerator",
-    "LogSequenceGenerator",
-    "LogUniform",
-    "LogUniformSequenceGenerator",
-    "Long",
-    "LongSequenceGenerator",
-    "MarkovChain",
-    "MarkovChainSequenceGenerator",
-    "Mul",
-    "MulScalar",
-    "MulScalarSequenceGenerator",
-    "MulSequenceGenerator",
-    "Multinomial",
-    "MultinomialChoice",
-    "MultinomialChoiceSequenceGenerator",
-    "MultinomialSequenceGenerator",
-    "Neg",
-    "NegSequenceGenerator",
-    "Normal",
-    "NormalSequenceGenerator",
+    "Markov",
     "Periodic",
-    "PeriodicSequenceGenerator",
-    "Poisson",
-    "PoissonSequenceGenerator",
-    "RandAsinhUniform",
-    "RandAsinhUniformSequenceGenerator",
-    "RandCauchy",
-    "RandCauchySequenceGenerator",
-    "RandExponential",
-    "RandExponentialSequenceGenerator",
-    "RandHalfCauchy",
-    "RandHalfCauchySequenceGenerator",
-    "RandHalfNormal",
-    "RandHalfNormalSequenceGenerator",
-    "RandInt",
-    "RandIntSequenceGenerator",
-    "RandLogNormal",
-    "RandLogNormalSequenceGenerator",
-    "RandLogUniform",
-    "RandLogUniformSequenceGenerator",
-    "RandNormal",
-    "RandNormalSequenceGenerator",
-    "RandPoisson",
-    "RandPoissonSequenceGenerator",
-    "RandTruncCauchy",
-    "RandTruncCauchySequenceGenerator",
-    "RandTruncExponential",
-    "RandTruncExponentialSequenceGenerator",
-    "RandTruncHalfCauchy",
-    "RandTruncHalfCauchySequenceGenerator",
-    "RandTruncHalfNormal",
-    "RandTruncHalfNormalSequenceGenerator",
-    "RandTruncLogNormal",
-    "RandTruncLogNormalSequenceGenerator",
-    "RandTruncNormal",
-    "RandTruncNormalSequenceGenerator",
-    "RandUniform",
-    "RandUniformSequenceGenerator",
-    "RandWienerProcess",
-    "RandWienerProcessSequenceGenerator",
     "SineWave",
-    "SineWaveSequenceGenerator",
-    "Sinh",
-    "SinhSequenceGenerator",
     "Sort",
-    "SortSequenceGenerator",
-    "Sqrt",
-    "SqrtSequenceGenerator",
-    "Sub",
-    "SubSequenceGenerator",
-    "Tanh",
-    "TanhSequenceGenerator",
-    "TensorSequence",
-    "TensorSequenceGenerator",
-    "Time",
-    "TimeSequenceGenerator",
-    "TransformSequenceGenerator",
-    "TruncCauchy",
-    "TruncCauchySequenceGenerator",
-    "TruncExponential",
-    "TruncExponentialSequenceGenerator",
-    "TruncHalfCauchy",
-    "TruncHalfCauchySequenceGenerator",
-    "TruncHalfNormal",
-    "TruncHalfNormalSequenceGenerator",
-    "TruncLogNormal",
-    "TruncLogNormalSequenceGenerator",
-    "TruncNormal",
-    "TruncNormalSequenceGenerator",
-    "Uniform",
-    "UniformCategorical",
-    "UniformCategoricalSequenceGenerator",
-    "UniformSequenceGenerator",
-    "VanillaSequenceGenerator",
+    "Vanilla",
+    "Wiener",
+    "create_exponential_constant_time_diff",
+    "create_exponential_time_diff",
+    "create_poisson_constant_time_diff",
+    "create_poisson_time_diff",
+    "create_uniform_constant_time_diff",
+    "create_uniform_time",
+    "create_uniform_time_diff",
+    "make_markov_chain",
 ]
 
-from startorch.sequence.ar import (
-    AutoRegressiveSequenceGenerator,
-    AutoRegressiveSequenceGenerator as AutoRegressive,
+from startorch.sequence.ar import AutoRegressive
+from startorch.sequence.constant import Constant
+from startorch.sequence.cumsum import Cumsum
+from startorch.sequence.joining import Cat
+from startorch.sequence.linear import Linear
+from startorch.sequence.markov import Markov, make_markov_chain
+from startorch.sequence.periodic import Periodic
+from startorch.sequence.range import Arange
+from startorch.sequence.sort import Sort
+from startorch.sequence.time import (
+    create_exponential_constant_time_diff,
+    create_exponential_time_diff,
+    create_poisson_constant_time_diff,
+    create_poisson_time_diff,
+    create_uniform_constant_time_diff,
+    create_uniform_time,
+    create_uniform_time_diff,
 )
-from startorch.sequence.base import (
-    BaseSequenceGenerator,
-)
-from startorch.sequence.categorical import (
-    MultinomialSequenceGenerator,
-    MultinomialSequenceGenerator as Multinomial,
-    UniformCategoricalSequenceGenerator,
-    UniformCategoricalSequenceGenerator as UniformCategorical,
-)
-from startorch.sequence.cauchy import (
-    CauchySequenceGenerator,
-    CauchySequenceGenerator as Cauchy,
-    RandCauchySequenceGenerator,
-    RandCauchySequenceGenerator as RandCauchy,
-    RandTruncCauchySequenceGenerator,
-    RandTruncCauchySequenceGenerator as RandTruncCauchy,
-    TruncCauchySequenceGenerator,
-    TruncCauchySequenceGenerator as TruncCauchy,
-)
-from startorch.sequence.choice import (
-    MultinomialChoiceSequenceGenerator,
-    MultinomialChoiceSequenceGenerator as MultinomialChoice,
-)
-from startorch.sequence.constant import (
-    ConstantSequenceGenerator,
-    ConstantSequenceGenerator as Constant,
-    FullSequenceGenerator,
-    FullSequenceGenerator as Full,
-)
-from startorch.sequence.dtype import (
-    FloatSequenceGenerator,
-    FloatSequenceGenerator as Float,
-    LongSequenceGenerator,
-    LongSequenceGenerator as Long,
-)
-from startorch.sequence.exponential import (
-    ExponentialSequenceGenerator,
-    ExponentialSequenceGenerator as Exponential,
-    RandExponentialSequenceGenerator,
-    RandExponentialSequenceGenerator as RandExponential,
-    RandTruncExponentialSequenceGenerator,
-    RandTruncExponentialSequenceGenerator as RandTruncExponential,
-    TruncExponentialSequenceGenerator,
-    TruncExponentialSequenceGenerator as TruncExponential,
-)
-from startorch.sequence.halfcauchy import (
-    HalfCauchySequenceGenerator,
-    HalfCauchySequenceGenerator as HalfCauchy,
-    RandHalfCauchySequenceGenerator,
-    RandHalfCauchySequenceGenerator as RandHalfCauchy,
-    RandTruncHalfCauchySequenceGenerator,
-    RandTruncHalfCauchySequenceGenerator as RandTruncHalfCauchy,
-    TruncHalfCauchySequenceGenerator,
-    TruncHalfCauchySequenceGenerator as TruncHalfCauchy,
-)
-from startorch.sequence.halfnormal import (
-    HalfNormalSequenceGenerator,
-    HalfNormalSequenceGenerator as HalfNormal,
-    RandHalfNormalSequenceGenerator,
-    RandHalfNormalSequenceGenerator as RandHalfNormal,
-    RandTruncHalfNormalSequenceGenerator,
-    RandTruncHalfNormalSequenceGenerator as RandTruncHalfNormal,
-    TruncHalfNormalSequenceGenerator,
-    TruncHalfNormalSequenceGenerator as TruncHalfNormal,
-)
-from startorch.sequence.joining import Cat2SequenceGenerator, Cat2SequenceGenerator as Cat2
-from startorch.sequence.linear import LinearSequenceGenerator, LinearSequenceGenerator as Linear
-from startorch.sequence.lognormal import (
-    LogNormalSequenceGenerator,
-    LogNormalSequenceGenerator as LogNormal,
-    RandLogNormalSequenceGenerator,
-    RandLogNormalSequenceGenerator as RandLogNormal,
-    RandTruncLogNormalSequenceGenerator,
-    RandTruncLogNormalSequenceGenerator as RandTruncLogNormal,
-    TruncLogNormalSequenceGenerator,
-    TruncLogNormalSequenceGenerator as TruncLogNormal,
-)
-from startorch.sequence.markov import (
-    MarkovChainSequenceGenerator,
-    MarkovChainSequenceGenerator as MarkovChain,
-)
-from startorch.sequence.math import (
-    AbsSequenceGenerator,
-    AbsSequenceGenerator as Abs,
-    AddScalarSequenceGenerator,
-    AddScalarSequenceGenerator as AddScalar,
-    AddSequenceGenerator,
-    AddSequenceGenerator as Add,
-    ClampSequenceGenerator,
-    ClampSequenceGenerator as Clamp,
-    CumsumSequenceGenerator,
-    CumsumSequenceGenerator as Cumsum,
-    DivSequenceGenerator,
-    DivSequenceGenerator as Div,
-    ExpSequenceGenerator,
-    ExpSequenceGenerator as Exp,
-    FmodSequenceGenerator,
-    FmodSequenceGenerator as Fmod,
-    LogSequenceGenerator,
-    LogSequenceGenerator as Log,
-    MulScalarSequenceGenerator,
-    MulScalarSequenceGenerator as MulScalar,
-    MulSequenceGenerator,
-    MulSequenceGenerator as Mul,
-    NegSequenceGenerator,
-    NegSequenceGenerator as Neg,
-    SqrtSequenceGenerator,
-    SqrtSequenceGenerator as Sqrt,
-    SubSequenceGenerator,
-    SubSequenceGenerator as Sub,
-)
-from startorch.sequence.normal import (
-    NormalSequenceGenerator,
-    NormalSequenceGenerator as Normal,
-    RandNormalSequenceGenerator,
-    RandNormalSequenceGenerator as RandNormal,
-    RandTruncNormalSequenceGenerator,
-    RandTruncNormalSequenceGenerator as RandTruncNormal,
-    TruncNormalSequenceGenerator,
-    TruncNormalSequenceGenerator as TruncNormal,
-)
-from startorch.sequence.periodic import (
-    PeriodicSequenceGenerator,
-    PeriodicSequenceGenerator as Periodic,
-)
-from startorch.sequence.poisson import (
-    PoissonSequenceGenerator,
-    PoissonSequenceGenerator as Poisson,
-    RandPoissonSequenceGenerator,
-    RandPoissonSequenceGenerator as RandPoisson,
-)
-from startorch.sequence.range import ArangeSequenceGenerator, ArangeSequenceGenerator as Arange
-from startorch.sequence.sort import SortSequenceGenerator, SortSequenceGenerator as Sort
-from startorch.sequence.tensor import (
-    TensorSequenceGenerator,
-    TensorSequenceGenerator as TensorSequence,
-)
-from startorch.sequence.time import TimeSequenceGenerator, TimeSequenceGenerator as Time
-from startorch.sequence.transform import TransformSequenceGenerator
-from startorch.sequence.trigo import (
-    AcoshSequenceGenerator,
-    AcoshSequenceGenerator as Acosh,
-    AsinhSequenceGenerator,
-    AsinhSequenceGenerator as Asinh,
-    AtanhSequenceGenerator,
-    AtanhSequenceGenerator as Atanh,
-    CoshSequenceGenerator,
-    CoshSequenceGenerator as Cosh,
-    SinhSequenceGenerator,
-    SinhSequenceGenerator as Sinh,
-    TanhSequenceGenerator,
-    TanhSequenceGenerator as Tanh,
-)
-from startorch.sequence.uniform import (
-    AsinhUniformSequenceGenerator,
-    AsinhUniformSequenceGenerator as AsinhUniform,
-    LogUniformSequenceGenerator,
-    LogUniformSequenceGenerator as LogUniform,
-    RandAsinhUniformSequenceGenerator,
-    RandAsinhUniformSequenceGenerator as RandAsinhUniform,
-    RandIntSequenceGenerator,
-    RandIntSequenceGenerator as RandInt,
-    RandLogUniformSequenceGenerator,
-    RandLogUniformSequenceGenerator as RandLogUniform,
-    RandUniformSequenceGenerator,
-    RandUniformSequenceGenerator as RandUniform,
-    UniformSequenceGenerator,
-    UniformSequenceGenerator as Uniform,
-)
-from startorch.sequence.vanilla import VanillaSequenceGenerator
-from startorch.sequence.wave import SineWaveSequenceGenerator, SineWaveSequenceGenerator as SineWave
-from startorch.sequence.wiener import (
-    RandWienerProcessSequenceGenerator,
-    RandWienerProcessSequenceGenerator as RandWienerProcess,
-)
-from startorch.sequence.wrapper import BaseWrapperSequenceGenerator
+from startorch.sequence.vanilla import Vanilla
+from startorch.sequence.wave import SineWave
+from startorch.sequence.wiener import Wiener

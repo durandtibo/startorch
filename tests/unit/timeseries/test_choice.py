@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch import constants as ct
-from startorch.sequence import RandNormal, RandUniform
+from startorch.tensor import Normal, Uniform
 from startorch.timeseries import MultinomialChoice, SequenceTimeSeries
 from startorch.utils.seed import get_torch_generator
 from startorch.utils.weight import GENERATOR, WEIGHT
@@ -24,11 +24,11 @@ def test_multinomial_choice_str() -> None:
             (
                 {
                     WEIGHT: 2.0,
-                    GENERATOR: SequenceTimeSeries({"value": RandUniform(), "time": RandUniform()}),
+                    GENERATOR: SequenceTimeSeries({"value": Uniform(), "time": Uniform()}),
                 },
                 {
                     WEIGHT: 1.0,
-                    GENERATOR: SequenceTimeSeries({"value": RandNormal(), "time": RandNormal()}),
+                    GENERATOR: SequenceTimeSeries({"value": Normal(), "time": Normal()}),
                 },
             ),
         )
@@ -36,8 +36,8 @@ def test_multinomial_choice_str() -> None:
 
 
 def test_multinomial_choice_get_repr_args() -> None:
-    first = SequenceTimeSeries({"value": RandUniform()})
-    second = SequenceTimeSeries({"value": RandNormal()})
+    first = SequenceTimeSeries({"value": Uniform()})
+    second = SequenceTimeSeries({"value": Normal()})
     generator = MultinomialChoice(
         ({WEIGHT: 2.0, GENERATOR: first}, {WEIGHT: 1.0, GENERATOR: second})
     )
@@ -51,11 +51,11 @@ def test_multinomial_choice_generators() -> None:
         (
             {
                 WEIGHT: 2.0,
-                GENERATOR: SequenceTimeSeries({"value": RandUniform(), "time": RandUniform()}),
+                GENERATOR: SequenceTimeSeries({"value": Uniform(), "time": Uniform()}),
             },
             {
                 WEIGHT: 1.0,
-                GENERATOR: SequenceTimeSeries({"value": RandNormal(), "time": RandNormal()}),
+                GENERATOR: SequenceTimeSeries({"value": Normal(), "time": Normal()}),
             },
         ),
     )
@@ -69,15 +69,15 @@ def test_multinomial_choice_weights() -> None:
         (
             {
                 WEIGHT: 2.0,
-                GENERATOR: SequenceTimeSeries({"value": RandUniform(), "time": RandUniform()}),
+                GENERATOR: SequenceTimeSeries({"value": Uniform(), "time": Uniform()}),
             },
             {
                 WEIGHT: 1.0,
-                GENERATOR: SequenceTimeSeries({"value": RandUniform(), "time": RandUniform()}),
+                GENERATOR: SequenceTimeSeries({"value": Uniform(), "time": Uniform()}),
             },
             {
                 WEIGHT: 3.0,
-                GENERATOR: SequenceTimeSeries({"value": RandUniform(), "time": RandUniform()}),
+                GENERATOR: SequenceTimeSeries({"value": Uniform(), "time": Uniform()}),
             },
         )
     )._weights.equal(torch.tensor([2.0, 1.0, 3.0]))
@@ -90,11 +90,11 @@ def test_multinomial_choice_generate(batch_size: int, seq_len: int) -> None:
         (
             {
                 WEIGHT: 2.0,
-                GENERATOR: SequenceTimeSeries({"value": RandUniform(), "time": RandUniform()}),
+                GENERATOR: SequenceTimeSeries({"value": Uniform(), "time": Uniform()}),
             },
             {
                 WEIGHT: 1.0,
-                GENERATOR: SequenceTimeSeries({"value": RandNormal(), "time": RandNormal()}),
+                GENERATOR: SequenceTimeSeries({"value": Normal(), "time": Normal()}),
             },
         ),
     ).generate(batch_size=batch_size, seq_len=seq_len)
@@ -117,11 +117,11 @@ def test_multinomial_choice_generate_same_random_seed() -> None:
         (
             {
                 WEIGHT: 2.0,
-                GENERATOR: SequenceTimeSeries({"value": RandUniform(), "time": RandUniform()}),
+                GENERATOR: SequenceTimeSeries({"value": Uniform(), "time": Uniform()}),
             },
             {
                 WEIGHT: 1.0,
-                GENERATOR: SequenceTimeSeries({"value": RandNormal(), "time": RandNormal()}),
+                GENERATOR: SequenceTimeSeries({"value": Normal(), "time": Normal()}),
             },
         ),
     )
@@ -136,11 +136,11 @@ def test_multinomial_choice_generate_different_random_seeds() -> None:
         (
             {
                 WEIGHT: 2.0,
-                GENERATOR: SequenceTimeSeries({"value": RandUniform(), "time": RandUniform()}),
+                GENERATOR: SequenceTimeSeries({"value": Uniform(), "time": Uniform()}),
             },
             {
                 WEIGHT: 1.0,
-                GENERATOR: SequenceTimeSeries({"value": RandNormal(), "time": RandNormal()}),
+                GENERATOR: SequenceTimeSeries({"value": Normal(), "time": Normal()}),
             },
         ),
     )

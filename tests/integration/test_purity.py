@@ -23,25 +23,19 @@ def modify(output: Any) -> None:
 @pytest.mark.parametrize(
     "make",
     [
-        sequence.VanillaSequenceGenerator,
-        lambda data: sequence.AddScalar(sequence.VanillaSequenceGenerator(data), 1.0),
-        lambda data: sequence.MulScalar(sequence.VanillaSequenceGenerator(data), 2.0),
-        lambda data: sequence.Add(
-            [sequence.VanillaSequenceGenerator(data), sequence.VanillaSequenceGenerator(data)]
-        ),
-        lambda data: sequence.Mul(
-            [sequence.VanillaSequenceGenerator(data), sequence.VanillaSequenceGenerator(data)]
-        ),
-        lambda data: sequence.Fmod(sequence.VanillaSequenceGenerator(data), 2.0),
+        sequence.Vanilla,
+        lambda data: tensor.Add([sequence.Vanilla(data), 1.0]),
+        lambda data: tensor.Mul([sequence.Vanilla(data), 2.0]),
+        lambda data: tensor.Fmod(sequence.Vanilla(data), 2.0),
     ],
 )
 def test_sequence_generate_does_not_change_data(
-    make: Callable[[torch.Tensor], sequence.BaseSequenceGenerator],
+    make: Callable[[torch.Tensor], tensor.TensorGenerator],
 ) -> None:
     data = torch.full((2, 3), 3.0)
     generator = make(data)
-    modify(generator.generate(seq_len=3, batch_size=2))
-    modify(generator.generate(seq_len=3, batch_size=2))
+    modify(generator.generate((2, 3)))
+    modify(generator.generate((2, 3)))
     assert torch.equal(data, torch.full((2, 3), 3.0))
 
 

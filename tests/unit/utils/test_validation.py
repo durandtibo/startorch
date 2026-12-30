@@ -14,6 +14,7 @@ from startorch.utils.validation import (
     check_ordered,
     check_positive,
     check_same_shape,
+    check_sequence_size,
     check_std,
 )
 
@@ -220,3 +221,19 @@ def test_check_same_shape_valid() -> None:
 def test_check_same_shape_invalid() -> None:
     with pytest.raises(ValueError, match=r"Incorrect shapes.*a=torch.Size\(\[2\]\)"):
         check_same_shape(a=torch.zeros(2), b=torch.ones(3))
+
+
+#########################################
+#     Tests for check_sequence_size     #
+#########################################
+
+
+@pytest.mark.parametrize("size", [(4, 12), (4, 12, 3), (0, 0)])
+def test_check_sequence_size_valid(size: tuple[int, ...]) -> None:
+    check_sequence_size(size)
+
+
+@pytest.mark.parametrize("size", [(), (4,)])
+def test_check_sequence_size_invalid(size: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"at least 2 dimensions"):
+        check_sequence_size(size)

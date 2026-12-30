@@ -24,7 +24,6 @@ nav:
       - sequence.md
   - Reference:
       - example: refs/example.md
-      - periodic: refs/periodic.md
       - plot: refs/plot.md
       - random: refs/random.md
       - sequence: refs/sequence.md
@@ -32,7 +31,6 @@ nav:
       - tensor.transformer: refs/tensor_transformer.md
       - timeseries: refs/timeseries.md
       - transformer: refs/transformer.md
-      - transition: refs/transition.md
       - utils: refs/utils.md
   - GitHub: https://github.com/durandtibo/startorch
 

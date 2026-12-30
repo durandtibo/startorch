@@ -2,7 +2,7 @@ import pytest
 from coola.factory import OBJECT_TARGET
 
 from startorch.base import is_config
-from startorch.sequence import RandUniform, UniformCategorical
+from startorch.tensor import Integer, Uniform
 from startorch.timeseries import (
     BaseTimeSeriesGenerator,
     SequenceTimeSeries,
@@ -19,10 +19,11 @@ def test_is_config_timeseries_generator_true() -> None:
             OBJECT_TARGET: "startorch.timeseries.SequenceTimeSeries",
             "generators": {
                 "value": {
-                    OBJECT_TARGET: "startorch.sequence.UniformCategorical",
-                    "num_categories": 10,
+                    OBJECT_TARGET: "startorch.tensor.Integer",
+                    "low": 0,
+                    "high": 10,
                 },
-                "time": {OBJECT_TARGET: "startorch.sequence.RandUniform"},
+                "time": {OBJECT_TARGET: "startorch.tensor.Uniform"},
             },
         },
         BaseTimeSeriesGenerator,
@@ -39,9 +40,7 @@ def test_is_config_timeseries_generator_false() -> None:
 
 
 def test_timeseries_generator_resolve_object() -> None:
-    generator = SequenceTimeSeries(
-        {"value": UniformCategorical(num_categories=10), "time": RandUniform()}
-    )
+    generator = SequenceTimeSeries({"value": Integer(0, 10), "time": Uniform()})
     assert BaseTimeSeriesGenerator.resolve(generator) is generator
 
 
@@ -52,10 +51,11 @@ def test_timeseries_generator_resolve_dict() -> None:
                 OBJECT_TARGET: "startorch.timeseries.SequenceTimeSeries",
                 "generators": {
                     "value": {
-                        OBJECT_TARGET: "startorch.sequence.UniformCategorical",
-                        "num_categories": 10,
+                        OBJECT_TARGET: "startorch.tensor.Integer",
+                        "low": 0,
+                        "high": 10,
                     },
-                    "time": {OBJECT_TARGET: "startorch.sequence.RandUniform"},
+                    "time": {OBJECT_TARGET: "startorch.tensor.Uniform"},
                 },
             }
         ),
@@ -66,5 +66,5 @@ def test_timeseries_generator_resolve_dict() -> None:
 def test_timeseries_generator_resolve_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"Received object is not a"):
         BaseTimeSeriesGenerator.resolve(
-            {OBJECT_TARGET: "startorch.sequence.RandInt", "low": 0, "high": 10}
+            {OBJECT_TARGET: "startorch.tensor.Integer", "low": 0, "high": 10}
         )

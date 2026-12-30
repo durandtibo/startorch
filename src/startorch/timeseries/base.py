@@ -25,14 +25,14 @@ class BaseTimeSeriesGenerator(Configurable):
     ```pycon
 
     >>> import torch
-    >>> from startorch.sequence import RandUniform
+    >>> from startorch.tensor import Uniform
     >>> from startorch.timeseries import SequenceTimeSeriesGenerator
-    >>> generator = SequenceTimeSeriesGenerator({"value": RandUniform(), "time": RandUniform()})
+    >>> generator = SequenceTimeSeriesGenerator({"value": Uniform(), "time": Uniform()})
     >>> generator
     SequenceTimeSeriesGenerator(
       (generators): {
-          (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-          (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+          (value): Uniform(low=0.0, high=1.0)
+          (time): Uniform(low=0.0, high=1.0)
         }
     )
     >>> generator.generate(seq_len=12, batch_size=4)
@@ -59,9 +59,9 @@ class BaseTimeSeriesGenerator(Configurable):
 
         ```pycon
         >>> import torch
-        >>> from startorch.sequence import RandUniform
+        >>> from startorch.tensor import Uniform
         >>> from startorch.timeseries import SequenceTimeSeriesGenerator
-        >>> generator = SequenceTimeSeriesGenerator({"value": RandUniform(), "time": RandUniform()})
+        >>> generator = SequenceTimeSeriesGenerator({"value": Uniform(), "time": Uniform()})
         >>> generator.generate(seq_len=12, batch_size=4)
         {'value': tensor([[...]]), 'time': tensor([[...]])}
 
