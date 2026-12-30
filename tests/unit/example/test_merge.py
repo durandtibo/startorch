@@ -200,3 +200,21 @@ def test_merge_different_feature_shapes(feature_size: tuple[int, ...]) -> None:
     )
     with pytest.raises(ValueError, match=r"different feature shapes for 'value'"):
         generator.generate((2, 4))
+
+
+def test_merge_by_time_sorts_padding_last() -> None:
+    first = {"time": torch.tensor([[2, 0]]), "mask": torch.tensor([[True, False]])}
+    second = {"time": torch.tensor([[3, 1]]), "mask": torch.tensor([[True, True]])}
+    assert objects_are_equal(
+        _merge_by_time([first, second]),
+        {
+            "time": torch.tensor([[1, 2, 3, 0]]),
+            "mask": torch.tensor([[True, True, True, False]]),
+        },
+    )
+
+
+def test_merge_by_time_incorrect_mask() -> None:
+    series = {"time": torch.tensor([[2, 0]]), "mask": torch.tensor([[1, 0]])}
+    with pytest.raises(ValueError, match=r"padding mask has to be boolean"):
+        _merge_by_time([series])

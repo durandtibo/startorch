@@ -6,7 +6,7 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.tensor import Full, Uniform
-from startorch.transformer.example import AdditiveNoise, Drift
+from startorch.transformer.example import AdditiveNoise, Drift, ExampleTransformer
 from startorch.transformer.example.noise import _generate_like
 
 #####################################
@@ -123,3 +123,10 @@ def test_drift_transform_integer_value() -> None:
 def test_drift_incorrect_generator() -> None:
     with pytest.raises(TypeError, match=r"TensorGenerator"):
         Drift("x", "drift")
+
+
+@pytest.mark.parametrize("transformer", [AdditiveNoise("x", 1.0), Drift("x", 1.0)])
+def test_noise_transform_keeps_padding(transformer: ExampleTransformer) -> None:
+    mask = torch.tensor([[True, False, False]])
+    out = transformer.transform({"x": torch.zeros(1, 3), "mask": mask})
+    assert objects_are_equal(out["x"], torch.tensor([[1.0, 0.0, 0.0]]))
