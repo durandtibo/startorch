@@ -83,7 +83,8 @@ there is one class for each behaviour.
 - `Vanilla` raises `ValueError` when the size does not fit in the data.
 - The `Binary` transformer takes exactly two keys and has no `rounding_mode` (now `Combine`).
 - The sampled period of `SineWavePeriodic` has no direct replacement.
-- `repr` and `str` of an object show one argument per line.
+- `repr` of an object uses several lines when an argument has a representation of several lines, such
+  as a matrix.
 - `resolve` calls a `_target_` only if it is known to build the expected class: a function needs a
   return type annotation.
 - A wrong argument raises `TypeError` or `ValueError`, never `RuntimeError`, and the messages are
