@@ -13,10 +13,8 @@ if TYPE_CHECKING:
 
 
 class Identity(TensorTransformer):
-    r"""Implement a tensor transformer that returns its input.
-
-    Args:
-        copy: If ``True``, a copy of the input is returned.
+    r"""Implement a tensor transformer that returns a copy
+    of its input.
 
     Example usage:
 
@@ -31,14 +29,10 @@ class Identity(TensorTransformer):
     ```
     """
 
-    def __init__(self, copy: bool = True) -> None:
-        super().__init__()
-        self._copy = copy
-
     def transform(
         self,
         tensor: torch.Tensor,
         *,
         rng: torch.Generator | None = None,  # noqa: ARG002
     ) -> torch.Tensor:
-        return tensor.clone() if self._copy else tensor
+        return tensor.clone()

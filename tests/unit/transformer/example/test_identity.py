@@ -9,11 +9,12 @@ from startorch.transformer.example import Identity
 ##############################
 
 
-def test_identity_transform_copy() -> None:
+def test_identity_transform() -> None:
     data = {"a": torch.ones(1)}
-    assert Identity().transform(data)["a"] is not data["a"]
+    assert Identity().transform(data)["a"] is data["a"]
 
 
-def test_identity_transform_no_copy() -> None:
+def test_identity_transform_new_dict() -> None:
     data = {"a": torch.ones(1)}
-    assert Identity(copy=False).transform(data) is data
+    Identity().transform(data)["b"] = torch.ones(1)
+    assert list(data) == ["a"]
