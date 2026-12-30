@@ -31,3 +31,15 @@ def test_vanilla_empty_data() -> None:
 def test_vanilla_generate_incorrect_size(size: tuple[int, ...]) -> None:
     with pytest.raises(ValueError, match=r"Incorrect size"):
         Vanilla({"a": torch.zeros(3)}).generate(size)
+
+
+def test_vanilla_does_not_share_data() -> None:
+    data = torch.ones(2)
+    generator = Vanilla({"a": data})
+    expected = generator.generate((2,))
+    data.fill_(3.0)
+    assert objects_are_equal(generator.generate((2,)), expected)
+
+
+def test_vanilla_list() -> None:
+    assert objects_are_equal(Vanilla({"a": [1, 2]}).generate((2,)), {"a": torch.tensor([1, 2])})

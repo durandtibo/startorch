@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from coola.utils.tensor import to_tensor
 from coola.validation import validate_ge, validate_int
 
 __all__ = ["Markov", "make_markov_chain"]
 
 import math
 
+import numpy as np
 import torch
 
 from startorch.tensor.base import TensorGenerator
@@ -17,6 +19,8 @@ from startorch.utils.seed import get_generator_device
 from startorch.utils.validation import validate_sequence_size
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from startorch.utils.typing import Size
 
 
@@ -28,8 +32,8 @@ class Markov(TensorGenerator):
 
     Args:
         transition: The transition weights, of shape
-            ``(num_states, num_states)``: a tensor, a tensor generator
-            or its configuration. The generator is called with the size
+            ``(num_states, num_states)``: a tensor (or nested lists), a
+            tensor generator or its configuration. The generator is called with the size
             ``(num_states, num_states)``.
         init: The weights of the initial state, of shape
             ``(num_states,)`` or ``(batch_size, num_states)``: a tensor,
@@ -37,7 +41,7 @@ class Markov(TensorGenerator):
             called with the size ``(num_states,)``. ``None`` means a
             uniform initial state.
         num_states: The number of states. It can be omitted if
-            ``transition`` is a tensor.
+            ``transition`` is data.
 
     Raises:
         ValueError: if ``num_states`` is missing or lower than 1.
@@ -59,11 +63,13 @@ class Markov(TensorGenerator):
 
     def __init__(
         self,
-        transition: torch.Tensor | TensorGenerator | dict,
-        init: torch.Tensor | TensorGenerator | dict | None = None,
+        transition: torch.Tensor | np.ndarray | Sequence | TensorGenerator | dict,
+        init: torch.Tensor | np.ndarray | Sequence | TensorGenerator | dict | None = None,
         num_states: int | None = None,
     ) -> None:
         super().__init__()
+        transition = _prepare_weights(transition)
+        init = None if init is None else _prepare_weights(init)
         if num_states is None:
             if not isinstance(transition, torch.Tensor):
                 msg = "num_states is required if transition is not a tensor"
@@ -72,16 +78,8 @@ class Markov(TensorGenerator):
         validate_int(num_states, name="num_states")
         validate_ge(num_states, 1, name="num_states")
         self._num_states = num_states
-        self._transition = (
-            transition
-            if isinstance(transition, torch.Tensor)
-            else TensorGenerator.resolve(transition)
-        )
-        self._init = (
-            init
-            if init is None or isinstance(init, torch.Tensor)
-            else TensorGenerator.resolve(init)
-        )
+        self._transition = transition
+        self._init = init
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         validate_sequence_size(size)
@@ -104,6 +102,27 @@ class Markov(TensorGenerator):
             rng=rng,
         )
         return chains.view(batch_size, *feature_size, seq_len).movedim(-1, 1)
+
+
+def _prepare_weights(
+    value: torch.Tensor | np.ndarray | Sequence | TensorGenerator | dict,
+) -> torch.Tensor | TensorGenerator:
+    r"""Prepare the transition or initial weights of a Markov chain.
+
+    Args:
+        value: The weights, or a tensor generator or its
+            configuration.
+
+    Returns:
+        A floating point copy of the weights if ``value`` is data,
+            otherwise the tensor generator.
+    """
+    if isinstance(value, (torch.Tensor, np.ndarray, list, tuple)):
+        weights = to_tensor(value)
+        if not weights.is_floating_point():
+            weights = weights.to(torch.get_default_dtype())
+        return weights.clone()
+    return TensorGenerator.resolve(value)
 
 
 def make_markov_chain(

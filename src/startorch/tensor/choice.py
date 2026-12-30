@@ -2,6 +2,7 @@ r"""Contain the tensor generator that implements a mixture."""
 
 from __future__ import annotations
 
+from coola.utils.tensor import to_tensor
 from coola.validation import validate_not_empty
 
 __all__ = ["Choice"]
@@ -57,8 +58,8 @@ class Choice(TensorGenerator):
         super().__init__()
         validate_not_empty(generators, name="generators")
         self._generators = tuple(TensorGenerator.resolve(generator) for generator in generators)
-        self._weights = weights
-        self._probabilities = prepare_weights(weights, len(self._generators))
+        self._weights = None if weights is None else to_tensor(weights).clone()
+        self._probabilities = prepare_weights(self._weights, len(self._generators))
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         if not size:

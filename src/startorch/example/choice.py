@@ -2,6 +2,7 @@ r"""Contain the example generator that mixes several generators."""
 
 from __future__ import annotations
 
+from coola.utils.tensor import to_tensor
 from coola.validation import validate_not_empty
 
 __all__ = ["Choice"]
@@ -58,8 +59,8 @@ class Choice(ExampleGenerator):
         super().__init__()
         validate_not_empty(generators, name="generators")
         self._generators = tuple(ExampleGenerator.resolve(generator) for generator in generators)
-        self._weights = weights
-        self._probabilities = prepare_weights(weights, len(self._generators))
+        self._weights = None if weights is None else to_tensor(weights).clone()
+        self._probabilities = prepare_weights(self._weights, len(self._generators))
 
     def generate(
         self,
