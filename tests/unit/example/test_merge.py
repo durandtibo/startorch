@@ -1,9 +1,30 @@
+from __future__ import annotations
+
 import pytest
 import torch
 from coola.equality import objects_are_equal
 
 from startorch import constants as ct
-from startorch.timeseries.utils import merge_by_time
+from startorch.example import Merge, Vanilla, merge_by_time
+
+###########################
+#     Tests for Merge     #
+###########################
+
+
+def test_merge_generate() -> None:
+    first = Vanilla({"time": torch.tensor([[1, 4, 5]]), "value": torch.tensor([[1, 4, 5]])})
+    second = Vanilla({"time": torch.tensor([[2, 3, 6]]), "value": torch.tensor([[2, 3, 6]])})
+    batch = Merge([first, second]).generate((1, 3))
+    assert objects_are_equal(
+        batch, {"time": torch.tensor([[1, 2, 3]]), "value": torch.tensor([[1, 2, 3]])}
+    )
+
+
+def test_merge_generate_one_dimension() -> None:
+    with pytest.raises(ValueError, match=r"at least 2 dimensions"):
+        Merge([]).generate((2,))
+
 
 #############################################
 #    Tests for merge_by_time     #

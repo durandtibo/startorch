@@ -4,29 +4,25 @@ Friedman patterns."""
 from __future__ import annotations
 
 __all__ = [
-    "Friedman1RegressionExampleGenerator",
-    "Friedman2RegressionExampleGenerator",
-    "Friedman3RegressionExampleGenerator",
+    "Friedman1Regression",
+    "Friedman2Regression",
+    "Friedman3Regression",
     "make_friedman1_regression",
     "make_friedman2_regression",
     "make_friedman3_regression",
 ]
 
 import math
-from typing import TYPE_CHECKING
 
 import torch
 
 from startorch import constants as ct
-from startorch.example.base import BaseExampleGenerator
-from startorch.random import rand_normal, rand_uniform
+from startorch.example.base import ExampleGenerator
+from startorch.example.utils import make_examples
 from startorch.utils.validation import check_feature_size, check_num_examples, check_std
 
-if TYPE_CHECKING:
-    from collections.abc import Hashable
 
-
-class Friedman1RegressionExampleGenerator(BaseExampleGenerator):
+class Friedman1Regression(ExampleGenerator):
     r"""Implement the "Friedman #1" regression example generator.
 
     The implementation is based on
@@ -50,8 +46,8 @@ class Friedman1RegressionExampleGenerator(BaseExampleGenerator):
     >>> from startorch.example import Friedman1Regression
     >>> generator = Friedman1Regression(feature_size=6)
     >>> generator
-    Friedman1RegressionExampleGenerator(feature_size=6, noise_std=0.0)
-    >>> batch = generator.generate(batch_size=10)
+    Friedman1Regression(feature_size=6, noise_std=0.0)
+    >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
 
@@ -66,28 +62,21 @@ class Friedman1RegressionExampleGenerator(BaseExampleGenerator):
         check_std(noise_std, "noise_std")
         self._noise_std = float(noise_std)
 
-    @property
-    def feature_size(self) -> int:
-        r"""The feature size when the data are created."""
-        return self._feature_size
-
-    @property
-    def noise_std(self) -> float:
-        r"""The standard deviation of the Gaussian noise."""
-        return self._noise_std
-
     def generate(
-        self, batch_size: int = 1, rng: torch.Generator | None = None
-    ) -> dict[Hashable, torch.Tensor]:
-        return make_friedman1_regression(
-            num_examples=batch_size,
-            feature_size=self._feature_size,
-            noise_std=self._noise_std,
-            generator=rng,
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> dict[str, torch.Tensor]:
+        return make_examples(
+            lambda num_examples: make_friedman1_regression(
+                num_examples=num_examples,
+                feature_size=self._feature_size,
+                noise_std=self._noise_std,
+                rng=rng,
+            ),
+            size,
         )
 
 
-class Friedman2RegressionExampleGenerator(BaseExampleGenerator):
+class Friedman2Regression(ExampleGenerator):
     r"""Implement the "Friedman #2" regression example generator.
 
     The implementation is based on
@@ -112,8 +101,8 @@ class Friedman2RegressionExampleGenerator(BaseExampleGenerator):
     >>> from startorch.example import Friedman2Regression
     >>> generator = Friedman2Regression(feature_size=6)
     >>> generator
-    Friedman2RegressionExampleGenerator(feature_size=6, noise_std=0.0)
-    >>> batch = generator.generate(batch_size=10)
+    Friedman2Regression(feature_size=6, noise_std=0.0)
+    >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
 
@@ -128,28 +117,21 @@ class Friedman2RegressionExampleGenerator(BaseExampleGenerator):
         check_std(noise_std, "noise_std")
         self._noise_std = float(noise_std)
 
-    @property
-    def feature_size(self) -> int:
-        r"""The feature size when the data are created."""
-        return self._feature_size
-
-    @property
-    def noise_std(self) -> float:
-        r"""The standard deviation of the Gaussian noise."""
-        return self._noise_std
-
     def generate(
-        self, batch_size: int = 1, rng: torch.Generator | None = None
-    ) -> dict[Hashable, torch.Tensor]:
-        return make_friedman2_regression(
-            num_examples=batch_size,
-            feature_size=self._feature_size,
-            noise_std=self._noise_std,
-            generator=rng,
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> dict[str, torch.Tensor]:
+        return make_examples(
+            lambda num_examples: make_friedman2_regression(
+                num_examples=num_examples,
+                feature_size=self._feature_size,
+                noise_std=self._noise_std,
+                rng=rng,
+            ),
+            size,
         )
 
 
-class Friedman3RegressionExampleGenerator(BaseExampleGenerator):
+class Friedman3Regression(ExampleGenerator):
     r"""Implement the "Friedman #3" regression example generator.
 
     The implementation is based on
@@ -174,8 +156,8 @@ class Friedman3RegressionExampleGenerator(BaseExampleGenerator):
     >>> from startorch.example import Friedman3Regression
     >>> generator = Friedman3Regression(feature_size=6)
     >>> generator
-    Friedman3RegressionExampleGenerator(feature_size=6, noise_std=0.0)
-    >>> batch = generator.generate(batch_size=10)
+    Friedman3Regression(feature_size=6, noise_std=0.0)
+    >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
 
@@ -190,24 +172,17 @@ class Friedman3RegressionExampleGenerator(BaseExampleGenerator):
         check_std(noise_std, "noise_std")
         self._noise_std = float(noise_std)
 
-    @property
-    def feature_size(self) -> int:
-        r"""The feature size when the data are created."""
-        return self._feature_size
-
-    @property
-    def noise_std(self) -> float:
-        r"""The standard deviation of the Gaussian noise."""
-        return self._noise_std
-
     def generate(
-        self, batch_size: int = 1, rng: torch.Generator | None = None
-    ) -> dict[Hashable, torch.Tensor]:
-        return make_friedman3_regression(
-            num_examples=batch_size,
-            feature_size=self._feature_size,
-            noise_std=self._noise_std,
-            generator=rng,
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> dict[str, torch.Tensor]:
+        return make_examples(
+            lambda num_examples: make_friedman3_regression(
+                num_examples=num_examples,
+                feature_size=self._feature_size,
+                noise_std=self._noise_std,
+                rng=rng,
+            ),
+            size,
         )
 
 
@@ -216,8 +191,8 @@ def make_friedman1_regression(
     num_examples: int = 100,
     feature_size: int = 10,
     noise_std: float = 0.0,
-    generator: torch.Generator | None = None,
-) -> dict[Hashable, torch.Tensor]:
+    rng: torch.Generator | None = None,
+) -> dict[str, torch.Tensor]:
     r"""Generate the "Friedman #1" regression data.
 
     The implementation is based on
@@ -231,7 +206,7 @@ def make_friedman1_regression(
             The remaining features are independent of targets.
         noise_std: The standard deviation of the Gaussian
             noise.
-        generator: An optional random number generator.
+        rng: An optional random number generator.
 
     Returns:
         A dictionary with two items:
@@ -260,7 +235,7 @@ def make_friedman1_regression(
     check_feature_size(feature_size, low=5)
     check_std(noise_std, "noise_std")
 
-    features = rand_uniform(size=(num_examples, feature_size), rng=generator)
+    features = torch.rand(num_examples, feature_size, generator=rng)
     targets = (
         10 * torch.sin(math.pi * features[:, 0] * features[:, 1])
         + 20 * (features[:, 2] - 0.5) ** 2
@@ -268,7 +243,7 @@ def make_friedman1_regression(
         + 5 * features[:, 4]
     )
     if noise_std > 0.0:
-        targets += rand_normal(size=(num_examples,), std=noise_std, rng=generator)
+        targets += noise_std * torch.randn(num_examples, generator=rng)
     return {ct.TARGET: targets, ct.FEATURE: features}
 
 
@@ -277,8 +252,8 @@ def make_friedman2_regression(
     num_examples: int = 100,
     feature_size: int = 4,
     noise_std: float = 0.0,
-    generator: torch.Generator | None = None,
-) -> dict[Hashable, torch.Tensor]:
+    rng: torch.Generator | None = None,
+) -> dict[str, torch.Tensor]:
     r"""Generate the "Friedman #2" regression data.
 
     The implementation is based on
@@ -293,7 +268,7 @@ def make_friedman2_regression(
             targets.
         noise_std: The standard deviation
             of the Gaussian noise.
-        generator: An optional random number generator.
+        rng: An optional random number generator.
 
     Returns:
         A dictionary with two items:
@@ -322,7 +297,7 @@ def make_friedman2_regression(
     check_feature_size(feature_size, low=4)
     check_std(noise_std, "noise_std")
 
-    features = rand_uniform(size=(num_examples, feature_size), rng=generator)
+    features = torch.rand(num_examples, feature_size, generator=rng)
     features[:, 0] *= 100
     features[:, 1] *= 520 * math.pi
     features[:, 1] += 40 * math.pi
@@ -334,7 +309,7 @@ def make_friedman2_regression(
         + (features[:, 1] * features[:, 2] - 1 / (features[:, 1] * features[:, 3])) ** 2
     ) ** 0.5
     if noise_std > 0.0:
-        targets += rand_normal(size=(num_examples,), std=noise_std, rng=generator)
+        targets += noise_std * torch.randn(num_examples, generator=rng)
     return {ct.TARGET: targets, ct.FEATURE: features}
 
 
@@ -343,8 +318,8 @@ def make_friedman3_regression(
     num_examples: int = 100,
     feature_size: int = 4,
     noise_std: float = 0.0,
-    generator: torch.Generator | None = None,
-) -> dict[Hashable, torch.Tensor]:
+    rng: torch.Generator | None = None,
+) -> dict[str, torch.Tensor]:
     r"""Generate the "Friedman #3" regression problem.
 
     The implementation is based on
@@ -359,7 +334,7 @@ def make_friedman3_regression(
             targets.
         noise_std: The standard deviation of the Gaussian
             noise.
-        generator: An optional random number generator.
+        rng: An optional random number generator.
 
     Returns:
         A dictionary with two items:
@@ -388,7 +363,7 @@ def make_friedman3_regression(
     check_feature_size(feature_size, low=4)
     check_std(noise_std, "noise_std")
 
-    features = rand_uniform(size=(num_examples, feature_size), rng=generator)
+    features = torch.rand(num_examples, feature_size, generator=rng)
     features[:, 0] *= 100
     features[:, 1] *= 520 * math.pi
     features[:, 1] += 40 * math.pi
@@ -396,8 +371,9 @@ def make_friedman3_regression(
     features[:, 3] += 1
 
     targets = torch.atan(
-        (features[:, 1] * features[:, 2] - 1 / (features[:, 1] * features[:, 3])) / features[:, 0]
+        (features[:, 1] * features[:, 2] - 1 / (features[:, 1] * features[:, 3]))
+        / features[:, 0].clamp(min=torch.finfo(features.dtype).tiny)
     )
     if noise_std > 0.0:
-        targets += rand_normal(size=(num_examples,), std=noise_std, rng=generator)
+        targets += noise_std * torch.randn(num_examples, generator=rng)
     return {ct.TARGET: targets, ct.FEATURE: features}

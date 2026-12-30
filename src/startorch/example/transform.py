@@ -1,75 +1,54 @@
-r"""Contain the implementation of example generator that generates
-examples and then transformed them."""
+r"""Contain the example generator that transforms examples."""
 
 from __future__ import annotations
 
-__all__ = ["TransformExampleGenerator"]
-
+__all__ = ["Transform"]
 
 from typing import TYPE_CHECKING
 
-from startorch.example.base import (
-    BaseExampleGenerator,
-)
-from startorch.transformer.base import (
-    ExampleTransformer,
-)
+from startorch.example.base import ExampleGenerator
+from startorch.transformer.base import ExampleTransformer
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
-
     import torch
 
 
-class TransformExampleGenerator(BaseExampleGenerator):
-    r"""Implement an example generator that generates examples, and then
-    transformes them.
+class Transform(ExampleGenerator):
+    r"""Implement an example generator that transforms the examples of a
+    generator.
 
     Args:
-        generator: The example generator or its configuration.
-        transformer: The data transformer or its configuration.
+        generator: An example generator or its configuration.
+        transformer: An example transformer or its configuration.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.example import TransformExampleGenerator, HypercubeClassification
-    >>> from startorch.transformer.example import Apply
+    >>> from startorch.example import Fields, Transform
     >>> from startorch.transformer import Unary
-    >>> generator = TransformExampleGenerator(
-    ...     generator=HypercubeClassification(num_classes=5, feature_size=6),
-    ...     transformer=Apply(
-    ...         transformer=Unary("abs"), input="feature", output="feature_transformed"
-    ...     ),
+    >>> from startorch.transformer.example import Apply
+    >>> generator = Transform(
+    ...     Fields({"a": -1.0}), Apply(Unary("abs"), input="a", output="b")
     ... )
-    >>> generator
-    TransformExampleGenerator(
-      (generator): HypercubeClassificationExampleGenerator(num_classes=5, feature_size=6,
-    noise_std=0.2)
-      (transformer): Apply(
-          (transformer): Unary(op='abs')
-          (input): 'feature'
-          (output): 'feature_transformed'
-          (exist_ok): False
-        )
-    )
-    >>> generator.generate(batch_size=10)
-    {'target': tensor([...]), 'feature': tensor([[...]]), 'feature_transformed': tensor([[...]])}
+    >>> generator.generate((2,))
+    {'a': tensor([-1., -1.]), 'b': tensor([1., 1.])}
 
     ```
     """
 
     def __init__(
-        self,
-        generator: BaseExampleGenerator | dict,
-        transformer: ExampleTransformer | dict,
+        self, generator: ExampleGenerator | dict, transformer: ExampleTransformer | dict
     ) -> None:
         super().__init__()
-        self._generator = BaseExampleGenerator.resolve(generator)
+        self._generator = ExampleGenerator.resolve(generator)
         self._transformer = ExampleTransformer.resolve(transformer)
 
     def generate(
-        self, batch_size: int = 1, rng: torch.Generator | None = None
-    ) -> dict[Hashable, torch.Tensor]:
-        data = self._generator.generate(batch_size=batch_size, rng=rng)
+        self,
+        size: tuple[int, ...],
+        *,
+        rng: torch.Generator | None = None,
+    ) -> dict[str, torch.Tensor]:
+        data = self._generator.generate(size, rng=rng)
         return self._transformer.transform(data, rng=rng)

@@ -12,7 +12,7 @@ from startorch.transformer.base import ExampleTransformer
 from startorch.transformer.utils import add_item, check_input_keys
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Hashable
+    from collections.abc import Callable
 
 
 BINARY_OPS: dict[str, Callable[[torch.Tensor, torch.Tensor], torch.Tensor]] = {
@@ -68,10 +68,10 @@ class Binary(ExampleTransformer):
 
     def transform(
         self,
-        data: dict[Hashable, torch.Tensor],
+        data: dict[str, torch.Tensor],
         *,
         rng: torch.Generator | None = None,  # noqa: ARG002
-    ) -> dict[Hashable, torch.Tensor]:
+    ) -> dict[str, torch.Tensor]:
         check_input_keys(data=data, keys=[self._left, self._right])
         data = data.copy()
         add_item(

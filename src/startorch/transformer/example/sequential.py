@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from startorch.transformer.base import ExampleTransformer
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable, Sequence
+    from collections.abc import Sequence
 
     import torch
 
@@ -40,10 +40,10 @@ class Sequential(ExampleTransformer):
 
     def transform(
         self,
-        data: dict[Hashable, torch.Tensor],
+        data: dict[str, torch.Tensor],
         *,
         rng: torch.Generator | None = None,
-    ) -> dict[Hashable, torch.Tensor]:
+    ) -> dict[str, torch.Tensor]:
         for transformer in self._transformers:
             data = transformer.transform(data, rng=rng)
         return data

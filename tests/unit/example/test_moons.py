@@ -14,17 +14,12 @@ SIZES = [1, 2, 4]
 
 
 #########################################################
-#     Tests for MoonsClassificationExampleGenerator     #
+#     Tests for MoonsClassification     #
 #########################################################
 
 
 def test_moons_classification_str() -> None:
-    assert str(MoonsClassification()).startswith("MoonsClassificationExampleGenerator(")
-
-
-@pytest.mark.parametrize("noise_std", [0, 0.1, 1])
-def test_moons_classification_noise_std(noise_std: float) -> None:
-    assert MoonsClassification(noise_std=noise_std).noise_std == noise_std
+    assert str(MoonsClassification()).startswith("MoonsClassification(")
 
 
 def test_moons_classification_incorrect_noise_std() -> None:
@@ -33,11 +28,6 @@ def test_moons_classification_incorrect_noise_std() -> None:
         match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
     ):
         MoonsClassification(noise_std=-1)
-
-
-@pytest.mark.parametrize("ratio", [0.5, 0.8])
-def test_moons_classification_ratio(ratio: float) -> None:
-    assert MoonsClassification(ratio=ratio).ratio == ratio
 
 
 @pytest.mark.parametrize("ratio", [-0.1, 1.0])
@@ -50,7 +40,7 @@ def test_moons_classification_incorrect_ratio(ratio: float) -> None:
 
 @pytest.mark.parametrize("batch_size", SIZES)
 def test_moons_classification_generate(batch_size: int) -> None:
-    data = MoonsClassification().generate(batch_size)
+    data = MoonsClassification().generate((batch_size,))
     assert isinstance(data, dict)
     assert len(data) == 2
     targets = data[ct.TARGET]
@@ -73,8 +63,8 @@ def test_moons_classification_generate(batch_size: int) -> None:
 def test_moons_classification_generate_same_random_seed(noise_std: float, shuffle: bool) -> None:
     generator = MoonsClassification(noise_std=noise_std, shuffle=shuffle)
     assert objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
     )
 
 
@@ -82,8 +72,8 @@ def test_moons_classification_generate_same_random_seed(noise_std: float, shuffl
 def test_moons_classification_generate_different_random_seeds(noise_std: float) -> None:
     generator = MoonsClassification(noise_std=noise_std)
     assert not objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(2)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(2)),
     )
 
 
@@ -103,13 +93,13 @@ def test_moons_classification_generate_mock(
 ) -> None:
     generator = MoonsClassification(noise_std=noise_std, shuffle=shuffle, ratio=ratio)
     with patch("startorch.example.moons.make_moons_classification") as make_mock:
-        generator.generate(batch_size=batch_size, rng=rng)
+        generator.generate((batch_size,), rng=rng)
         make_mock.assert_called_once_with(
             num_examples=batch_size,
             shuffle=shuffle,
             noise_std=noise_std,
             ratio=ratio,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -211,13 +201,13 @@ def test_make_moons_classification_same_random_seed(noise_std: float, shuffle: b
             num_examples=64,
             noise_std=noise_std,
             shuffle=shuffle,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         make_moons_classification(
             num_examples=64,
             noise_std=noise_std,
             shuffle=shuffle,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
     )
 
@@ -229,12 +219,12 @@ def test_make_moons_classification_different_random_seeds(shuffle: bool, noise_s
             num_examples=64,
             noise_std=noise_std,
             shuffle=shuffle,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         make_moons_classification(
             num_examples=64,
             noise_std=noise_std,
             shuffle=shuffle,
-            generator=get_torch_generator(2),
+            rng=get_torch_generator(2),
         ),
     )

@@ -10,7 +10,7 @@ import torch
 from coola.factory import OBJECT_TARGET
 
 import startorch
-from startorch import example, tensor, timeseries, transformer
+from startorch import example, tensor, transformer
 from startorch.base import Configurable, _format_value, _has_configurable, is_config
 from startorch.transformer import example as example_transformer
 
@@ -161,10 +161,7 @@ def _make_child(annotation: str) -> Configurable:
     annotation."""
     factories = {
         "TensorGenerator": tensor.Uniform,
-        "BaseExampleGenerator": example.SwissRoll,
-        "BaseTimeSeriesGenerator": lambda: timeseries.SequenceTimeSeries(
-            {"value": tensor.Uniform(), "time": tensor.Uniform()}
-        ),
+        "ExampleGenerator": example.SwissRoll,
         "ExampleTransformer": example_transformer.Identity,
         "TensorTransformer": transformer.Identity,
     }
@@ -199,7 +196,7 @@ def _make_argument(parameter: inspect.Parameter) -> Any:
     }
     if parameter.name == "data" and annotation == "torch.Tensor":
         return torch.ones(2, 3)
-    if not any(name in annotation for name in ("Base", "Generator", "Transformer")):
+    if not any(name in annotation for name in ("Generator", "Transformer")):
         return values.get(parameter.name, "key")
     return _make_children(annotation)
 

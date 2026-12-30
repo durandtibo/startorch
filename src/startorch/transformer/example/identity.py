@@ -10,8 +10,6 @@ from typing import TYPE_CHECKING
 from startorch.transformer.base import ExampleTransformer
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
-
     import torch
 
 
@@ -40,8 +38,8 @@ class Identity(ExampleTransformer):
 
     def transform(
         self,
-        data: dict[Hashable, torch.Tensor],
+        data: dict[str, torch.Tensor],
         *,
         rng: torch.Generator | None = None,  # noqa: ARG002
-    ) -> dict[Hashable, torch.Tensor]:
+    ) -> dict[str, torch.Tensor]:
         return cp.deepcopy(data) if self._copy else data

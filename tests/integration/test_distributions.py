@@ -9,12 +9,12 @@ import pytest
 import torch
 
 from startorch.random import (
-    rand_trunc_cauchy,
-    rand_trunc_exponential,
-    rand_trunc_half_cauchy,
-    rand_trunc_half_normal,
-    rand_trunc_log_normal,
-    rand_trunc_normal,
+    cauchy,
+    exponential,
+    half_cauchy,
+    half_normal,
+    log_normal,
+    normal,
 )
 from startorch.random.laws import (
     CAUCHY,
@@ -84,15 +84,23 @@ def test_sample_truncated_law(law: Law, min_value: float, max_value: float) -> N
     assert ks_statistic(values, cdf) < CRITICAL_VALUE
 
 
+def full(value: float) -> torch.Tensor:
+    return torch.full((5000,), value)
+
+
 @pytest.mark.parametrize(
     "values",
     [
-        lambda rng: rand_trunc_normal((5000,), min_value=9.0, max_value=10.0, rng=rng),
-        lambda rng: rand_trunc_log_normal((5000,), min_value=1e4, max_value=1e5, rng=rng),
-        lambda rng: rand_trunc_half_normal((5000,), max_value=1e-3, rng=rng),
-        lambda rng: rand_trunc_cauchy((5000,), min_value=1e8, max_value=2e8, rng=rng),
-        lambda rng: rand_trunc_half_cauchy((5000,), max_value=1e-3, rng=rng),
-        lambda rng: rand_trunc_exponential((5000,), max_value=1e-3, rng=rng),
+        lambda rng: normal(
+            full(0.0), full(1.0), min_value=full(9.0), max_value=full(10.0), rng=rng
+        ),
+        lambda rng: log_normal(
+            full(0.0), full(1.0), min_value=full(1e4), max_value=full(1e5), rng=rng
+        ),
+        lambda rng: half_normal(full(1.0), max_value=full(1e-3), rng=rng),
+        lambda rng: cauchy(full(0.0), full(1.0), min_value=full(1e8), max_value=full(2e8), rng=rng),
+        lambda rng: half_cauchy(full(1.0), max_value=full(1e-3), rng=rng),
+        lambda rng: exponential(full(1.0), max_value=full(1e-3), rng=rng),
     ],
 )
 def test_truncated_functions_do_not_collapse(

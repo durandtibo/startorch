@@ -1,0 +1,57 @@
+r"""Contain the example generator that merges the keys of several generators."""
+
+from __future__ import annotations
+
+__all__ = ["Union"]
+
+from typing import TYPE_CHECKING
+
+from startorch.example.base import ExampleGenerator
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    import torch
+
+
+class Union(ExampleGenerator):
+    r"""Implement an example generator that merges the examples of several
+    generators.
+
+    Args:
+        generators: The example generators or their configurations.
+
+    Raises:
+        KeyError: at generation, if two generators create the same key.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.example import Fields, Union
+    >>> generator = Union([Fields({"a": 1.0}), Fields({"b": 2.0})])
+    >>> generator.generate((2,))
+    {'a': tensor([1., 1.]), 'b': tensor([2., 2.])}
+
+    ```
+    """
+
+    def __init__(self, generators: Sequence[ExampleGenerator | dict]) -> None:
+        super().__init__()
+        self._generators = tuple(ExampleGenerator.resolve(generator) for generator in generators)
+
+    def generate(
+        self,
+        size: tuple[int, ...],
+        *,
+        rng: torch.Generator | None = None,
+    ) -> dict[str, torch.Tensor]:
+        out: dict[str, torch.Tensor] = {}
+        for generator in self._generators:
+            batch = generator.generate(size, rng=rng)
+            duplicated = out.keys() & batch.keys()
+            if duplicated:
+                msg = f"Duplicated keys: {sorted(duplicated)}"
+                raise KeyError(msg)
+            out.update(batch)
+        return out

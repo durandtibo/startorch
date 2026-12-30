@@ -8,7 +8,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch import example, sequence, tensor, timeseries
+from startorch import example, sequence, tensor
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -63,13 +63,7 @@ def test_tensor_add_integer_and_float() -> None:
     assert torch.equal(generator.generate((2,)), torch.tensor([1.5, 1.5]))
 
 
-def test_timeseries_vanilla_does_not_change_data() -> None:
-    data = {"value": torch.ones(2, 3), "time": torch.ones(2, 3)}
-    modify(timeseries.VanillaTimeSeriesGenerator(data).generate(seq_len=3, batch_size=2))
-    assert objects_are_equal(data, {"value": torch.ones(2, 3), "time": torch.ones(2, 3)})
-
-
 def test_example_vanilla_does_not_change_data() -> None:
     data = {"value": torch.ones(2, 3)}
-    modify(example.VanillaExampleGenerator(data).generate(batch_size=2))
+    modify(example.Vanilla(data).generate((2,)))
     assert objects_are_equal(data, {"value": torch.ones(2, 3)})

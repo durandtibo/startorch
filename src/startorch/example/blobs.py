@@ -4,25 +4,22 @@ blobs."""
 
 from __future__ import annotations
 
-__all__ = ["BlobsClassificationExampleGenerator", "make_blobs_classification"]
+__all__ = ["BlobsClassification", "make_blobs_classification"]
 
 import math
-from typing import TYPE_CHECKING
 
 import torch
 from batchtensor.nested import shuffle_along_batch, slice_along_batch
 
 from startorch import constants as ct
-from startorch.example.base import BaseExampleGenerator
+from startorch.example.base import ExampleGenerator
+from startorch.example.utils import make_examples
 from startorch.random import normal
 from startorch.utils.seed import get_torch_generator
 from startorch.utils.validation import check_num_examples
 
-if TYPE_CHECKING:
-    from collections.abc import Hashable
 
-
-class BlobsClassificationExampleGenerator(BaseExampleGenerator):
+class BlobsClassification(ExampleGenerator):
     r"""Implement a binary classification example generator where the
     data are generated from isotropic Gaussian blobs.
 
@@ -49,8 +46,8 @@ class BlobsClassificationExampleGenerator(BaseExampleGenerator):
     >>> from startorch.example import BlobsClassification
     >>> generator = BlobsClassification(torch.rand(5, 4))
     >>> generator
-    BlobsClassificationExampleGenerator(centers=tensor(...), cluster_std=tensor(...))
-    >>> batch = generator.generate(batch_size=10)
+    BlobsClassification(centers=tensor(...), cluster_std=tensor(...))
+    >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
 
@@ -71,36 +68,17 @@ class BlobsClassificationExampleGenerator(BaseExampleGenerator):
             )
             raise RuntimeError(msg)
 
-    @property
-    def centers(self) -> torch.Tensor:
-        r"""``torch.Tensor`` of type float and shape ``(num_clusters,
-        feature_size)``: The cluster centers."""
-        return self._centers
-
-    @property
-    def cluster_std(self) -> torch.Tensor:
-        r"""``torch.Tensor`` of type float and shape ``(num_clusters,
-        feature_size)``: The standard deviation for each cluster."""
-        return self._cluster_std
-
-    @property
-    def feature_size(self) -> int:
-        r"""The feature size i.e. the number of features."""
-        return self._centers.shape[1]
-
-    @property
-    def num_clusters(self) -> int:
-        r"""The number of clusters i.e. categories."""
-        return self._centers.shape[0]
-
     def generate(
-        self, batch_size: int = 1, rng: torch.Generator | None = None
-    ) -> dict[Hashable, torch.Tensor]:
-        return make_blobs_classification(
-            num_examples=batch_size,
-            centers=self._centers,
-            cluster_std=self._cluster_std,
-            generator=rng,
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> dict[str, torch.Tensor]:
+        return make_examples(
+            lambda num_examples: make_blobs_classification(
+                num_examples=num_examples,
+                centers=self._centers,
+                cluster_std=self._cluster_std,
+                rng=rng,
+            ),
+            size,
         )
 
     @classmethod
@@ -108,9 +86,9 @@ class BlobsClassificationExampleGenerator(BaseExampleGenerator):
         cls,
         num_clusters: int = 3,
         feature_size: int = 2,
-        random_seed: int = 17532042831661189422,
-    ) -> BlobsClassificationExampleGenerator:
-        r"""Instantiate a ``BlobsClassificationExampleGenerator`` where
+        random_seed: int = ct.DEFAULT_SEED,
+    ) -> BlobsClassification:
+        r"""Instantiate a ``BlobsClassification`` where
         the centers are sampled from a uniform distribution.
 
         Args:
@@ -128,8 +106,8 @@ class BlobsClassificationExampleGenerator(BaseExampleGenerator):
         >>> from startorch.example import BlobsClassification
         >>> generator = BlobsClassification.create_uniform_centers()
         >>> generator
-        BlobsClassificationExampleGenerator(centers=tensor(...), cluster_std=tensor(...))
-        >>> batch = generator.generate(batch_size=10)
+        BlobsClassification(centers=tensor(...), cluster_std=tensor(...))
+        >>> batch = generator.generate((10,))
         >>> batch
         {'target': tensor([...]), 'feature': tensor([[...]])}
 
@@ -151,8 +129,8 @@ def make_blobs_classification(
     centers: torch.Tensor,
     *,
     cluster_std: torch.Tensor | float = 1.0,
-    generator: torch.Generator | None = None,
-) -> dict[Hashable, torch.Tensor]:
+    rng: torch.Generator | None = None,
+) -> dict[str, torch.Tensor]:
     r"""Generate a classification dataset where the data are generated
     from isotropic Gaussian blobs for clustering.
 
@@ -167,7 +145,7 @@ def make_blobs_classification(
         cluster_std: The standard deviation of the clusters.
             It must be a float tensor of shape
             ``(num_clusters, feature_size)``.
-        generator: An optional random number generator.
+        rng: An optional random number generator.
 
     Returns:
         A dictionary with two items:
@@ -211,10 +189,10 @@ def make_blobs_classification(
         features[start_idx:end_idx] = normal(
             mean=centers[i].view(1, feature_size).expand(num_examples_per_center, feature_size),
             std=cluster_std[i].view(1, feature_size).expand(num_examples_per_center, feature_size),
-            rng=generator,
+            rng=rng,
         )
         targets[start_idx:end_idx] = i
 
-    batch: dict[Hashable, torch.Tensor] = {ct.TARGET: targets, ct.FEATURE: features}
-    batch = shuffle_along_batch(batch, generator=generator)
+    batch: dict[str, torch.Tensor] = {ct.TARGET: targets, ct.FEATURE: features}
+    batch = shuffle_along_batch(batch, generator=rng)
     return slice_along_batch(batch, stop=num_examples)

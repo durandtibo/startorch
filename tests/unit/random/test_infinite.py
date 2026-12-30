@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 import pytest
 import torch
 
-from startorch.random import cauchy, normal, rand_cauchy, rand_normal
+from startorch.random import cauchy, normal
 from startorch.utils.seed import get_torch_generator
 
 TOLERANCE = 0.05
@@ -14,54 +14,6 @@ TOLERANCE = 0.05
 #################################
 #     Tests for rand_cauchy     #
 #################################
-
-
-def test_rand_cauchy_1d() -> None:
-    values = rand_cauchy((100000,), rng=get_torch_generator(1))
-    assert values.shape == (100000,)
-    assert values.dtype == torch.float
-    assert values.median().allclose(torch.tensor(0.0), atol=TOLERANCE)
-
-
-def test_rand_cauchy_2d() -> None:
-    values = rand_cauchy((1000, 100), rng=get_torch_generator(1))
-    assert values.shape == (1000, 100)
-    assert values.dtype == torch.float
-    assert values.median().allclose(torch.tensor(0.0), atol=TOLERANCE)
-
-
-@pytest.mark.parametrize("loc", [-1.0, 0.0, 1.0])
-def test_rand_cauchy_loc(loc: float) -> None:
-    values = rand_cauchy((100000,), loc=loc, rng=get_torch_generator(1))
-    assert values.shape == (100000,)
-    assert values.dtype == torch.float
-    assert values.median().allclose(torch.tensor(loc), atol=TOLERANCE)
-
-
-def test_rand_cauchy_scale() -> None:
-    assert not torch.allclose(
-        rand_cauchy((100000,), scale=1.0, rng=get_torch_generator(1)).std(),
-        rand_cauchy((100000,), scale=0.1, rng=get_torch_generator(1)).std(),
-        atol=TOLERANCE,
-    )
-
-
-@pytest.mark.parametrize("scale", [0.0, -1.0])
-def test_rand_cauchy_scale_incorrect(scale: float) -> None:
-    with pytest.raises(ValueError, match=r"scale has to be greater than 0"):
-        rand_cauchy((1000,), scale=scale, rng=get_torch_generator(1))
-
-
-def test_rand_cauchy_same_random_seed() -> None:
-    assert rand_cauchy((1000,), rng=get_torch_generator(1)).equal(
-        rand_cauchy((1000,), rng=get_torch_generator(1))
-    )
-
-
-def test_rand_cauchy_different_random_seeds() -> None:
-    assert not rand_cauchy((1000,), rng=get_torch_generator(1)).equal(
-        rand_cauchy((1000,), rng=get_torch_generator(2))
-    )
 
 
 ############################
@@ -125,68 +77,6 @@ def test_cauchy_different_random_seeds() -> None:
 #################################
 #     Tests for rand_normal     #
 #################################
-
-
-def test_rand_normal_1d() -> None:
-    values = rand_normal((100000,), rng=get_torch_generator(1))
-    assert values.shape == (100000,)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(0.0), atol=TOLERANCE)
-    assert values.std().allclose(torch.tensor(1.0), atol=TOLERANCE)
-
-
-def test_rand_normal_2d() -> None:
-    values = rand_normal((10000, 10), rng=get_torch_generator(1))
-    assert values.shape == (10000, 10)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(0.0), atol=TOLERANCE)
-    assert values.std().allclose(torch.tensor(1.0), atol=TOLERANCE)
-
-
-@pytest.mark.parametrize("mean", [-1.0, 0.0, 1.0])
-def test_rand_normal_mean(mean: float) -> None:
-    values = rand_normal((100000,), mean=mean, rng=get_torch_generator(1))
-    assert values.shape == (100000,)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(mean), atol=TOLERANCE)
-    assert values.std().allclose(torch.tensor(1.0), atol=TOLERANCE)
-
-
-@pytest.mark.parametrize("std", [0.1, 0.5, 1.0])
-def test_rand_normal_std(std: float) -> None:
-    values = rand_normal((100000,), std=std, rng=get_torch_generator(1))
-    assert values.shape == (100000,)
-    assert values.dtype == torch.float
-    assert values.mean().allclose(torch.tensor(0.0), atol=TOLERANCE)
-    assert values.std().allclose(torch.tensor(std), atol=TOLERANCE)
-
-
-@pytest.mark.parametrize("std", [0.0, -1.0])
-def test_rand_normal_std_incorrect(std: float) -> None:
-    with pytest.raises(ValueError, match=r"std has to be greater than 0"):
-        rand_normal((1000,), std=std, rng=get_torch_generator(1))
-
-
-def test_rand_normal_mock() -> None:
-    with patch(
-        "startorch.random.infinite.torch.randn",
-        Mock(return_value=torch.tensor([-1.0, -0.5, 0.0, 0.5, 1.0])),
-    ):
-        assert rand_normal((5,), mean=1.0, std=2.0, rng=get_torch_generator(1)).equal(
-            torch.tensor([-1.0, 0.0, 1.0, 2.0, 3.0])
-        )
-
-
-def test_rand_normal_same_random_seed() -> None:
-    assert rand_normal((1000,), rng=get_torch_generator(1)).equal(
-        rand_normal((1000,), rng=get_torch_generator(1))
-    )
-
-
-def test_rand_normal_different_random_seeds() -> None:
-    assert not rand_normal((1000,), rng=get_torch_generator(1)).equal(
-        rand_normal((1000,), rng=get_torch_generator(2))
-    )
 
 
 ############################

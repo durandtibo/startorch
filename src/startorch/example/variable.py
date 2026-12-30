@@ -1,0 +1,52 @@
+r"""Contain the example generator with a variable sequence length."""
+
+from __future__ import annotations
+
+__all__ = ["VariableLength"]
+
+from typing import TYPE_CHECKING
+
+from startorch.example.base import ExampleGenerator
+from startorch.tensor.base import TensorGenerator
+
+if TYPE_CHECKING:
+    import torch
+
+
+class VariableLength(ExampleGenerator):
+    r"""Implement an example generator that draws the sequence length of a
+    time series at each call.
+
+    Args:
+        generator: A time series generator or its configuration.
+        seq_len: The sequence length: an integer, a tensor generator or
+            its configuration.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.example import Fields, VariableLength
+    >>> from startorch.tensor import Integer
+    >>> generator = VariableLength(Fields({"value": 1.0}), seq_len=Integer(2, 5))
+    >>> generator.generate((2,))
+    {'value': tensor([[...]])}
+
+    ```
+    """
+
+    def __init__(
+        self, generator: ExampleGenerator | dict, seq_len: TensorGenerator | dict | int
+    ) -> None:
+        super().__init__()
+        self._generator = ExampleGenerator.resolve(generator)
+        self._seq_len = TensorGenerator.resolve(seq_len)
+
+    def generate(
+        self,
+        size: tuple[int, ...],
+        *,
+        rng: torch.Generator | None = None,
+    ) -> dict[str, torch.Tensor]:
+        seq_len = int(self._seq_len.generate((1,), rng=rng).item())
+        return self._generator.generate((*size, seq_len), rng=rng)

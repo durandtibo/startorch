@@ -13,17 +13,12 @@ from startorch.utils.seed import get_torch_generator
 SIZES = [1, 2, 4]
 
 #############################################################
-#     Tests for HypercubeClassificationExampleGenerator     #
+#     Tests for HypercubeClassification     #
 #############################################################
 
 
 def test_hypercube_classification_str() -> None:
-    assert str(HypercubeClassification()).startswith("HypercubeClassificationExampleGenerator(")
-
-
-@pytest.mark.parametrize("num_classes", SIZES)
-def test_hypercube_classification_num_classes(num_classes: int) -> None:
-    assert HypercubeClassification(num_classes=num_classes).num_classes == num_classes
+    assert str(HypercubeClassification()).startswith("HypercubeClassification(")
 
 
 @pytest.mark.parametrize("num_classes", [0, -1])
@@ -35,25 +30,12 @@ def test_hypercube_classification_incorrect_num_classes(num_classes: int) -> Non
         HypercubeClassification(num_classes=num_classes)
 
 
-@pytest.mark.parametrize("feature_size", SIZES)
-def test_hypercube_classification_feature_size(feature_size: int) -> None:
-    assert (
-        HypercubeClassification(num_classes=1, feature_size=feature_size).feature_size
-        == feature_size
-    )
-
-
 def test_hypercube_classification_incorrect_feature_size() -> None:
     with pytest.raises(
         RuntimeError,
         match=r"Incorrect value for feature_size. Expected a value greater or equal to 50",
     ):
         HypercubeClassification(num_classes=50, feature_size=32)
-
-
-@pytest.mark.parametrize("noise_std", [0, 0.1, 1])
-def test_hypercube_classification_noise_std(noise_std: float) -> None:
-    assert HypercubeClassification(noise_std=noise_std).noise_std == noise_std
 
 
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
@@ -68,7 +50,7 @@ def test_hypercube_classification_incorrect_noise_std(noise_std: float) -> None:
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("feature_size", [5, 8, 10])
 def test_hypercube_classification_generate(batch_size: int, feature_size: int) -> None:
-    data = HypercubeClassification(num_classes=5, feature_size=feature_size).generate(batch_size)
+    data = HypercubeClassification(num_classes=5, feature_size=feature_size).generate((batch_size,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -83,8 +65,8 @@ def test_hypercube_classification_generate(batch_size: int, feature_size: int) -
 def test_hypercube_classification_generate_same_random_seed(noise_std: float) -> None:
     generator = HypercubeClassification(num_classes=5, feature_size=8, noise_std=noise_std)
     assert objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
     )
 
 
@@ -92,8 +74,8 @@ def test_hypercube_classification_generate_same_random_seed(noise_std: float) ->
 def test_hypercube_classification_generate_different_random_seeds(noise_std: float) -> None:
     generator = HypercubeClassification(num_classes=5, feature_size=8, noise_std=noise_std)
     assert not objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(2)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(2)),
     )
 
 
@@ -113,13 +95,13 @@ def test_hypercube_classification_generate_mock(
         noise_std=noise_std, feature_size=feature_size, num_classes=num_classes
     )
     with patch("startorch.example.hypercube.make_hypercube_classification") as make_mock:
-        generator.generate(batch_size=batch_size, rng=rng)
+        generator.generate((batch_size,), rng=rng)
         make_mock.assert_called_once_with(
             num_examples=batch_size,
             noise_std=noise_std,
             feature_size=feature_size,
             num_classes=num_classes,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -210,14 +192,14 @@ def test_make_hypercube_classification_same_random_seed(noise_std: float) -> Non
             num_classes=5,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         make_hypercube_classification(
             num_examples=10,
             num_classes=5,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
     )
 
@@ -230,13 +212,13 @@ def test_make_hypercube_classification_different_random_seeds(noise_std: float) 
             num_classes=5,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         make_hypercube_classification(
             num_examples=10,
             num_classes=5,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(2),
+            rng=get_torch_generator(2),
         ),
     )

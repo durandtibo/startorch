@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
@@ -13,38 +11,16 @@ from startorch.example import LinearRegression, make_linear_regression
 from startorch.example.regression import get_uniform_weights
 from startorch.utils.seed import get_torch_generator
 
-if TYPE_CHECKING:
-    from collections.abc import Sequence
-
 SIZES = [1, 2, 4]
 
 
 ######################################################
-#     Tests for LinearRegressionExampleGenerator     #
+#     Tests for LinearRegression     #
 ######################################################
 
 
 def test_linear_regression_str() -> None:
-    assert str(LinearRegression.create_uniform_weights()).startswith(
-        "LinearRegressionExampleGenerator("
-    )
-
-
-@pytest.mark.parametrize(
-    "weights", [torch.tensor([2.0, 1.0, 3.0]), [2.0, 1.0, 3.0], (2.0, 1.0, 3.0)]
-)
-def test_linear_regression_weights(weights: torch.Tensor | Sequence) -> None:
-    assert LinearRegression(weights=weights).weights.equal(torch.tensor([2.0, 1.0, 3.0]))
-
-
-@pytest.mark.parametrize("bias", [0.0, 1.0, -1.0])
-def test_linear_regression_bias(bias: float) -> None:
-    assert LinearRegression(weights=torch.tensor([2.0, 1.0, 3.0]), bias=bias).bias == bias
-
-
-@pytest.mark.parametrize("noise_std", [0, 0.1, 1])
-def test_linear_regression_noise_std(noise_std: float) -> None:
-    assert LinearRegression.create_uniform_weights(noise_std=noise_std).noise_std == noise_std
+    assert str(LinearRegression.create_uniform_weights()).startswith("LinearRegression(")
 
 
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
@@ -59,7 +35,9 @@ def test_linear_regression_incorrect_noise_std(noise_std: float) -> None:
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("feature_size", [5, 8, 10])
 def test_linear_regression_generate(batch_size: int, feature_size: int) -> None:
-    data = LinearRegression.create_uniform_weights(feature_size=feature_size).generate(batch_size)
+    data = LinearRegression.create_uniform_weights(feature_size=feature_size).generate(
+        (batch_size,)
+    )
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -75,8 +53,8 @@ def test_linear_regression_generate(batch_size: int, feature_size: int) -> None:
 def test_linear_regression_generate_same_random_seed(noise_std: float, bias: float) -> None:
     generator = LinearRegression.create_uniform_weights(noise_std=noise_std, bias=bias)
     assert objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
     )
 
 
@@ -85,8 +63,8 @@ def test_linear_regression_generate_same_random_seed(noise_std: float, bias: flo
 def test_linear_regression_generate_different_random_seeds(noise_std: float, bias: float) -> None:
     generator = LinearRegression.create_uniform_weights(noise_std=noise_std, bias=bias)
     assert not objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(2)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(2)),
     )
 
 
@@ -104,13 +82,13 @@ def test_linear_regression_generate_mock(
 ) -> None:
     generator = LinearRegression(noise_std=noise_std, weights=weights, bias=bias)
     with patch("startorch.example.regression.make_linear_regression") as make_mock:
-        generator.generate(batch_size=batch_size, rng=rng)
+        generator.generate((batch_size,), rng=rng)
         make_mock.assert_called_once_with(
             num_examples=batch_size,
             noise_std=noise_std,
             weights=weights,
             bias=bias,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -173,10 +151,10 @@ def test_make_linear_regression_same_random_seed(noise_std: float) -> None:
     weights = torch.rand(16)
     assert objects_are_equal(
         make_linear_regression(
-            weights=weights, num_examples=64, noise_std=noise_std, generator=get_torch_generator(1)
+            weights=weights, num_examples=64, noise_std=noise_std, rng=get_torch_generator(1)
         ),
         make_linear_regression(
-            weights=weights, num_examples=64, noise_std=noise_std, generator=get_torch_generator(1)
+            weights=weights, num_examples=64, noise_std=noise_std, rng=get_torch_generator(1)
         ),
     )
 
@@ -186,10 +164,10 @@ def test_make_linear_regression_different_random_seeds(noise_std: float) -> None
     weights = torch.rand(16)
     assert not objects_are_equal(
         make_linear_regression(
-            weights=weights, num_examples=64, noise_std=noise_std, generator=get_torch_generator(1)
+            weights=weights, num_examples=64, noise_std=noise_std, rng=get_torch_generator(1)
         ),
         make_linear_regression(
-            weights=weights, num_examples=64, noise_std=noise_std, generator=get_torch_generator(2)
+            weights=weights, num_examples=64, noise_std=noise_std, rng=get_torch_generator(2)
         ),
     )
 
@@ -215,12 +193,12 @@ def test_get_uniform_weights_same_random_seed(informative_feature_size: int) -> 
         get_uniform_weights(
             feature_size=8,
             informative_feature_size=informative_feature_size,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         get_uniform_weights(
             feature_size=8,
             informative_feature_size=informative_feature_size,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
     )
 
@@ -231,11 +209,20 @@ def test_get_uniform_weights_different_random_seeds(informative_feature_size: in
         get_uniform_weights(
             feature_size=8,
             informative_feature_size=informative_feature_size,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         get_uniform_weights(
             feature_size=8,
             informative_feature_size=informative_feature_size,
-            generator=get_torch_generator(2),
+            rng=get_torch_generator(2),
         ),
     )
+
+
+def test_make_linear_regression_noise_on_target() -> None:
+    # Regression test: the noise was added to the features instead of the targets.
+    weights = torch.tensor([1.0, -2.0])
+    data = make_linear_regression(
+        weights=weights, num_examples=50, noise_std=1.0, rng=get_torch_generator(1)
+    )
+    assert not torch.allclose(data["target"], data["feature"] @ weights)

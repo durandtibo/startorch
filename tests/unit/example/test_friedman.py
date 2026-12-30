@@ -22,17 +22,12 @@ SIZES = [1, 2, 4]
 
 
 #########################################################
-#     Tests for Friedman1RegressionExampleGenerator     #
+#     Tests for Friedman1Regression     #
 #########################################################
 
 
 def test_friedman1_regression_str() -> None:
-    assert str(Friedman1Regression()).startswith("Friedman1RegressionExampleGenerator(")
-
-
-@pytest.mark.parametrize("feature_size", [5, 8, 10])
-def test_friedman1_regression_feature_size(feature_size: int) -> None:
-    assert Friedman1Regression(feature_size=feature_size).feature_size == feature_size
+    assert str(Friedman1Regression()).startswith("Friedman1Regression(")
 
 
 @pytest.mark.parametrize("feature_size", [4, 1, 0, -1])
@@ -42,11 +37,6 @@ def test_friedman1_regression_incorrect_feature_size(feature_size: int) -> None:
         match=r"Incorrect value for feature_size. Expected a value greater or equal to 5",
     ):
         Friedman1Regression(feature_size=feature_size)
-
-
-@pytest.mark.parametrize("noise_std", [0, 0.1, 1])
-def test_friedman1_regression_noise_std(noise_std: float) -> None:
-    assert Friedman1Regression(noise_std=noise_std).noise_std == noise_std
 
 
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
@@ -61,7 +51,7 @@ def test_friedman1_regression_incorrect_noise_std(noise_std: float) -> None:
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("feature_size", [5, 8, 10])
 def test_friedman1_regression_generate(batch_size: int, feature_size: int) -> None:
-    data = Friedman1Regression(feature_size=feature_size).generate(batch_size)
+    data = Friedman1Regression(feature_size=feature_size).generate((batch_size,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -76,8 +66,8 @@ def test_friedman1_regression_generate(batch_size: int, feature_size: int) -> No
 def test_friedman1_regression_generate_same_random_seed(noise_std: float) -> None:
     generator = Friedman1Regression(feature_size=8, noise_std=noise_std)
     assert objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
     )
 
 
@@ -85,8 +75,8 @@ def test_friedman1_regression_generate_same_random_seed(noise_std: float) -> Non
 def test_friedman1_regression_generate_different_random_seeds(noise_std: float) -> None:
     generator = Friedman1Regression(feature_size=8, noise_std=noise_std)
     assert not objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(2)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(2)),
     )
 
 
@@ -102,27 +92,22 @@ def test_friedman1_regression_generate_mock(
 ) -> None:
     generator = Friedman1Regression(noise_std=noise_std, feature_size=feature_size)
     with patch("startorch.example.friedman.make_friedman1_regression") as make_mock:
-        generator.generate(batch_size=batch_size, rng=rng)
+        generator.generate((batch_size,), rng=rng)
         make_mock.assert_called_once_with(
             num_examples=batch_size,
             noise_std=noise_std,
             feature_size=feature_size,
-            generator=rng,
+            rng=rng,
         )
 
 
 #########################################################
-#     Tests for Friedman2RegressionExampleGenerator     #
+#     Tests for Friedman2Regression     #
 #########################################################
 
 
 def test_friedman2_regression_str() -> None:
-    assert str(Friedman2Regression()).startswith("Friedman2RegressionExampleGenerator(")
-
-
-@pytest.mark.parametrize("feature_size", [4, 8, 10])
-def test_friedman2_regression_feature_size(feature_size: int) -> None:
-    assert Friedman2Regression(feature_size=feature_size).feature_size == feature_size
+    assert str(Friedman2Regression()).startswith("Friedman2Regression(")
 
 
 @pytest.mark.parametrize("feature_size", [3, 1, 0, -1])
@@ -132,11 +117,6 @@ def test_friedman2_regression_incorrect_feature_size(feature_size: int) -> None:
         match=r"Incorrect value for feature_size. Expected a value greater or equal to 4",
     ):
         Friedman2Regression(feature_size=feature_size)
-
-
-@pytest.mark.parametrize("noise_std", [0, 0.1, 1])
-def test_friedman2_regression_noise_std(noise_std: float) -> None:
-    assert Friedman2Regression(noise_std=noise_std).noise_std == noise_std
 
 
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
@@ -151,7 +131,7 @@ def test_friedman2_regression_incorrect_noise_std(noise_std: float) -> None:
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("feature_size", [5, 8, 10])
 def test_friedman2_regression_generate(batch_size: int, feature_size: int) -> None:
-    data = Friedman2Regression(feature_size=feature_size).generate(batch_size)
+    data = Friedman2Regression(feature_size=feature_size).generate((batch_size,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -166,8 +146,8 @@ def test_friedman2_regression_generate(batch_size: int, feature_size: int) -> No
 def test_friedman2_regression_generate_same_random_seed(noise_std: float) -> None:
     generator = Friedman2Regression(feature_size=8, noise_std=noise_std)
     assert objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
     )
 
 
@@ -175,8 +155,8 @@ def test_friedman2_regression_generate_same_random_seed(noise_std: float) -> Non
 def test_friedman2_regression_generate_different_random_seeds(noise_std: float) -> None:
     generator = Friedman2Regression(feature_size=8, noise_std=noise_std)
     assert not objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(2)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(2)),
     )
 
 
@@ -192,27 +172,22 @@ def test_friedman2_regression_generate_mock(
 ) -> None:
     generator = Friedman2Regression(noise_std=noise_std, feature_size=feature_size)
     with patch("startorch.example.friedman.make_friedman2_regression") as make_mock:
-        generator.generate(batch_size=batch_size, rng=rng)
+        generator.generate((batch_size,), rng=rng)
         make_mock.assert_called_once_with(
             num_examples=batch_size,
             noise_std=noise_std,
             feature_size=feature_size,
-            generator=rng,
+            rng=rng,
         )
 
 
 #########################################################
-#     Tests for Friedman3RegressionExampleGenerator     #
+#     Tests for Friedman3Regression     #
 #########################################################
 
 
 def test_friedman3_regression_str() -> None:
-    assert str(Friedman3Regression()).startswith("Friedman3RegressionExampleGenerator(")
-
-
-@pytest.mark.parametrize("feature_size", [4, 8, 10])
-def test_friedman3_regression_feature_size(feature_size: int) -> None:
-    assert Friedman3Regression(feature_size=feature_size).feature_size == feature_size
+    assert str(Friedman3Regression()).startswith("Friedman3Regression(")
 
 
 @pytest.mark.parametrize("feature_size", [3, 1, 0, -1])
@@ -222,11 +197,6 @@ def test_friedman3_regression_incorrect_feature_size(feature_size: int) -> None:
         match=r"Incorrect value for feature_size. Expected a value greater or equal to 4",
     ):
         Friedman3Regression(feature_size=feature_size)
-
-
-@pytest.mark.parametrize("noise_std", [0, 0.1, 1])
-def test_friedman3_regression_noise_std(noise_std: float) -> None:
-    assert Friedman3Regression(noise_std=noise_std).noise_std == noise_std
 
 
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
@@ -241,7 +211,7 @@ def test_friedman3_regression_incorrect_noise_std(noise_std: float) -> None:
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("feature_size", [5, 8, 10])
 def test_friedman3_regression_generate(batch_size: int, feature_size: int) -> None:
-    data = Friedman3Regression(feature_size=feature_size).generate(batch_size)
+    data = Friedman3Regression(feature_size=feature_size).generate((batch_size,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -256,8 +226,8 @@ def test_friedman3_regression_generate(batch_size: int, feature_size: int) -> No
 def test_friedman3_regression_generate_same_random_seed(noise_std: float) -> None:
     generator = Friedman3Regression(feature_size=8, noise_std=noise_std)
     assert objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(1)),
     )
 
 
@@ -265,8 +235,8 @@ def test_friedman3_regression_generate_same_random_seed(noise_std: float) -> Non
 def test_friedman3_regression_generate_different_random_seeds(noise_std: float) -> None:
     generator = Friedman3Regression(feature_size=8, noise_std=noise_std)
     assert not objects_are_equal(
-        generator.generate(batch_size=64, rng=get_torch_generator(1)),
-        generator.generate(batch_size=64, rng=get_torch_generator(2)),
+        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=get_torch_generator(2)),
     )
 
 
@@ -282,12 +252,12 @@ def test_friedman3_regression_generate_mock(
 ) -> None:
     generator = Friedman3Regression(noise_std=noise_std, feature_size=feature_size)
     with patch("startorch.example.friedman.make_friedman3_regression") as make_mock:
-        generator.generate(batch_size=batch_size, rng=rng)
+        generator.generate((batch_size,), rng=rng)
         make_mock.assert_called_once_with(
             num_examples=batch_size,
             noise_std=noise_std,
             feature_size=feature_size,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -356,13 +326,13 @@ def test_make_friedman1_regression_same_random_seed(noise_std: float) -> None:
             num_examples=10,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         make_friedman1_regression(
             num_examples=10,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
     )
 
@@ -374,13 +344,13 @@ def test_make_friedman1_regression_different_random_seeds(noise_std: float) -> N
             num_examples=10,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         make_friedman1_regression(
             num_examples=10,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(2),
+            rng=get_torch_generator(2),
         ),
     )
 
@@ -484,13 +454,13 @@ def test_make_friedman2_regression_same_random_seed(noise_std: float) -> None:
             num_examples=10,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         make_friedman2_regression(
             num_examples=10,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
     )
 
@@ -502,13 +472,13 @@ def test_make_friedman2_regression_different_random_seeds(noise_std: float) -> N
             num_examples=10,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         make_friedman2_regression(
             num_examples=10,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(2),
+            rng=get_torch_generator(2),
         ),
     )
 
@@ -612,13 +582,13 @@ def test_make_friedman3_regression_same_random_seed(noise_std: float) -> None:
             num_examples=10,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         make_friedman3_regression(
             num_examples=10,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
     )
 
@@ -630,12 +600,19 @@ def test_make_friedman3_regression_different_random_seeds(noise_std: float) -> N
             num_examples=10,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(1),
+            rng=get_torch_generator(1),
         ),
         make_friedman3_regression(
             num_examples=10,
             feature_size=8,
             noise_std=noise_std,
-            generator=get_torch_generator(2),
+            rng=get_torch_generator(2),
         ),
     )
+
+
+def test_make_friedman3_regression_zero_denominator() -> None:
+    features = torch.tensor([[0.0, 0.5, 0.5, 0.5]])
+    with patch("startorch.example.friedman.torch.rand", return_value=features):
+        data = make_friedman3_regression(num_examples=1)
+    assert data["target"].isfinite().all()

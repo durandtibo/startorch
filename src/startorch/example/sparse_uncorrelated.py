@@ -3,19 +3,61 @@ sparse uncorrelated features."""
 
 from __future__ import annotations
 
-__all__ = ["make_sparse_uncorrelated_regression"]
+__all__ = ["SparseUncorrelated", "make_sparse_uncorrelated_regression"]
 
 
-from typing import TYPE_CHECKING
+import torch
 
 from startorch import constants as ct
-from startorch.random import rand_normal
+from startorch.example.base import ExampleGenerator
+from startorch.example.utils import make_examples
 from startorch.utils.validation import check_feature_size, check_num_examples, check_std
 
-if TYPE_CHECKING:
-    from collections.abc import Hashable
 
-    import torch
+class SparseUncorrelated(ExampleGenerator):
+    r"""Implement the sparse uncorrelated regression dataset.
+
+    Args:
+        feature_size: The number of features, at least 4.
+        noise_std: The standard deviation of the noise of the targets.
+
+    Raises:
+        RuntimeError: if ``noise_std`` is negative or ``feature_size``
+            is lower than 4.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.example import SparseUncorrelated
+    >>> generator = SparseUncorrelated(feature_size=5)
+    >>> generator
+    SparseUncorrelated(feature_size=5, noise_std=0.0)
+    >>> generator.generate((10,))
+    {'target': tensor([...]), 'feature': tensor([[...]])}
+
+    ```
+    """
+
+    def __init__(self, feature_size: int = 4, noise_std: float = 0.0) -> None:
+        super().__init__()
+        check_feature_size(feature_size, low=4)
+        self._feature_size = int(feature_size)
+        check_std(noise_std, "noise_std")
+        self._noise_std = float(noise_std)
+
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> dict[str, torch.Tensor]:
+        return make_examples(
+            lambda num_examples: make_sparse_uncorrelated_regression(
+                num_examples=num_examples,
+                feature_size=self._feature_size,
+                noise_std=self._noise_std,
+                rng=rng,
+            ),
+            size,
+        )
 
 
 def make_sparse_uncorrelated_regression(
@@ -23,8 +65,8 @@ def make_sparse_uncorrelated_regression(
     num_examples: int = 100,
     feature_size: int = 4,
     noise_std: float = 0.0,
-    generator: torch.Generator | None = None,
-) -> dict[Hashable, torch.Tensor]:
+    rng: torch.Generator | None = None,
+) -> dict[str, torch.Tensor]:
     r"""Generate a random regression problem with sparse uncorrelated
     design.
 
@@ -40,7 +82,7 @@ def make_sparse_uncorrelated_regression(
         noise_std: The standard deviation of the Gaussian
             noise added to the targets. If ``0``, the targets are
             noise free.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A batch with two items:
@@ -69,8 +111,8 @@ def make_sparse_uncorrelated_regression(
     check_feature_size(feature_size, low=4)
     check_std(noise_std, "noise_std")
 
-    features = rand_normal(size=(num_examples, feature_size), rng=generator)
+    features = torch.randn(num_examples, feature_size, generator=rng)
     targets = features[:, 0] + 2 * features[:, 1] - 2 * features[:, 2] - 1.5 * features[:, 3]
     if noise_std > 0.0:
-        targets += rand_normal(size=(num_examples,), std=noise_std, rng=generator)
+        targets += noise_std * torch.randn(num_examples, generator=rng)
     return {ct.TARGET: targets, ct.FEATURE: features}

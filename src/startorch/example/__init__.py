@@ -1,35 +1,29 @@
-r"""Contain example generators."""
+r"""Contain the example generators: they create batches of examples as
+dictionaries of tensors."""
 
 from __future__ import annotations
 
 __all__ = [
-    "BaseExampleGenerator",
     "BlobsClassification",
-    "BlobsClassificationExampleGenerator",
     "Cache",
-    "CacheExampleGenerator",
+    "Choice",
     "CirclesClassification",
-    "CirclesClassificationExampleGenerator",
-    "Concatenate",
-    "ConcatenateExampleGenerator",
+    "ExampleGenerator",
+    "Fields",
     "Friedman1Regression",
-    "Friedman1RegressionExampleGenerator",
     "Friedman2Regression",
-    "Friedman2RegressionExampleGenerator",
     "Friedman3Regression",
-    "Friedman3RegressionExampleGenerator",
     "HypercubeClassification",
-    "HypercubeClassificationExampleGenerator",
     "LinearRegression",
-    "LinearRegressionExampleGenerator",
+    "Merge",
     "MoonsClassification",
-    "MoonsClassificationExampleGenerator",
+    "Periodic",
+    "SparseUncorrelated",
     "SwissRoll",
-    "SwissRollExampleGenerator",
-    "TensorExampleGenerator",
-    "TimeSeriesExampleGenerator",
-    "TransformExampleGenerator",
-    "VanillaExampleGenerator",
+    "Transform",
+    "Union",
+    "Vanilla",
+    "VariableLength",
     "make_blobs_classification",
     "make_circles_classification",
     "make_friedman1_regression",
@@ -40,59 +34,34 @@ __all__ = [
     "make_moons_classification",
     "make_sparse_uncorrelated_regression",
     "make_swiss_roll",
+    "merge_by_time",
 ]
 
-from startorch.example.base import (
-    BaseExampleGenerator,
-)
-from startorch.example.blobs import (
-    BlobsClassificationExampleGenerator,
-    BlobsClassificationExampleGenerator as BlobsClassification,
-    make_blobs_classification,
-)
-from startorch.example.cache import CacheExampleGenerator, CacheExampleGenerator as Cache
-from startorch.example.circles import (
-    CirclesClassificationExampleGenerator,
-    CirclesClassificationExampleGenerator as CirclesClassification,
-    make_circles_classification,
-)
-from startorch.example.concatenate import (
-    ConcatenateExampleGenerator,
-    ConcatenateExampleGenerator as Concatenate,
-)
+from startorch.example.base import ExampleGenerator
+from startorch.example.blobs import BlobsClassification, make_blobs_classification
+from startorch.example.cache import Cache
+from startorch.example.choice import Choice
+from startorch.example.circles import CirclesClassification, make_circles_classification
+from startorch.example.fields import Fields
 from startorch.example.friedman import (
-    Friedman1RegressionExampleGenerator,
-    Friedman1RegressionExampleGenerator as Friedman1Regression,
-    Friedman2RegressionExampleGenerator,
-    Friedman2RegressionExampleGenerator as Friedman2Regression,
-    Friedman3RegressionExampleGenerator,
-    Friedman3RegressionExampleGenerator as Friedman3Regression,
+    Friedman1Regression,
+    Friedman2Regression,
+    Friedman3Regression,
     make_friedman1_regression,
     make_friedman2_regression,
     make_friedman3_regression,
 )
-from startorch.example.hypercube import (
-    HypercubeClassificationExampleGenerator,
-    HypercubeClassificationExampleGenerator as HypercubeClassification,
-    make_hypercube_classification,
+from startorch.example.hypercube import HypercubeClassification, make_hypercube_classification
+from startorch.example.merge import Merge, merge_by_time
+from startorch.example.moons import MoonsClassification, make_moons_classification
+from startorch.example.periodic import Periodic
+from startorch.example.regression import LinearRegression, make_linear_regression
+from startorch.example.sparse_uncorrelated import (
+    SparseUncorrelated,
+    make_sparse_uncorrelated_regression,
 )
-from startorch.example.moons import (
-    MoonsClassificationExampleGenerator,
-    MoonsClassificationExampleGenerator as MoonsClassification,
-    make_moons_classification,
-)
-from startorch.example.regression import (
-    LinearRegressionExampleGenerator,
-    LinearRegressionExampleGenerator as LinearRegression,
-    make_linear_regression,
-)
-from startorch.example.sparse_uncorrelated import make_sparse_uncorrelated_regression
-from startorch.example.swissroll import (
-    SwissRollExampleGenerator,
-    SwissRollExampleGenerator as SwissRoll,
-    make_swiss_roll,
-)
-from startorch.example.tensor import TensorExampleGenerator
-from startorch.example.timeseries import TimeSeriesExampleGenerator
-from startorch.example.transform import TransformExampleGenerator
-from startorch.example.vanilla import VanillaExampleGenerator
+from startorch.example.swissroll import SwissRoll, make_swiss_roll
+from startorch.example.transform import Transform
+from startorch.example.union import Union
+from startorch.example.vanilla import Vanilla
+from startorch.example.variable import VariableLength

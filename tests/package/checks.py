@@ -38,10 +38,9 @@ from torch import Tensor
 import startorch
 from startorch import constants as ct
 from startorch.example import CirclesClassification
-from startorch.random import rand_uniform
+from startorch.random import uniform
 from startorch.sequence import Arange
 from startorch.tensor import Uniform as TUniform
-from startorch.timeseries import SequenceTimeSeries
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -193,10 +192,10 @@ def check_imports() -> None:
     correctly."""
     objects_to_import = [
         "startorch.example.CirclesClassification",
-        "startorch.random.rand_uniform",
+        "startorch.random.uniform",
         "startorch.tensor.Uniform",
         "startorch.tensor.Uniform",
-        "startorch.timeseries.SequenceTimeSeries",
+        "startorch.example.Fields",
     ]
     for a in objects_to_import:
         module_path, name = a.rsplit(".", maxsplit=1)
@@ -211,7 +210,7 @@ def check_imports() -> None:
 
 def check_example() -> None:
     logger.info("Checking startorch.example package...")
-    data = CirclesClassification().generate(batch_size=12)
+    data = CirclesClassification().generate((12,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -224,7 +223,7 @@ def check_example() -> None:
 
 def check_random() -> None:
     logger.info("Checking startorch.random package...")
-    assert isinstance(rand_uniform(low=0.0, high=10.0, size=(4, 12)), torch.Tensor)
+    assert isinstance(uniform(torch.zeros(4, 12), torch.ones(4, 12)), torch.Tensor)
 
 
 def check_sequence() -> None:
@@ -239,21 +238,6 @@ def check_tensor() -> None:
     tensor = TUniform().generate(size=(4, 12))
     assert isinstance(tensor, Tensor)
     assert tensor.shape == (4, 12)
-
-
-def check_timeseries() -> None:
-    logger.info("Checking startorch.timeseries package...")
-    data = SequenceTimeSeries({"value": TUniform(), "time": TUniform()}).generate(
-        seq_len=12, batch_size=4
-    )
-    assert isinstance(data, dict)
-    assert len(data) == 2
-    assert isinstance(data["value"], torch.Tensor)
-    assert data["value"].shape == (4, 12, 1)
-    assert data["value"].dtype == torch.float
-    assert isinstance(data["time"], torch.Tensor)
-    assert data["time"].shape == (4, 12, 1)
-    assert data["time"].dtype == torch.float
 
 
 def check_plot_matplotlib() -> None:
@@ -284,7 +268,6 @@ CHECKS: tuple[FunctionType, ...] = (
     check_random,
     check_sequence,
     check_tensor,
-    check_timeseries,
     check_plot_matplotlib,
     check_plot_plotly,
 )
