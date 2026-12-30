@@ -7,16 +7,22 @@ because new features would build on them.
 
 The API sketches are proposals. **None of them exists or has been prototyped.**
 
-## 1. Principle: multiply, do not add
+## 1. Principle: add and multiply
 
-One class per dataset grows the number of datasets linearly. Independent pieces that combine grow it
-much faster:
+The number of datasets grows with both the pieces and the ways to combine them:
 
 ```text
-datasets = structures x corruptions x random options
+datasets = (generators + structures) x corruptions x random options
 ```
 
-So the roadmap adds the pieces that multiply first, and a new class only for what cannot be composed.
+- **Add** new generators for data that the current pieces cannot express (a Hawkes process, a
+  chaotic system, a sequence task) or express only with a long recipe that is easy to get wrong.
+- **Multiply** with pieces that apply to many generators: the dependency graph, the corruptions and
+  the random recipes.
+
+Both are needed. A new generator gives more when the multipliers apply to it, and a multiplier gives
+more when there are more generators. So the work alternates between the two (section 5). A dataset
+that is a short composition of existing classes gets a documented recipe instead of a class (4.5).
 
 Every addition keeps the properties of the package: the caller gives the size, randomness comes only
 from `rng`, objects are stateless and built from plain data, and the device and dtype rules hold.
