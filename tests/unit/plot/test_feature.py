@@ -5,12 +5,14 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 import torch
+from coola.equality import objects_are_equal
+from coola.utils.imports import module_available
 
-from startorch.plot.matplotlib import hist_feature
+from startorch.plot import hist_feature
+from startorch.plot.feature import _prepare_features
 from startorch.testing import matplotlib_available
-from startorch.utils.imports import is_matplotlib_available
 
-if is_matplotlib_available():
+if module_available("matplotlib"):
     from matplotlib import pyplot as plt
 
 ##################################
@@ -72,7 +74,33 @@ def test_hist_feature_incorrect_too_many_feature_names() -> None:
         hist_feature(np.ones((2, 3)), feature_names=["a", "b", "c", "d"])
 
 
-@patch("startorch.utils.imports.is_matplotlib_available", lambda: False)
+@patch("coola.utils.imports.package.module_available", lambda _: False)
 def test_hist_feature_no_matplotlib() -> None:
     with pytest.raises(RuntimeError, match=r"'matplotlib' package is required but not installed."):
         hist_feature(np.ones((2, 3)))
+
+
+######################################
+#     Tests for _prepare_features     #
+######################################
+
+
+def test_prepare_features() -> None:
+    assert objects_are_equal(
+        _prepare_features(torch.zeros(1, 2)),
+        (np.zeros((1, 2), dtype=np.float32), ["feature 0", "feature 1"]),
+    )
+
+
+def test_prepare_features_names() -> None:
+    assert _prepare_features(torch.zeros(1, 2), ("a", "b"))[1] == ["a", "b"]
+
+
+def test_prepare_features_incorrect_dims() -> None:
+    with pytest.raises(RuntimeError, match=r"Expected a 2D array/tensor"):
+        _prepare_features(torch.zeros(2))
+
+
+def test_prepare_features_incorrect_names() -> None:
+    with pytest.raises(RuntimeError, match=r"does not match with the number of"):
+        _prepare_features(torch.zeros(1, 2), ["a"])

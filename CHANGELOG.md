@@ -24,6 +24,10 @@ there is one class for each behaviour.
 | `timeseries.Mixed`                                                                        | removed                                                         |
 | `setup_*`, `is_*_config`                                                                  | `Base.resolve(value)`, `is_config(config, Base)`                |
 | `generate(seq_len, batch_size, rng)`                                                      | `generate(size, *, rng=None)`                                   |
+| `startorch.plot.matplotlib`                                                               | `startorch.plot`                                                |
+| `startorch.plot.plotly`, the `plotly` extra                                               | removed                                                         |
+| `startorch.utils.imports`                                                                 | `coola.utils.imports`                                           |
+| `startorch.utils.batch.scale_batch`                                                       | removed, use the `scale` argument of `hist_sequence`            |
 | `generator=` in `startorch.random` and `make_*`                                           | `rng=`                                                          |
 
 ### Changes
@@ -40,6 +44,7 @@ there is one class for each behaviour.
   and `trunc_*` functions. `make_linear_regression` adds the noise to the target (#1024).
 - Draw one line per feature in the plots, add `__version__` and `py.typed` (#1025).
 - Rewrite the documentation and execute the notebooks in CI (#1026).
+- Remove the `plotly` backend and move `startorch.plot.matplotlib` to `startorch.plot` (#1029).
 
 ### Other behaviour changes
 

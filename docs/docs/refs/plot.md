@@ -1,2 +1,6 @@
-::: startorch.plot.matplotlib
-::: startorch.plot.plotly
+::: startorch.plot
+    options:
+      members:
+        - hist_feature
+        - hist_sequence
+        - plot_sequence

@@ -51,7 +51,7 @@ logger = logging.getLogger(__name__)
 PACKAGE = "startorch"
 
 # Extra name -> module that the extra installs.
-EXTRA_MODULES = {"matplotlib": "matplotlib", "plotly": "plotly"}
+EXTRA_MODULES = {"matplotlib": "matplotlib"}
 
 # Modules that must not be imported by ``import startorch.<module>``.
 LAZY_MODULES = ("pytest", *sorted(EXTRA_MODULES.values()))
@@ -155,7 +155,7 @@ def check_import_all_modules() -> None:
     r"""Check that every module of the package can be imported.
 
     This catches a module that is missing from the sdist or the wheel. A
-    module of a backend (for example ``startorch.plot.matplotlib``)
+    module of a backend (for example ``startorch.plot.feature``)
     imports its library, so it may fail with ``ModuleNotFoundError`` if
     the library is not installed and its extra was not requested.
     """
@@ -247,13 +247,6 @@ def check_plot_matplotlib() -> None:
     importlib.import_module("matplotlib")
 
 
-def check_plot_plotly() -> None:
-    r"""Check that the ``plotly`` library can be imported when it is
-    requested."""
-    require("plotly")
-    importlib.import_module("plotly")
-
-
 # ``check_lazy_imports`` is first: it must run before the other checks import
 # the optional libraries.
 CHECKS: tuple[FunctionType, ...] = (
@@ -269,7 +262,6 @@ CHECKS: tuple[FunctionType, ...] = (
     check_sequence,
     check_tensor,
     check_plot_matplotlib,
-    check_plot_plotly,
 )
 
 

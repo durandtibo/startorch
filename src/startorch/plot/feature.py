@@ -7,10 +7,10 @@ __all__ = ["hist_feature"]
 import math
 from typing import TYPE_CHECKING, Any
 
-from startorch.plot.utils import prepare_features
-from startorch.utils.imports import check_matplotlib, is_matplotlib_available
+from coola.utils.array import to_array
+from coola.utils.imports import check_package, module_available
 
-if is_matplotlib_available():
+if module_available("matplotlib"):
     from matplotlib import pyplot as plt
 
 if TYPE_CHECKING:
@@ -56,14 +56,14 @@ def hist_feature(
 
     ```pycon
 
-    >>> from startorch.plot.matplotlib import hist_feature
+    >>> from startorch.plot import hist_feature
     >>> import numpy as np
     >>> fig = hist_feature(np.random.rand(10, 5))
 
     ```
     """
-    check_matplotlib()
-    features, feature_names = prepare_features(features, feature_names)
+    check_package("matplotlib")
+    features, feature_names = _prepare_features(features, feature_names)
     feature_size = features.shape[1]
 
     nrows = math.ceil(feature_size / ncols)
@@ -75,3 +75,47 @@ def hist_feature(
         axes[x, y].hist(features[:, i], **kwargs)
         axes[x, y].set_title(feature_names[i])
     return fig
+
+
+def _prepare_features(
+    features: torch.Tensor | np.ndarray, feature_names: Sequence[str] | None = None
+) -> tuple[np.ndarray, list[str]]:
+    r"""Prepare the features to plot.
+
+    Args:
+        features: The features, of shape ``(num_examples, num_features)``.
+        feature_names: The feature names. ``None`` means generated
+            names.
+
+    Returns:
+        The features as an array and the feature names.
+
+    Raises:
+        RuntimeError: if the features are not 2D or the number of names
+            is not the number of features.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.plot.feature import _prepare_features
+    >>> _prepare_features(torch.zeros(1, 2))
+    (array([[0., 0.]], dtype=float32), ['feature 0', 'feature 1'])
+
+    ```
+    """
+    array = to_array(features)
+    if array.ndim != 2:
+        msg = f"Expected a 2D array/tensor but received {array.ndim} dimensions"
+        raise RuntimeError(msg)
+    feature_size = array.shape[1]
+    if feature_names is None:
+        return array, [f"feature {i}" for i in range(feature_size)]
+    if len(feature_names) != feature_size:
+        msg = (
+            f"The number of features ({feature_size:,}) does not match with the number of "
+            f"feature names ({len(feature_names):,})"
+        )
+        raise RuntimeError(msg)
+    return array, list(feature_names)
