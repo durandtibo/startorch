@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.mechanism import Argmax
+from startorch.mechanism import Argmax, Threshold
 
 ############################
 #     Tests for Argmax     #
@@ -32,3 +32,37 @@ def test_argmax_apply_shape(size: tuple[int, ...]) -> None:
 def test_argmax_apply_no_class() -> None:
     with pytest.raises(ValueError, match=r"at least 1 class"):
         Argmax().apply(torch.ones(2, 0))
+
+
+###############################
+#     Tests for Threshold     #
+###############################
+
+
+def test_threshold_repr() -> None:
+    assert repr(Threshold(1)) == "Threshold(threshold=1.0)"
+
+
+def test_threshold_apply() -> None:
+    out = Threshold(0.5).apply(torch.tensor([0.2, 0.5, 0.9]))
+    assert objects_are_equal(out, torch.tensor([0, 0, 1]))
+
+
+def test_threshold_apply_integers() -> None:
+    assert objects_are_equal(Threshold().apply(torch.tensor([-1, 1])), torch.tensor([0, 1]))
+
+
+@pytest.mark.parametrize("size", [(0, 2), (2, 3, 4)])
+def test_threshold_apply_shape(size: tuple[int, ...]) -> None:
+    assert Threshold().apply(torch.ones(size)).shape == size
+
+
+@pytest.mark.parametrize("threshold", [float("nan"), float("inf")])
+def test_threshold_incorrect_value(threshold: float) -> None:
+    with pytest.raises(ValueError, match=r"threshold"):
+        Threshold(threshold)
+
+
+def test_threshold_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"threshold"):
+        Threshold("0")

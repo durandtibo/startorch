@@ -8,8 +8,9 @@ __all__ = [
     "Argmax",
     "Linear",
     "Mechanism",
+    "Threshold",
 ]
 
 from startorch.mechanism.base import Mechanism
-from startorch.mechanism.classes import Argmax
+from startorch.mechanism.classes import Argmax, Threshold
 from startorch.mechanism.linear import MLP, Linear

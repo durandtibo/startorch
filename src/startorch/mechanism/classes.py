@@ -2,10 +2,11 @@ r"""Contain the mechanisms that create class labels."""
 
 from __future__ import annotations
 
-__all__ = ["Argmax"]
+__all__ = ["Argmax", "Threshold"]
 
 from typing import TYPE_CHECKING
 
+from coola.validation import validate_finite
 from typing_extensions import override
 
 from startorch.mechanism.base import Mechanism
@@ -44,3 +45,41 @@ class Argmax(Mechanism):
             msg = f"`inputs` has to have at least 1 class (received shape: {tuple(inputs.shape)})"
             raise ValueError(msg)
         return inputs.argmax(dim=-1, keepdim=True)
+
+
+class Threshold(Mechanism):
+    r"""Implement the mechanism that compares values to a threshold.
+
+    A value of the output is 1 if the input is greater than the
+    threshold, and 0 otherwise, with the data type ``int64``. The output
+    has the shape of the inputs.
+
+    Args:
+        threshold: The threshold.
+
+    Raises:
+        TypeError: if ``threshold`` is not a number.
+        ValueError: if ``threshold`` is not finite.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.mechanism import Threshold
+    >>> Threshold(0.5).apply(torch.tensor([[0.2], [0.5], [0.9]]))
+    tensor([[0],
+            [0],
+            [1]])
+
+    ```
+    """
+
+    def __init__(self, threshold: float = 0.0) -> None:
+        super().__init__()
+        validate_finite(threshold, name="threshold")
+        self._threshold = float(threshold)
+
+    @override
+    def _apply(self, inputs: torch.Tensor, *, rng: torch.Generator | None) -> torch.Tensor:
+        return (inputs > self._threshold).long()
