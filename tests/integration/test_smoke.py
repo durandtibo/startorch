@@ -162,6 +162,7 @@ EXAMPLE_GENERATORS = {
     "example.NGram": {},
     "example.Interactions": {},
     "example.VectorAutoRegressive": {"coefficients": [[0.5, 0.1], [0.0, 0.5]]},
+    "example.KeyValueRecall": {"num_pairs": 2},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -696,6 +697,7 @@ POSITIONAL_PARAMETERS = {
     "example.NGram": [],
     "example.Interactions": [],
     "example.VectorAutoRegressive": ["coefficients"],
+    "example.KeyValueRecall": [],
 }
 
 

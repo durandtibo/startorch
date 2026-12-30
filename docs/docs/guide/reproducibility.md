@@ -57,6 +57,7 @@ True
 | `NGram`                | the initial context, then the tokens                          |
 | `Interactions`         | the users, the items, the noise                               |
 | `VectorAutoRegressive` | the noise                                                     |
+| `KeyValueRecall`       | the keys, the values, the query                               |
 | `DAG`                  | the nodes in topological order: the mechanism, then the noise |
 | `MultivariateNormal`   | the mean, the covariance, the values                          |
 | `Add`, `Sub`, ...      | the operands from left to right                               |

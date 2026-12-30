@@ -236,6 +236,9 @@ CASES: dict[str, Callable[[], object]] = {
     "example.VectorAutoRegressive.warmup": lambda: example.VectorAutoRegressive(
         [[0.5]], warmup=NAN
     ),
+    "example.KeyValueRecall.num_pairs": lambda: example.KeyValueRecall(num_pairs=NAN),
+    "example.KeyValueRecall.num_keys": lambda: example.KeyValueRecall(num_keys=NAN),
+    "example.KeyValueRecall.num_values": lambda: example.KeyValueRecall(num_values=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
