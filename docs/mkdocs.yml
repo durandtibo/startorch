@@ -32,6 +32,7 @@ nav:
       - List of generators: guide/generators.md
   - Reference:
       - example: refs/example.md
+      - mechanism: refs/mechanism.md
       - plot: refs/plot.md
       - random: refs/random.md
       - sequence: refs/sequence.md

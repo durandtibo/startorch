@@ -272,3 +272,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Quantize             | #1089 |
 | Drift                | #1090 |
 | Recipe gallery       | #1091 |
+| Linear mechanism     | #1092 |

@@ -11,7 +11,7 @@ import torch
 from coola.factory import OBJECT_TARGET
 
 import startorch
-from startorch import example, tensor, transformer
+from startorch import example, mechanism, tensor, transformer
 from startorch.base import Configurable, _format_value, _has_configurable
 from startorch.transformer import example as example_transformer
 
@@ -206,6 +206,7 @@ def _make_child(annotation: str) -> Configurable:
     r"""Make a minimal object of the first base class of an
     annotation."""
     factories = {
+        "Mechanism": partial(mechanism.Linear, 2, 2),
         "TensorGenerator": tensor.Uniform,
         "ExampleGenerator": example.SwissRoll,
         "ExampleTransformer": partial(example_transformer.Remove, ["a"]),
@@ -265,6 +266,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "Clamp": {"min_value": 0.0},
     "Combine": {"op": "add", "input_keys": ["a", "b"]},
     "Drift": {"generator": 1.0},
+    "mechanism.linear.Linear": {"in_size": 2, "out_size": 2},
     "LabelNoise": {"num_classes": 3, "rate": 0.5},
     "LowRank": {"factor": torch.ones(3, 2)},
     "Markov": {"transition": torch.ones(3, 3)},
@@ -284,7 +286,8 @@ def _make_object(cls: type[Configurable]) -> Configurable:
         if parameter.default is inspect.Parameter.empty
         and parameter.kind not in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD)
     }
-    kwargs.update(SPECIAL_ARGUMENTS.get(cls.__name__, {}))
+    qualified_name = f"{cls.__module__.removeprefix('startorch.')}.{cls.__name__}"
+    kwargs.update(SPECIAL_ARGUMENTS.get(qualified_name, SPECIAL_ARGUMENTS.get(cls.__name__, {})))
     return cls(**kwargs)
 
 

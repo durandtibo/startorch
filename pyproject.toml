@@ -266,6 +266,7 @@ type = "forbidden"
 source_modules = [
   "startorch.base",
   "startorch.example",
+  "startorch.mechanism",
   "startorch.plot",
   "startorch.random",
   "startorch.sequence",
@@ -282,6 +283,7 @@ source_modules = ["startorch.utils"]
 forbidden_modules = [
   "startorch.base",
   "startorch.example",
+  "startorch.mechanism",
   "startorch.plot",
   "startorch.random",
   "startorch.sequence",
@@ -296,6 +298,7 @@ type = "forbidden"
 source_modules = ["startorch.base"]
 forbidden_modules = [
   "startorch.example",
+  "startorch.mechanism",
   "startorch.plot",
   "startorch.random",
   "startorch.sequence",
@@ -312,7 +315,7 @@ layers = [
   "example | plot",
   "sequence",
   "tensor",
-  "transformer",
+  "mechanism | transformer",
   "base | random",
   "utils",
 ]

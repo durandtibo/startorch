@@ -10,6 +10,7 @@ SCRIPT = """
 import sys
 sys.modules["numpy"] = None
 
+import startorch.mechanism
 import startorch.plot
 import startorch.transformer.example
 from startorch.example import make_uniform_blobs
