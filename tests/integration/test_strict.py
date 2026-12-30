@@ -204,6 +204,8 @@ CASES: dict[str, Callable[[], object]] = {
     "example.MultiLabel.feature_size": lambda: example.MultiLabel(feature_size=NAN),
     "example.MultiLabel.scale": lambda: example.MultiLabel(scale=NAN),
     "example.MultiLabel.seed": lambda: example.MultiLabel(seed=NAN),
+    "sequence.LogisticMap.r": lambda: sequence.LogisticMap(r=NAN),
+    "sequence.LogisticMap.warmup": lambda: sequence.LogisticMap(warmup=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
