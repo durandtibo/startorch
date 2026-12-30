@@ -48,7 +48,7 @@ def test_tensor_generator_resolve_wrong_type(value: Any) -> None:
 
 def test_tensor_generator_resolve_config_wrong_kind() -> None:
     with pytest.raises(TypeError, match=r"Received object is not a"):
-        TensorGenerator.resolve({OBJECT_TARGET: "startorch.sequence.RandUniform"})
+        TensorGenerator.resolve({OBJECT_TARGET: "startorch.transformer.Identity"})
 
 
 def test_tensor_generator_resolve_number_for_child_class() -> None:

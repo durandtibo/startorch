@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 
 from batchtensor.nested import repeat_along_seq, slice_along_seq
 
-from startorch.periodic.timeseries.base import BasePeriodicTimeSeriesGenerator
 from startorch.tensor.base import (
     TensorGenerator,
 )
@@ -42,18 +41,18 @@ class PeriodicTimeSeriesGenerator(BaseTimeSeriesGenerator):
     ```pycon
 
     >>> from startorch.timeseries import Periodic, SequenceTimeSeries
-    >>> from startorch.sequence import RandUniform
+    >>> from startorch.tensor import Uniform
     >>> from startorch.tensor import Integer
     >>> generator = Periodic(
-    ...     SequenceTimeSeries({"value": RandUniform(), "time": RandUniform()}),
+    ...     SequenceTimeSeries({"value": Uniform(), "time": Uniform()}),
     ...     period=Integer(2, 5),
     ... )
     >>> generator
     PeriodicTimeSeriesGenerator(
       (timeseries): SequenceTimeSeriesGenerator(
           (generators): {
-              (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-              (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+              (value): Uniform(low=0.0, high=1.0)
+              (time): Uniform(low=0.0, high=1.0)
             }
         )
       (period): Integer(low=2, high=5)
@@ -66,15 +65,11 @@ class PeriodicTimeSeriesGenerator(BaseTimeSeriesGenerator):
 
     def __init__(
         self,
-        timeseries: BaseTimeSeriesGenerator | BasePeriodicTimeSeriesGenerator | dict,
+        timeseries: BaseTimeSeriesGenerator | dict,
         period: TensorGenerator | dict,
     ) -> None:
         super().__init__()
-        self._timeseries = (
-            timeseries
-            if isinstance(timeseries, BasePeriodicTimeSeriesGenerator)
-            else BaseTimeSeriesGenerator.resolve(timeseries)
-        )
+        self._timeseries = BaseTimeSeriesGenerator.resolve(timeseries)
         self._period = TensorGenerator.resolve(period)
 
     def generate(
@@ -95,10 +90,6 @@ class PeriodicTimeSeriesGenerator(BaseTimeSeriesGenerator):
         """
         period = int(self._period.generate((1,), rng=rng).item())
         check_integer_ge(period, low=1, name="period")
-        if isinstance(self._timeseries, BasePeriodicTimeSeriesGenerator):
-            return self._timeseries.generate(
-                seq_len=seq_len, period=period, batch_size=batch_size, rng=rng
-            )
         data = self._timeseries.generate(seq_len=period, batch_size=batch_size, rng=rng)
         data = repeat_along_seq(data, math.ceil(seq_len / period))
         return slice_along_seq(data, stop=seq_len)

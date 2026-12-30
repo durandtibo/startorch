@@ -34,10 +34,10 @@ class MixedTimeSeriesGenerator(BaseTimeSeriesGenerator):
     ```pycon
 
     >>> import torch
-    >>> from startorch.sequence import RandUniform
+    >>> from startorch.tensor import Uniform
     >>> from startorch.timeseries import MixedTimeSeries, SequenceTimeSeries
     >>> generator = MixedTimeSeries(
-    ...     SequenceTimeSeries({"key1": RandUniform(), "key2": RandUniform()}),
+    ...     SequenceTimeSeries({"key1": Uniform(), "key2": Uniform()}),
     ...     key1="key1",
     ...     key2="key2",
     ... )
@@ -45,8 +45,8 @@ class MixedTimeSeriesGenerator(BaseTimeSeriesGenerator):
     MixedTimeSeriesGenerator(
       (generator): SequenceTimeSeriesGenerator(
           (generators): {
-              (key1): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-              (key2): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+              (key1): Uniform(low=0.0, high=1.0)
+              (key2): Uniform(low=0.0, high=1.0)
             }
         )
       (key1): 'key1'

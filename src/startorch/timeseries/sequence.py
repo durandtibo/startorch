@@ -1,5 +1,5 @@
 r"""Contain the implementation of a time series generator that generates
-time series with sequence generators."""
+time series with tensor generators."""
 
 from __future__ import annotations
 
@@ -8,9 +8,7 @@ __all__ = ["SequenceTimeSeriesGenerator"]
 
 from typing import TYPE_CHECKING
 
-from startorch.sequence.base import (
-    BaseSequenceGenerator,
-)
+from startorch.tensor.base import TensorGenerator
 from startorch.timeseries.base import BaseTimeSeriesGenerator
 
 if TYPE_CHECKING:
@@ -21,25 +19,26 @@ if TYPE_CHECKING:
 
 class SequenceTimeSeriesGenerator(BaseTimeSeriesGenerator):
     r"""Implement a time series generator that generates time series with
-    sequence generators.
+    tensor generators.
 
     Args:
-        generators: The sequence generators or their
-            configurations.
+        generators: The tensor generators or their
+            configurations. Each one is called with the size
+            ``(batch_size, seq_len, 1)``.
 
     Example usage:
 
     ```pycon
 
     >>> import torch
-    >>> from startorch.sequence import RandUniform
+    >>> from startorch.tensor import Uniform
     >>> from startorch.timeseries import SequenceTimeSeries
-    >>> generator = SequenceTimeSeries({"value": RandUniform(), "time": RandUniform()})
+    >>> generator = SequenceTimeSeries({"value": Uniform(), "time": Uniform()})
     >>> generator
     SequenceTimeSeriesGenerator(
       (generators): {
-          (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-          (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+          (value): Uniform(low=0.0, high=1.0)
+          (time): Uniform(low=0.0, high=1.0)
         }
     )
     >>> generator.generate(seq_len=12, batch_size=4)
@@ -48,16 +47,16 @@ class SequenceTimeSeriesGenerator(BaseTimeSeriesGenerator):
     ```
     """
 
-    def __init__(self, generators: Mapping[str, BaseSequenceGenerator | dict]) -> None:
+    def __init__(self, generators: Mapping[str, TensorGenerator | dict]) -> None:
         super().__init__()
         self._generators = {
-            key: BaseSequenceGenerator.resolve(generator) for key, generator in generators.items()
+            key: TensorGenerator.resolve(generator) for key, generator in generators.items()
         }
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> dict[Hashable, torch.Tensor]:
         return {
-            key: generator.generate(seq_len=seq_len, batch_size=batch_size, rng=rng)
+            key: generator.generate((batch_size, seq_len, 1), rng=rng)
             for key, generator in self._generators.items()
         }

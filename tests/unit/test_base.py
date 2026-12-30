@@ -10,7 +10,7 @@ import torch
 from coola.factory import OBJECT_TARGET
 
 import startorch
-from startorch import example, periodic, sequence, tensor, timeseries, transformer, transition
+from startorch import example, tensor, timeseries, transformer
 from startorch.base import Configurable, _format_value, _has_configurable, is_config
 
 
@@ -159,16 +159,13 @@ def _make_child(annotation: str) -> Configurable:
     r"""Make a minimal object of the first base class of an
     annotation."""
     factories = {
-        "BaseSequenceGenerator": sequence.RandUniform,
         "TensorGenerator": tensor.Uniform,
         "BaseExampleGenerator": example.SwissRoll,
         "BaseTimeSeriesGenerator": lambda: timeseries.SequenceTimeSeries(
-            {"value": sequence.RandUniform(), "time": sequence.RandUniform()}
+            {"value": tensor.Uniform(), "time": tensor.Uniform()}
         ),
         "BaseTransformer": transformer.Identity,
         "BaseTensorTransformer": tensor.transformer.Identity,
-        "BaseTransitionGenerator": transition.Diagonal,
-        "BasePeriodicSequenceGenerator": lambda: periodic.sequence.Repeat(sequence.RandUniform()),
     }
     name = next(part.strip() for part in annotation.split("|") if part.strip() in factories)
     return factories[name]()
@@ -227,6 +224,11 @@ def _make_object(cls: type[Configurable]) -> Configurable:
     }
     if cls.__name__ == "BlobsClassificationExampleGenerator":
         kwargs["cluster_std"] = 1.0
+    if cls.__name__ == "Cat":
+        kwargs["generators"] = [tensor.Uniform(), tensor.Uniform()]
+        kwargs["changepoints"] = [1]
+    if cls.__name__ == "Markov":
+        kwargs["transition"] = torch.ones(3, 3)
     return cls(**kwargs)
 
 

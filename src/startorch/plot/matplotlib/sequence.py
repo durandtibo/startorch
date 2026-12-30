@@ -23,11 +23,11 @@ else:  # pragma: no cover
 if TYPE_CHECKING:
     import torch
 
-    from startorch.sequence.base import BaseSequenceGenerator
+    from startorch.tensor.base import TensorGenerator
 
 
 def hist_sequence(
-    sequence: BaseSequenceGenerator,
+    sequence: TensorGenerator,
     *,
     bins: int = 500,
     seq_len: int = 1000,
@@ -59,8 +59,8 @@ def hist_sequence(
     ```pycon
 
     >>> from startorch.plot.matplotlib import hist_sequence
-    >>> from startorch.sequence import RandUniform
-    >>> fig = hist_sequence(RandUniform(low=-5, high=5))
+    >>> from startorch.tensor import Uniform
+    >>> fig = hist_sequence(Uniform(low=-5, high=5))
 
     ```
     """
@@ -68,10 +68,7 @@ def hist_sequence(
     rng = setup_torch_generator(rng)
 
     batch = cat_along_batch(
-        [
-            sequence.generate(seq_len=seq_len, batch_size=batch_size, rng=rng)
-            for _ in range(num_batches)
-        ]
+        [sequence.generate((batch_size, seq_len, 1), rng=rng) for _ in range(num_batches)]
     )
     batch = scale_batch(batch, scale=scale)
     fig, ax = plt.subplots(figsize=figsize)
@@ -80,7 +77,7 @@ def hist_sequence(
 
 
 def plot_sequence(
-    sequence: BaseSequenceGenerator,
+    sequence: TensorGenerator,
     *,
     seq_len: int = 128,
     batch_size: int = 1,
@@ -112,8 +109,8 @@ def plot_sequence(
     ```pycon
 
     >>> from startorch.plot.matplotlib import plot_sequence
-    >>> from startorch.sequence import RandUniform
-    >>> fig = plot_sequence(RandUniform(low=-5, high=5), batch_size=4)
+    >>> from startorch.tensor import Uniform
+    >>> fig = plot_sequence(Uniform(low=-5, high=5), batch_size=4)
 
     ```
     """
@@ -122,7 +119,7 @@ def plot_sequence(
 
     fig, ax = plt.subplots(figsize=figsize)
     for _ in range(num_batches):
-        batch = sequence.generate(seq_len=seq_len, batch_size=batch_size, rng=rng)
+        batch = sequence.generate((batch_size, seq_len, 1), rng=rng)
         for i in range(batch.shape[BATCH_DIM]):
             ax.plot(select_along_batch(batch, i).flatten().numpy(), marker="o", **kwargs)
     ax.set_xscale(xscale)

@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.sequence import Full, RandInt, RandUniform
+from startorch.tensor import Full, Integer, Uniform
 from startorch.timeseries import Concatenate, SequenceTimeSeriesGenerator
 from startorch.utils.seed import get_torch_generator
 
@@ -21,9 +21,9 @@ def test_concatenate_str() -> None:
         Concatenate(
             generators=[
                 SequenceTimeSeriesGenerator(
-                    generators={"value": RandUniform(), "time": RandUniform()},
+                    generators={"value": Uniform(), "time": Uniform()},
                 ),
-                SequenceTimeSeriesGenerator(generators={"label": RandInt(0, 10)}),
+                SequenceTimeSeriesGenerator(generators={"label": Integer(0, 10)}),
             ]
         )
     ).startswith("ConcatenateTimeSeriesGenerator(")
@@ -35,9 +35,9 @@ def test_concatenate_generate(batch_size: int, seq_len: int) -> None:
     batch = Concatenate(
         generators=[
             SequenceTimeSeriesGenerator(
-                generators={"value": RandUniform(), "time": RandUniform()},
+                generators={"value": Uniform(), "time": Uniform()},
             ),
-            SequenceTimeSeriesGenerator(generators={"label": RandInt(0, 10)}),
+            SequenceTimeSeriesGenerator(generators={"label": Integer(0, 10)}),
         ]
     ).generate(seq_len=seq_len, batch_size=batch_size)
     assert isinstance(batch, dict)
@@ -49,7 +49,7 @@ def test_concatenate_generate(batch_size: int, seq_len: int) -> None:
     assert batch["time"].shape == (batch_size, seq_len, 1)
     assert batch["time"].dtype == torch.float
     assert isinstance(batch["label"], torch.Tensor)
-    assert batch["label"].shape == (batch_size, seq_len)
+    assert batch["label"].shape == (batch_size, seq_len, 1)
     assert batch["label"].dtype == torch.long
 
 
@@ -57,33 +57,17 @@ def test_concatenate_generate_no_randomness() -> None:
     batch = Concatenate(
         generators=[
             SequenceTimeSeriesGenerator(
-                generators={"value": Full(1, feature_size=()), "time": Full(2.0, feature_size=())},
+                generators={"value": Full(1), "time": Full(2.0)},
             ),
-            SequenceTimeSeriesGenerator(generators={"label": Full(42, feature_size=())}),
+            SequenceTimeSeriesGenerator(generators={"label": Full(42)}),
         ]
     ).generate(batch_size=5, seq_len=3)
     assert objects_are_equal(
         batch,
         {
-            "value": torch.tensor([[1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1]]),
-            "time": torch.tensor(
-                [
-                    [2.0, 2.0, 2.0],
-                    [2.0, 2.0, 2.0],
-                    [2.0, 2.0, 2.0],
-                    [2.0, 2.0, 2.0],
-                    [2.0, 2.0, 2.0],
-                ]
-            ),
-            "label": torch.tensor(
-                [
-                    [42, 42, 42],
-                    [42, 42, 42],
-                    [42, 42, 42],
-                    [42, 42, 42],
-                    [42, 42, 42],
-                ]
-            ),
+            "value": torch.full((5, 3, 1), 1),
+            "time": torch.full((5, 3, 1), 2.0),
+            "label": torch.full((5, 3, 1), 42),
         },
     )
 
@@ -96,9 +80,9 @@ def test_concatenate_generate_same_random_seed() -> None:
     generator = Concatenate(
         generators=[
             SequenceTimeSeriesGenerator(
-                generators={"value": RandUniform(), "time": RandUniform()},
+                generators={"value": Uniform(), "time": Uniform()},
             ),
-            SequenceTimeSeriesGenerator(generators={"label": RandInt(0, 10)}),
+            SequenceTimeSeriesGenerator(generators={"label": Integer(0, 10)}),
         ]
     )
     assert objects_are_equal(
@@ -111,9 +95,9 @@ def test_concatenate_generate_different_random_seeds() -> None:
     generator = Concatenate(
         generators=[
             SequenceTimeSeriesGenerator(
-                generators={"value": RandUniform(), "time": RandUniform()},
+                generators={"value": Uniform(), "time": Uniform()},
             ),
-            SequenceTimeSeriesGenerator(generators={"label": RandInt(0, 10)}),
+            SequenceTimeSeriesGenerator(generators={"label": Integer(0, 10)}),
         ]
     )
     assert not objects_are_equal(

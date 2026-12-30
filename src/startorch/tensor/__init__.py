@@ -9,6 +9,7 @@ __all__ = [
     "Choice",
     "Div",
     "Exponential",
+    "Eye",
     "Fmod",
     "Full",
     "HalfCauchy",
@@ -19,6 +20,7 @@ __all__ = [
     "Mul",
     "Multinomial",
     "Normal",
+    "Permutation",
     "Poisson",
     "Shaped",
     "Sub",
@@ -33,6 +35,7 @@ from startorch.tensor.cauchy import Cauchy, HalfCauchy
 from startorch.tensor.choice import Choice
 from startorch.tensor.exponential import Exponential
 from startorch.tensor.math import Add, Div, Fmod, Mul, Sub
+from startorch.tensor.matrix import Eye, Permutation
 from startorch.tensor.normal import HalfNormal, LogNormal, Normal
 from startorch.tensor.poisson import Poisson
 from startorch.tensor.shaped import Shaped

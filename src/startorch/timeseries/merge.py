@@ -37,11 +37,11 @@ class MergeTimeSeriesGenerator(BaseTimeSeriesGenerator):
     ```pycon
 
     >>> from startorch.timeseries import Merge, SequenceTimeSeriesGenerator
-    >>> from startorch.sequence import RandUniform, RandNormal
+    >>> from startorch.tensor import Uniform, Normal
     >>> generator = Merge(
     ...     (
-    ...         SequenceTimeSeriesGenerator({"value": RandUniform(), "time": RandUniform()}),
-    ...         SequenceTimeSeriesGenerator({"value": RandNormal(), "time": RandNormal()}),
+    ...         SequenceTimeSeriesGenerator({"value": Uniform(), "time": Uniform()}),
+    ...         SequenceTimeSeriesGenerator({"value": Normal(), "time": Normal()}),
     ...     )
     ... )
     >>> generator
@@ -49,14 +49,14 @@ class MergeTimeSeriesGenerator(BaseTimeSeriesGenerator):
       (generators): (
           (0): SequenceTimeSeriesGenerator(
               (generators): {
-                  (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-                  (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+                  (value): Uniform(low=0.0, high=1.0)
+                  (time): Uniform(low=0.0, high=1.0)
                 }
             )
           (1): SequenceTimeSeriesGenerator(
               (generators): {
-                  (value): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
-                  (time): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
+                  (value): Normal(mean=0.0, std=1.0, min_value=None, max_value=None)
+                  (time): Normal(mean=0.0, std=1.0, min_value=None, max_value=None)
                 }
             )
         )

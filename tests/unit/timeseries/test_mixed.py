@@ -6,7 +6,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.sequence import BaseSequenceGenerator, RandUniform
+from startorch.tensor import TensorGenerator, Uniform
 from startorch.timeseries import MixedTimeSeries, SequenceTimeSeries
 from startorch.utils.seed import get_torch_generator
 
@@ -21,7 +21,7 @@ SIZES = (1, 2, 4)
 def test_mixed_timeseries_generator_str() -> None:
     assert str(
         MixedTimeSeries(
-            SequenceTimeSeries({"key1": RandUniform(), "key2": RandUniform()}),
+            SequenceTimeSeries({"key1": Uniform(), "key2": Uniform()}),
             key1="key1",
             key2="key2",
         )
@@ -30,15 +30,12 @@ def test_mixed_timeseries_generator_str() -> None:
 
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("seq_len", SIZES)
-@pytest.mark.parametrize("feature_size", SIZES)
-def test_mixed_timeseries_generator_generate(
-    batch_size: int, seq_len: int, feature_size: int
-) -> None:
+def test_mixed_timeseries_generator_generate(batch_size: int, seq_len: int) -> None:
     batch = MixedTimeSeries(
         SequenceTimeSeries(
             {
-                "key1": RandUniform(feature_size=feature_size),
-                "key2": RandUniform(feature_size=feature_size),
+                "key1": Uniform(),
+                "key2": Uniform(),
             }
         ),
         key1="key1",
@@ -50,12 +47,12 @@ def test_mixed_timeseries_generator_generate(
 
     key1 = batch["key1"]
     assert isinstance(key1, torch.Tensor)
-    assert key1.data.shape == (batch_size, seq_len, feature_size)
+    assert key1.data.shape == (batch_size, seq_len, 1)
     assert key1.data.dtype == torch.float
 
     key2 = batch["key2"]
     assert isinstance(key2, torch.Tensor)
-    assert key2.data.shape == (batch_size, seq_len, feature_size)
+    assert key2.data.shape == (batch_size, seq_len, 1)
     assert key2.data.dtype == torch.float
 
 
@@ -64,11 +61,11 @@ def test_mixed_timeseries_generator_generate_mock() -> None:
         SequenceTimeSeries(
             {
                 "key1": Mock(
-                    spec=BaseSequenceGenerator,
+                    spec=TensorGenerator,
                     generate=Mock(return_value=torch.tensor([[0, 1, 2, 3, 4], [5, 6, 7, 8, 9]])),
                 ),
                 "key2": Mock(
-                    spec=BaseSequenceGenerator,
+                    spec=TensorGenerator,
                     generate=Mock(
                         return_value=torch.tensor([[10, 11, 12, 13, 14], [15, 16, 17, 18, 19]])
                     ),
@@ -89,7 +86,7 @@ def test_mixed_timeseries_generator_generate_mock() -> None:
 
 def test_mixed_timeseries_generator_generate_same_random_seed() -> None:
     generator = MixedTimeSeries(
-        SequenceTimeSeries({"key1": RandUniform(), "key2": RandUniform()}),
+        SequenceTimeSeries({"key1": Uniform(), "key2": Uniform()}),
         key1="key1",
         key2="key2",
     )
@@ -101,7 +98,7 @@ def test_mixed_timeseries_generator_generate_same_random_seed() -> None:
 
 def test_mixed_timeseries_generator_generate_different_random_seeds() -> None:
     generator = MixedTimeSeries(
-        SequenceTimeSeries({"key1": RandUniform(), "key2": RandUniform()}),
+        SequenceTimeSeries({"key1": Uniform(), "key2": Uniform()}),
         key1="key1",
         key2="key2",
     )

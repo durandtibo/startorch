@@ -8,9 +8,7 @@ from batchtensor.nested import slice_along_seq
 from coola.equality import objects_are_equal
 
 from startorch import constants as ct
-from startorch.periodic.timeseries import BasePeriodicTimeSeriesGenerator, Repeat
-from startorch.sequence import RandUniform
-from startorch.tensor import Integer, TensorGenerator
+from startorch.tensor import Integer, TensorGenerator, Uniform
 from startorch.timeseries import BaseTimeSeriesGenerator, Periodic, SequenceTimeSeries
 from startorch.utils.seed import get_torch_generator
 
@@ -25,7 +23,7 @@ SIZES = (1, 2, 4)
 def test_periodic_str() -> None:
     assert str(
         Periodic(
-            timeseries=SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()}),
+            timeseries=SequenceTimeSeries({ct.VALUE: Uniform(), ct.TIME: Uniform()}),
             period=Integer(2, 5),
         )
     ).startswith("PeriodicTimeSeriesGenerator(")
@@ -34,13 +32,12 @@ def test_periodic_str() -> None:
 @pytest.mark.parametrize(
     "timeseries",
     [
-        SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()}),
-        Repeat(SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()})),
+        SequenceTimeSeries({ct.VALUE: Uniform(), ct.TIME: Uniform()}),
     ],
 )
 @pytest.mark.parametrize(("low", "high"), [(0, 1), (-3, -2)])
 def test_periodic_generate_incorrect_period(
-    timeseries: BaseTimeSeriesGenerator | BasePeriodicTimeSeriesGenerator, low: int, high: int
+    timeseries: BaseTimeSeriesGenerator, low: int, high: int
 ) -> None:
     # Regression test: a period equal to 0 raised a bare ZeroDivisionError.
     generator = Periodic(timeseries=timeseries, period=Integer(low, high))
@@ -55,14 +52,13 @@ def test_periodic_generate_incorrect_period(
 @pytest.mark.parametrize(
     "timeseries",
     [
-        SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()}),
-        Repeat(SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()})),
+        SequenceTimeSeries({ct.VALUE: Uniform(), ct.TIME: Uniform()}),
     ],
 )
 def test_periodic_generate(
     batch_size: int,
     seq_len: int,
-    timeseries: BaseTimeSeriesGenerator | BasePeriodicTimeSeriesGenerator,
+    timeseries: BaseTimeSeriesGenerator,
 ) -> None:
     batch = Periodic(
         timeseries=timeseries,
@@ -85,12 +81,11 @@ def test_periodic_generate(
 @pytest.mark.parametrize(
     "timeseries",
     [
-        SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()}),
-        Repeat(SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()})),
+        SequenceTimeSeries({ct.VALUE: Uniform(), ct.TIME: Uniform()}),
     ],
 )
 def test_periodic_generate_period_4(
-    timeseries: BaseTimeSeriesGenerator | BasePeriodicTimeSeriesGenerator,
+    timeseries: BaseTimeSeriesGenerator,
 ) -> None:
     batch = Periodic(
         timeseries=timeseries,
@@ -107,7 +102,7 @@ def test_periodic_generate_period_4(
 
 def test_periodic_generate_same_random_seed() -> None:
     generator = Periodic(
-        timeseries=SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()}),
+        timeseries=SequenceTimeSeries({ct.VALUE: Uniform(), ct.TIME: Uniform()}),
         period=Integer(2, 5),
     )
     assert objects_are_equal(
@@ -118,7 +113,7 @@ def test_periodic_generate_same_random_seed() -> None:
 
 def test_periodic_generate_different_random_seeds() -> None:
     generator = Periodic(
-        timeseries=SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()}),
+        timeseries=SequenceTimeSeries({ct.VALUE: Uniform(), ct.TIME: Uniform()}),
         period=Integer(2, 5),
     )
     assert not objects_are_equal(

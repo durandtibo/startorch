@@ -10,6 +10,7 @@ __all__ = [
     "check_ordered",
     "check_positive",
     "check_same_shape",
+    "check_sequence_size",
     "check_std",
 ]
 
@@ -97,6 +98,33 @@ def check_same_shape(**tensors: torch.Tensor) -> None:
     if len({tensor.shape for tensor in tensors.values()}) > 1:
         shapes = "  ".join(f"{name}={tensor.shape}" for name, tensor in tensors.items())
         msg = f"Incorrect shapes. The shapes of all the input tensors must be equal: {shapes}"
+        raise ValueError(msg)
+
+
+def check_sequence_size(size: tuple[int, ...]) -> None:
+    r"""Check if a size has a batch and a sequence dimension.
+
+    Args:
+        size: The shape ``(batch_size, seq_len, *)`` of a batch of
+            sequences.
+
+    Raises:
+        ValueError: if ``size`` has less than 2 dimensions.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.utils.validation import check_sequence_size
+    >>> check_sequence_size((4, 12))
+
+    ```
+    """
+    if len(size) < 2:
+        msg = (
+            "The size of a batch of sequences has to have at least 2 dimensions "
+            f"(batch_size, seq_len, *) but received {tuple(size)}"
+        )
         raise ValueError(msg)
 
 

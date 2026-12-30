@@ -6,7 +6,7 @@ import pytest
 from coola.equality import objects_are_equal
 
 from startorch.plot.matplotlib import hist_sequence, plot_sequence
-from startorch.sequence import BaseSequenceGenerator, RandNormal, RandUniform
+from startorch.tensor import Normal, TensorGenerator, Uniform
 from startorch.testing import matplotlib_available
 from startorch.utils.imports import is_matplotlib_available
 from startorch.utils.seed import get_torch_generator
@@ -20,17 +20,15 @@ if is_matplotlib_available():
 
 
 @matplotlib_available
-@pytest.mark.parametrize("generator", [RandUniform(), RandNormal()])
-def test_hist_sequence_generator(generator: BaseSequenceGenerator) -> None:
+@pytest.mark.parametrize("generator", [Uniform(), Normal()])
+def test_hist_sequence_generator(generator: TensorGenerator) -> None:
     assert isinstance(hist_sequence(generator, batch_size=2, seq_len=6), plt.Figure)
 
 
 @matplotlib_available
 @pytest.mark.parametrize("scale", ["identity", "log", "log10", "log2", "log1p", "asinh"])
 def test_hist_sequence_scale(scale: str) -> None:
-    assert isinstance(
-        hist_sequence(RandUniform(), batch_size=2, seq_len=6, scale=scale), plt.Figure
-    )
+    assert isinstance(hist_sequence(Uniform(), batch_size=2, seq_len=6, scale=scale), plt.Figure)
 
 
 @patch("startorch.utils.imports.is_matplotlib_available", lambda: True)
@@ -41,7 +39,7 @@ def test_hist_sequence_seq_len(seq_len: int) -> None:
         "startorch.plot.matplotlib.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        hist_sequence(RandUniform(), seq_len=seq_len, batch_size=1)
+        hist_sequence(Uniform(), seq_len=seq_len, batch_size=1)
         assert ax.hist.call_args_list[0].args[0].shape[0] == seq_len
 
 
@@ -53,7 +51,7 @@ def test_hist_sequence_batch_size(batch_size: int) -> None:
         "startorch.plot.matplotlib.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        hist_sequence(RandUniform(), seq_len=1, batch_size=batch_size)
+        hist_sequence(Uniform(), seq_len=1, batch_size=batch_size)
         assert ax.hist.call_args_list[0].args[0].shape[0] == batch_size
 
 
@@ -65,7 +63,7 @@ def test_hist_sequence_num_batches(num_batches: int) -> None:
         "startorch.plot.matplotlib.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        hist_sequence(RandUniform(), seq_len=1, batch_size=1, num_batches=num_batches)
+        hist_sequence(Uniform(), seq_len=1, batch_size=1, num_batches=num_batches)
         assert ax.hist.call_args_list[0].args[0].shape[0] == num_batches
 
 
@@ -77,8 +75,8 @@ def test_hist_sequence_rng(seed: int) -> None:
         "startorch.plot.matplotlib.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        hist_sequence(RandUniform(), rng=seed)
-        hist_sequence(RandUniform(), rng=get_torch_generator(seed))
+        hist_sequence(Uniform(), rng=seed)
+        hist_sequence(Uniform(), rng=get_torch_generator(seed))
         assert objects_are_equal(
             ax.hist.call_args_list[0].args[0], ax.hist.call_args_list[1].args[0]
         )
@@ -87,7 +85,7 @@ def test_hist_sequence_rng(seed: int) -> None:
 @patch("startorch.utils.imports.is_matplotlib_available", lambda: False)
 def test_hist_sequence_no_matplotlib() -> None:
     with pytest.raises(RuntimeError, match=r"'matplotlib' package is required but not installed."):
-        hist_sequence(RandUniform())
+        hist_sequence(Uniform())
 
 
 ###################################
@@ -96,8 +94,8 @@ def test_hist_sequence_no_matplotlib() -> None:
 
 
 @matplotlib_available
-@pytest.mark.parametrize("generator", [RandUniform(), RandNormal()])
-def test_plot_sequence_generator(generator: BaseSequenceGenerator) -> None:
+@pytest.mark.parametrize("generator", [Uniform(), Normal()])
+def test_plot_sequence_generator(generator: TensorGenerator) -> None:
     assert isinstance(plot_sequence(generator, batch_size=2, seq_len=6), plt.Figure)
 
 
@@ -109,7 +107,7 @@ def test_plot_sequence_seq_len(seq_len: int) -> None:
         "startorch.plot.matplotlib.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        plot_sequence(RandUniform(), seq_len=seq_len)
+        plot_sequence(Uniform(), seq_len=seq_len)
         assert ax.plot.call_args_list[0].args[0].shape[0] == seq_len
 
 
@@ -121,7 +119,7 @@ def test_plot_sequence_batch_size(batch_size: int) -> None:
         "startorch.plot.matplotlib.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        plot_sequence(RandUniform(), batch_size=batch_size)
+        plot_sequence(Uniform(), batch_size=batch_size)
         assert len(ax.plot.call_args_list) == batch_size
 
 
@@ -133,7 +131,7 @@ def test_plot_sequence_num_batches(num_batches: int) -> None:
         "startorch.plot.matplotlib.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        plot_sequence(RandUniform(), batch_size=1, num_batches=num_batches)
+        plot_sequence(Uniform(), batch_size=1, num_batches=num_batches)
         assert len(ax.plot.call_args_list) == num_batches
 
 
@@ -145,8 +143,8 @@ def test_plot_sequence_rng(seed: int) -> None:
         "startorch.plot.matplotlib.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        plot_sequence(RandUniform(), rng=seed)
-        plot_sequence(RandUniform(), rng=get_torch_generator(seed))
+        plot_sequence(Uniform(), rng=seed)
+        plot_sequence(Uniform(), rng=get_torch_generator(seed))
         assert objects_are_equal(
             ax.plot.call_args_list[0].args[0], ax.plot.call_args_list[1].args[0]
         )
@@ -155,4 +153,4 @@ def test_plot_sequence_rng(seed: int) -> None:
 @patch("startorch.utils.imports.is_matplotlib_available", lambda: False)
 def test_plot_sequence_no_matplotlib() -> None:
     with pytest.raises(RuntimeError, match=r"'matplotlib' package is required but not installed."):
-        plot_sequence(RandUniform())
+        plot_sequence(Uniform())

@@ -3,7 +3,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch import constants as ct
-from startorch.sequence import RandUniform, UniformCategorical
+from startorch.tensor import Integer, Uniform
 from startorch.timeseries import SequenceTimeSeries
 from startorch.utils.seed import get_torch_generator
 
@@ -16,19 +16,16 @@ SIZES = (1, 2, 4)
 
 
 def test_timeseries_generator_str() -> None:
-    assert str(SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()})).startswith(
+    assert str(SequenceTimeSeries({ct.VALUE: Uniform(), ct.TIME: Uniform()})).startswith(
         "SequenceTimeSeriesGenerator("
     )
 
 
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("seq_len", SIZES)
-@pytest.mark.parametrize("feature_size", SIZES)
-def test_timeseries_generator_generate_float(
-    batch_size: int, seq_len: int, feature_size: int
-) -> None:
+def test_timeseries_generator_generate_float(batch_size: int, seq_len: int) -> None:
     batch = SequenceTimeSeries(
-        {ct.VALUE: RandUniform(feature_size=feature_size), ct.TIME: RandUniform()},
+        {ct.VALUE: Uniform(), ct.TIME: Uniform()},
     ).generate(batch_size=batch_size, seq_len=seq_len)
 
     assert isinstance(batch, dict)
@@ -36,7 +33,7 @@ def test_timeseries_generator_generate_float(
 
     batch_value = batch[ct.VALUE]
     assert isinstance(batch_value, torch.Tensor)
-    assert batch_value.shape == (batch_size, seq_len, feature_size)
+    assert batch_value.shape == (batch_size, seq_len, 1)
     assert batch_value.dtype == torch.float
 
     batch_time = batch[ct.TIME]
@@ -48,16 +45,16 @@ def test_timeseries_generator_generate_float(
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("seq_len", SIZES)
 def test_timeseries_generator_generate_long(batch_size: int, seq_len: int) -> None:
-    batch = SequenceTimeSeries(
-        {ct.VALUE: UniformCategorical(num_categories=10), ct.TIME: RandUniform()}
-    ).generate(batch_size=batch_size, seq_len=seq_len)
+    batch = SequenceTimeSeries({ct.VALUE: Integer(0, 10), ct.TIME: Uniform()}).generate(
+        batch_size=batch_size, seq_len=seq_len
+    )
 
     assert isinstance(batch, dict)
     assert len(batch) == 2
 
     batch_value = batch[ct.VALUE]
     assert isinstance(batch_value, torch.Tensor)
-    assert batch_value.shape == (batch_size, seq_len)
+    assert batch_value.shape == (batch_size, seq_len, 1)
     assert batch_value.dtype == torch.long
 
     batch_time = batch[ct.TIME]
@@ -70,7 +67,7 @@ def test_timeseries_generator_generate_long(batch_size: int, seq_len: int) -> No
 @pytest.mark.parametrize("seq_len", SIZES)
 def test_timeseries_generator_generate_1(batch_size: int, seq_len: int) -> None:
     batch = SequenceTimeSeries(
-        {ct.VALUE: RandUniform()},
+        {ct.VALUE: Uniform()},
     ).generate(batch_size=batch_size, seq_len=seq_len)
 
     assert isinstance(batch, dict)
@@ -87,9 +84,9 @@ def test_timeseries_generator_generate_1(batch_size: int, seq_len: int) -> None:
 def test_timeseries_generator_generate_3(batch_size: int, seq_len: int) -> None:
     batch = SequenceTimeSeries(
         {
-            ct.VALUE: RandUniform(),
-            ct.TIME: RandUniform(),
-            "3": RandUniform(),
+            ct.VALUE: Uniform(),
+            ct.TIME: Uniform(),
+            "3": Uniform(),
         },
     ).generate(batch_size=batch_size, seq_len=seq_len)
 
@@ -113,7 +110,7 @@ def test_timeseries_generator_generate_3(batch_size: int, seq_len: int) -> None:
 
 
 def test_timeseries_generator_generate_same_random_seed() -> None:
-    generator = SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()})
+    generator = SequenceTimeSeries({ct.VALUE: Uniform(), ct.TIME: Uniform()})
     assert objects_are_equal(
         generator.generate(batch_size=4, seq_len=12, rng=get_torch_generator(1)),
         generator.generate(batch_size=4, seq_len=12, rng=get_torch_generator(1)),
@@ -121,7 +118,7 @@ def test_timeseries_generator_generate_same_random_seed() -> None:
 
 
 def test_timeseries_generator_generate_different_random_seeds() -> None:
-    generator = SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()})
+    generator = SequenceTimeSeries({ct.VALUE: Uniform(), ct.TIME: Uniform()})
     assert not objects_are_equal(
         generator.generate(batch_size=4, seq_len=12, rng=get_torch_generator(1)),
         generator.generate(batch_size=4, seq_len=12, rng=get_torch_generator(2)),

@@ -81,9 +81,9 @@ class Configurable(ABC):  # noqa: B024
 
         ```pycon
 
-        >>> from startorch.sequence import BaseSequenceGenerator
-        >>> BaseSequenceGenerator.resolve({"_target_": "startorch.sequence.RandUniform"})
-        RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+        >>> from startorch.tensor import TensorGenerator
+        >>> TensorGenerator.resolve({"_target_": "startorch.tensor.Uniform"})
+        Uniform(low=0.0, high=1.0)
 
         ```
         """
@@ -116,8 +116,8 @@ def is_config(config: dict, base: type) -> bool:
     ```pycon
 
     >>> from startorch.base import is_config
-    >>> from startorch.sequence import BaseSequenceGenerator
-    >>> is_config({"_target_": "startorch.sequence.RandUniform"}, BaseSequenceGenerator)
+    >>> from startorch.tensor import TensorGenerator
+    >>> is_config({"_target_": "startorch.tensor.Uniform"}, TensorGenerator)
     True
 
     ```
