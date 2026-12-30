@@ -22,8 +22,8 @@ A time series is an example whose size is `(batch_size, seq_len)`.
 ```pycon
 >>> from startorch.example import Fields, Merge, Periodic, VariableLength
 >>> from startorch.sequence import Sort
->>> from startorch.tensor import Integer, Uniform
->>> series = Fields({"value": Uniform(), "time": Sort(Uniform())}, feature_size=(1,))
+>>> from startorch.tensor import Integer, Shaped, Uniform
+>>> series = Fields({"value": Shaped(Uniform(), 1), "time": Shaped(Sort(Uniform()), 1)})
 >>> VariableLength(series, seq_len=Integer(8, 16)).generate((2,))["value"].ndim
 3
 >>> Periodic(series, period=4).generate((2, 10))["value"].shape
