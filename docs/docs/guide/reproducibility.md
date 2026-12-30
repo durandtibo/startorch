@@ -51,6 +51,7 @@ True
 | `MultiLabel`           | the features, then the labels                                 |
 | `LogisticMap`          | the initial values                                            |
 | `Arithmetic`           | the digits, then the lengths                                  |
+| `HawkesProcess`        | the uniform values of each event                              |
 | `DAG`                  | the nodes in topological order: the mechanism, then the noise |
 | `MultivariateNormal`   | the mean, the covariance, the values                          |
 | `Add`, `Sub`, ...      | the operands from left to right                               |
