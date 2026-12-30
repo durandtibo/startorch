@@ -271,3 +271,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | AdditiveNoise        | #1088 |
 | Quantize             | #1089 |
 | Drift                | #1090 |
+| Recipe gallery       | #1091 |
