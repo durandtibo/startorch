@@ -21,6 +21,7 @@ __all__ = [
     "Friedman3Regression",
     "HypercubeClassification",
     "Interactions",
+    "KeyValueRecall",
     "LinearRegression",
     "Lorenz",
     "Merge",
@@ -60,6 +61,7 @@ from startorch.example.fields import Fields
 from startorch.example.friedman import Friedman1Regression, Friedman2Regression, Friedman3Regression
 from startorch.example.hypercube import HypercubeClassification
 from startorch.example.interactions import Interactions
+from startorch.example.key_value import KeyValueRecall
 from startorch.example.lorenz import Lorenz
 from startorch.example.merge import Merge
 from startorch.example.multilabel import MultiLabel
