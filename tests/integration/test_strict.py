@@ -150,6 +150,10 @@ CASES: dict[str, Callable[[], object]] = {
     "mechanism.Linear.in_size": lambda: mechanism.Linear(NAN, 1),
     "mechanism.Linear.out_size": lambda: mechanism.Linear(1, NAN),
     "mechanism.Linear.seed": lambda: mechanism.Linear(1, 1, seed=NAN),
+    "mechanism.MLP.in_size": lambda: mechanism.MLP(NAN, 1, 1),
+    "mechanism.MLP.hidden_size": lambda: mechanism.MLP(1, NAN, 1),
+    "mechanism.MLP.out_size": lambda: mechanism.MLP(1, 1, NAN),
+    "mechanism.MLP.seed": lambda: mechanism.MLP(1, 1, 1, seed=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

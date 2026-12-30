@@ -2,7 +2,7 @@ r"""Contain the mechanisms whose weights are drawn from a seed."""
 
 from __future__ import annotations
 
-__all__ = ["Linear"]
+__all__ = ["MLP", "Linear"]
 
 import math
 
@@ -127,3 +127,58 @@ class Linear(Mechanism):
         inputs = _prepare_inputs(inputs, self._in_size)
         values = inputs @ self._weights.to(inputs)
         return values if self._offset is None else values + self._offset.to(inputs)
+
+
+class MLP(Mechanism):
+    r"""Implement the mechanism of a perceptron with one hidden layer:
+    ``tanh(inputs @ weights1 + bias1) @ weights2 + bias2``.
+
+    The weights of a layer are Normal values of variance
+    ``1 / num_inputs`` of the layer and the biases standard Normal
+    values, drawn from ``seed`` at construction. The values have the
+    default floating data type.
+
+    Args:
+        in_size: The number of input features, at least 1.
+        hidden_size: The number of hidden features, at least 1.
+        out_size: The number of output features, at least 1.
+        seed: The seed of the weights.
+
+    Raises:
+        TypeError: if a size or ``seed`` is not an integer.
+        ValueError: if a size is lower than 1, or at application if the
+            last dimension of the inputs is not ``in_size``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.mechanism import MLP
+    >>> mechanism = MLP(in_size=3, hidden_size=16, out_size=1, seed=2)
+    >>> mechanism.apply(torch.ones(4, 3)).shape
+    torch.Size([4, 1])
+
+    ```
+    """
+
+    def __init__(
+        self, in_size: int, hidden_size: int, out_size: int, *, seed: int = ct.DEFAULT_SEED
+    ) -> None:
+        super().__init__()
+        self._in_size = _validate_dimension(in_size, "in_size")
+        self._hidden_size = _validate_dimension(hidden_size, "hidden_size")
+        self._out_size = _validate_dimension(out_size, "out_size")
+        validate_int(seed, name="seed")
+        self._seed = int(seed)
+        generator = make_torch_generator(self._seed)
+        self._hidden_weights = _sample_weights(self._in_size, self._hidden_size, generator)
+        self._hidden_offset = torch.randn(self._hidden_size, generator=generator, device="cpu")
+        self._out_weights = _sample_weights(self._hidden_size, self._out_size, generator)
+        self._out_offset = torch.randn(self._out_size, generator=generator, device="cpu")
+
+    @override
+    def _apply(self, inputs: torch.Tensor, *, rng: torch.Generator | None) -> torch.Tensor:
+        inputs = _prepare_inputs(inputs, self._in_size)
+        hidden = inputs @ self._hidden_weights.to(inputs) + self._hidden_offset.to(inputs)
+        return hidden.tanh() @ self._out_weights.to(inputs) + self._out_offset.to(inputs)
