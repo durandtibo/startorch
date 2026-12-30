@@ -8,6 +8,7 @@ __all__ = [
     "Apply",
     "BlockMissing",
     "Combine",
+    "Drift",
     "ExampleTransformer",
     "LabelNoise",
     "MissingValues",
@@ -28,6 +29,6 @@ from startorch.transformer.example.corruption import (
     Outliers,
     Quantize,
 )
-from startorch.transformer.example.noise import AdditiveNoise
+from startorch.transformer.example.noise import AdditiveNoise, Drift
 from startorch.transformer.example.selection import Remove, Select
 from startorch.transformer.example.sequential import Sequential

@@ -14,6 +14,7 @@ from startorch import example, random, sequence, tensor, transformer
 from startorch.transformer.example import (
     AdditiveNoise,
     BlockMissing,
+    Drift,
     LabelNoise,
     MissingValues,
     Outliers,
@@ -147,6 +148,7 @@ CORRUPTIONS = {
     "outliers": lambda: Outliers("x", rate=0.5, scale=2.0),
     "additive_noise": lambda: AdditiveNoise("x", tensor.Normal()),
     "quantize": lambda: Quantize("x", step=0.5),
+    "drift": lambda: Drift("x", tensor.Normal()),
     "missing_values": lambda: MissingValues("x", rate=0.5),
     "block_missing": lambda: BlockMissing("x", num_blocks=2, length=2),
 }

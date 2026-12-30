@@ -264,6 +264,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "Cat": {"generators": [tensor.Uniform(), tensor.Uniform()], "changepoints": [1]},
     "Clamp": {"min_value": 0.0},
     "Combine": {"op": "add", "input_keys": ["a", "b"]},
+    "Drift": {"generator": 1.0},
     "LabelNoise": {"num_classes": 3, "rate": 0.5},
     "LowRank": {"factor": torch.ones(3, 2)},
     "Markov": {"transition": torch.ones(3, 3)},

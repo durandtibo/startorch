@@ -73,6 +73,26 @@ sets random values to `nan` and adds the mask of the missing values.
 
 ```
 
+The other corruptions are `BlockMissing` (intervals of a time series), `Outliers`, `LabelNoise`,
+`AdditiveNoise` (noise of any tensor generator), `Quantize` (a sensor of finite resolution) and
+`Drift` (a slow change over time). Chain them with `Sequential`.
+
+```pycon
+>>> from startorch.example import Fields, Transform
+>>> from startorch.sequence import Arange
+>>> from startorch.tensor import Uniform
+>>> from startorch.transformer.example import Drift, Outliers, Quantize, Sequential
+>>> sensor = Transform(
+...     Fields({"value": Uniform(), "time": Arange()}),
+...     Sequential(
+...         [Drift("value", 0.01), Outliers("value", rate=0.05, scale=5.0), Quantize("value", 0.1)]
+...     ),
+... )
+>>> sorted(sensor.generate((4, 100)))
+['time', 'value', 'value_outlier']
+
+```
+
 ## Datasets
 
 The datasets create independent examples, so `generate` accepts any leading dimensions:
