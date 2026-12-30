@@ -1,0 +1,50 @@
+# Changelog
+
+## Unreleased
+
+This release changes the public API. The generators are called with the shape of the output, and
+there is one class for each behaviour.
+
+### Migration
+
+| Old                                                                                       | New                                                             |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `sequence.RandX`, `sequence.X`, `sequence.RandTruncX`, `sequence.TruncX`, `tensor.*` same | `tensor.X(..., min_value, max_value)`                           |
+| `sequence.RandInt`                                                                        | `tensor.Integer`                                                |
+| `sequence.Abs`, `Exp`, ... , `tensor.Abs`, ..., `tensor.transformer.AbsTensorTransformer` | `transformer.Unary("abs")`, used with `Transform`               |
+| `sequence.Add`, `AddScalar`, `Mul`, `MulScalar`, `Div`, `Fmod`, `Neg`                     | `tensor.Add`, `Mul`, `Sub`, `Div`, `Fmod` (numbers as operands) |
+| `sequence.Full`, `tensor.Full`                                                            | `tensor.Full`                                                   |
+| `sequence.Tensor` (`TensorSequenceGenerator`)                                             | `tensor.Shaped`                                                 |
+| `sequence.MultinomialChoice`, `timeseries.MultinomialChoice`, `tensor.MultinomialChoice`  | `tensor.Choice`, `example.Choice` (per example)                 |
+| `sequence.Cat2`                                                                           | `sequence.Cat`                                                  |
+| `sequence.Periodic`, `periodic.*`, `timeseries.Periodic`                                  | `sequence.Periodic`, `example.Periodic`                         |
+| `transition.*`                                                                            | `tensor.Eye`, `tensor.Permutation`, `transformer.Normalize`     |
+| `timeseries.Sequence`, `example.Tensor`                                                   | `example.Fields`                                                |
+| `timeseries.Concatenate`, `example.Concatenate`                                           | `example.Union` (duplicate key raises)                          |
+| `timeseries.Mixed`                                                                        | removed                                                         |
+| `setup_*`, `is_*_config`                                                                  | `Base.resolve(value)`, `is_config(config, Base)`                |
+| `generate(seq_len, batch_size, rng)`                                                      | `generate(size, *, rng=None)`                                   |
+| `generator=` in `startorch.random` and `make_*`                                           | `rng=`                                                          |
+
+### Changes
+
+- Add the `Configurable` base class: representation, configuration with `_target_` (#1017).
+- Remove the `objectory` dependency (#1016).
+- Fix the sampling of the truncated distributions (#1018).
+- Fix the generators that changed or shared tensors (#1019).
+- Redesign the tensor generators around one size contract (#1021).
+- Move the sequence generators to that contract, and remove `startorch.periodic` and
+  `startorch.transition` (#1022).
+- Rewrite the transformers, and remove `startorch.tensor.transformer` (#1023).
+- Move the example generators to the size contract, remove `startorch.timeseries` and the `rand_*`
+  and `trunc_*` functions. `make_linear_regression` adds the noise to the target (#1024).
+- Draw one line per feature in the plots, add `__version__` and `py.typed` (#1025).
+- Rewrite the documentation and execute the notebooks in CI (#1026).
+
+### Other behaviour changes
+
+- `AutoRegressive` clamps to `max_abs_value` instead of using `fmod`.
+- `Vanilla` raises `ValueError` when the size does not fit in the data.
+- The `Binary` transformer takes exactly two keys and has no `rounding_mode`.
+- The sampled period of `SineWavePeriodic` has no direct replacement.
+- The outputs for a given seed differ from the previous release.

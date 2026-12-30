@@ -59,7 +59,7 @@
 As the name suggest, `startorch` relies mostly on PyTorch to generate the time series and to control
 the randomness.
 `startorch` is built to be modular, flexible and extensible.
-For example, it is easy to combine multiple core sequence generator to generate complex sequences.
+For example, it is easy to combine multiple core generators to generate complex sequences.
 The user is responsible to define the recipe to generate the time series.
 Below show some generated sequences by `startorch` where the values are sampled from different
 distribution.
@@ -89,55 +89,37 @@ Collecting datasets to train Machine Learning models can be time consuming.
 Another alternative is to use synthetic datasets.
 `startorch` provides modules to easily generate synthetic time series.
 The user is responsible to define the recipe to generate the time series.
-The following example shows how to generate a sequence where the values are sampled from a Normal
-distribution.
+The following example shows how to generate a batch of sequences whose values are sampled from a
+Normal distribution.
 
 ```python
-from startorch.sequence import RandNormal
+from startorch.tensor import Normal
 
-generator = RandNormal(mean=0.0, std=1.0)
-batch = generator.generate(seq_len=128, batch_size=4)
+generator = Normal(mean=0.0, std=1.0)
+batch = generator.generate((4, 128, 1))  # (batch_size, seq_len, features)
 ```
 
 <div align="center"><img src="https://durandtibo.github.io/startorch/assets/figures/normal.png" width="640" align="center"></div>
 
-It is possible to combine multiple generators to build a more complex generator.
-The example below shows how to build a generator that sums multiple the output of three sine wave
-generators.
+Generators can be combined to build more complex generators.
+The example below sums three sine waves.
 
 ```python
-from startorch.sequence import (
-    Add,
-    Arange,
-    Constant,
-    RandLogUniform,
-    RandUniform,
-    SineWave,
-)
+from startorch.sequence import Arange, Constant, SineWave
+from startorch.tensor import Add, LogUniform, Uniform
 
-generator = Add(
-    (
-        SineWave(
-            value=Arange(),
-            frequency=Constant(RandLogUniform(low=0.01, high=0.1)),
-            phase=Constant(RandUniform(low=-1.0, high=1.0)),
-            amplitude=Constant(RandLogUniform(low=0.1, high=1.0)),
-        ),
-        SineWave(
-            value=Arange(),
-            frequency=Constant(RandLogUniform(low=0.01, high=0.1)),
-            phase=Constant(RandUniform(low=-1.0, high=1.0)),
-            amplitude=Constant(RandLogUniform(low=0.1, high=1.0)),
-        ),
-        SineWave(
-            value=Arange(),
-            frequency=Constant(RandLogUniform(low=0.01, high=0.1)),
-            phase=Constant(RandUniform(low=-1.0, high=1.0)),
-            amplitude=Constant(RandLogUniform(low=0.1, high=1.0)),
-        ),
+
+def sine_wave() -> SineWave:
+    return SineWave(
+        value=Arange(),
+        frequency=Constant(LogUniform(0.01, 0.1)),
+        phase=Constant(Uniform(-1.0, 1.0)),
+        amplitude=Constant(LogUniform(0.1, 1.0)),
     )
-)
-batch = generator.generate(seq_len=128, batch_size=4)
+
+
+generator = Add([sine_wave(), sine_wave(), sine_wave()])
+batch = generator.generate((4, 128, 1))
 ```
 
 <div align="center"><img src="https://durandtibo.github.io/startorch/assets/figures/add3sinewaves.png" width="640" align="center"></div>

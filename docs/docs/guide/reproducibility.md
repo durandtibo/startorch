@@ -1,0 +1,48 @@
+# Reproducibility and the random number generator contract
+
+Every random call takes an optional keyword argument `rng`, a `torch.Generator`.
+The same generator, size and seed give the same values.
+
+```pycon
+>>> import torch
+>>> from startorch.tensor import Normal
+>>> from startorch.utils.seed import get_torch_generator
+>>> generator = Normal()
+>>> first = generator.generate((4,), rng=get_torch_generator(42))
+>>> second = generator.generate((4,), rng=get_torch_generator(42))
+>>> torch.equal(first, second)
+True
+
+```
+
+## Rules
+
+- A generator never seeds, stores or replaces `rng`.
+- The values are created on the device of `rng`.
+- A composite generator draws its children in a fixed order, and uses the same `rng` for all of
+  them. Changing the order, or adding a random child, changes the following draws.
+- The outputs are stable for a given release of `startorch` and of `torch`, not across releases.
+
+## Order of the draws
+
+| Generator        | Order                                                              |
+| ---------------- | ------------------------------------------------------------------ |
+| `Normal`, ...    | the parameters in the order of the signature, then the values       |
+| `Add`, `Mul`     | the operands from left to right                                    |
+| `AutoRegressive` | the order, the values, the noise, the coefficients                 |
+| `Cat`            | the change points, then the segments from left to right            |
+| `Periodic`       | the period, then the values of one period                          |
+| `Choice`         | the index of each row, then the generators from left to right      |
+
+## Recipe: a reproducible dataset
+
+```pycon
+>>> from startorch.example import HypercubeClassification
+>>> from startorch.utils.seed import get_torch_generator
+>>> dataset = HypercubeClassification(num_classes=4, feature_size=8)
+>>> batch = dataset.generate((100,), rng=get_torch_generator(1))
+>>> again = dataset.generate((100,), rng=get_torch_generator(1))
+>>> bool((batch["feature"] == again["feature"]).all())
+True
+
+```

@@ -20,8 +20,14 @@ nav:
   - Home: index.md
   - get_started.md
   - User Guide:
-      #      - quickstart.md
-      - sequence.md
+      - Quickstart: guide/quickstart.md
+      - Shapes and the size contract: guide/shapes.md
+      - Composing generators: guide/composing.md
+      - Reproducibility: guide/reproducibility.md
+      - Writing a generator: guide/writing_generator.md
+      - Examples and time series: guide/examples.md
+      - Naming rules: guide/naming.md
+      - List of generators: guide/generators.md
   - Reference:
       - example: refs/example.md
       - plot: refs/plot.md

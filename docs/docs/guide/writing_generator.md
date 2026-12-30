@@ -1,0 +1,48 @@
+# Writing a generator
+
+A tensor generator subclasses `TensorGenerator` and implements `generate`.
+Store each constructor argument `x` in `self._x`: the representation is built from them.
+
+The method has to follow these rules:
+
+- return a tensor of shape `size` that the caller owns (never a view of stored data),
+- use only `rng` for the randomness,
+- resolve the generator arguments with `TensorGenerator.resolve`, which accepts an object, a
+  configuration or a number.
+
+```pycon
+>>> import torch
+>>> from startorch.tensor import TensorGenerator
+>>> class Square(TensorGenerator):
+...     def __init__(self, generator):
+...         super().__init__()
+...         self._generator = TensorGenerator.resolve(generator)
+...
+...     def generate(self, size, *, rng=None):
+...         return self._generator.generate(size, rng=rng) ** 2
+...
+>>> generator = Square(3.0)
+>>> generator
+Square(generator=3.0)
+>>> generator.generate((2,))
+tensor([9., 9.])
+
+```
+
+A generator that needs a time axis calls
+`startorch.utils.validation.check_sequence_size(size)` first.
+
+An example generator subclasses `ExampleGenerator` and returns a dictionary whose values start
+with `size`.
+
+```pycon
+>>> import torch
+>>> from startorch.example import ExampleGenerator
+>>> class Zeros(ExampleGenerator):
+...     def generate(self, size, *, rng=None):
+...         return {"value": torch.zeros(size)}
+...
+>>> Zeros().generate((2,))
+{'value': tensor([0., 0.])}
+
+```

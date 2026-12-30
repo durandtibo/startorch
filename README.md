@@ -70,11 +70,26 @@ distribution.
 - [API stability](#api-stability)
 - [License](#license)
 
+## Quick start
+
+A generator fills the shape that the caller gives:
+
+```python
+from startorch.tensor import Normal
+
+generator = Normal(mean=0.0, std=1.0)
+batch = generator.generate((4, 128, 1))  # (batch_size, seq_len, features)
+```
+
+The [user guide](https://durandtibo.github.io/startorch/guide/quickstart/) explains how to compose
+generators, create examples and time series, and control the randomness.
+The changes of the last release are in [CHANGELOG.md](CHANGELOG.md).
+
 ## Dependencies
 
 | `startorch` | `batchtensor`  | `coola`      | `objectory`  | `numpy`       | `torch`      | `matplotlib`<sup>*</sup> | `plotly`<sup>*</sup> | `python`      |
 | ----------- | -------------- | ------------ | ------------ | ------------- | ------------ | ------------------------ | -------------------- | ------------- |
-| `main`      | `>=0.2,<1.0`   | `>=2.0,<3.0` | `-`           | `>=1.23,<3.0` | `>=2.0,<3.0` | `>=3.6,<4.0`             | `>=5.0,<6.0`         | `>=3.9,<3.14` |
+| `main`      | `>=0.2,<1.0`   | `>=2.0,<3.0` | `-`           | `>=2.0,<3.0`  | `>=2.10,<3.0` | `>=3.7,<4.0`            | `>=7.0,<8.0`         | `>=3.11`      |
 | `0.2.0`     | `>=0.0.1,<0.1` | `>=0.2,<1.0` | `>=0.1,<1.0` | `>=1.23,<2.0` | `>=2.0,<3.0` | `>=3.6,<4.0`             | `>=5.0,<6.0`         | `>=3.9,<3.13` |
 | `0.1.0`     | `>=0.0.1,<0.1` | `>=0.2,<1.0` | `>=0.1,<1.0` | `>=1.22,<2.0` | `>=2.0,<3.0` | `>=3.6,<4.0`             | `>=5.0,<6.0`         | `>=3.9,<3.13` |
 
