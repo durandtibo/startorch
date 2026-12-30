@@ -47,6 +47,7 @@ True
 | `OrnsteinUhlenbeck`    | the noise                                                     |
 | `SCurve`               | the positions, then the noise                                 |
 | `ColoredNoise`         | the white noise                                               |
+| `Adding`               | the values, then the marked steps                             |
 | `DAG`                  | the nodes in topological order: the mechanism, then the noise |
 | `MultivariateNormal`   | the mean, the covariance, the values                          |
 | `Add`, `Sub`, ...      | the operands from left to right                               |

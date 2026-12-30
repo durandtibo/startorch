@@ -5,6 +5,7 @@ from __future__ import annotations
 
 __all__ = [
     "DAG",
+    "Adding",
     "BlobsClassification",
     "CheckerboardClassification",
     "Choice",
@@ -39,6 +40,7 @@ __all__ = [
     "make_uniform_linear_regression",
 ]
 
+from startorch.example.adding import Adding
 from startorch.example.base import ExampleGenerator, FlatExampleGenerator
 from startorch.example.blobs import BlobsClassification, make_uniform_blobs
 from startorch.example.checkerboard import CheckerboardClassification

@@ -152,6 +152,7 @@ EXAMPLE_GENERATORS = {
     "example.CheckerboardClassification": {},
     "example.SortTask": {},
     "example.SCurve": {},
+    "example.Adding": {},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -676,6 +677,7 @@ POSITIONAL_PARAMETERS = {
     "example.SortTask": [],
     "example.SCurve": [],
     "sequence.ColoredNoise": [],
+    "example.Adding": [],
 }
 
 
