@@ -11,7 +11,7 @@ from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch import example, random, sequence, tensor, transformer
-from startorch.transformer.example import BlockMissing, MissingValues, Outliers
+from startorch.transformer.example import BlockMissing, LabelNoise, MissingValues, Outliers
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -154,4 +154,13 @@ def test_corruption_keeps_the_device_of_its_input(
     if rng_device is not None:
         rng = make_torch_generator(1, device=device if rng_device == "same" else rng_device)
     out = CORRUPTIONS[name]().transform(data, rng=rng)
+    assert {value.device.type for value in out.values()} == {device}
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_label_noise_keeps_the_device_of_its_input(device: str) -> None:
+    data = {"y": torch.zeros(8, dtype=torch.long, device=device)}
+    out = LabelNoise("y", num_classes=3, rate=0.5).transform(
+        data, rng=make_torch_generator(1, device="cpu")
+    )
     assert {value.device.type for value in out.values()} == {device}
