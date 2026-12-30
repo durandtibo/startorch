@@ -107,7 +107,7 @@ class AddSequenceGenerator(BaseSequenceGenerator):
     ) -> torch.Tensor:
         output = self._sequences[0].generate(seq_len=seq_len, batch_size=batch_size, rng=rng)
         for sequence in self._sequences[1:]:
-            output.add_(sequence.generate(seq_len=seq_len, batch_size=batch_size, rng=rng))
+            output = output + sequence.generate(seq_len=seq_len, batch_size=batch_size, rng=rng)
         return output
 
 
@@ -149,9 +149,9 @@ class AddScalarSequenceGenerator(BaseWrapperSequenceGenerator):
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
-        sequence = self._generator.generate(seq_len=seq_len, batch_size=batch_size, rng=rng)
-        sequence.add_(self._value)
-        return sequence
+        return (
+            self._generator.generate(seq_len=seq_len, batch_size=batch_size, rng=rng) + self._value
+        )
 
 
 class ClampSequenceGenerator(BaseWrapperSequenceGenerator):
@@ -379,8 +379,7 @@ class FmodSequenceGenerator(BaseSequenceGenerator):
         divisor = self._divisor
         if isinstance(divisor, BaseSequenceGenerator):
             divisor = divisor.generate(seq_len=seq_len, batch_size=batch_size, rng=rng)
-        seq.fmod_(divisor)
-        return seq
+        return seq.fmod(divisor)
 
 
 class LogSequenceGenerator(BaseWrapperSequenceGenerator):
@@ -457,7 +456,7 @@ class MulSequenceGenerator(BaseSequenceGenerator):
     ) -> torch.Tensor:
         output = self._sequences[0].generate(seq_len=seq_len, batch_size=batch_size, rng=rng)
         for generator in self._sequences[1:]:
-            output.mul_(generator.generate(seq_len=seq_len, batch_size=batch_size, rng=rng))
+            output = output * generator.generate(seq_len=seq_len, batch_size=batch_size, rng=rng)
         return output
 
 
@@ -499,9 +498,9 @@ class MulScalarSequenceGenerator(BaseWrapperSequenceGenerator):
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
-        sequence = self._generator.generate(seq_len=seq_len, batch_size=batch_size, rng=rng)
-        sequence.mul_(self._value)
-        return sequence
+        return (
+            self._generator.generate(seq_len=seq_len, batch_size=batch_size, rng=rng) * self._value
+        )
 
 
 class NegSequenceGenerator(BaseWrapperSequenceGenerator):

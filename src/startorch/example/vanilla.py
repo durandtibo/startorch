@@ -75,4 +75,5 @@ class VanillaExampleGenerator(BaseExampleGenerator):
                 f"batch_size cannot be greater than {self._batch_size:,}"
             )
             raise RuntimeError(msg)
-        return slice_along_batch(self._data, stop=batch_size)
+        data = slice_along_batch(self._data, stop=batch_size)
+        return {key: value.clone() for key, value in data.items()}

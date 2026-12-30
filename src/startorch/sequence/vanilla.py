@@ -64,4 +64,4 @@ class VanillaSequenceGenerator(BaseSequenceGenerator):
             )
             raise RuntimeError(msg)
         data = slice_along_batch(self._data, stop=batch_size)
-        return slice_along_seq(data, stop=seq_len)
+        return slice_along_seq(data, stop=seq_len).clone()

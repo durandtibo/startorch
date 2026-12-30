@@ -38,19 +38,20 @@ def test_cache_generate_same_batch() -> None:
     batch1 = generator.generate(8)
     batch2 = generator.generate(8)
     assert objects_are_equal(batch1, batch2)
-    assert batch1 is batch2
-
-
-def test_cache_generate_copied_batch() -> None:
-    generator = Cache(SwissRoll(), deepcopy=True)
-    batch1 = generator.generate(8)
-    batch2 = generator.generate(8)
-    assert objects_are_equal(batch1, batch2)
     assert batch1 is not batch2
 
 
+def test_cache_generate_output_can_be_modified() -> None:
+    generator = Cache(SwissRoll())
+    batch = generator.generate(8, rng=get_torch_generator(1))
+    batch[ct.TARGET].zero_()
+    assert objects_are_equal(
+        generator.generate(8), SwissRoll().generate(8, rng=get_torch_generator(1))
+    )
+
+
 def test_cache_generate_different_batch_size() -> None:
-    generator = Cache(SwissRoll(), deepcopy=True)
+    generator = Cache(SwissRoll())
     batch1 = generator.generate(8)
     batch2 = generator.generate(6)
     assert batch1[ct.TARGET].shape[0] == 8

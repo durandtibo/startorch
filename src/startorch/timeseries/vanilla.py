@@ -82,4 +82,4 @@ class VanillaTimeSeriesGenerator(BaseTimeSeriesGenerator):
             )
             raise RuntimeError(msg)
         data = slice_along_batch(self._data, stop=batch_size)
-        return slice_along_seq(data, stop=seq_len)
+        return {key: value.clone() for key, value in slice_along_seq(data, stop=seq_len).items()}
