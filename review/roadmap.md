@@ -304,3 +304,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Interactions         | #1123 |
 | VectorAutoRegressive | #1124 |
 | KeyValueRecall       | #1125 |
+| Anomaly              | #1126 |
