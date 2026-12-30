@@ -15,6 +15,7 @@ __all__ = [
     "Cumsum",
     "Garch",
     "Markov",
+    "OrnsteinUhlenbeck",
     "Periodic",
     "PoissonProcess",
     "SequenceGenerator",
@@ -29,6 +30,7 @@ from startorch.sequence.constant import Constant
 from startorch.sequence.cumsum import Cumsum
 from startorch.sequence.joining import Cat
 from startorch.sequence.markov import Markov
+from startorch.sequence.ou import OrnsteinUhlenbeck
 from startorch.sequence.periodic import Periodic
 from startorch.sequence.process import PoissonProcess
 from startorch.sequence.range import Arange
