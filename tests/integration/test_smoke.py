@@ -149,6 +149,7 @@ EXAMPLE_GENERATORS = {
     "example.SpiralsClassification": {},
     "example.Reverse": {},
     "example.CheckerboardClassification": {},
+    "example.SortTask": {},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -670,6 +671,7 @@ POSITIONAL_PARAMETERS = {
     "example.Reverse": [],
     "example.CheckerboardClassification": [],
     "sequence.OrnsteinUhlenbeck": [],
+    "example.SortTask": [],
 }
 
 
