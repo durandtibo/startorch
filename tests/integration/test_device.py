@@ -114,3 +114,22 @@ def test_linear_regression_float32_weights() -> None:
 def test_linear_regression_integer_weights() -> None:
     generator = example.LinearRegression(weights=[1, 2])
     assert generator.generate((4,))["target"].dtype == torch.float64
+
+
+@pytest.mark.parametrize("device", DEVICES)
+@pytest.mark.parametrize(
+    "sample",
+    [
+        lambda x, rng: random.uniform(x, x + 1, rng=rng),
+        lambda x, rng: random.cauchy(x, x + 1, rng=rng),
+        lambda x, rng: random.normal(x, x + 1, rng=rng),
+        lambda x, rng: random.exponential(x + 1, rng=rng),
+        lambda x, rng: random.log_normal(x, x + 1, rng=rng),
+        lambda x, rng: random.poisson(x + 1, rng=rng),
+    ],
+)
+def test_random_function_parameters_on_another_device(
+    device: str, sample: Callable[[torch.Tensor, torch.Generator], torch.Tensor]
+) -> None:
+    out = sample(torch.zeros(3), make_torch_generator(1, device=device))
+    assert out.device.type == device
