@@ -160,7 +160,7 @@ CASES: dict[str, Callable[[], object]] = {
 WITHOUT_PARAMETER = {
     "tensor": {"Add", "Div", "Eye", "Fmod", "Full", "Mul", "Permutation", "Sub", "Transform"}
     | {"TensorGenerator", "Vanilla"},
-    "mechanism": {"Mechanism"},
+    "mechanism": {"Mechanism", "Argmax"},
     "sequence": {"Arange", "Constant", "Cumsum", "SequenceGenerator", "Sort"},
     "example": {
         "ExampleGenerator",

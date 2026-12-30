@@ -5,9 +5,11 @@ from __future__ import annotations
 
 __all__ = [
     "MLP",
+    "Argmax",
     "Linear",
     "Mechanism",
 ]
 
 from startorch.mechanism.base import Mechanism
+from startorch.mechanism.classes import Argmax
 from startorch.mechanism.linear import MLP, Linear

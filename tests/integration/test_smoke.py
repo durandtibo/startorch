@@ -179,6 +179,7 @@ EXAMPLE_TRANSFORMERS = {
 MECHANISMS = {
     "mechanism.Linear": {"in_size": 3, "out_size": 2},
     "mechanism.MLP": {"in_size": 3, "hidden_size": 4, "out_size": 2},
+    "mechanism.Argmax": {},
 }
 
 # The generators whose values are not of the default floating data type.
@@ -636,6 +637,7 @@ POSITIONAL_PARAMETERS = {
     "example.DAG": ["nodes"],
     "example.Node": ["parents", "mechanism", "noise"],
     "mechanism.MLP": ["in_size", "hidden_size", "out_size"],
+    "mechanism.Argmax": [],
 }
 
 
