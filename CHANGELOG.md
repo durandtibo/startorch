@@ -96,6 +96,7 @@ there is one class for each behaviour.
 - Resolve and check the arguments once, at construction (#1042).
 - Move `Linear`, `SineWave` and `Vanilla` to `tensor` and remove the one-line factories and
   `Identity` (#1044).
+- Rename the transformers and their arguments, and remove the suppressed warnings (#1045).
 
 ### Other behaviour changes
 
