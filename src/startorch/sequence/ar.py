@@ -2,14 +2,17 @@ r"""Contain the generator of auto-regressive sequences."""
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING
+
+from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 
 __all__ = ["AutoRegressive"]
 
 import torch
 
-from startorch.tensor.base import TensorGenerator, check_constant
-from startorch.utils.validation import check_positive, check_sequence_size
+from startorch.tensor.base import TensorGenerator, sample_int, validate_constant
+from startorch.utils.validation import validate_integer, validate_sequence_size
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -74,21 +77,17 @@ class AutoRegressive(TensorGenerator):
         self._coefficient = TensorGenerator.resolve(coefficient)
         self._noise = TensorGenerator.resolve(noise)
         self._order = TensorGenerator.resolve(order)
-        check_constant(self._order, check_positive, "order")
-        if max_abs_value <= 0.0:
-            msg = f"`max_abs_value` has to be positive but received {max_abs_value}"
-            raise ValueError(msg)
+        validate_constant(self._order, partial(validate_integer, low=1), "order")
+        validate_finite(max_abs_value, name="max_abs_value")
+        validate_gt(max_abs_value, 0, name="max_abs_value")
         self._max_abs_value = float(max_abs_value)
-        if warmup < 0:
-            msg = f"warmup has to be positive or zero but received {warmup}"
-            raise ValueError(msg)
-        self._warmup = int(warmup)
+        validate_int(warmup, name="warmup")
+        validate_ge(warmup, 0, name="warmup")
+        self._warmup = warmup
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        check_sequence_size(size)
-        order = self._order.generate((1,), rng=rng).long()
-        check_positive(order, "order")
-        order = int(order.item())
+        validate_sequence_size(size)
+        order = sample_int(self._order, rng, name="order", low=1)
         total = size[1] + order * self._warmup
         full_size = (size[0], total, *size[2:])
         x = self._value.generate(full_size, rng=rng).to(torch.get_default_dtype()).clone()

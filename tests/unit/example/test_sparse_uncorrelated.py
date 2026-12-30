@@ -19,8 +19,8 @@ SIZES = [1, 2, 4]
 @pytest.mark.parametrize("num_examples", [0, -1])
 def test_make_sparse_uncorrelated_regression_incorrect_num_examples(num_examples: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for num_examples. Expected a value greater or equal to 1",
+        ValueError,
+        match=r"num_examples must be greater than or equal to 1",
     ):
         make_sparse_uncorrelated_regression(num_examples=num_examples)
 
@@ -28,8 +28,8 @@ def test_make_sparse_uncorrelated_regression_incorrect_num_examples(num_examples
 @pytest.mark.parametrize("feature_size", [3, 1, 0, -1])
 def test_make_sparse_uncorrelated_regression_incorrect_feature_size(feature_size: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for feature_size. Expected a value greater or equal to 4",
+        ValueError,
+        match=r"feature_size must be greater than or equal to 4",
     ):
         make_sparse_uncorrelated_regression(feature_size=feature_size)
 
@@ -37,8 +37,8 @@ def test_make_sparse_uncorrelated_regression_incorrect_feature_size(feature_size
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
 def test_make_sparse_uncorrelated_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         make_sparse_uncorrelated_regression(noise_std=noise_std)
 
@@ -167,5 +167,5 @@ def test_sparse_uncorrelated_generate() -> None:
 
 
 def test_sparse_uncorrelated_incorrect_noise_std() -> None:
-    with pytest.raises(RuntimeError, match=r"Incorrect value for noise_std"):
+    with pytest.raises(ValueError, match=r"noise_std must be greater than or equal to 0"):
         SparseUncorrelated(noise_std=-1.0)

@@ -2,12 +2,14 @@ r"""Contain the lookup table transformer."""
 
 from __future__ import annotations
 
+from coola.validation import validate_isinstance
+
 __all__ = ["Lut"]
 
 from typing import TYPE_CHECKING
 
 from startorch.transformer.base import ExampleTransformer
-from startorch.transformer.utils import add_item, check_input_keys
+from startorch.transformer.utils import add_item, validate_keys
 
 if TYPE_CHECKING:
     import torch
@@ -47,6 +49,7 @@ class Lut(ExampleTransformer):
         self._weights = weights
         self._index = index
         self._output = output
+        validate_isinstance(exist_ok, bool, name="exist_ok")
         self._exist_ok = exist_ok
 
     def transform(
@@ -55,7 +58,7 @@ class Lut(ExampleTransformer):
         *,
         rng: torch.Generator | None = None,  # noqa: ARG002
     ) -> dict[str, torch.Tensor]:
-        check_input_keys(data=data, keys=[self._index])
+        validate_keys(data=data, keys=[self._index])
         data = data.copy()
         add_item(
             data=data,

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from startorch.transformer.utils import add_item, check_input_keys
+from startorch.transformer.utils import add_item, validate_keys
 
 ##############################
 #     Tests for add_item     #
@@ -28,15 +28,20 @@ def test_add_item_existing_key() -> None:
     assert data == {"a": 1}
 
 
-######################################
-#     Tests for check_input_keys     #
-######################################
+###################################
+#     Tests for validate_keys     #
+###################################
 
 
-def test_check_input_keys_valid() -> None:
-    check_input_keys(data={"a": 1}, keys=["a"])
+def test_validate_keys_valid() -> None:
+    validate_keys(data={"a": 1}, keys=["a"])
 
 
-def test_check_input_keys_missing() -> None:
+def test_validate_keys_missing() -> None:
     with pytest.raises(KeyError, match=r"Missing key: b"):
-        check_input_keys(data={"a": 1}, keys=["a", "b"])
+        validate_keys(data={"a": 1}, keys=["a", "b"])
+
+
+def test_validate_keys_mixed_types() -> None:
+    with pytest.raises(KeyError, match=r"Missing key: b"):
+        validate_keys(data={1: 2, "a": 3}, keys=["b"])

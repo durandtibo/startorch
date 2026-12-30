@@ -20,3 +20,8 @@ def test_union_generate_duplicated_key() -> None:
     generator = Union([Fields({"a": 1.0}), Fields({"a": 2.0})])
     with pytest.raises(KeyError, match=r"Duplicated keys: \['a'\]"):
         generator.generate((2,))
+
+
+def test_union_no_generator() -> None:
+    with pytest.raises(ValueError, match=r"generators must not be empty"):
+        Union([])

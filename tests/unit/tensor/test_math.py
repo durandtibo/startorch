@@ -29,7 +29,7 @@ def test_add_generate_promotes_integers() -> None:
 
 
 def test_add_empty() -> None:
-    with pytest.raises(ValueError, match=r"No tensor generator"):
+    with pytest.raises(ValueError, match=r"terms must not be empty"):
         Add([])
 
 
@@ -43,7 +43,7 @@ def test_mul_generate() -> None:
 
 
 def test_mul_empty() -> None:
-    with pytest.raises(ValueError, match=r"No tensor generator"):
+    with pytest.raises(ValueError, match=r"factors must not be empty"):
         Mul([])
 
 
@@ -70,7 +70,7 @@ def test_div_generate(rounding_mode: str | None, value: float) -> None:
 
 
 def test_div_incorrect_rounding_mode() -> None:
-    with pytest.raises(ValueError, match=r"Incorrect rounding_mode: up"):
+    with pytest.raises(ValueError, match=r"rounding_mode must be one of .* got 'up'"):
         Div(1.0, 2.0, rounding_mode="up")
 
 

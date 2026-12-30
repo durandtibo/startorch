@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from coola.validation import validate_finite, validate_ge, validate_int
+
 __all__ = ["HypercubeClassification", "make_hypercube_classification"]
 
 
@@ -13,12 +15,6 @@ import torch
 from startorch import constants as ct
 from startorch.example.base import ExampleGenerator
 from startorch.example.utils import make_examples
-from startorch.utils.validation import (
-    check_feature_size,
-    check_integer_ge,
-    check_num_examples,
-    check_std,
-)
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -65,13 +61,16 @@ class HypercubeClassification(ExampleGenerator):
         noise_std: float = 0.2,
     ) -> None:
         super().__init__()
-        check_integer_ge(num_classes, low=1, name="num_classes")
+        validate_int(num_classes, name="num_classes")
+        validate_ge(num_classes, 1, name="num_classes")
         self._num_classes = int(num_classes)
 
-        check_feature_size(feature_size, low=self._num_classes)
+        validate_int(feature_size, name="feature_size")
+        validate_ge(feature_size, self._num_classes, name="feature_size")
         self._feature_size = int(feature_size)
 
-        check_std(noise_std, "noise_std")
+        validate_finite(noise_std, name="noise_std")
+        validate_ge(noise_std, 0, name="noise_std")
         self._noise_std = float(noise_std)
 
     def generate(
@@ -124,7 +123,7 @@ def make_hypercube_classification(
                 the targets.
 
     Raises:
-        RuntimeError: if one of the parameters is not valid.
+        ValueError: if one of the parameters is not valid.
 
     Example usage:
 
@@ -137,10 +136,14 @@ def make_hypercube_classification(
 
     ```
     """
-    check_num_examples(num_examples)
-    check_integer_ge(num_classes, low=1, name="num_classes")
-    check_feature_size(feature_size, low=num_classes)
-    check_std(noise_std, "noise_std")
+    validate_int(num_examples, name="num_examples")
+    validate_ge(num_examples, 1, name="num_examples")
+    validate_int(num_classes, name="num_classes")
+    validate_ge(num_classes, 1, name="num_classes")
+    validate_int(feature_size, name="feature_size")
+    validate_ge(feature_size, num_classes, name="feature_size")
+    validate_finite(noise_std, name="noise_std")
+    validate_ge(noise_std, 0, name="noise_std")
     # Generate the target of each example.
     targets = torch.randint(0, num_classes, (num_examples,), generator=rng)
     # Generate the features. Each class should be a vertex of the hyper-cube

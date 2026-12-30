@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 import pytest
 import torch
 
@@ -19,5 +21,11 @@ def test_wiener_generate_zero_step_size() -> None:
 
 
 def test_wiener_incorrect_step_size() -> None:
-    with pytest.raises(ValueError, match=r"step_size has to be greater or equal to 0"):
+    with pytest.raises(ValueError, match=r"step_size must be greater than or equal to 0"):
         Wiener(step_size=-1.0)
+
+
+@pytest.mark.parametrize("step_size", [math.nan, math.inf])
+def test_wiener_not_finite_step_size(step_size: float) -> None:
+    with pytest.raises(ValueError, match=r"step_size must be finite"):
+        Wiener(step_size)

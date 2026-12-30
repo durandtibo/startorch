@@ -3,6 +3,8 @@ uncorrelated features."""
 
 from __future__ import annotations
 
+from coola.validation import validate_finite, validate_ge, validate_int
+
 __all__ = [
     "LinearRegression",
     "get_uniform_weights",
@@ -18,7 +20,6 @@ from startorch.example.base import ExampleGenerator
 from startorch.example.utils import make_examples
 from startorch.utils.conversion import to_tensor
 from startorch.utils.seed import get_torch_generator
-from startorch.utils.validation import check_num_examples, check_std
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -84,9 +85,11 @@ class LinearRegression(ExampleGenerator):
     ) -> None:
         super().__init__()
         self._weights = to_tensor(weights)
+        validate_finite(bias, name="bias")
         self._bias = bias
 
-        check_std(noise_std, "noise_std")
+        validate_finite(noise_std, name="noise_std")
+        validate_ge(noise_std, 0, name="noise_std")
         self._noise_std = float(noise_std)
 
     def generate(
@@ -184,7 +187,7 @@ def make_linear_regression(
                 the targets.
 
     Raises:
-        RuntimeError: if one of the parameters is not valid.
+        ValueError: if one of the parameters is not valid.
 
     Example usage:
 
@@ -197,8 +200,10 @@ def make_linear_regression(
 
     ```
     """
-    check_num_examples(num_examples)
-    check_std(noise_std, "noise_std")
+    validate_int(num_examples, name="num_examples")
+    validate_ge(num_examples, 1, name="num_examples")
+    validate_finite(noise_std, name="noise_std")
+    validate_ge(noise_std, 0, name="noise_std")
     feature_size = weights.shape[0]
     features = torch.randn(num_examples, feature_size, generator=rng)
     targets = torch.mm(features, weights.view(feature_size, 1)) + bias

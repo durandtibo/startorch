@@ -9,7 +9,12 @@ from coola.equality import objects_are_equal
 from coola.utils.imports import module_available
 
 from startorch.plot import hist_sequence, plot_sequence
-from startorch.plot.sequence import _prepare_lines, _prepare_values, _scale_batch
+from startorch.plot.sequence import (
+    _prepare_lines,
+    _prepare_values,
+    _resolve_torch_generator,
+    _scale_batch,
+)
 from startorch.tensor import Full, Normal, TensorGenerator, Uniform
 from startorch.testing import matplotlib_available
 from startorch.utils.seed import get_torch_generator
@@ -157,9 +162,9 @@ def test_plot_sequence_one_line_per_feature() -> None:
     assert len(fig.axes[0].lines) == 3
 
 
-####################################
+#####################################
 #     Tests for _prepare_values     #
-####################################
+#####################################
 
 
 def test_prepare_values() -> None:
@@ -184,9 +189,9 @@ def test_prepare_values_seed_or_generator() -> None:
     )
 
 
-###################################
+####################################
 #     Tests for _prepare_lines     #
-###################################
+####################################
 
 
 def test_prepare_lines_one_line_per_feature() -> None:
@@ -194,9 +199,9 @@ def test_prepare_lines_one_line_per_feature() -> None:
     assert [line.shape for line in lines] == [(4,)] * 30
 
 
-#################################
+##################################
 #     Tests for _scale_batch     #
-#################################
+##################################
 
 
 def test_scale_batch_identity() -> None:
@@ -315,5 +320,21 @@ def test_scale_batch_asinh() -> None:
 
 
 def test_scale_batch_incorrect_scale() -> None:
-    with pytest.raises(RuntimeError, match=r"Incorrect scale: "):
+    with pytest.raises(ValueError, match=r"scale must be one of"):
         _scale_batch(torch.arange(10).view(2, 5), scale="incorrect")
+
+
+##############################################
+#     Tests for _resolve_torch_generator     #
+##############################################
+
+
+def test__resolve_torch_generator() -> None:
+    generator = get_torch_generator(1)
+    assert _resolve_torch_generator(generator) is generator
+
+
+def test__resolve_torch_generator_seed() -> None:
+    assert objects_are_equal(
+        _resolve_torch_generator(1).get_state(), get_torch_generator(1).get_state()
+    )

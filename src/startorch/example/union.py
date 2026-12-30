@@ -3,6 +3,8 @@ generators."""
 
 from __future__ import annotations
 
+from coola.validation import validate_not_empty
+
 __all__ = ["Union"]
 
 from typing import TYPE_CHECKING
@@ -25,6 +27,7 @@ class Union(ExampleGenerator):
         generators: The example generators or their configurations.
 
     Raises:
+        ValueError: if there is no generator.
         KeyError: at generation, if two generators create the same key.
 
     Example usage:
@@ -41,6 +44,7 @@ class Union(ExampleGenerator):
 
     def __init__(self, generators: Sequence[ExampleGenerator | dict]) -> None:
         super().__init__()
+        validate_not_empty(generators, name="generators")
         self._generators = tuple(ExampleGenerator.resolve(generator) for generator in generators)
 
     def generate(

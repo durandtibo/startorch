@@ -23,7 +23,7 @@ def test_merge_generate() -> None:
 
 def test_merge_generate_one_dimension() -> None:
     with pytest.raises(ValueError, match=r"at least 2 dimensions"):
-        Merge([]).generate((2,))
+        Merge([Vanilla({"time": torch.tensor([[1]])})]).generate((2,))
 
 
 #############################################
@@ -155,7 +155,9 @@ def test_merge_by_time_only_time_feature() -> None:
 
 
 def test_merge_by_time_empty() -> None:
-    with pytest.raises(RuntimeError, match=r"No time series is provided so it is not possible"):
+    with pytest.raises(
+        ValueError, match=r"No time series is provided so it is not possible to merge time series"
+    ):
         merge_by_time([])
 
 
@@ -173,3 +175,8 @@ def test_merge_by_time_missing_time_key() -> None:
                 },
             ]
         )
+
+
+def test_merge_no_generator() -> None:
+    with pytest.raises(ValueError, match=r"generators must not be empty"):
+        Merge([])

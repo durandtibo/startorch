@@ -2,7 +2,8 @@
 
 ## Parameters can be generators
 
-A parameter of a generator is a number or another generator.
+A parameter of a generator is a number (a Python or NumPy real number), another generator or
+the configuration of one.
 
 ```pycon
 >>> from startorch.tensor import Normal, Uniform
@@ -22,6 +23,10 @@ A value parameter is drawn for each element. Use `Constant` to draw it once per 
 True
 
 ```
+
+A wrong argument raises when the object is built: `TypeError` for a type, `ValueError` for a
+value. Parameters have to be finite, truncation bounds can be infinite, and nothing is silently
+truncated or clamped. A parameter that is a generator is checked when it is sampled.
 
 ## Combine and transform
 

@@ -3,22 +3,24 @@ sequences."""
 
 from __future__ import annotations
 
+from coola.validation import validate_in
+
 __all__ = ["hist_sequence", "plot_sequence"]
 
 from typing import TYPE_CHECKING, Any
 
+import torch
 from batchtensor.tensor import cat_along_batch
 from coola.utils.array import to_array
 from coola.utils.imports import check_package, module_available
 
 from startorch import constants as ct
-from startorch.utils.seed import setup_torch_generator
+from startorch.utils.seed import get_torch_generator
 
 if module_available("matplotlib"):
     from matplotlib import pyplot as plt
 if TYPE_CHECKING:
     import numpy as np
-    import torch
 
     from startorch.tensor.base import TensorGenerator
 
@@ -172,7 +174,7 @@ def _prepare_values(
 
     ```
     """
-    rng = setup_torch_generator(rng)
+    rng = _resolve_torch_generator(rng)
     batch = cat_along_batch(
         [
             sequence.generate((batch_size, seq_len, feature_size), rng=rng)
@@ -218,7 +220,7 @@ def _prepare_lines(
 
     ```
     """
-    rng = setup_torch_generator(rng)
+    rng = _resolve_torch_generator(rng)
     lines = []
     for _ in range(num_batches):
         batch = to_array(sequence.generate((batch_size, seq_len, feature_size), rng=rng))
@@ -237,7 +239,7 @@ def _scale_batch(batch: torch.Tensor, scale: str = "identity") -> torch.Tensor:
         The scaled batch.
 
     Raises:
-        RuntimeError: if the scaling transformation is unknown.
+        ValueError: if the scaling transformation is unknown.
 
     Example usage:
 
@@ -252,10 +254,33 @@ def _scale_batch(batch: torch.Tensor, scale: str = "identity") -> torch.Tensor:
 
     ```
     """
-    valid = {"identity", "log", "log10", "log2", "log1p", "asinh"}
-    if scale not in valid:
-        msg = f"Incorrect scale: {scale}. Valid scales are: {valid}"
-        raise RuntimeError(msg)
+    validate_in(scale, ("identity", "log", "log10", "log2", "log1p", "asinh"), name="scale")
     if scale == "identity":
         return batch
     return getattr(batch, scale)()
+
+
+def _resolve_torch_generator(generator_or_seed: int | torch.Generator) -> torch.Generator:
+    r"""Set up a ``torch.Generator`` object.
+
+    Args:
+        generator_or_seed: A ``torch.Generator`` object or
+            a random seed.
+
+    Returns:
+        A ``torch.Generator`` object.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.plot.sequence import _resolve_torch_generator
+    >>> generator = _resolve_torch_generator(42)
+    >>> generator
+    <torch._C.Generator object at 0x...>
+
+    ```
+    """
+    if isinstance(generator_or_seed, torch.Generator):
+        return generator_or_seed
+    return get_torch_generator(generator_or_seed)

@@ -2,6 +2,8 @@ r"""Contain the tensor generator that implements a mixture."""
 
 from __future__ import annotations
 
+from coola.validation import validate_not_empty
+
 __all__ = ["Choice"]
 
 from typing import TYPE_CHECKING
@@ -53,9 +55,7 @@ class Choice(TensorGenerator):
         weights: Sequence[float] | torch.Tensor | None = None,
     ) -> None:
         super().__init__()
-        if not generators:
-            msg = "No tensor generator. You need to specify at least one generator"
-            raise ValueError(msg)
+        validate_not_empty(generators, name="generators")
         self._generators = tuple(TensorGenerator.resolve(generator) for generator in generators)
         self._weights = weights
         self._probabilities = prepare_weights(weights, len(self._generators))

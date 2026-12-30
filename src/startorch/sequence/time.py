@@ -2,6 +2,8 @@ r"""Contain functions to create generators of time steps."""
 
 from __future__ import annotations
 
+from coola.validation import validate_ge
+
 __all__ = [
     "create_exponential_constant_time_diff",
     "create_exponential_time_diff",
@@ -137,7 +139,7 @@ def create_uniform_constant_time_diff(
 
     ```
     """
-    _check_non_negative(min_time_diff, "min_time_diff")
+    validate_ge(min_time_diff, 0, name="min_time_diff")
     return Cumsum(Constant(Uniform(min_time_diff, max_time_diff)))
 
 
@@ -166,7 +168,7 @@ def create_uniform_time_diff(min_time_diff: float = 0.0, max_time_diff: float = 
 
     ```
     """
-    _check_non_negative(min_time_diff, "min_time_diff")
+    validate_ge(min_time_diff, 0, name="min_time_diff")
     return Cumsum(Uniform(min_time_diff, max_time_diff))
 
 
@@ -195,20 +197,5 @@ def create_uniform_time(min_time: float = 0.0, max_time: float = 1.0) -> Sort:
 
     ```
     """
-    _check_non_negative(min_time, "min_time")
+    validate_ge(min_time, 0, name="min_time")
     return Sort(Uniform(min_time, max_time))
-
-
-def _check_non_negative(value: float, name: str) -> None:
-    r"""Check that a time is not negative.
-
-    Args:
-        value: The value to check.
-        name: The variable name.
-
-    Raises:
-        ValueError: if the value is negative.
-    """
-    if value < 0:
-        msg = f"{name} has to be greater or equal to 0 (received: {value})"
-        raise ValueError(msg)

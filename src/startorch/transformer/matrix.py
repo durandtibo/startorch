@@ -2,6 +2,8 @@ r"""Contain the transformers of matrices."""
 
 from __future__ import annotations
 
+from coola.validation import validate_ge, validate_gt, validate_int
+
 __all__ = ["MaskSquare", "Normalize"]
 
 from typing import TYPE_CHECKING
@@ -26,6 +28,9 @@ class Normalize(TensorTransformer):
         p: The exponent of the norm.
         dim: The dimension to normalize.
 
+    Raises:
+        ValueError: if ``p`` is not greater than 0.
+
     Example usage:
 
     ```pycon
@@ -42,6 +47,8 @@ class Normalize(TensorTransformer):
 
     def __init__(self, p: float = 1.0, dim: int = -1) -> None:
         super().__init__()
+        validate_gt(p, 0, name="p")
+        validate_int(dim, name="dim")
         self._p = p
         self._dim = dim
 
@@ -61,6 +68,9 @@ class MaskSquare(TensorTransformer):
     Args:
         num_mask: The number of values to mask in each row and column.
 
+    Raises:
+        ValueError: if ``num_mask`` is negative.
+
     Example usage:
 
     ```pycon
@@ -75,6 +85,8 @@ class MaskSquare(TensorTransformer):
 
     def __init__(self, num_mask: int) -> None:
         super().__init__()
+        validate_int(num_mask, name="num_mask")
+        validate_ge(num_mask, 0, name="num_mask")
         self._num_mask = num_mask
 
     def transform(

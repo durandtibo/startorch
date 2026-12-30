@@ -2,12 +2,14 @@ r"""Contain the transformers that select keys."""
 
 from __future__ import annotations
 
+from coola.validation import validate_isinstance
+
 __all__ = ["Remove", "Select"]
 
 from typing import TYPE_CHECKING
 
 from startorch.transformer.base import ExampleTransformer
-from startorch.transformer.utils import check_input_keys
+from startorch.transformer.utils import validate_keys
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -42,6 +44,7 @@ class Select(ExampleTransformer):
     def __init__(self, keys: Sequence[str], missing_ok: bool = False) -> None:
         super().__init__()
         self._keys = tuple(keys)
+        validate_isinstance(missing_ok, bool, name="missing_ok")
         self._missing_ok = missing_ok
 
     def transform(
@@ -51,7 +54,7 @@ class Select(ExampleTransformer):
         rng: torch.Generator | None = None,  # noqa: ARG002
     ) -> dict[str, torch.Tensor]:
         if not self._missing_ok:
-            check_input_keys(data=data, keys=self._keys)
+            validate_keys(data=data, keys=self._keys)
         return {key: data[key] for key in self._keys if key in data}
 
 
@@ -82,6 +85,7 @@ class Remove(ExampleTransformer):
     def __init__(self, keys: Sequence[str], missing_ok: bool = False) -> None:
         super().__init__()
         self._keys = tuple(keys)
+        validate_isinstance(missing_ok, bool, name="missing_ok")
         self._missing_ok = missing_ok
 
     def transform(
@@ -91,5 +95,5 @@ class Remove(ExampleTransformer):
         rng: torch.Generator | None = None,  # noqa: ARG002
     ) -> dict[str, torch.Tensor]:
         if not self._missing_ok:
-            check_input_keys(data=data, keys=self._keys)
+            validate_keys(data=data, keys=self._keys)
         return {key: value for key, value in data.items() if key not in self._keys}

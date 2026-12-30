@@ -28,5 +28,5 @@ def test_unary_repr() -> None:
 
 
 def test_unary_incorrect_op() -> None:
-    with pytest.raises(ValueError, match=r"Incorrect operation: 'nope'"):
+    with pytest.raises(ValueError, match=r"op must be one of .* got 'nope'"):
         Unary("nope")

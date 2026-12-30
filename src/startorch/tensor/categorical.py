@@ -3,6 +3,8 @@ sampled from a categorical distribution."""
 
 from __future__ import annotations
 
+from coola.validation import validate_finite, validate_ge, validate_int
+
 __all__ = ["Multinomial"]
 
 import math
@@ -29,6 +31,10 @@ class Multinomial(TensorGenerator):
             category. It must be a float tensor of shape
             ``(num_categories,)``. The weights have to be positive but
             do not need to sum to 1.
+
+    Raises:
+        ValueError: if the weights are not a 1D tensor of finite
+            positive values with a positive sum.
 
     Example usage:
 
@@ -73,6 +79,9 @@ class Multinomial(TensorGenerator):
             A tensor generator where the weights of the multinomial
                 distribution follow a uniform pattern.
 
+        Raises:
+            ValueError: if ``num_categories`` is lower than 1.
+
         Example usage:
 
         ```pycon
@@ -86,6 +95,8 @@ class Multinomial(TensorGenerator):
 
         ```
         """
+        validate_int(num_categories, name="num_categories")
+        validate_ge(num_categories, 1, name="num_categories")
         return cls(weights=torch.ones(num_categories))
 
     @classmethod
@@ -105,6 +116,9 @@ class Multinomial(TensorGenerator):
             A tensor generator where the weights of the multinomial
                 distribution follow a linear pattern.
 
+        Raises:
+            ValueError: if ``num_categories`` is lower than 1.
+
         Example usage:
 
         ```pycon
@@ -118,6 +132,8 @@ class Multinomial(TensorGenerator):
 
         ```
         """
+        validate_int(num_categories, name="num_categories")
+        validate_ge(num_categories, 1, name="num_categories")
         return cls(
             weights=num_categories * torch.ones(num_categories) - torch.arange(num_categories)
         )
@@ -138,6 +154,10 @@ class Multinomial(TensorGenerator):
             A tensor generator where the weights of the multinomial
                 distribution follow an exponential pattern.
 
+        Raises:
+            ValueError: if ``num_categories`` is lower than 1 or
+                ``scale`` is not finite.
+
         Example usage:
 
         ```pycon
@@ -154,4 +174,7 @@ class Multinomial(TensorGenerator):
 
         ```
         """
+        validate_int(num_categories, name="num_categories")
+        validate_ge(num_categories, 1, name="num_categories")
+        validate_finite(scale, name="scale")
         return cls(weights=torch.arange(num_categories).float().mul(-scale).exp())

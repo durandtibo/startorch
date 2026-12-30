@@ -48,8 +48,8 @@ def hist_feature(
         ``matplotlib.pyplot.Figure``: The generated figure.
 
     Raises:
-        RuntimeError: if the ``features`` shape is invalid
-        RuntimeError: if ``features`` and ``feature_names`` are not
+        ValueError: if the ``features`` shape is invalid
+        ValueError: if ``features`` and ``feature_names`` are not
             consistent
 
     Example usage:
@@ -91,7 +91,7 @@ def _prepare_features(
         The features as an array and the feature names.
 
     Raises:
-        RuntimeError: if the features are not 2D or the number of names
+        ValueError: if the features are not 2D or the number of names
             is not the number of features.
 
     Example usage:
@@ -108,7 +108,7 @@ def _prepare_features(
     array = to_array(features)
     if array.ndim != 2:
         msg = f"Expected a 2D array/tensor but received {array.ndim} dimensions"
-        raise RuntimeError(msg)
+        raise ValueError(msg)
     feature_size = array.shape[1]
     if feature_names is None:
         return array, [f"feature {i}" for i in range(feature_size)]
@@ -117,5 +117,5 @@ def _prepare_features(
             f"The number of features ({feature_size:,}) does not match with the number of "
             f"feature names ({len(feature_names):,})"
         )
-        raise RuntimeError(msg)
+        raise ValueError(msg)
     return array, list(feature_names)

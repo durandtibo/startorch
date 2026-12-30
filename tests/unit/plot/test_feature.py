@@ -37,17 +37,13 @@ def test_hist_feature(features: torch.Tensor | np.ndarray) -> None:
 
 @matplotlib_available
 def test_hist_feature_incorrect_feature_dims_1() -> None:
-    with pytest.raises(
-        RuntimeError, match=r"Expected a 2D array/tensor but received .* dimensions"
-    ):
+    with pytest.raises(ValueError, match=r"Expected a 2D array/tensor but received 1 dimensions"):
         hist_feature(np.ones((2,)))
 
 
 @matplotlib_available
 def test_hist_feature_incorrect_feature_dims_3() -> None:
-    with pytest.raises(
-        RuntimeError, match=r"Expected a 2D array/tensor but received .* dimensions"
-    ):
+    with pytest.raises(ValueError, match=r"Expected a 2D array/tensor but received 3 dimensions"):
         hist_feature(np.ones((2, 3, 4)))
 
 
@@ -59,8 +55,8 @@ def test_hist_feature_feature_names() -> None:
 @matplotlib_available
 def test_hist_feature_incorrect_not_enough_feature_names() -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"The number of features .* does not match with the number of feature names",
+        ValueError,
+        match=r"The number of features \(3\) does not match with the number of feature names \(2\)",
     ):
         hist_feature(np.ones((2, 3)), feature_names=["a", "b"])
 
@@ -68,8 +64,8 @@ def test_hist_feature_incorrect_not_enough_feature_names() -> None:
 @matplotlib_available
 def test_hist_feature_incorrect_too_many_feature_names() -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"The number of features .* does not match with the number of feature names",
+        ValueError,
+        match=r"The number of features \(3\) does not match with the number of feature names \(4\)",
     ):
         hist_feature(np.ones((2, 3)), feature_names=["a", "b", "c", "d"])
 
@@ -80,9 +76,9 @@ def test_hist_feature_no_matplotlib() -> None:
         hist_feature(np.ones((2, 3)))
 
 
-######################################
+#######################################
 #     Tests for _prepare_features     #
-######################################
+#######################################
 
 
 def test_prepare_features() -> None:
@@ -97,10 +93,13 @@ def test_prepare_features_names() -> None:
 
 
 def test_prepare_features_incorrect_dims() -> None:
-    with pytest.raises(RuntimeError, match=r"Expected a 2D array/tensor"):
+    with pytest.raises(ValueError, match=r"Expected a 2D array/tensor but received 1 dimensions"):
         _prepare_features(torch.zeros(2))
 
 
 def test_prepare_features_incorrect_names() -> None:
-    with pytest.raises(RuntimeError, match=r"does not match with the number of"):
+    with pytest.raises(
+        ValueError,
+        match=r"The number of features \(2\) does not match with the number of feature names \(1\)",
+    ):
         _prepare_features(torch.zeros(1, 2), ["a"])

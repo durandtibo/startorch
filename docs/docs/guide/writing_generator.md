@@ -29,7 +29,7 @@ tensor([9., 9.])
 ```
 
 A generator that needs a time axis calls
-`startorch.utils.validation.check_sequence_size(size)` first.
+`startorch.utils.validation.validate_sequence_size(size)` first.
 
 An example generator subclasses `ExampleGenerator` and returns a dictionary whose values start
 with `size`.

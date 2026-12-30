@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from unittest.mock import patch
 
 import pytest
@@ -14,9 +15,9 @@ from startorch.utils.seed import get_torch_generator
 SIZES = [1, 2, 4]
 
 
-######################################################
+######################################
 #     Tests for LinearRegression     #
-######################################################
+######################################
 
 
 def test_linear_regression_str() -> None:
@@ -26,8 +27,8 @@ def test_linear_regression_str() -> None:
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
 def test_linear_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         LinearRegression.create_uniform_weights(noise_std=noise_std)
 
@@ -100,8 +101,8 @@ def test_linear_regression_generate_mock(
 @pytest.mark.parametrize("num_examples", [0, -1])
 def test_make_linear_regression_incorrect_num_examples(num_examples: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for num_examples. Expected a value greater or equal to 1",
+        ValueError,
+        match=r"num_examples must be greater than or equal to 1",
     ):
         make_linear_regression(weights=torch.ones(8), num_examples=num_examples)
 
@@ -109,8 +110,8 @@ def test_make_linear_regression_incorrect_num_examples(num_examples: int) -> Non
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
 def test_make_linear_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         make_linear_regression(weights=torch.ones(8), noise_std=noise_std)
 
@@ -226,3 +227,8 @@ def test_make_linear_regression_noise_on_target() -> None:
         weights=weights, num_examples=50, noise_std=1.0, rng=get_torch_generator(1)
     )
     assert not torch.allclose(data["target"], data["feature"] @ weights)
+
+
+def test_linear_regression_not_finite_bias() -> None:
+    with pytest.raises(ValueError, match=r"bias must be finite"):
+        LinearRegression(weights=[1.0], bias=math.nan)

@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.transformer import Unary
+from startorch.transformer import Identity, Unary
 from startorch.transformer.example import Apply
 
 ###########################
@@ -32,3 +32,8 @@ def test_apply_transform_missing_key() -> None:
 def test_apply_transform_existing_output() -> None:
     with pytest.raises(KeyError, match=r"Key a already exists"):
         Apply(Unary("abs"), input="a", output="a").transform({"a": torch.ones(1)})
+
+
+def test_apply_incorrect_exist_ok() -> None:
+    with pytest.raises(TypeError, match=r"exist_ok must be"):
+        Apply(transformer=Identity(), input="a", output="b", exist_ok="no")

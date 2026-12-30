@@ -2,12 +2,15 @@ r"""Contain the tests shared by the generators of the distributions."""
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
+import numpy as np
 import pytest
 import torch
 
 from startorch.tensor import (
+    Add,
     AsinhUniform,
     Cauchy,
     Exponential,
@@ -235,3 +238,34 @@ def test_integer_incorrect_sampled_range() -> None:
     generator = Integer(Integer(5, 6), 3)
     with pytest.raises(ValueError, match=r"All the `low` values have to be lower than"):
         generator.generate((4,))
+
+
+@pytest.mark.parametrize(
+    ("cls", "name"),
+    [
+        (Normal, "std"),
+        (Normal, "mean"),
+        (Exponential, "rate"),
+        (Cauchy, "loc"),
+        (Cauchy, "scale"),
+        (Poisson, "rate"),
+    ],
+)
+def test_distribution_nan_parameter(cls: type, name: str) -> None:
+    with pytest.raises(ValueError, match=rf"`{name}` values have to be"):
+        cls(**{name: math.nan})
+
+
+def test_distribution_nan_bound() -> None:
+    with pytest.raises(ValueError, match=r"`min_value` values cannot be nan"):
+        Normal(min_value=math.nan)
+
+
+def test_distribution_nan_sampled_parameter() -> None:
+    generator = Normal(mean=Add([math.nan]))
+    with pytest.raises(ValueError, match=r"`mean` values have to be finite"):
+        generator.generate((4,))
+
+
+def test_distribution_numpy_parameter() -> None:
+    assert Normal(mean=np.float32(1)).generate((4,)).shape == (4,)

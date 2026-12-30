@@ -48,7 +48,7 @@ def test_choice_generate_empty_size() -> None:
 
 
 def test_choice_no_generator() -> None:
-    with pytest.raises(ValueError, match=r"No example generator"):
+    with pytest.raises(ValueError, match=r"generators must not be empty"):
         Choice([])
 
 

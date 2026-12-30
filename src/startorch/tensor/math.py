@@ -2,6 +2,8 @@ r"""Contain the tensor generators that combine tensor generators."""
 
 from __future__ import annotations
 
+from coola.validation import validate_in, validate_not_empty
+
 __all__ = ["Add", "Div", "Fmod", "Mul", "Sub"]
 
 from typing import TYPE_CHECKING
@@ -49,9 +51,7 @@ class Add(TensorGenerator):
 
     def __init__(self, terms: Sequence[TensorGenerator | dict | float]) -> None:
         super().__init__()
-        if not terms:
-            msg = "No tensor generator. You need to specify at least one term"
-            raise ValueError(msg)
+        validate_not_empty(terms, name="terms")
         self._terms = tuple(TensorGenerator.resolve(term) for term in terms)
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
@@ -87,9 +87,7 @@ class Mul(TensorGenerator):
 
     def __init__(self, factors: Sequence[TensorGenerator | dict | float]) -> None:
         super().__init__()
-        if not factors:
-            msg = "No tensor generator. You need to specify at least one factor"
-            raise ValueError(msg)
+        validate_not_empty(factors, name="factors")
         self._factors = tuple(TensorGenerator.resolve(factor) for factor in factors)
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
@@ -165,9 +163,7 @@ class Div(TensorGenerator):
         super().__init__()
         self._left = TensorGenerator.resolve(left)
         self._right = TensorGenerator.resolve(right)
-        if rounding_mode not in (None, "trunc", "floor"):
-            msg = f"Incorrect rounding_mode: {rounding_mode}. Expected None, 'trunc' or 'floor'"
-            raise ValueError(msg)
+        validate_in(rounding_mode, (None, "trunc", "floor"), name="rounding_mode")
         self._rounding_mode = rounding_mode
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:

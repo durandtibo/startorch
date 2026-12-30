@@ -3,12 +3,14 @@ key."""
 
 from __future__ import annotations
 
+from coola.validation import validate_isinstance
+
 __all__ = ["Apply"]
 
 from typing import TYPE_CHECKING
 
 from startorch.transformer.base import ExampleTransformer, TensorTransformer
-from startorch.transformer.utils import add_item, check_input_keys
+from startorch.transformer.utils import add_item, validate_keys
 
 if TYPE_CHECKING:
     import torch
@@ -54,6 +56,7 @@ class Apply(ExampleTransformer):
         self._transformer = TensorTransformer.resolve(transformer)
         self._input = input
         self._output = output
+        validate_isinstance(exist_ok, bool, name="exist_ok")
         self._exist_ok = exist_ok
 
     def transform(
@@ -62,7 +65,7 @@ class Apply(ExampleTransformer):
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:
-        check_input_keys(data=data, keys=[self._input])
+        validate_keys(data=data, keys=[self._input])
         data = data.copy()
         add_item(
             data=data,

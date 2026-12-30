@@ -14,7 +14,6 @@ from startorch.sequence import (
     create_uniform_time,
     create_uniform_time_diff,
 )
-from startorch.sequence.time import _check_non_negative
 from startorch.utils.seed import get_torch_generator
 
 if TYPE_CHECKING:
@@ -54,19 +53,5 @@ def test_create_constant_time_diff(func: Callable) -> None:
     [create_uniform_constant_time_diff, create_uniform_time_diff, create_uniform_time],
 )
 def test_create_uniform_time_negative(func: Callable) -> None:
-    with pytest.raises(ValueError, match=r"has to be greater or equal to 0"):
+    with pytest.raises(ValueError, match=r"must be greater than or equal to 0"):
         func(-1.0, 1.0)
-
-
-#########################################
-#     Tests for _check_non_negative     #
-#########################################
-
-
-def test_check_non_negative_valid() -> None:
-    _check_non_negative(0.0, "name")
-
-
-def test_check_non_negative_invalid() -> None:
-    with pytest.raises(ValueError, match=r"name has to be greater or equal to 0"):
-        _check_non_negative(-1.0, "name")

@@ -21,9 +21,9 @@ from startorch.utils.seed import get_torch_generator
 SIZES = [1, 2, 4]
 
 
-#########################################################
+#########################################
 #     Tests for Friedman1Regression     #
-#########################################################
+#########################################
 
 
 def test_friedman1_regression_str() -> None:
@@ -33,8 +33,8 @@ def test_friedman1_regression_str() -> None:
 @pytest.mark.parametrize("feature_size", [4, 1, 0, -1])
 def test_friedman1_regression_incorrect_feature_size(feature_size: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for feature_size. Expected a value greater or equal to 5",
+        ValueError,
+        match=r"feature_size must be greater than or equal to 5",
     ):
         Friedman1Regression(feature_size=feature_size)
 
@@ -42,8 +42,8 @@ def test_friedman1_regression_incorrect_feature_size(feature_size: int) -> None:
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
 def test_friedman1_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         Friedman1Regression(noise_std=noise_std)
 
@@ -101,9 +101,9 @@ def test_friedman1_regression_generate_mock(
         )
 
 
-#########################################################
+#########################################
 #     Tests for Friedman2Regression     #
-#########################################################
+#########################################
 
 
 def test_friedman2_regression_str() -> None:
@@ -113,8 +113,8 @@ def test_friedman2_regression_str() -> None:
 @pytest.mark.parametrize("feature_size", [3, 1, 0, -1])
 def test_friedman2_regression_incorrect_feature_size(feature_size: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for feature_size. Expected a value greater or equal to 4",
+        ValueError,
+        match=r"feature_size must be greater than or equal to 4",
     ):
         Friedman2Regression(feature_size=feature_size)
 
@@ -122,8 +122,8 @@ def test_friedman2_regression_incorrect_feature_size(feature_size: int) -> None:
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
 def test_friedman2_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         Friedman2Regression(noise_std=noise_std)
 
@@ -181,9 +181,9 @@ def test_friedman2_regression_generate_mock(
         )
 
 
-#########################################################
+#########################################
 #     Tests for Friedman3Regression     #
-#########################################################
+#########################################
 
 
 def test_friedman3_regression_str() -> None:
@@ -193,8 +193,8 @@ def test_friedman3_regression_str() -> None:
 @pytest.mark.parametrize("feature_size", [3, 1, 0, -1])
 def test_friedman3_regression_incorrect_feature_size(feature_size: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for feature_size. Expected a value greater or equal to 4",
+        ValueError,
+        match=r"feature_size must be greater than or equal to 4",
     ):
         Friedman3Regression(feature_size=feature_size)
 
@@ -202,8 +202,8 @@ def test_friedman3_regression_incorrect_feature_size(feature_size: int) -> None:
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
 def test_friedman3_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         Friedman3Regression(noise_std=noise_std)
 
@@ -269,8 +269,8 @@ def test_friedman3_regression_generate_mock(
 @pytest.mark.parametrize("num_examples", [0, -1])
 def test_make_friedman1_regression_incorrect_num_examples(num_examples: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for num_examples. Expected a value greater or equal to 1",
+        ValueError,
+        match=r"num_examples must be greater than or equal to 1",
     ):
         make_friedman1_regression(num_examples=num_examples)
 
@@ -278,8 +278,8 @@ def test_make_friedman1_regression_incorrect_num_examples(num_examples: int) -> 
 @pytest.mark.parametrize("feature_size", [4, 1, 0, -1])
 def test_make_friedman1_regression_incorrect_feature_size(feature_size: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for feature_size. Expected a value greater or equal to 5",
+        ValueError,
+        match=r"feature_size must be greater than or equal to 5",
     ):
         make_friedman1_regression(feature_size=feature_size)
 
@@ -287,8 +287,8 @@ def test_make_friedman1_regression_incorrect_feature_size(feature_size: int) -> 
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
 def test_make_friedman1_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         make_friedman1_regression(noise_std=noise_std)
 
@@ -363,8 +363,8 @@ def test_make_friedman1_regression_different_random_seeds(noise_std: float) -> N
 @pytest.mark.parametrize("num_examples", [0, -1])
 def test_make_friedman2_regression_incorrect_num_examples(num_examples: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for num_examples. Expected a value greater or equal to 1",
+        ValueError,
+        match=r"num_examples must be greater than or equal to 1",
     ):
         make_friedman2_regression(num_examples=num_examples)
 
@@ -372,8 +372,8 @@ def test_make_friedman2_regression_incorrect_num_examples(num_examples: int) -> 
 @pytest.mark.parametrize("feature_size", [3, 1, 0, -1])
 def test_make_friedman2_regression_incorrect_feature_size(feature_size: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for feature_size. Expected a value greater or equal to 4",
+        ValueError,
+        match=r"feature_size must be greater than or equal to 4",
     ):
         make_friedman2_regression(feature_size=feature_size)
 
@@ -381,8 +381,8 @@ def test_make_friedman2_regression_incorrect_feature_size(feature_size: int) -> 
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
 def test_make_friedman2_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         make_friedman2_regression(noise_std=noise_std)
 
@@ -491,8 +491,8 @@ def test_make_friedman2_regression_different_random_seeds(noise_std: float) -> N
 @pytest.mark.parametrize("num_examples", [0, -1])
 def test_make_friedman3_regression_incorrect_num_examples(num_examples: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for num_examples. Expected a value greater or equal to 1",
+        ValueError,
+        match=r"num_examples must be greater than or equal to 1",
     ):
         make_friedman3_regression(num_examples=num_examples)
 
@@ -500,8 +500,8 @@ def test_make_friedman3_regression_incorrect_num_examples(num_examples: int) -> 
 @pytest.mark.parametrize("feature_size", [3, 1, 0, -1])
 def test_make_friedman3_regression_incorrect_feature_size(feature_size: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for feature_size. Expected a value greater or equal to 4",
+        ValueError,
+        match=r"feature_size must be greater than or equal to 4",
     ):
         make_friedman3_regression(feature_size=feature_size)
 
@@ -509,8 +509,8 @@ def test_make_friedman3_regression_incorrect_feature_size(feature_size: int) -> 
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
 def test_make_friedman3_regression_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         make_friedman3_regression(noise_std=noise_std)
 

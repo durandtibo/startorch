@@ -50,7 +50,7 @@ def test_choice_generate_empty_size() -> None:
 
 
 def test_choice_empty() -> None:
-    with pytest.raises(ValueError, match=r"No tensor generator"):
+    with pytest.raises(ValueError, match=r"generators must not be empty"):
         Choice([])
 
 

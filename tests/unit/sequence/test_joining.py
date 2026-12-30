@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from startorch.sequence import Cat
-from startorch.tensor import Integer
+from startorch.tensor import Integer, TensorGenerator, Uniform
 
 #########################
 #     Tests for Cat     #
@@ -15,7 +15,7 @@ from startorch.tensor import Integer
     ("changepoints", "values"),
     [
         ([1, 3], [0.0, 1.0, 1.0, 2.0]),
-        ([-1, 10], [1.0, 1.0, 1.0, 1.0]),
+        ([0, 10], [1.0, 1.0, 1.0, 1.0]),
         ([3, 1], [0.0, 0.0, 0.0, 2.0]),
     ],
 )
@@ -36,3 +36,15 @@ def test_cat_generate_sampled_changepoint() -> None:
 def test_cat_incorrect_number_of_changepoints() -> None:
     with pytest.raises(ValueError, match=r"The number of change points has to be"):
         Cat([0.0, 1.0], changepoints=[])
+
+
+def test_cat_negative_constant_changepoint() -> None:
+    with pytest.raises(ValueError, match=r"`changepoints` values have to be greater or equal to 0"):
+        Cat([1.0, 2.0], [-5])
+
+
+@pytest.mark.parametrize("point", [Integer(-5, -4), Uniform(1.2, 1.8)])
+def test_cat_incorrect_sampled_changepoint(point: TensorGenerator) -> None:
+    generator = Cat([1.0, 2.0], [point])
+    with pytest.raises(ValueError, match=r"All the `changepoints` values have to be"):
+        generator.generate((2, 4))

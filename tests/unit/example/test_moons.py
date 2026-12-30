@@ -13,9 +13,9 @@ from startorch.utils.seed import get_torch_generator
 SIZES = [1, 2, 4]
 
 
-#########################################################
+#########################################
 #     Tests for MoonsClassification     #
-#########################################################
+#########################################
 
 
 def test_moons_classification_str() -> None:
@@ -24,17 +24,15 @@ def test_moons_classification_str() -> None:
 
 def test_moons_classification_incorrect_noise_std() -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         MoonsClassification(noise_std=-1)
 
 
 @pytest.mark.parametrize("ratio", [-0.1, 1.0])
 def test_moons_classification_incorrect_ratio(ratio: float) -> None:
-    with pytest.raises(
-        RuntimeError, match=r"Incorrect value for ratio. Expected a value in interval"
-    ):
+    with pytest.raises(ValueError, match=r"ratio must be in the range \[0\.0, 1\.0\)"):
         MoonsClassification(ratio=ratio)
 
 
@@ -111,8 +109,8 @@ def test_moons_classification_generate_mock(
 @pytest.mark.parametrize("num_examples", [0, -1])
 def test_make_moons_classification_incorrect_num_examples(num_examples: int) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for num_examples. Expected a value greater or equal to 1",
+        ValueError,
+        match=r"num_examples must be greater than or equal to 1",
     ):
         make_moons_classification(num_examples=num_examples)
 
@@ -120,8 +118,8 @@ def test_make_moons_classification_incorrect_num_examples(num_examples: int) -> 
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
 def test_make_moons_classification_incorrect_noise_std(noise_std: float) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for noise_std. Expected a value greater or equal to 0",
+        ValueError,
+        match=r"noise_std must be greater than or equal to 0",
     ):
         make_moons_classification(noise_std=noise_std)
 
@@ -129,8 +127,8 @@ def test_make_moons_classification_incorrect_noise_std(noise_std: float) -> None
 @pytest.mark.parametrize("ratio", [-0.1, 1.0, 2.0])
 def test_make_moons_classification_incorrect_ratio(ratio: float) -> None:
     with pytest.raises(
-        RuntimeError,
-        match=r"Incorrect value for ratio. Expected a value in interval \[0.0, 1.0\)",
+        ValueError,
+        match=r"ratio must be in the range \[0\.0, 1\.0\)",
     ):
         make_moons_classification(ratio=ratio)
 
@@ -228,3 +226,8 @@ def test_make_moons_classification_different_random_seeds(shuffle: bool, noise_s
             rng=get_torch_generator(2),
         ),
     )
+
+
+def test_moons_incorrect_shuffle() -> None:
+    with pytest.raises(TypeError, match=r"shuffle must be"):
+        MoonsClassification(shuffle="no")

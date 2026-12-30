@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, NamedTuple
 import torch
 
 from startorch.utils.seed import get_generator_device
-from startorch.utils.validation import check_ordered, check_same_shape
+from startorch.utils.validation import validate_ordered, validate_same_shape
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -217,8 +217,8 @@ def sample_between(
     """
     low = torch.full_like(loc, -math.inf, dtype=torch.float64) if min_value is None else min_value
     high = torch.full_like(loc, math.inf, dtype=torch.float64) if max_value is None else max_value
-    check_same_shape(loc=loc, scale=scale, min_value=low, max_value=high)
-    check_ordered(low, high, "min_value", "max_value")
+    validate_same_shape(loc=loc, scale=scale, min_value=low, max_value=high)
+    validate_ordered(low, high, "min_value", "max_value")
     return sample_truncated(
         law, loc=loc, scale=scale, min_value=low, max_value=high, size=loc.shape, rng=rng
     )

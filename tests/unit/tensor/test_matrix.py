@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from startorch.tensor import Eye, Permutation
-from startorch.tensor.matrix import _check_square_size
+from startorch.tensor.matrix import _validate_square_size
 from startorch.utils.seed import get_torch_generator
 
 #########################
@@ -32,16 +32,16 @@ def test_permutation_generate_is_a_permutation(size: tuple[int, ...]) -> None:
     assert torch.equal(values.sum(dim=-1) * values.sum(dim=-2), torch.ones(size[:-1]))
 
 
-########################################
-#     Tests for _check_square_size     #
-########################################
+###########################################
+#     Tests for _validate_square_size     #
+###########################################
 
 
 def test_check_square_size_valid() -> None:
-    _check_square_size((2, 3, 3))
+    _validate_square_size((2, 3, 3))
 
 
 @pytest.mark.parametrize("size", [(3,), (2, 3)])
 def test_check_square_size_invalid(size: tuple[int, ...]) -> None:
     with pytest.raises(ValueError, match=r"size has to be \(\*, n, n\)"):
-        _check_square_size(size)
+        _validate_square_size(size)
