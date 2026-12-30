@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from coola import objects_are_equal
+from coola.equality import objects_are_equal
 
 from startorch.transformer.utils import add_item, check_input_keys
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 from unittest.mock import Mock, patch
 
 import torch
-from coola import objects_are_equal
+from coola.equality import objects_are_equal
 
 from startorch.tensor.transformer import PoissonTensorTransformer
 from startorch.utils.seed import get_torch_generator

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import torch
-from coola import objects_are_equal
+from coola.equality import objects_are_equal
 
 from startorch.tensor.transformer import Abs, Clamp, Sequential
 from startorch.utils.seed import get_torch_generator

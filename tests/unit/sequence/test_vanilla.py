@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
-from coola import objects_are_equal
+from coola.equality import objects_are_equal
 
 from startorch.sequence import VanillaSequenceGenerator
 from startorch.utils.seed import get_torch_generator

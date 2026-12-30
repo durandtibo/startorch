@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 import torch
-from coola import objects_are_equal
+from coola.equality import objects_are_equal
 
 from startorch.utils.mask import mask_by_row, mask_square_matrix
 from startorch.utils.seed import get_torch_generator

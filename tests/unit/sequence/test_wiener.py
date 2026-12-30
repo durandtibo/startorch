@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 import torch
-from coola import objects_are_equal
+from coola.equality import objects_are_equal
 
 from startorch.sequence import RandWienerProcess
 from startorch.sequence.wiener import wiener_process

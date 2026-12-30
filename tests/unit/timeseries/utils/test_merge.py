@@ -1,6 +1,6 @@
 import pytest
 import torch
-from coola import objects_are_equal
+from coola.equality import objects_are_equal
 
 from startorch import constants as ct
 from startorch.timeseries.utils import merge_by_time
