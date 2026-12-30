@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-from unittest.mock import patch
-
 import pytest
 import torch
 from coola.equality import objects_are_equal
 
 from startorch import constants as ct
-from startorch.example import BlobsClassification, make_blobs_classification
+from startorch.example import BlobsClassification
 from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
@@ -66,27 +64,6 @@ def test_blobs_classification_generate_different_random_seeds(centers: torch.Ten
     )
 
 
-@pytest.mark.parametrize("batch_size", SIZES)
-@pytest.mark.parametrize("centers", [torch.tensor([[1.0]]), torch.tensor([[2.0]])])
-@pytest.mark.parametrize("cluster_std", [torch.tensor([[1.0]]), torch.tensor([[2.0]])])
-@pytest.mark.parametrize("rng", [None, get_torch_generator(1)])
-def test_blobs_classification_generate_mock(
-    batch_size: int,
-    rng: torch.Generator | None,
-    centers: torch.Tensor,
-    cluster_std: torch.Tensor,
-) -> None:
-    generator = BlobsClassification(centers=centers, cluster_std=cluster_std)
-    with patch("startorch.example.blobs.make_blobs_classification") as make_mock:
-        generator.generate((batch_size,), rng=rng)
-        make_mock.assert_called_once_with(
-            num_examples=batch_size,
-            centers=centers,
-            cluster_std=cluster_std,
-            rng=rng,
-        )
-
-
 @pytest.mark.parametrize("num_clusters", SIZES)
 @pytest.mark.parametrize("feature_size", SIZES)
 def test_blobs_classification_create_uniform_weights(num_clusters: int, feature_size: int) -> None:
@@ -103,29 +80,13 @@ def test_blobs_classification_create_uniform_weights_default() -> None:
     assert generator._cluster_std.equal(torch.ones(3, 2))
 
 
-###############################################
-#     Tests for make_blobs_classification     #
-###############################################
-
-
-@pytest.mark.parametrize("num_examples", [0, -1])
-def test_make_blobs_classification_incorrect_num_examples(
-    num_examples: int, centers: torch.Tensor
-) -> None:
-    with pytest.raises(
-        ValueError,
-        match=r"num_examples must be greater than or equal to 1",
-    ):
-        make_blobs_classification(num_examples=num_examples, centers=centers)
-
-
-def test_make_blobs_classification_incorrect_centers_cluster_std(centers: torch.Tensor) -> None:
+def test_blobs_classification_incorrect_centers_cluster_std(centers: torch.Tensor) -> None:
     with pytest.raises(ValueError, match=r"centers and cluster_std do not match"):
-        make_blobs_classification(num_examples=4, centers=centers, cluster_std=torch.ones(2, 2))
+        BlobsClassification(centers=centers, cluster_std=torch.ones(2, 2)).generate((4,))
 
 
-def test_make_blobs_classification(centers: torch.Tensor) -> None:
-    data = make_blobs_classification(num_examples=100, centers=centers)
+def test_blobs_classification(centers: torch.Tensor) -> None:
+    data = BlobsClassification(centers=centers).generate((100,))
     assert isinstance(data, dict)
     assert len(data) == 2
     targets = data[ct.TARGET]
@@ -141,9 +102,9 @@ def test_make_blobs_classification(centers: torch.Tensor) -> None:
     assert features.dtype == torch.float
 
 
-def test_make_blobs_classification_cluster_std_tensor(centers: torch.Tensor) -> None:
-    data = make_blobs_classification(
-        num_examples=100, centers=centers, cluster_std=torch.ones_like(centers)
+def test_blobs_classification_cluster_std_tensor(centers: torch.Tensor) -> None:
+    data = BlobsClassification(centers=centers, cluster_std=torch.ones_like(centers)).generate(
+        (100,)
     )
     assert isinstance(data, dict)
     assert len(data) == 2
@@ -161,11 +122,8 @@ def test_make_blobs_classification_cluster_std_tensor(centers: torch.Tensor) -> 
 
 
 @pytest.mark.parametrize("num_examples", SIZES)
-def test_make_blobs_classification_num_examples(num_examples: int, centers: torch.Tensor) -> None:
-    data = make_blobs_classification(
-        num_examples,
-        centers=centers,
-    )
+def test_blobs_classification_num_examples(num_examples: int, centers: torch.Tensor) -> None:
+    data = BlobsClassification(centers=centers).generate((num_examples,))
     assert len(data) == 2
     assert data[ct.TARGET].shape[0] == num_examples
     assert data[ct.FEATURE].shape[0] == num_examples
@@ -173,11 +131,8 @@ def test_make_blobs_classification_num_examples(num_examples: int, centers: torc
 
 @pytest.mark.parametrize("num_centers", SIZES)
 @pytest.mark.parametrize("feature_size", SIZES)
-def test_make_blobs_classification_num_centers(num_centers: int, feature_size: int) -> None:
-    data = make_blobs_classification(
-        num_examples=64,
-        centers=torch.rand(num_centers, feature_size),
-    )
+def test_blobs_classification_num_centers(num_centers: int, feature_size: int) -> None:
+    data = BlobsClassification(centers=torch.rand(num_centers, feature_size)).generate((64,))
     assert isinstance(data, dict)
     assert len(data) == 2
     targets = data[ct.TARGET]
@@ -193,8 +148,8 @@ def test_make_blobs_classification_num_centers(num_centers: int, feature_size: i
     assert features.dtype == torch.float
 
 
-def test_make_blobs_classification_1_center() -> None:
-    data = make_blobs_classification(num_examples=64, centers=torch.rand(1, 4))
+def test_blobs_classification_1_center() -> None:
+    data = BlobsClassification(centers=torch.rand(1, 4)).generate((64,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert objects_are_equal(data[ct.TARGET], torch.zeros(64, dtype=torch.long))
@@ -205,31 +160,21 @@ def test_make_blobs_classification_1_center() -> None:
     assert features.dtype == torch.float
 
 
-def test_make_blobs_classification_same_random_seed(centers: torch.Tensor) -> None:
+def test_blobs_classification_same_random_seed(centers: torch.Tensor) -> None:
     assert objects_are_equal(
-        make_blobs_classification(
-            num_examples=64,
-            centers=centers,
-            rng=get_torch_generator(1),
-        ),
-        make_blobs_classification(
-            num_examples=64,
-            centers=centers,
-            rng=get_torch_generator(1),
-        ),
+        BlobsClassification(centers=centers).generate((64,), rng=get_torch_generator(1)),
+        BlobsClassification(centers=centers).generate((64,), rng=get_torch_generator(1)),
     )
 
 
-def test_make_blobs_classification_different_random_seeds(centers: torch.Tensor) -> None:
+def test_blobs_classification_different_random_seeds(centers: torch.Tensor) -> None:
     assert not objects_are_equal(
-        make_blobs_classification(
-            num_examples=64,
-            centers=centers,
-            rng=get_torch_generator(1),
-        ),
-        make_blobs_classification(
-            num_examples=64,
-            centers=centers,
-            rng=get_torch_generator(2),
-        ),
+        BlobsClassification(centers=centers).generate((64,), rng=get_torch_generator(1)),
+        BlobsClassification(centers=centers).generate((64,), rng=get_torch_generator(2)),
     )
+
+
+@pytest.mark.parametrize("size", [(0,), (2, 0), (4,), (2, 3)])
+def test_blobs_classification_generate_size(size: tuple[int, ...]) -> None:
+    data = BlobsClassification(torch.zeros(3, 2)).generate(size)
+    assert all(value.shape[: len(size)] == size for value in data.values())

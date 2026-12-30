@@ -7,5 +7,5 @@
 - A behaviour that is a composition of two classes is not a third class: there is no
   `AbsNormal`, use `Transform(Normal(), Unary("abs"))`.
 - A sequence generator is in `startorch.sequence` only if it needs a time axis.
-- A function that creates a dataset is `make_<name>`, and its class is `<Name>`.
+- A dataset is created by its class, `<Name>(...).generate(size)`.
 - The random number generator argument is always `rng`.

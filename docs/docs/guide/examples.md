@@ -60,7 +60,14 @@ The transformers of `startorch.transformer.example` work on the keys of a batch.
 
 ## Datasets
 
-The `make_*` functions create a flat batch, and each has a class that follows the contract:
+The datasets create independent examples, so `generate` accepts any leading dimensions:
 `BlobsClassification`, `CirclesClassification`, `MoonsClassification`,
 `HypercubeClassification`, `LinearRegression`, `Friedman1Regression`, `Friedman2Regression`,
 `Friedman3Regression`, `SparseUncorrelated` and `SwissRoll`.
+
+```pycon
+>>> from startorch.example import SwissRoll
+>>> SwissRoll().generate((2, 5))["feature"].shape
+torch.Size([2, 5, 3])
+
+```
