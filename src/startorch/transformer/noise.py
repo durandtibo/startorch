@@ -14,8 +14,8 @@ if TYPE_CHECKING:
 
 
 class Exponential(TensorTransformer):
-    r"""Implement a tensor transformer that samples values from exponential
-    distributions whose rates are the input values.
+    r"""Implement a tensor transformer that samples values from
+    exponential distributions whose rates are the input values.
 
     Example usage:
 

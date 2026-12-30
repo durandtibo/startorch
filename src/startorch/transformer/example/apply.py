@@ -1,4 +1,5 @@
-r"""Contain the transformer that applies a tensor transformer to a key."""
+r"""Contain the transformer that applies a tensor transformer to a
+key."""
 
 from __future__ import annotations
 

@@ -96,7 +96,8 @@ class Configurable(ABC):  # noqa: B024
 
 
 def is_config(config: dict, base: type) -> bool:
-    r"""Indicate if the input configuration builds an instance of a class.
+    r"""Indicate if the input configuration builds an instance of a
+    class.
 
     This function only checks if the value of the key ``_target_``
     is valid. It does not check the other values. If ``_target_``

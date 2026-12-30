@@ -20,7 +20,6 @@ The method has to follow these rules:
 ...
 ...     def generate(self, size, *, rng=None):
 ...         return self._generator.generate(size, rng=rng) ** 2
-...
 >>> generator = Square(3.0)
 >>> generator
 Square(generator=3.0)
@@ -41,7 +40,6 @@ with `size`.
 >>> class Zeros(ExampleGenerator):
 ...     def generate(self, size, *, rng=None):
 ...         return {"value": torch.zeros(size)}
-...
 >>> Zeros().generate((2,))
 {'value': tensor([0., 0.])}
 
