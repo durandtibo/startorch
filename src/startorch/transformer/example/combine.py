@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 import torch
 from typing_extensions import override
 
-from startorch.transformer.base import ExampleTransformer
+from startorch.transformer.example.base import ExampleTransformer
 from startorch.utils.keys import add_item, validate_keys
 from startorch.utils.tensor import linear, sine_wave
 

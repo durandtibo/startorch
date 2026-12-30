@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 
 def hist_sequence(
-    sequence: TensorGenerator,
+    generator: TensorGenerator,
     *,
     bins: int = 500,
     seq_len: int = 1000,
@@ -38,7 +38,7 @@ def hist_sequence(
     r"""Plot the distribution from a sequence generator.
 
     Args:
-        sequence: The sequence generator.
+        generator: The sequence generator.
         bins: The number of histogram bins.
         seq_len: The sequence length.
         batch_size: The batch size.
@@ -68,7 +68,7 @@ def hist_sequence(
     """
     check_package("matplotlib")
     values = _prepare_values(
-        sequence,
+        generator,
         seq_len=seq_len,
         batch_size=batch_size,
         num_batches=num_batches,
@@ -82,7 +82,7 @@ def hist_sequence(
 
 
 def plot_sequence(
-    sequence: TensorGenerator,
+    generator: TensorGenerator,
     *,
     seq_len: int = 128,
     batch_size: int = 1,
@@ -97,7 +97,7 @@ def plot_sequence(
     r"""Plot some sequences generated from a sequence generator.
 
     Args:
-        sequence: The sequence generator.
+        generator: The sequence generator.
         seq_len: The sequence length.
         batch_size: The batch size.
         num_batches: The number of batches.
@@ -127,7 +127,7 @@ def plot_sequence(
     """
     check_package("matplotlib")
     lines = _prepare_lines(
-        sequence,
+        generator,
         seq_len=seq_len,
         batch_size=batch_size,
         num_batches=num_batches,
@@ -143,7 +143,7 @@ def plot_sequence(
 
 
 def _prepare_values(
-    sequence: TensorGenerator,
+    generator: TensorGenerator,
     *,
     seq_len: int,
     batch_size: int,
@@ -155,7 +155,7 @@ def _prepare_values(
     r"""Generate the values of the histogram of a sequence generator.
 
     Args:
-        sequence: The sequence generator.
+        generator: The sequence generator.
         seq_len: The sequence length.
         batch_size: The batch size.
         num_batches: The number of batches to generate.
@@ -191,7 +191,7 @@ def _prepare_values(
     )
     batch = cat_along_batch(
         [
-            sequence.generate((batch_size, seq_len, feature_size), rng=rng)
+            generator.generate((batch_size, seq_len, feature_size), rng=rng)
             for _ in range(num_batches)
         ]
     )
@@ -199,7 +199,7 @@ def _prepare_values(
 
 
 def _prepare_lines(
-    sequence: TensorGenerator,
+    generator: TensorGenerator,
     *,
     seq_len: int,
     batch_size: int,
@@ -210,7 +210,7 @@ def _prepare_lines(
     r"""Generate the lines to plot from a sequence generator.
 
     Args:
-        sequence: The sequence generator.
+        generator: The sequence generator.
         seq_len: The sequence length.
         batch_size: The batch size.
         num_batches: The number of batches to generate.
@@ -246,7 +246,7 @@ def _prepare_lines(
     )
     lines = []
     for _ in range(num_batches):
-        batch = to_array(sequence.generate((batch_size, seq_len, feature_size), rng=rng))
+        batch = to_array(generator.generate((batch_size, seq_len, feature_size), rng=rng))
         lines.extend(batch[i, :, j] for i in range(batch_size) for j in range(feature_size))
     return lines
 

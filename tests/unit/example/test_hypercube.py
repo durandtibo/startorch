@@ -144,3 +144,9 @@ def test_hypercube_classification_different_random_seeds(noise_std: float) -> No
 def test_hypercube_classification_generate_size(size: tuple[int, ...]) -> None:
     data = HypercubeClassification(num_classes=2, feature_size=3).generate(size)
     assert all(value.shape[: len(size)] == size for value in data.values())
+
+
+def test_hypercube_classification_no_noise_by_default() -> None:
+    data = HypercubeClassification(num_classes=3, feature_size=4).generate((10,))
+    one_hot = torch.nn.functional.one_hot(data[ct.TARGET], num_classes=4)
+    assert objects_are_equal(data[ct.FEATURE], one_hot.float())

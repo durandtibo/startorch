@@ -30,7 +30,7 @@ class _TwoCurvesClassification(FlatExampleGenerator, ABC):
         shuffle: If ``True``, the examples are shuffled.
         noise_std: The standard deviation of the Gaussian noise.
         ratio: The proportion of the examples in the class 0, in the
-            range ``[0, 1)``.
+            range ``[0, 1]``.
 
     Raises:
         TypeError: if one of the parameters has an invalid type.
@@ -43,7 +43,7 @@ class _TwoCurvesClassification(FlatExampleGenerator, ABC):
         self._shuffle = shuffle
         self._noise_std = validate_noise_std(noise_std)
         validate_number(ratio, name="ratio")
-        validate_range(ratio, 0.0, 1.0, high_inclusive=False, name="ratio")
+        validate_range(ratio, 0.0, 1.0, name="ratio")
         self._ratio = float(ratio)
 
     def _generate_flat(
@@ -98,7 +98,7 @@ class CirclesClassification(_TwoCurvesClassification):
         factor: The scale factor between inner and outer
             circle in the range ``[0, 1)``.
         ratio: The proportion of the examples in the class 0, the
-            outer circle, in the range ``[0, 1)``.
+            outer circle, in the range ``[0, 1]``.
 
     Raises:
         TypeError: if one of the parameters is not valid.
@@ -156,7 +156,7 @@ class MoonsClassification(_TwoCurvesClassification):
         noise_std: The standard deviation of the Gaussian
             noise.
         ratio: The proportion of the examples in the class 0, the
-            outer half circle, in the range ``[0, 1)``.
+            outer half circle, in the range ``[0, 1]``.
 
     Raises:
         TypeError: if one of the parameters has an invalid type.

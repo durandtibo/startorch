@@ -10,7 +10,6 @@ __all__ = [
     "UNARY_OPS",
     "Cast",
     "Clamp",
-    "ExampleTransformer",
     "Logit",
     "Lut",
     "MaskSquare",
@@ -24,7 +23,7 @@ __all__ = [
     "Unary",
 ]
 
-from startorch.transformer.base import ExampleTransformer, TensorTransformer
+from startorch.transformer.base import TensorTransformer
 from startorch.transformer.lut import Lut
 from startorch.transformer.math import Cast, Clamp, Logit, Pow, Round
 from startorch.transformer.matrix import MaskSquare, Normalize

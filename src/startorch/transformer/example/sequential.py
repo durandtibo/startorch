@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from coola.validation import validate_not_empty
 
-from startorch.transformer.base import ExampleTransformer
+from startorch.transformer.example.base import ExampleTransformer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

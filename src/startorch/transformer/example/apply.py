@@ -9,7 +9,8 @@ __all__ = ["Apply"]
 
 from typing import TYPE_CHECKING
 
-from startorch.transformer.base import ExampleTransformer, TensorTransformer
+from startorch.transformer.base import TensorTransformer
+from startorch.transformer.example.base import ExampleTransformer
 from startorch.utils.keys import add_item, validate_keys
 
 if TYPE_CHECKING:

@@ -7,7 +7,7 @@ __all__ = ["Transform"]
 from typing import TYPE_CHECKING
 
 from startorch.example.base import ExampleGenerator
-from startorch.transformer.base import ExampleTransformer
+from startorch.transformer.example.base import ExampleTransformer
 
 if TYPE_CHECKING:
     import torch

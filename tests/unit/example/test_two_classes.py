@@ -35,9 +35,9 @@ def test_circles_classification_incorrect_factor(factor: float) -> None:
         CirclesClassification(factor=factor)
 
 
-@pytest.mark.parametrize("ratio", [-0.1, 1.0])
+@pytest.mark.parametrize("ratio", [-0.1, 1.1])
 def test_circles_classification_incorrect_ratio(ratio: float) -> None:
-    with pytest.raises(ValueError, match=r"ratio must be in the range \[0\.0, 1\.0\)"):
+    with pytest.raises(ValueError, match=r"ratio must be in the range \[0\.0, 1\.0\]"):
         CirclesClassification(ratio=ratio)
 
 
@@ -186,9 +186,9 @@ def test_moons_classification_incorrect_noise_std() -> None:
         MoonsClassification(noise_std=-1)
 
 
-@pytest.mark.parametrize("ratio", [-0.1, 1.0])
+@pytest.mark.parametrize("ratio", [-0.1, 1.1])
 def test_moons_classification_incorrect_ratio(ratio: float) -> None:
-    with pytest.raises(ValueError, match=r"ratio must be in the range \[0\.0, 1\.0\)"):
+    with pytest.raises(ValueError, match=r"ratio must be in the range \[0\.0, 1\.0\]"):
         MoonsClassification(ratio=ratio)
 
 
@@ -403,3 +403,12 @@ def test_two_curves_classification_bool_ratio(cls: type) -> None:
 def test_circles_classification_bool_factor() -> None:
     with pytest.raises(TypeError, match=r"factor must be a real number"):
         CirclesClassification(factor=False)
+
+
+@pytest.mark.parametrize("cls", [CirclesClassification, MoonsClassification])
+@pytest.mark.parametrize(("ratio", "expected"), [(0.0, [1, 1, 1, 1]), (1.0, [0, 0, 0, 0])])
+def test_two_curves_classification_single_class(
+    cls: type, ratio: float, expected: list[int]
+) -> None:
+    data = cls(ratio=ratio).generate((4,))
+    assert data[ct.TARGET].tolist() == expected
