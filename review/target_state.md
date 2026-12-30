@@ -262,7 +262,7 @@ one. Each step updates its tests, docs and notebooks.
 | 3    | `bugfix/early-errors`             | Section 2.2: bounds, change points, finite parameters, error types, plot arguments.                 | F9 - F13 | yes (errors) | #1066 |
 | 4    | `refactor/prepare-law-parameters` | The helper of section 3.2.                                                                          | F14, F15 | yes (dtype)  | #1067 |
 | 5    | `refactor/simplify-generators`    | `_BinaryGenerator`, `BlobsClassification`, `SwissRoll` corners.                                     | F18      | yes (values) | #1068 |
-| 6    | `feat/consistent-api`             | `ExampleTransformer`, `Shaped`, defaults, `ratio`, plot argument name, `Size`.                      | F16, F17 | yes          |    |
+| 6    | `feat/consistent-api`             | `ExampleTransformer`, `Shaped`, defaults, `ratio`, plot argument name, `Size`.                      | F16, F17 | yes          | #1069 |
 | 7    | `docs/update-properties`          | Properties of section 1 in the user guide, `figsize` docstrings.                                    | F19      | no           |    |
 
 Steps 1 and 2 go first because they fix results that are wrong without an error. Step 3 does not
