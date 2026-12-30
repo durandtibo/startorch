@@ -88,6 +88,8 @@ there is one class for each behaviour.
 - Check the size in the base classes of the generators, add `sequence.SequenceGenerator` (#1040).
 - Apply one device rule with `utils.device.get_device` and remove `example.Cache` (#1041).
 - Resolve and check the arguments once, at construction (#1042).
+- Move `Linear`, `SineWave` and `Vanilla` to `tensor` and remove the one-line factories and
+  `Identity` (#1043).
 
 ### Other behaviour changes
 
