@@ -22,6 +22,7 @@ from startorch.tensor import (
     HalfCauchy,
     HalfNormal,
     Integer,
+    Laplace,
     LogNormal,
     LogUniform,
     NegativeBinomial,
@@ -58,7 +59,10 @@ GENERATORS = [
     Beta(),
     Gamma(),
     StudentT(3.0),
+    Laplace(),
+    Laplace(min_value=-1.0, max_value=1.0),
 ]
+BOUNDED = [Normal, Cauchy, LogNormal, HalfNormal, HalfCauchy, Exponential, Laplace]
 
 ##########################################
 #     Tests shared by distributions     #
@@ -106,26 +110,26 @@ def test_distribution_generate_dtype(generator: TensorGenerator) -> None:
 ############################
 
 
-@pytest.mark.parametrize("cls", [Normal, Cauchy, LogNormal, HalfNormal, HalfCauchy, Exponential])
+@pytest.mark.parametrize("cls", BOUNDED)
 def test_distribution_bounds(cls: type[TensorGenerator]) -> None:
     values = cls(min_value=0.5, max_value=1.5).generate((1000,), rng=make_torch_generator(1))
     assert torch.all((values >= 0.5) & (values <= 1.5))
 
 
-@pytest.mark.parametrize("cls", [Normal, Cauchy, LogNormal, HalfNormal, HalfCauchy, Exponential])
+@pytest.mark.parametrize("cls", BOUNDED)
 def test_distribution_generator_bounds(cls: type[TensorGenerator]) -> None:
     generator = cls(min_value=Uniform(0.5, 1.0), max_value=Uniform(1.0, 1.5))
     values = generator.generate((1000,), rng=make_torch_generator(1))
     assert torch.all((values >= 0.5) & (values <= 1.5))
 
 
-@pytest.mark.parametrize("cls", [Normal, Cauchy, LogNormal, HalfNormal, HalfCauchy, Exponential])
+@pytest.mark.parametrize("cls", BOUNDED)
 def test_distribution_incorrect_constant_bounds(cls: type[TensorGenerator]) -> None:
     with pytest.raises(ValueError, match=r"`min_value` that is higher than"):
         cls(min_value=2.0, max_value=1.0)
 
 
-@pytest.mark.parametrize("cls", [Normal, Cauchy, LogNormal, HalfNormal, HalfCauchy, Exponential])
+@pytest.mark.parametrize("cls", BOUNDED)
 def test_distribution_incorrect_sampled_bounds(cls: type[TensorGenerator]) -> None:
     generator = cls(min_value=Uniform(2.0, 3.0), max_value=1.0)
     with pytest.raises(ValueError, match=r"`min_value` that is higher than"):
@@ -146,6 +150,7 @@ def test_distribution_incorrect_sampled_bounds(cls: type[TensorGenerator]) -> No
         (Cauchy, "scale"),
         (HalfCauchy, "scale"),
         (Exponential, "rate"),
+        (Laplace, "scale"),
         (Poisson, "rate"),
     ],
 )
@@ -163,6 +168,7 @@ def test_distribution_incorrect_constant_parameter(cls: type[TensorGenerator], n
         (Cauchy, "scale"),
         (HalfCauchy, "scale"),
         (Exponential, "rate"),
+        (Laplace, "scale"),
         (Poisson, "rate"),
     ],
 )

@@ -13,6 +13,7 @@ __all__ = [
     "EXPONENTIAL",
     "HALF_CAUCHY",
     "HALF_NORMAL",
+    "LAPLACE",
     "NORMAL",
     "Law",
     "sample_between",
@@ -90,6 +91,13 @@ HALF_CAUCHY = Law(
     sf=lambda z: torch.atan2(torch.ones_like(z), z) * 2.0 / math.pi,
     isf=lambda p: 1.0 / torch.tan(p * math.pi / 2.0),
     low=0.0,
+)
+
+LAPLACE = Law(
+    cdf=lambda z: torch.where(z < 0, 0.5 * torch.exp(z), 1.0 - 0.5 * torch.exp(-z)),
+    icdf=lambda p: torch.where(p < 0.5, torch.log(2.0 * p), -torch.log(2.0 * (1.0 - p))),
+    sf=lambda z: torch.where(z < 0, 1.0 - 0.5 * torch.exp(z), 0.5 * torch.exp(-z)),
+    isf=lambda p: torch.where(p < 0.5, -torch.log(2.0 * p), torch.log(2.0 * (1.0 - p))),
 )
 
 EXPONENTIAL = Law(

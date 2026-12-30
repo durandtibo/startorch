@@ -16,6 +16,7 @@ from startorch.random import (
     gamma,
     half_cauchy,
     half_normal,
+    laplace,
     log_normal,
     negative_binomial,
     normal,
@@ -26,6 +27,7 @@ from startorch.random.laws import (
     EXPONENTIAL,
     HALF_CAUCHY,
     HALF_NORMAL,
+    LAPLACE,
     NORMAL,
     Law,
     sample_truncated,
@@ -64,6 +66,10 @@ def ks_statistic(values: torch.Tensor, cdf: Callable[[torch.Tensor], torch.Tenso
         (EXPONENTIAL, 0.0, math.inf),
         (EXPONENTIAL, 1.0, 5.0),
         (EXPONENTIAL, 50.0, 51.0),
+        (LAPLACE, -math.inf, math.inf),
+        (LAPLACE, -1.0, 2.0),
+        (LAPLACE, 20.0, 21.0),
+        (LAPLACE, -21.0, -20.0),
     ],
 )
 def test_sample_truncated_law(law: Law, min_value: float, max_value: float) -> None:
@@ -152,3 +158,9 @@ def test_student_t_variance() -> None:
     )
     # variance = df / (df - 2)
     assert torch.allclose(values.var(), torch.tensor(1.25), rtol=0.03)
+
+
+def test_laplace_unbounded_law() -> None:
+    values = laplace(torch.zeros(NUM_SAMPLES), torch.ones(NUM_SAMPLES), rng=make_torch_generator(1))
+    cdf = LAPLACE.cdf
+    assert ks_statistic(values.double(), cdf) < CRITICAL_VALUE

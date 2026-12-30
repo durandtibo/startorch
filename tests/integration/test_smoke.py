@@ -96,6 +96,7 @@ TENSOR_GENERATORS = {
     "tensor.Beta": {},
     "tensor.Gamma": {},
     "tensor.StudentT": {"df": 3.0},
+    "tensor.Laplace": {},
 }
 
 EXAMPLE_GENERATORS = {
@@ -539,6 +540,7 @@ POSITIONAL_PARAMETERS = {
     "tensor.Beta": ["alpha", "beta"],
     "tensor.Gamma": ["concentration", "rate"],
     "tensor.StudentT": ["df", "loc", "scale"],
+    "tensor.Laplace": ["loc", "scale"],
 }
 
 
