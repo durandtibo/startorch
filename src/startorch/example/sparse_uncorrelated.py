@@ -8,14 +8,14 @@ __all__ = ["make_sparse_uncorrelated_regression"]
 
 from typing import TYPE_CHECKING
 
-import torch
-
 from startorch import constants as ct
-from startorch.random import normal, rand_normal
+from startorch.random import rand_normal
 from startorch.utils.validation import check_feature_size, check_num_examples, check_std
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
+
+    import torch
 
 
 def make_sparse_uncorrelated_regression(
@@ -38,7 +38,8 @@ def make_sparse_uncorrelated_regression(
             only 4 are actually used to compute the targets.
             The remaining features are independent of targets.
         noise_std: The standard deviation of the Gaussian
-            noise.
+            noise added to the targets. If ``0``, the targets are
+            noise free.
         generator: An optional random generator.
 
     Returns:
@@ -69,9 +70,7 @@ def make_sparse_uncorrelated_regression(
     check_std(noise_std, "noise_std")
 
     features = rand_normal(size=(num_examples, feature_size), generator=generator)
-    targets = normal(
-        mean=(features[:, 0] + 2 * features[:, 1] - 2 * features[:, 2] - 1.5 * features[:, 3]),
-        std=torch.ones(num_examples),
-        generator=generator,
-    )
+    targets = features[:, 0] + 2 * features[:, 1] - 2 * features[:, 2] - 1.5 * features[:, 3]
+    if noise_std > 0.0:
+        targets += rand_normal(size=(num_examples,), std=noise_std, generator=generator)
     return {ct.TARGET: targets, ct.FEATURE: features}
