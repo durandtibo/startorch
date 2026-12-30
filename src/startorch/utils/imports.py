@@ -9,18 +9,13 @@ __all__ = [
     "is_matplotlib_available",
     "is_objectory_available",
     "is_plotly_available",
-    "matplotlib_available",
-    "objectory_available",
-    "plotly_available",
 ]
 
-from typing import TYPE_CHECKING, Any
-
-from coola.utils import package_available
-from coola.utils.imports import decorator_package_available
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
+from coola.utils.imports import (
+    availability_cache,
+    module_available,
+    raise_package_missing_error,
+)
 
 ######################
 #     matplotlib     #
@@ -31,7 +26,8 @@ def check_matplotlib() -> None:
     r"""Check if the ``matplotlib`` package is installed.
 
     Raises:
-        RuntimeError: if the ``matplotlib`` package is not installed.
+        MissingPackageError: if the ``matplotlib`` package is not
+            installed.
 
     Example usage:
 
@@ -43,54 +39,27 @@ def check_matplotlib() -> None:
     ```
     """
     if not is_matplotlib_available():
-        msg = (
-            "'matplotlib' package is required but not installed. "
-            "You can install 'matplotlib' package with the command:\n\n"
-            "pip install matplotlib\n"
-        )
-        raise RuntimeError(msg)
+        raise_package_missing_error("matplotlib")
 
 
+@availability_cache
 def is_matplotlib_available() -> bool:
-    r"""Indicate if the ``matplotlib`` package is installed or not.
+    r"""Indicate if the ``matplotlib`` package is installed and can be
+    imported.
+
+    Returns:
+        ``True`` if ``matplotlib`` is available otherwise ``False``.
 
     Example usage:
 
     ```pycon
 
     >>> from startorch.utils.imports import is_matplotlib_available
-    >>> is_matplotlib_available()
+    >>> is_matplotlib_available()  # doctest: +SKIP
 
     ```
     """
-    return package_available("matplotlib")
-
-
-def matplotlib_available(fn: Callable[..., Any]) -> Callable[..., Any]:
-    r"""Implement a decorator to execute a function only if
-    ``matplotlib`` package is installed.
-
-    Args:
-        fn: The function to execute.
-
-    Returns:
-        A wrapper around ``fn`` if ``matplotlib`` package is installed,
-            otherwise ``None``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.utils.imports import matplotlib_available
-    >>> @matplotlib_available
-    ... def my_function(n: int = 0) -> int:
-    ...     return 42 + n
-    ...
-    >>> my_function()
-
-    ```
-    """
-    return decorator_package_available(fn, is_matplotlib_available)
+    return module_available("matplotlib")
 
 
 #####################
@@ -102,7 +71,8 @@ def check_objectory() -> None:
     r"""Check if the ``objectory`` package is installed.
 
     Raises:
-        RuntimeError: if the ``objectory`` package is not installed.
+        MissingPackageError: if the ``objectory`` package is not
+            installed.
 
     Example usage:
 
@@ -114,16 +84,13 @@ def check_objectory() -> None:
     ```
     """
     if not is_objectory_available():
-        msg = (
-            "'objectory' package is required but not installed. "
-            "You can install 'objectory' package with the command:\n\n"
-            "pip install objectory\n"
-        )
-        raise RuntimeError(msg)
+        raise_package_missing_error("objectory")
 
 
+@availability_cache
 def is_objectory_available() -> bool:
-    r"""Indicate if the ``objectory`` package is installed or not.
+    r"""Indicate if the ``objectory`` package is installed and can be
+    imported.
 
     Returns:
         ``True`` if ``objectory`` is available otherwise ``False``.
@@ -133,38 +100,11 @@ def is_objectory_available() -> bool:
     ```pycon
 
     >>> from startorch.utils.imports import is_objectory_available
-    >>> is_objectory_available()
+    >>> is_objectory_available()  # doctest: +SKIP
 
     ```
     """
-    return package_available("objectory")
-
-
-def objectory_available(fn: Callable[..., Any]) -> Callable[..., Any]:
-    r"""Implement a decorator to execute a function only if ``objectory``
-    package is installed.
-
-    Args:
-        fn: The function to execute.
-
-    Returns:
-        A wrapper around ``fn`` if ``objectory`` package is installed,
-            otherwise ``None``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.utils.imports import objectory_available
-    >>> @objectory_available
-    ... def my_function(n: int = 0) -> int:
-    ...     return 42 + n
-    ...
-    >>> my_function()
-
-    ```
-    """
-    return decorator_package_available(fn, is_objectory_available)
+    return module_available("objectory")
 
 
 ##################
@@ -176,7 +116,8 @@ def check_plotly() -> None:
     r"""Check if the ``plotly`` package is installed.
 
     Raises:
-        RuntimeError: if the ``plotly`` package is not installed.
+        MissingPackageError: if the ``plotly`` package is not
+            installed.
 
     Example usage:
 
@@ -188,51 +129,24 @@ def check_plotly() -> None:
     ```
     """
     if not is_plotly_available():
-        msg = (
-            "'plotly' package is required but not installed. "
-            "You can install 'plotly' package with the command:\n\n"
-            "pip install plotly\n"
-        )
-        raise RuntimeError(msg)
+        raise_package_missing_error("plotly")
 
 
+@availability_cache
 def is_plotly_available() -> bool:
-    r"""Indicate if the ``plotly`` package is installed or not.
+    r"""Indicate if the ``plotly`` package is installed and can be
+    imported.
+
+    Returns:
+        ``True`` if ``plotly`` is available otherwise ``False``.
 
     Example usage:
 
     ```pycon
 
     >>> from startorch.utils.imports import is_plotly_available
-    >>> is_plotly_available()
+    >>> is_plotly_available()  # doctest: +SKIP
 
     ```
     """
-    return package_available("plotly")
-
-
-def plotly_available(fn: Callable[..., Any]) -> Callable[..., Any]:
-    r"""Implement a decorator to execute a function only if ``plotly``
-    package is installed.
-
-    Args:
-        fn: The function to execute.
-
-    Returns:
-        A wrapper around ``fn`` if ``plotly`` package is installed,
-            otherwise ``None``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.utils.imports import plotly_available
-    >>> @plotly_available
-    ... def my_function(n: int = 0) -> int:
-    ...     return 42 + n
-    ...
-    >>> my_function()
-
-    ```
-    """
-    return decorator_package_available(fn, is_plotly_available)
+    return module_available("plotly")
