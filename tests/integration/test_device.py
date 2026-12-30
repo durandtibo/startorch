@@ -11,7 +11,7 @@ from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch import example, random, sequence, tensor, transformer
-from startorch.transformer.example import MissingValues
+from startorch.transformer.example import BlockMissing, MissingValues
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -138,6 +138,7 @@ def test_random_function_parameters_on_another_device(
 
 CORRUPTIONS = {
     "missing_values": lambda: MissingValues("x", rate=0.5),
+    "block_missing": lambda: BlockMissing("x", num_blocks=2, length=2),
 }
 
 

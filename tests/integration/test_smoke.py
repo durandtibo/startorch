@@ -156,6 +156,7 @@ EXAMPLE_TRANSFORMERS = {
         "transformers": [config("transformer.example.Remove", keys=["missing"], missing_ok=True)]
     },
     "transformer.example.MissingValues": {"key": "a", "rate": 0.5},
+    "transformer.example.BlockMissing": {"key": "a", "num_blocks": 1, "length": 2},
 }
 
 # The generators whose values are not of the default floating data type.
@@ -185,6 +186,12 @@ def tensor_input(name: str) -> torch.Tensor:
     if name == "transformer.Lut":
         return torch.tensor([[0, 1], [1, 0]])
     return torch.full((3, 3), 0.5)
+
+
+def example_input(name: str) -> dict[str, torch.Tensor]:
+    if name == "transformer.example.BlockMissing":
+        return {"a": torch.ones(2, 4), "b": torch.ones(2, 4)}
+    return {"a": torch.ones(2), "b": torch.ones(2)}
 
 
 def test_every_class_has_a_case() -> None:
@@ -323,9 +330,9 @@ def test_tensor_transformer_output_does_not_share_input(name: str) -> None:
 
 @pytest.mark.parametrize("name", EXAMPLE_TRANSFORMERS)
 def test_example_transformer_does_not_change_input(name: str) -> None:
-    data = {"a": torch.ones(2), "b": torch.ones(2)}
+    data = example_input(name)
     make(EXAMPLE_TRANSFORMERS, name).transform(data, rng=make_torch_generator(1))
-    assert objects_are_equal(data, {"a": torch.ones(2), "b": torch.ones(2)})
+    assert objects_are_equal(data, example_input(name))
 
 
 ################################
@@ -367,7 +374,7 @@ def test_tensor_transformer_pickle(name: str) -> None:
 def test_example_transformer_pickle(name: str) -> None:
     transformer = make(EXAMPLE_TRANSFORMERS, name)
     restored = send_to_process(transformer)
-    data = {"a": torch.ones(2), "b": torch.ones(2)}
+    data = example_input(name)
     assert objects_are_equal(
         restored.transform(data, rng=make_torch_generator(1)),
         transformer.transform(data, rng=make_torch_generator(1)),
@@ -554,6 +561,7 @@ POSITIONAL_PARAMETERS = {
     "tensor.Dirichlet": ["concentration"],
     "tensor.LowRank": ["factor"],
     "transformer.example.MissingValues": ["key", "rate"],
+    "transformer.example.BlockMissing": ["key", "num_blocks", "length"],
 }
 
 

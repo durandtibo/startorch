@@ -9,6 +9,7 @@ device of the input.
 from __future__ import annotations
 
 __all__ = [
+    "BlockMissing",
     "MissingValues",
 ]
 
@@ -16,7 +17,13 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 import torch
-from coola.validation import validate_isinstance, validate_number, validate_range
+from coola.validation import (
+    validate_ge,
+    validate_int,
+    validate_isinstance,
+    validate_number,
+    validate_range,
+)
 
 from startorch.transformer.example.base import ExampleTransformer
 from startorch.utils.keys import add_item, validate_keys
@@ -186,4 +193,92 @@ class MissingValues(_Corruption):
     ) -> tuple[torch.Tensor, torch.Tensor]:
         _validate_floating(value, self._key)
         mask = _sample_uniform(value.shape, value, rng) < self._rate
+        return value.masked_fill(mask, float("nan")), mask
+
+
+class BlockMissing(_Corruption):
+    r"""Implement a transformer that removes intervals of time series.
+
+    For each sequence, ``num_blocks`` intervals of ``length`` time
+    steps are removed: all the features of these steps are set to
+    ``nan``. The start of each interval is uniform over the positions
+    where it fits, so intervals can overlap. A mask, which has the shape
+    of the value and is ``True`` for the missing values, is added to the
+    data.
+
+    Args:
+        key: The key of the value to corrupt, a floating tensor of
+            shape ``(batch, seq, *feature)``.
+        num_blocks: The number of intervals of each sequence.
+        length: The number of time steps of an interval, at least 1.
+        mask_key: The key of the mask. ``None`` means
+            ``"<key>_missing"``.
+        exist_ok: If ``False``, an exception is raised if the mask key
+            already exists.
+
+    Raises:
+        TypeError: if ``num_blocks`` or ``length`` is not an integer or
+            ``exist_ok`` is not a ``bool``.
+        ValueError: if ``num_blocks`` is negative, ``length`` is lower
+            than 1 or ``mask_key`` is ``key``.
+        KeyError: at transformation, if ``key`` is missing, or if the
+            mask key exists and ``exist_ok`` is ``False``.
+        TypeError: at transformation, if the value is not floating.
+        ValueError: at transformation, if the value has less than 2
+            dimensions, or if an interval does not fit in a non-empty
+            sequence.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.transformer.example import BlockMissing
+    >>> transformer = BlockMissing("x", num_blocks=1, length=3)
+    >>> transformer.transform({"x": torch.ones(2, 3)})
+    {'x': tensor([[nan, nan, nan],
+            [nan, nan, nan]]), 'x_missing': tensor([[True, True, True],
+            [True, True, True]])}
+
+    ```
+    """
+
+    def __init__(
+        self,
+        key: str,
+        num_blocks: int,
+        length: int,
+        *,
+        mask_key: str | None = None,
+        exist_ok: bool = False,
+    ) -> None:
+        mask_key = f"{key}_missing" if mask_key is None else mask_key
+        super().__init__(key, extra_key=mask_key, exist_ok=exist_ok)
+        validate_int(num_blocks, name="num_blocks")
+        validate_ge(num_blocks, 0, name="num_blocks")
+        validate_int(length, name="length")
+        validate_ge(length, 1, name="length")
+        self._num_blocks = int(num_blocks)
+        self._length = int(length)
+        self._mask_key = mask_key
+
+    def _corrupt(
+        self, value: torch.Tensor, *, rng: torch.Generator | None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        _validate_floating(value, self._key)
+        if value.ndim < 2:
+            msg = (
+                f"The value of {self._key!r} has to have the shape (batch, seq, *feature) "
+                f"(received {tuple(value.shape)})"
+            )
+            raise ValueError(msg)
+        batch_size, seq_len = value.shape[:2]
+        if 0 < seq_len < self._length:
+            msg = f"`length`={self._length} does not fit in sequences of length {seq_len}"
+            raise ValueError(msg)
+        uniform = _sample_uniform((batch_size, self._num_blocks), value, rng)
+        starts = (uniform * (seq_len - self._length + 1)).long().unsqueeze(-1)
+        steps = torch.arange(seq_len, device=value.device)
+        removed = ((steps >= starts) & (steps < starts + self._length)).any(dim=1)
+        mask = removed.view(batch_size, seq_len, *[1] * (value.ndim - 2)).expand_as(value).clone()
         return value.masked_fill(mask, float("nan")), mask
