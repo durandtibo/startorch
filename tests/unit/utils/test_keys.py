@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from startorch.transformer.utils import add_item, validate_keys
+from startorch.utils.keys import add_item, validate_keys
 
 ##############################
 #     Tests for add_item     #

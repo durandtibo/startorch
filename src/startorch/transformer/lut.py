@@ -7,6 +7,7 @@ __all__ = ["Lut"]
 from typing import TYPE_CHECKING
 
 from coola.utils.tensor import to_tensor
+from typing_extensions import override
 
 from startorch.transformer.base import TensorTransformer
 
@@ -49,11 +50,12 @@ class Lut(TensorTransformer):
             msg = "`weights` has to be a tensor with at least 1 dimension (received a scalar)"
             raise ValueError(msg)
 
+    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
-        rng: torch.Generator | None = None,  # noqa: ARG002
+        rng: torch.Generator | None = None,
     ) -> torch.Tensor:
         # A 0-d index gives a view of the table, so the result is copied.
         return self._weights.to(tensor.device)[tensor].clone()

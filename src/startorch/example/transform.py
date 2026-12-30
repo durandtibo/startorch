@@ -31,7 +31,7 @@ class Transform(ExampleGenerator):
     >>> from startorch.transformer import Unary
     >>> from startorch.transformer.example import Apply
     >>> generator = Transform(
-    ...     Fields({"a": -1.0}), Apply(Unary("abs"), input="a", output="b")
+    ...     Fields({"a": -1.0}), Apply(Unary("abs"), input_key="a", output_key="b")
     ... )
     >>> generator.generate((2,))
     {'a': tensor([-1., -1.]), 'b': tensor([1., 1.])}

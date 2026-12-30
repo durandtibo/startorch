@@ -14,26 +14,26 @@ from startorch.transformer.example import Apply
 
 def test_apply_transform() -> None:
     data = {"a": torch.tensor([-1.0])}
-    out = Apply(Unary("abs"), input="a", output="b").transform(data)
+    out = Apply(Unary("abs"), input_key="a", output_key="b").transform(data)
     assert objects_are_equal(out, {"a": torch.tensor([-1.0]), "b": torch.tensor([1.0])})
 
 
 def test_apply_transform_does_not_change_data() -> None:
     data = {"a": torch.tensor([-1.0])}
-    Apply(Unary("abs"), input="a", output="a", exist_ok=True).transform(data)
+    Apply(Unary("abs"), input_key="a", output_key="a", exist_ok=True).transform(data)
     assert objects_are_equal(data, {"a": torch.tensor([-1.0])})
 
 
 def test_apply_transform_missing_key() -> None:
     with pytest.raises(KeyError, match=r"Missing key: a"):
-        Apply(Unary("abs"), input="a", output="b").transform({})
+        Apply(Unary("abs"), input_key="a", output_key="b").transform({})
 
 
 def test_apply_transform_existing_output() -> None:
     with pytest.raises(KeyError, match=r"Key a already exists"):
-        Apply(Unary("abs"), input="a", output="a").transform({"a": torch.ones(1)})
+        Apply(Unary("abs"), input_key="a", output_key="a").transform({"a": torch.ones(1)})
 
 
 def test_apply_incorrect_exist_ok() -> None:
     with pytest.raises(TypeError, match=r"exist_ok must be"):
-        Apply(transformer=Unary("abs"), input="a", output="b", exist_ok="no")
+        Apply(transformer=Unary("abs"), input_key="a", output_key="b", exist_ok="no")

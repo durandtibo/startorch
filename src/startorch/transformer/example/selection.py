@@ -8,8 +8,10 @@ __all__ = ["Remove", "Select"]
 
 from typing import TYPE_CHECKING
 
+from typing_extensions import override
+
 from startorch.transformer.base import ExampleTransformer
-from startorch.transformer.utils import validate_keys
+from startorch.utils.keys import validate_keys
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -50,11 +52,12 @@ class Select(ExampleTransformer):
         validate_isinstance(missing_ok, bool, name="missing_ok")
         self._missing_ok = missing_ok
 
+    @override
     def transform(
         self,
         data: dict[str, torch.Tensor],
         *,
-        rng: torch.Generator | None = None,  # noqa: ARG002
+        rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:
         if not self._missing_ok:
             validate_keys(data=data, keys=self._keys)
@@ -94,11 +97,12 @@ class Remove(ExampleTransformer):
         validate_isinstance(missing_ok, bool, name="missing_ok")
         self._missing_ok = missing_ok
 
+    @override
     def transform(
         self,
         data: dict[str, torch.Tensor],
         *,
-        rng: torch.Generator | None = None,  # noqa: ARG002
+        rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:
         if not self._missing_ok:
             validate_keys(data=data, keys=self._keys)

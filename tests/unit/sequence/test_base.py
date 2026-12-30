@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
+from typing_extensions import override
 
 from startorch.sequence import SequenceGenerator
 
@@ -12,11 +13,12 @@ from startorch.sequence import SequenceGenerator
 
 
 class Zeros(SequenceGenerator):
+    @override
     def _generate(
         self,
         size: tuple[int, ...],
         *,
-        rng: torch.Generator | None,  # noqa: ARG002
+        rng: torch.Generator | None,
     ) -> torch.Tensor:
         return torch.zeros(size)
 

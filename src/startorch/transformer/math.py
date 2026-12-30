@@ -9,6 +9,8 @@ from coola.validation import validate_finite, validate_ge, validate_int, validat
 
 __all__ = ["Cast", "Clamp", "Logit", "Pow", "Round"]
 
+from typing_extensions import override
+
 from startorch.transformer.base import TensorTransformer
 from startorch.utils.validation import resolve_dtype
 
@@ -20,12 +22,13 @@ class Clamp(TensorTransformer):
     r"""Implement a tensor transformer that clamps the values.
 
     Args:
-        min: The lower bound, or ``None``.
-        max: The upper bound, or ``None``.
+        min_value: The lower bound, or ``None``.
+        max_value: The upper bound, or ``None``.
 
     Raises:
-        ValueError: if ``min`` and ``max`` are both ``None``, if one is
-            ``nan`` or if ``min`` is higher than ``max``.
+        ValueError: if ``min_value`` and ``max_value`` are both
+            ``None``, if one is ``nan`` or if ``min_value`` is higher
+            than ``max_value``.
 
     Example usage:
 
@@ -33,32 +36,33 @@ class Clamp(TensorTransformer):
 
     >>> import torch
     >>> from startorch.transformer import Clamp
-    >>> transformer = Clamp(min=0.0, max=1.0)
+    >>> transformer = Clamp(min_value=0.0, max_value=1.0)
     >>> transformer.transform(torch.tensor([-1.0, 0.5, 2.0]))
     tensor([0.0000, 0.5000, 1.0000])
 
     ```
     """
 
-    def __init__(self, min: float | None = None, max: float | None = None) -> None:  # noqa: A002
+    def __init__(self, min_value: float | None = None, max_value: float | None = None) -> None:
         super().__init__()
-        if min is None and max is None:
-            msg = "`min` and `max` cannot be both None"
+        if min_value is None and max_value is None:
+            msg = "`min_value` and `max_value` cannot be both None"
             raise ValueError(msg)
-        if min is not None:
-            validate_ge(min, -math.inf, name="min")
-        if max is not None:
-            validate_ge(max, -math.inf if min is None else min, name="max")
-        self._min = min
-        self._max = max
+        if min_value is not None:
+            validate_ge(min_value, -math.inf, name="min_value")
+        if max_value is not None:
+            validate_ge(max_value, -math.inf if min_value is None else min_value, name="max_value")
+        self._min_value = min_value
+        self._max_value = max_value
 
+    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
-        rng: torch.Generator | None = None,  # noqa: ARG002
+        rng: torch.Generator | None = None,
     ) -> torch.Tensor:
-        return tensor.clamp(self._min, self._max)
+        return tensor.clamp(self._min_value, self._max_value)
 
 
 class Pow(TensorTransformer):
@@ -88,11 +92,12 @@ class Pow(TensorTransformer):
         validate_finite(exponent, name="exponent")
         self._exponent = exponent
 
+    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
-        rng: torch.Generator | None = None,  # noqa: ARG002
+        rng: torch.Generator | None = None,
     ) -> torch.Tensor:
         return tensor.pow(self._exponent)
 
@@ -124,11 +129,12 @@ class Round(TensorTransformer):
         validate_int(decimals, name="decimals")
         self._decimals = decimals
 
+    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
-        rng: torch.Generator | None = None,  # noqa: ARG002
+        rng: torch.Generator | None = None,
     ) -> torch.Tensor:
         return tensor.round(decimals=self._decimals)
 
@@ -162,11 +168,12 @@ class Logit(TensorTransformer):
             validate_range(eps, 0.0, 0.5, name="eps")
         self._eps = eps
 
+    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
-        rng: torch.Generator | None = None,  # noqa: ARG002
+        rng: torch.Generator | None = None,
     ) -> torch.Tensor:
         return tensor.logit(self._eps)
 
@@ -198,10 +205,11 @@ class Cast(TensorTransformer):
         super().__init__()
         self._dtype = resolve_dtype(dtype)
 
+    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
-        rng: torch.Generator | None = None,  # noqa: ARG002
+        rng: torch.Generator | None = None,
     ) -> torch.Tensor:
         return tensor.to(self._dtype, copy=True)
