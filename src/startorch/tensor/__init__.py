@@ -27,6 +27,7 @@ __all__ = [
     "Multinomial",
     "NegativeBinomial",
     "Normal",
+    "Pareto",
     "Permutation",
     "Poisson",
     "Shaped",
@@ -53,6 +54,7 @@ from startorch.tensor.linear import Linear
 from startorch.tensor.math import Add, Div, Fmod, Mul, Sub
 from startorch.tensor.matrix import Eye, Permutation
 from startorch.tensor.normal import HalfNormal, LogNormal, Normal
+from startorch.tensor.pareto import Pareto
 from startorch.tensor.poisson import Poisson
 from startorch.tensor.shaped import Shaped
 from startorch.tensor.student_t import StudentT

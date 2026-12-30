@@ -24,6 +24,7 @@ from startorch.random import (
     log_uniform,
     negative_binomial,
     normal,
+    pareto,
     student_t,
     uniform,
     weibull,
@@ -1240,3 +1241,54 @@ def test_fill_bounds_incorrect_order() -> None:
 def test_fill_bounds_incorrect_shape() -> None:
     with pytest.raises(ValueError, match=r"Incorrect shapes"):
         _fill_bounds(torch.ones(2), torch.ones(3), None)
+
+
+############################
+#     Tests for pareto     #
+############################
+
+
+def test_pareto_shape() -> None:
+    assert pareto(torch.ones(2, 3), torch.ones(2, 3)).shape == (2, 3)
+
+
+def test_pareto_bounds() -> None:
+    values = pareto(
+        torch.full((1000,), 2.0),
+        torch.ones(1000),
+        min_value=torch.full((1000,), 2.0),
+        max_value=torch.full((1000,), 3.0),
+        rng=make_torch_generator(1),
+    )
+    assert torch.all((values >= 2.0) & (values <= 3.0))
+
+
+def test_pareto_min_value_below_scale() -> None:
+    values = pareto(
+        torch.full((100,), 2.0),
+        torch.full((100,), 5.0),
+        min_value=torch.zeros(100),
+        rng=make_torch_generator(1),
+    )
+    assert torch.all(values >= 5.0)
+
+
+def test_pareto_same_seed() -> None:
+    ones = torch.ones(10)
+    assert objects_are_equal(
+        pareto(ones, ones, rng=make_torch_generator(1)),
+        pareto(ones, ones, rng=make_torch_generator(1)),
+    )
+
+
+@pytest.mark.parametrize(
+    ("concentration", "scale", "name"), [(0.0, 1.0, "concentration"), (1.0, 0.0, "scale")]
+)
+def test_pareto_incorrect_parameter(concentration: float, scale: float, name: str) -> None:
+    with pytest.raises(ValueError, match=rf"All the `{name}` values have to be greater than 0"):
+        pareto(torch.tensor([concentration]), torch.tensor([scale]))
+
+
+def test_pareto_max_value_below_scale() -> None:
+    with pytest.raises(ValueError, match=r"`scale` that is higher than"):
+        pareto(torch.ones(1), torch.full((1,), 2.0), max_value=torch.ones(1))

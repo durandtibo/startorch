@@ -23,6 +23,7 @@ __all__ = [
     "log_uniform",
     "negative_binomial",
     "normal",
+    "pareto",
     "poisson",
     "student_t",
     "uniform",
@@ -782,6 +783,74 @@ def log_normal(
     return _sample_truncated_log_normal(
         mean=mean, std=std, min_value=low, max_value=high, size=mean.shape, rng=rng
     )
+
+
+def pareto(
+    concentration: torch.Tensor,
+    scale: torch.Tensor,
+    *,
+    min_value: torch.Tensor | None = None,
+    max_value: torch.Tensor | None = None,
+    rng: torch.Generator | None = None,
+) -> torch.Tensor:
+    r"""Create a tensor filled with values sampled from a Pareto
+    distribution.
+
+    The values are greater or equal to ``scale``. A value is
+    ``scale * exp(e / concentration)``, where ``e`` follows an
+    Exponential distribution of rate 1.
+
+    Args:
+        concentration: The concentration (tail index), greater than 0.
+        scale: The scale (the minimum value of the law), greater than 0,
+            with the same shape as ``concentration``.
+        min_value: The optional minimum value, a tensor with the
+            same shape.
+        max_value: The optional maximum value, a tensor with the
+            same shape, greater or equal to ``scale``.
+        rng: An optional random number generator.
+
+    Returns:
+        A tensor of the default floating data type, with the shape of
+            the parameters, on the device of ``rng``.
+
+    Raises:
+        ValueError: if the parameters are not valid, or if ``max_value``
+            is lower than ``scale``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.random import pareto
+    >>> pareto(torch.full((3,), 2.0), torch.ones(3))
+    tensor([...])
+
+    ```
+    """
+    concentration, scale = _prepare(rng, concentration=concentration, scale=scale)
+    validate_positive(concentration, "concentration")
+    validate_positive(scale, "scale")
+    min_value, max_value = _move_bounds(rng, min_value, max_value)
+    if min_value is None and max_value is None:
+        values = torch.empty(scale.shape, device=get_device(rng)).exponential_(generator=rng)
+        return values.div(concentration).exp().mul(scale)
+    low, high = _fill_bounds(scale, min_value, max_value)
+    validate_ordered(scale, high, "scale", "max_value")
+    k, s = concentration.double(), scale.double()
+    low, high = torch.maximum(low.double(), s), high.double()
+    values = sample_truncated(
+        EXPONENTIAL,
+        loc=0.0,
+        scale=1.0,
+        min_value=(low / s).log() * k,
+        max_value=(high / s).log() * k,
+        size=scale.shape,
+        rng=rng,
+        dtype=torch.float64,
+    )
+    return values.div(k).exp().mul(s).clamp(min=low, max=high).to(scale.dtype)
 
 
 def poisson(rate: torch.Tensor, *, rng: torch.Generator | None = None) -> torch.Tensor:

@@ -27,6 +27,7 @@ from startorch.tensor import (
     LogUniform,
     NegativeBinomial,
     Normal,
+    Pareto,
     Poisson,
     StudentT,
     Uniform,
@@ -64,8 +65,10 @@ GENERATORS = [
     Laplace(min_value=-1.0, max_value=1.0),
     Weibull(),
     Weibull(2.0, max_value=2.0),
+    Pareto(),
+    Pareto(2.0, max_value=3.0),
 ]
-BOUNDED = [Normal, Cauchy, LogNormal, HalfNormal, HalfCauchy, Exponential, Laplace, Weibull]
+BOUNDED = [Normal, Cauchy, LogNormal, HalfNormal, HalfCauchy, Exponential, Laplace, Weibull, Pareto]
 
 ##########################################
 #     Tests shared by distributions     #
@@ -156,6 +159,8 @@ def test_distribution_incorrect_sampled_bounds(cls: type[TensorGenerator]) -> No
         (Laplace, "scale"),
         (Weibull, "concentration"),
         (Weibull, "scale"),
+        (Pareto, "concentration"),
+        (Pareto, "scale"),
         (Poisson, "rate"),
     ],
 )
@@ -176,6 +181,8 @@ def test_distribution_incorrect_constant_parameter(cls: type[TensorGenerator], n
         (Laplace, "scale"),
         (Weibull, "concentration"),
         (Weibull, "scale"),
+        (Pareto, "concentration"),
+        (Pareto, "scale"),
         (Poisson, "rate"),
     ],
 )
@@ -185,7 +192,7 @@ def test_distribution_incorrect_sampled_parameter(cls: type[TensorGenerator], na
         generator.generate((4,))
 
 
-@pytest.mark.parametrize("cls", [HalfNormal, HalfCauchy, Exponential, Weibull])
+@pytest.mark.parametrize("cls", [HalfNormal, HalfCauchy, Exponential, Weibull, Pareto])
 def test_distribution_incorrect_max_value_of_positive_law(cls: type[TensorGenerator]) -> None:
     with pytest.raises(ValueError, match=r"All the `max_value` values have to be greater than 0"):
         cls(max_value=-1.0).generate((4,))

@@ -260,3 +260,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | StudentT             | #1076 |
 | Laplace              | #1077 |
 | Weibull              | #1078 |
+| Pareto               | #1079 |
