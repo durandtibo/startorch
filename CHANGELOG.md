@@ -71,7 +71,7 @@ there is one class for each behaviour.
 
 ### Changes
 
-- Make `numpy` an optional dependency, installed by the `matplotlib` extra (#PR).
+- Make `numpy` an optional dependency, installed by the `matplotlib` extra (#1058).
 - Add the `Configurable` base class: representation, configuration with `_target_` (#1017).
 - Remove the `objectory` dependency (#1016).
 - Fix the sampling of the truncated distributions (#1018).
