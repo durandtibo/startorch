@@ -8,7 +8,7 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from typing_extensions import override
 
-from startorch.transformer.example import MissingValues
+from startorch.transformer.example import BlockMissing, MissingValues
 from startorch.transformer.example.corruption import (
     _Corruption,
     _sample_uniform,
@@ -183,3 +183,98 @@ def test_missing_values_transform_integer_value() -> None:
 def test_missing_values_incorrect_rate() -> None:
     with pytest.raises(ValueError, match=r"rate"):
         MissingValues("x", rate=2.0)
+
+
+##################################
+#     Tests for BlockMissing     #
+##################################
+
+
+def test_block_missing_repr() -> None:
+    assert str(BlockMissing("x", 1, 2)).startswith("BlockMissing(")
+
+
+def test_block_missing_transform_one_block() -> None:
+    out = BlockMissing("x", num_blocks=1, length=3).transform(
+        {"x": torch.ones(50, 10)}, rng=make_torch_generator(1)
+    )
+    assert out["x_missing"].sum(dim=1).tolist() == [3] * 50
+
+
+def test_block_missing_transform_block_is_an_interval() -> None:
+    out = BlockMissing("x", num_blocks=1, length=4).transform(
+        {"x": torch.ones(50, 10)}, rng=make_torch_generator(1)
+    )
+    # an interval has exactly one start: a True that does not follow a True
+    mask = out["x_missing"].long()
+    starts = torch.diff(mask, dim=1, prepend=torch.zeros(50, 1, dtype=torch.long)) == 1
+    assert starts.sum(dim=1).tolist() == [1] * 50
+
+
+def test_block_missing_transform_reaches_both_ends() -> None:
+    out = BlockMissing("x", num_blocks=1, length=2).transform(
+        {"x": torch.ones(200, 5)}, rng=make_torch_generator(1)
+    )
+    assert out["x_missing"].any(dim=0).tolist() == [True] * 5
+
+
+def test_block_missing_transform_removes_all_the_features() -> None:
+    out = BlockMissing("x", num_blocks=2, length=2).transform(
+        {"x": torch.ones(4, 10, 3)}, rng=make_torch_generator(1)
+    )
+    assert objects_are_equal(out["x_missing"], out["x_missing"][..., :1].expand(4, 10, 3).clone())
+
+
+def test_block_missing_transform_mask_matches_nan() -> None:
+    out = BlockMissing("x", num_blocks=2, length=2).transform(
+        {"x": torch.ones(4, 10, 3)}, rng=make_torch_generator(1)
+    )
+    assert objects_are_equal(out["x"].isnan(), out["x_missing"])
+
+
+@pytest.mark.parametrize("shape", [(0, 4), (3, 0), (2, 0, 3)])
+def test_block_missing_transform_empty(shape: tuple[int, ...]) -> None:
+    out = BlockMissing("x", num_blocks=1, length=2).transform({"x": torch.ones(shape)})
+    assert out["x_missing"].shape == shape
+
+
+def test_block_missing_transform_no_block() -> None:
+    out = BlockMissing("x", num_blocks=0, length=2).transform({"x": torch.ones(2, 4)})
+    assert objects_are_equal(out["x"], torch.ones(2, 4))
+
+
+def test_block_missing_transform_does_not_change_data() -> None:
+    data = {"x": torch.ones(2, 4)}
+    BlockMissing("x", num_blocks=1, length=2).transform(data)
+    assert objects_are_equal(data, {"x": torch.ones(2, 4)})
+
+
+def test_block_missing_transform_integer_value() -> None:
+    with pytest.raises(TypeError, match=r"floating data type"):
+        BlockMissing("x", 1, 2).transform({"x": torch.ones(2, 4, dtype=torch.long)})
+
+
+def test_block_missing_transform_one_dimension() -> None:
+    with pytest.raises(ValueError, match=r"\(batch, seq, \*feature\)"):
+        BlockMissing("x", 1, 2).transform({"x": torch.ones(4)})
+
+
+def test_block_missing_transform_length_too_long() -> None:
+    with pytest.raises(ValueError, match=r"does not fit"):
+        BlockMissing("x", 1, 5).transform({"x": torch.ones(2, 4)})
+
+
+@pytest.mark.parametrize(
+    ("num_blocks", "length", "name"), [(-1, 1, "num_blocks"), (1, 0, "length")]
+)
+def test_block_missing_incorrect_value(num_blocks: int, length: int, name: str) -> None:
+    with pytest.raises(ValueError, match=name):
+        BlockMissing("x", num_blocks, length)
+
+
+@pytest.mark.parametrize(
+    ("num_blocks", "length", "name"), [(1.5, 1, "num_blocks"), (1, 1.5, "length")]
+)
+def test_block_missing_incorrect_type(num_blocks: float, length: float, name: str) -> None:
+    with pytest.raises(TypeError, match=name):
+        BlockMissing("x", num_blocks, length)
