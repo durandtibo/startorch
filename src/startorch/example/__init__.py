@@ -25,6 +25,7 @@ __all__ = [
     "Merge",
     "MoonsClassification",
     "MultiLabel",
+    "NGram",
     "Node",
     "Parentheses",
     "Periodic",
@@ -59,6 +60,7 @@ from startorch.example.hypercube import HypercubeClassification
 from startorch.example.lorenz import Lorenz
 from startorch.example.merge import Merge
 from startorch.example.multilabel import MultiLabel
+from startorch.example.ngram import NGram
 from startorch.example.parentheses import Parentheses
 from startorch.example.periodic import Periodic
 from startorch.example.ranking import Ranking
