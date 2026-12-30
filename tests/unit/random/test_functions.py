@@ -15,6 +15,7 @@ from startorch.random import (
     beta,
     binomial,
     cauchy,
+    dirichlet,
     exponential,
     gamma,
     half_cauchy,
@@ -1326,3 +1327,31 @@ def test_multivariate_normal_incorrect_mean() -> None:
 def test_multivariate_normal_incorrect_covariance() -> None:
     with pytest.raises(ValueError, match=r"`covariance` has to be positive definite"):
         multivariate_normal(torch.zeros(2), torch.zeros(2, 2))
+
+
+###############################
+#     Tests for dirichlet     #
+###############################
+
+
+def test_dirichlet_sums_to_1() -> None:
+    values = dirichlet(torch.ones(4, 3), rng=make_torch_generator(1))
+    assert values.sum(dim=-1).allclose(torch.ones(4))
+
+
+def test_dirichlet_same_seed() -> None:
+    concentration = torch.ones(4, 3)
+    assert objects_are_equal(
+        dirichlet(concentration, rng=make_torch_generator(1)),
+        dirichlet(concentration, rng=make_torch_generator(1)),
+    )
+
+
+def test_dirichlet_scalar() -> None:
+    with pytest.raises(ValueError, match=r"at least 1 dimension"):
+        dirichlet(torch.tensor(1.0))
+
+
+def test_dirichlet_incorrect_concentration() -> None:
+    with pytest.raises(ValueError, match=r"`concentration` values have to be greater than 0"):
+        dirichlet(torch.zeros(3))

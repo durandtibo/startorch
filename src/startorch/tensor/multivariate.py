@@ -6,21 +6,83 @@ parameters of a law are drawn once per call and shared by the batch.
 
 from __future__ import annotations
 
-__all__ = ["MultivariateNormal"]
+__all__ = ["Dirichlet", "MultivariateNormal"]
 
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
 
-from startorch.random import multivariate_normal
+from startorch.random import dirichlet, multivariate_normal
 from startorch.tensor.base import TensorGenerator, resolve_data, resolve_parameter
 from startorch.utils.tensor import compute_cholesky
-from startorch.utils.validation import validate_all_finite, validate_ndim
+from startorch.utils.validation import validate_all_finite, validate_ndim, validate_positive
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from startorch.utils.typing import Size
+
+
+class Dirichlet(TensorGenerator):
+    r"""Implement a tensor generator that samples vectors from a
+    Dirichlet distribution.
+
+    The last dimension of ``size`` is the dimension ``d`` of the
+    vectors. Their values are non-negative and sum to 1. The
+    concentrations are drawn once per call and shared by all the
+    vectors.
+
+    Args:
+        concentration: The concentrations: a number (the same for all
+            the values), a tensor of shape ``(d,)`` (or a list), a
+            tensor generator or its configuration. A generator is
+            called with the size ``(d,)``.
+
+    Raises:
+        ValueError: if the data or a constant ``concentration`` are not
+            a finite vector of values greater than 0. At generation, if
+            the number of stored values is not ``d``, or if a generated
+            value is not greater than 0.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor import Dirichlet
+    >>> generator = Dirichlet(concentration=[1.0, 2.0, 3.0])
+    >>> generator.generate((4, 3))
+    tensor([[...]])
+
+    ```
+    """
+
+    _min_ndim: ClassVar[int] = 1
+
+    def __init__(
+        self,
+        concentration: torch.Tensor | Sequence | TensorGenerator | dict | float = 1.0,
+    ) -> None:
+        super().__init__()
+        self._concentration = resolve_data(concentration)
+        if isinstance(self._concentration, TensorGenerator):
+            resolve_parameter(self._concentration, "concentration", positive=True)
+        else:
+            validate_ndim(self._concentration, 1, "concentration")
+            validate_all_finite(self._concentration, "concentration")
+            validate_positive(self._concentration, "concentration")
+
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+        num_features = size[-1]
+        concentration = self._concentration
+        if isinstance(concentration, TensorGenerator):
+            concentration = concentration.generate((num_features,), rng=rng)
+        elif concentration.shape != (num_features,):
+            msg = (
+                f"`concentration` has {concentration.numel()} values but `size` asks for "
+                f"{num_features} features"
+            )
+            raise ValueError(msg)
+        return dirichlet(concentration.expand(size), rng=rng)
 
 
 class MultivariateNormal(TensorGenerator):

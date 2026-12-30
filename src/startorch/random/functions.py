@@ -14,6 +14,7 @@ __all__ = [
     "beta",
     "binomial",
     "cauchy",
+    "dirichlet",
     "exponential",
     "gamma",
     "half_cauchy",
@@ -536,6 +537,44 @@ def normal(
         values = torch.randn(mean.shape, generator=rng, device=get_device(rng))
         return values.mul(std).add(mean)
     return sample_between(NORMAL, mean, std, min_value=min_value, max_value=max_value, rng=rng)
+
+
+def dirichlet(concentration: torch.Tensor, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    r"""Create a tensor filled with vectors sampled from a Dirichlet
+    distribution.
+
+    Each vector has non-negative values whose sum is 1.
+
+    Args:
+        concentration: The concentrations, greater than 0, of shape
+            ``(*batch, d)``.
+        rng: An optional random number generator.
+
+    Returns:
+        A tensor of the default floating data type, with the shape of
+            ``concentration``, on the device of ``rng``.
+
+    Raises:
+        ValueError: if ``concentration`` has no dimension or if a value
+            is not finite or not greater than 0.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.random import dirichlet
+    >>> dirichlet(torch.ones(2, 3))
+    tensor([[...]])
+
+    ```
+    """
+    (concentration,) = _prepare(rng, concentration=concentration)
+    if concentration.ndim == 0:
+        msg = "`concentration` has to have at least 1 dimension"
+        raise ValueError(msg)
+    validate_positive(concentration, "concentration")
+    return torch._sample_dirichlet(concentration, generator=rng)
 
 
 def exponential(

@@ -17,6 +17,7 @@ from startorch.tensor import (
     Beta,
     Binomial,
     Cauchy,
+    Dirichlet,
     Exponential,
     Gamma,
     HalfCauchy,
@@ -69,6 +70,7 @@ GENERATORS = [
     Pareto(),
     Pareto(2.0, max_value=3.0),
     MultivariateNormal(),
+    Dirichlet(),
 ]
 BOUNDED = [Normal, Cauchy, LogNormal, HalfNormal, HalfCauchy, Exponential, Laplace, Weibull, Pareto]
 
