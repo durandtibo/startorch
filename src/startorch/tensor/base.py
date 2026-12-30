@@ -21,6 +21,7 @@ __all__ = [
     "Full",
     "TensorGenerator",
     "resolve_bounds",
+    "resolve_data",
     "resolve_int",
     "resolve_parameter",
     "resolve_probability",
@@ -32,6 +33,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar, Self, overload
 
 import torch
+from coola.utils.tensor import to_tensor
 from coola.validation import validate_isinstance
 
 from startorch.base import Configurable
@@ -435,6 +437,44 @@ def resolve_bounds(
         max_name,
     )
     return low, high
+
+
+def resolve_data(
+    value: torch.Tensor | Sequence | TensorGenerator | dict | float,
+) -> torch.Tensor | TensorGenerator:
+    r"""Get a parameter that is stored data or a generator, such as a
+    matrix.
+
+    Args:
+        value: A tensor (or nested lists), a tensor generator, its
+            configuration or a number.
+
+    Returns:
+        A floating point copy of the data if ``value`` is a tensor, a
+            list or a tuple, otherwise the tensor generator.
+
+    Raises:
+        TypeError: if the value is not data and does not give a tensor
+            generator.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor.base import resolve_data
+    >>> resolve_data([1, 2])
+    tensor([1., 2.])
+    >>> resolve_data(2.0)
+    Full(value=2.0, dtype=None)
+
+    ```
+    """
+    if isinstance(value, (torch.Tensor, list, tuple)):
+        data = to_tensor(value)
+        if not data.is_floating_point():
+            data = data.to(torch.get_default_dtype())
+        return data.clone()
+    return TensorGenerator.resolve(value)
 
 
 def resolve_int(value: object, name: str, *, low: int) -> TensorGenerator:

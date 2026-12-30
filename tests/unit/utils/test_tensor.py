@@ -1,10 +1,19 @@
 from __future__ import annotations
 
+import math
+
 import pytest
 import torch
+from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.utils.tensor import add_gaussian_noise, linear, shuffle_batch, sine_wave
+from startorch.utils.tensor import (
+    add_gaussian_noise,
+    compute_cholesky,
+    linear,
+    shuffle_batch,
+    sine_wave,
+)
 
 ############################
 #     Tests for linear     #
@@ -88,3 +97,44 @@ def test_add_gaussian_noise_zero_std_draws_nothing() -> None:
 @pytest.mark.parametrize("shape", [(0,), (2, 0), ()])
 def test_add_gaussian_noise_shape(shape: tuple[int, ...]) -> None:
     assert add_gaussian_noise(torch.zeros(shape), 1.0).shape == shape
+
+
+######################################
+#     Tests for compute_cholesky     #
+######################################
+
+
+def test_compute_cholesky() -> None:
+    factor = compute_cholesky(torch.tensor([[4.0, 2.0], [2.0, 5.0]]))
+    assert objects_are_equal(factor, torch.tensor([[2.0, 0.0], [1.0, 2.0]], dtype=torch.float64))
+
+
+def test_compute_cholesky_empty() -> None:
+    assert compute_cholesky(torch.ones(0, 0)).shape == (0, 0)
+
+
+@pytest.mark.parametrize("shape", [(2,), (2, 3), (2, 2, 2)])
+def test_compute_cholesky_not_square(shape: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"`cov` has to be a square matrix"):
+        compute_cholesky(torch.ones(shape), "cov")
+
+
+def test_compute_cholesky_not_finite() -> None:
+    with pytest.raises(ValueError, match=r"All the `covariance` values have to be finite"):
+        compute_cholesky(torch.tensor([[math.nan]]))
+
+
+def test_compute_cholesky_not_symmetric() -> None:
+    with pytest.raises(ValueError, match=r"`covariance` has to be symmetric"):
+        compute_cholesky(torch.tensor([[1.0, 0.5], [0.0, 1.0]]))
+
+
+def test_compute_cholesky_not_positive_definite() -> None:
+    with pytest.raises(ValueError, match=r"`covariance` has to be positive definite"):
+        compute_cholesky(torch.ones(2, 2))
+
+
+def test_compute_cholesky_does_not_modify_the_input() -> None:
+    covariance = torch.eye(2) * 4
+    compute_cholesky(covariance)
+    assert objects_are_equal(covariance, torch.eye(2) * 4)

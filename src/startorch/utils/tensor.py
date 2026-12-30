@@ -2,13 +2,14 @@ r"""Contain utility functions for PyTorch tensors."""
 
 from __future__ import annotations
 
-__all__ = ["add_gaussian_noise", "linear", "shuffle_batch", "sine_wave"]
+__all__ = ["add_gaussian_noise", "compute_cholesky", "linear", "shuffle_batch", "sine_wave"]
 
 import math
 
 import torch
 
 from startorch.utils.device import get_device
+from startorch.utils.validation import validate_all_finite
 
 
 def add_gaussian_noise(
@@ -41,6 +42,51 @@ def add_gaussian_noise(
     if std == 0:
         return values
     return values + std * torch.randn(values.shape, generator=rng, device=get_device(rng))
+
+
+def compute_cholesky(covariance: torch.Tensor, name: str = "covariance") -> torch.Tensor:
+    r"""Compute the Cholesky factor of a covariance matrix.
+
+    The factor is computed on the CPU in ``float64``, which every
+    device and data type supports.
+
+    Args:
+        covariance: The covariance matrix, of shape ``(d, d)``.
+        name: The variable name.
+
+    Returns:
+        The lower triangular matrix ``L`` such that ``L @ L.T`` is the
+            covariance, on the CPU with the data type ``float64``.
+
+    Raises:
+        ValueError: if the matrix is not square, finite, symmetric and
+            positive definite.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.tensor import compute_cholesky
+    >>> compute_cholesky(torch.tensor([[4.0, 0.0], [0.0, 9.0]]))
+    tensor([[2., 0.],
+            [0., 3.]], dtype=torch.float64)
+
+    ```
+    """
+    matrix = covariance.cpu().double()
+    if matrix.ndim != 2 or matrix.shape[0] != matrix.shape[1]:
+        msg = f"`{name}` has to be a square matrix (received shape: {tuple(matrix.shape)})"
+        raise ValueError(msg)
+    validate_all_finite(matrix, name)
+    if not torch.allclose(matrix, matrix.T):
+        msg = f"`{name}` has to be symmetric"
+        raise ValueError(msg)
+    factor, info = torch.linalg.cholesky_ex(matrix)
+    if info.item() != 0:
+        msg = f"`{name}` has to be positive definite"
+        raise ValueError(msg)
+    return factor
 
 
 def linear(value: torch.Tensor, slope: torch.Tensor, intercept: torch.Tensor) -> torch.Tensor:

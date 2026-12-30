@@ -21,6 +21,7 @@ __all__ = [
     "laplace",
     "log_normal",
     "log_uniform",
+    "multivariate_normal",
     "negative_binomial",
     "normal",
     "pareto",
@@ -45,6 +46,7 @@ from startorch.random.laws import (
     sample_truncated,
 )
 from startorch.utils.device import get_device
+from startorch.utils.tensor import compute_cholesky
 from startorch.utils.validation import (
     validate_all_finite,
     validate_finite_width,
@@ -394,6 +396,49 @@ def cauchy(
         values = torch.empty(loc.shape, device=get_device(rng))
         return values.cauchy_(generator=rng).mul(scale).add(loc)
     return sample_between(CAUCHY, loc, scale, min_value=min_value, max_value=max_value, rng=rng)
+
+
+def multivariate_normal(
+    mean: torch.Tensor, covariance: torch.Tensor, *, rng: torch.Generator | None = None
+) -> torch.Tensor:
+    r"""Create a tensor filled with vectors sampled from a multivariate
+    Normal distribution.
+
+    Args:
+        mean: The means, a tensor of shape ``(*batch, d)``.
+        covariance: The covariance matrix shared by all the vectors, of
+            shape ``(d, d)``, symmetric and positive definite.
+        rng: An optional random number generator.
+
+    Returns:
+        A tensor of the default floating data type, with the shape of
+            ``mean``, on the device of ``rng``.
+
+    Raises:
+        ValueError: if ``mean`` has no dimension or is not finite, or if
+            ``covariance`` is not a valid ``(d, d)`` covariance matrix.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.random import multivariate_normal
+    >>> multivariate_normal(torch.zeros(4, 2), torch.tensor([[1.0, 0.5], [0.5, 1.0]]))
+    tensor([[...]])
+
+    ```
+    """
+    (mean,) = _prepare(rng, mean=mean)
+    factor = compute_cholesky(covariance)
+    if mean.shape[-1:] != factor.shape[:1]:
+        msg = (
+            f"The last dimension of `mean` (shape: {tuple(mean.shape)}) has to be the size of "
+            f"`covariance` (shape: {tuple(factor.shape)})"
+        )
+        raise ValueError(msg)
+    noise = torch.randn(mean.shape, generator=rng, device=get_device(rng))
+    return noise @ factor.to(mean).T + mean
 
 
 def negative_binomial(

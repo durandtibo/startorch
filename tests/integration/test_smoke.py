@@ -99,6 +99,7 @@ TENSOR_GENERATORS = {
     "tensor.Laplace": {},
     "tensor.Weibull": {},
     "tensor.Pareto": {},
+    "tensor.MultivariateNormal": {},
 }
 
 EXAMPLE_GENERATORS = {
@@ -545,6 +546,7 @@ POSITIONAL_PARAMETERS = {
     "tensor.Laplace": ["loc", "scale"],
     "tensor.Weibull": ["concentration", "scale"],
     "tensor.Pareto": ["concentration", "scale"],
+    "tensor.MultivariateNormal": ["mean", "covariance"],
 }
 
 
