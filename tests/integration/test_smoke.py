@@ -143,6 +143,7 @@ EXAMPLE_GENERATORS = {
     "example.Classification": {},
     "example.Copy": {"min_length": 1},
     "example.Survival": {},
+    "example.Parentheses": {},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -658,6 +659,7 @@ POSITIONAL_PARAMETERS = {
     "example.Copy": [],
     "example.Survival": [],
     "sequence.PoissonProcess": [],
+    "example.Parentheses": [],
 }
 
 
