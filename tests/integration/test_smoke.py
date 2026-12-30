@@ -106,6 +106,7 @@ TENSOR_GENERATORS = {
     "tensor.LowRank": {"factor": UNIFORM, "rank": 2},
     "sequence.Arma": {"ar": [0.5], "ma": [0.5]},
     "sequence.PoissonProcess": {},
+    "sequence.Garch": {},
 }
 
 NODE = config(
@@ -662,6 +663,7 @@ POSITIONAL_PARAMETERS = {
     "sequence.PoissonProcess": [],
     "example.Parentheses": [],
     "example.SpiralsClassification": [],
+    "sequence.Garch": [],
 }
 
 
