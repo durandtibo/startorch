@@ -8,6 +8,7 @@ from __future__ import annotations
 
 __all__ = [
     "Arange",
+    "Arma",
     "AutoRegressive",
     "Cat",
     "Constant",
@@ -20,6 +21,7 @@ __all__ = [
 ]
 
 from startorch.sequence.ar import AutoRegressive
+from startorch.sequence.arma import Arma
 from startorch.sequence.base import SequenceGenerator
 from startorch.sequence.constant import Constant
 from startorch.sequence.cumsum import Cumsum

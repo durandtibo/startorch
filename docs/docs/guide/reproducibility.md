@@ -42,6 +42,7 @@ True
 | `MultivariateNormal`   | the mean, the covariance, the values                          |
 | `Add`, `Sub`, ...      | the operands from left to right                               |
 | `AutoRegressive`       | the order, the values, the noise, the coefficients            |
+| `Arma`                 | the noise                                                     |
 | `Cat`                  | the change points, then the segments from left to right       |
 | `Periodic`             | the period, then the values of one period                     |
 | `Choice`               | the index of each row, then the generators from left to right |

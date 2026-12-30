@@ -104,6 +104,7 @@ TENSOR_GENERATORS = {
     "tensor.MultivariateNormal": {},
     "tensor.Dirichlet": {},
     "tensor.LowRank": {"factor": UNIFORM, "rank": 2},
+    "sequence.Arma": {"ar": [0.5], "ma": [0.5]},
 }
 
 NODE = config(
@@ -646,6 +647,7 @@ POSITIONAL_PARAMETERS = {
     "mechanism.Threshold": ["threshold"],
     "mechanism.Lookup": ["table"],
     "example.Classification": [],
+    "sequence.Arma": [],
 }
 
 
