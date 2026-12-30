@@ -37,18 +37,15 @@ ValueError: `size` has to have at least 2 dimension(s) ...
 
 For an example generator, `size` is `(batch_size,)` for tabular data and
 `(batch_size, seq_len)` for time series.
-`Fields` adds the feature dimensions of each key.
+`Shaped` adds feature dimensions to the values of a key of `Fields`.
 
 ## Recipe: a time series with features
 
 ```pycon
 >>> from startorch.example import Fields
 >>> from startorch.sequence import Sort
->>> from startorch.tensor import Normal, Uniform
->>> series = Fields(
-...     {"value": Normal(), "time": Sort(Uniform())},
-...     feature_size={"value": (3,), "time": (1,)},
-... )
+>>> from startorch.tensor import Normal, Shaped, Uniform
+>>> series = Fields({"value": Shaped(Normal(), 3), "time": Shaped(Sort(Uniform()), 1)})
 >>> batch = series.generate((4, 16))
 >>> {key: tuple(value.shape) for key, value in batch.items()}
 {'value': (4, 16, 3), 'time': (4, 16, 1)}
