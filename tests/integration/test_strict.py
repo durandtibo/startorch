@@ -229,6 +229,13 @@ CASES: dict[str, Callable[[], object]] = {
     "example.Interactions.num_factors": lambda: example.Interactions(num_factors=NAN),
     "example.Interactions.noise_std": lambda: example.Interactions(noise_std=NAN),
     "example.Interactions.seed": lambda: example.Interactions(seed=NAN),
+    "example.VectorAutoRegressive.coefficients": lambda: example.VectorAutoRegressive([[NAN]]),
+    "example.VectorAutoRegressive.noise_std": lambda: example.VectorAutoRegressive(
+        [[0.5]], noise_std=NAN
+    ),
+    "example.VectorAutoRegressive.warmup": lambda: example.VectorAutoRegressive(
+        [[0.5]], warmup=NAN
+    ),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

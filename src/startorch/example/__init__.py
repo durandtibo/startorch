@@ -42,6 +42,7 @@ __all__ = [
     "Union",
     "Vanilla",
     "VariableLength",
+    "VectorAutoRegressive",
     "make_uniform_blobs",
     "make_uniform_linear_regression",
 ]
@@ -79,4 +80,5 @@ from startorch.example.two_classes import (
 )
 from startorch.example.union import Union
 from startorch.example.vanilla import Vanilla
+from startorch.example.var import VectorAutoRegressive
 from startorch.example.variable import VariableLength
