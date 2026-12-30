@@ -18,6 +18,7 @@ __all__ = [
     "gamma",
     "half_cauchy",
     "half_normal",
+    "laplace",
     "log_normal",
     "log_uniform",
     "negative_binomial",
@@ -36,6 +37,7 @@ from startorch.random.laws import (
     EXPONENTIAL,
     HALF_CAUCHY,
     HALF_NORMAL,
+    LAPLACE,
     NORMAL,
     sample_between,
     sample_truncated,
@@ -677,6 +679,56 @@ def half_normal(
         validate_positive(max_value, "max_value")
     loc = torch.zeros_like(std)
     return sample_between(HALF_NORMAL, loc, std, min_value=min_value, max_value=max_value, rng=rng)
+
+
+def laplace(
+    loc: torch.Tensor,
+    scale: torch.Tensor,
+    *,
+    min_value: torch.Tensor | None = None,
+    max_value: torch.Tensor | None = None,
+    rng: torch.Generator | None = None,
+) -> torch.Tensor:
+    r"""Create a tensor filled with values sampled from a Laplace
+    distribution.
+
+    Args:
+        loc: The location of the distribution.
+        scale: The scale, greater than 0. It has the same shape
+            as ``loc``.
+        min_value: The optional minimum value, a tensor with the
+            same shape.
+        max_value: The optional maximum value, a tensor with the
+            same shape.
+        rng: An optional random number generator.
+
+    Returns:
+        A tensor of the default floating data type, with the shape of
+            the parameters, on the device of ``rng``.
+
+    Raises:
+        ValueError: if the parameters are not valid.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.random import laplace
+    >>> laplace(torch.zeros(3), torch.ones(3))
+    tensor([...])
+
+    ```
+    """
+    loc, scale = _prepare(rng, loc=loc, scale=scale)
+    validate_positive(scale, "scale")
+    min_value, max_value = _move_bounds(rng, min_value, max_value)
+    if min_value is None and max_value is None:
+        # the difference of two Exponential values follows a Laplace law
+        first = torch.empty(loc.shape, device=get_device(rng)).exponential_(generator=rng)
+        second = torch.empty(loc.shape, device=get_device(rng)).exponential_(generator=rng)
+        return (first - second).mul(scale).add(loc)
+    return sample_between(LAPLACE, loc, scale, min_value=min_value, max_value=max_value, rng=rng)
 
 
 def log_normal(

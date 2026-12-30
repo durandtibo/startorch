@@ -11,6 +11,7 @@ from startorch.random.laws import (
     EXPONENTIAL,
     HALF_CAUCHY,
     HALF_NORMAL,
+    LAPLACE,
     NORMAL,
     Law,
     _invert_uniform,
@@ -205,3 +206,28 @@ def test_sample_between_incorrect_order() -> None:
 def test_sample_between_incorrect_shape() -> None:
     with pytest.raises(ValueError, match=r"Incorrect shapes"):
         sample_between(NORMAL, torch.zeros(2), torch.ones(2), min_value=torch.ones(3))
+
+
+#############################
+#     Tests for LAPLACE     #
+#############################
+
+
+@pytest.mark.parametrize(
+    ("z", "probability"), [(-1.0, 0.18393972058572117), (0.0, 0.5), (1.0, 0.8160602794142788)]
+)
+def test_laplace_law_cdf(z: float, probability: float) -> None:
+    value = LAPLACE.cdf(torch.tensor(z, dtype=torch.float64))
+    assert value.item() == pytest.approx(probability)
+
+
+@pytest.mark.parametrize("z", [-30.0, -1.0, 0.0, 1.0])
+def test_laplace_law_icdf_inverts_cdf(z: float) -> None:
+    value = torch.tensor(z, dtype=torch.float64)
+    assert LAPLACE.icdf(LAPLACE.cdf(value)).item() == pytest.approx(z, abs=1e-12)
+
+
+@pytest.mark.parametrize("z", [-1.0, 0.0, 1.0, 30.0])
+def test_laplace_law_isf_inverts_sf(z: float) -> None:
+    value = torch.tensor(z, dtype=torch.float64)
+    assert LAPLACE.isf(LAPLACE.sf(value)).item() == pytest.approx(z, abs=1e-12)

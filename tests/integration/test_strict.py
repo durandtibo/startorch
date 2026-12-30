@@ -128,6 +128,10 @@ CASES: dict[str, Callable[[], object]] = {
     "tensor.StudentT.df": lambda: tensor.StudentT(df=NAN),
     "tensor.StudentT.loc": lambda: tensor.StudentT(loc=NAN),
     "tensor.StudentT.scale": lambda: tensor.StudentT(scale=NAN),
+    "tensor.Laplace.loc": lambda: tensor.Laplace(loc=NAN),
+    "tensor.Laplace.scale": lambda: tensor.Laplace(scale=NAN),
+    "tensor.Laplace.min_value": lambda: tensor.Laplace(min_value=NAN),
+    "tensor.Laplace.max_value": lambda: tensor.Laplace(max_value=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

@@ -19,6 +19,7 @@ from startorch.random import (
     gamma,
     half_cauchy,
     half_normal,
+    laplace,
     log_normal,
     log_uniform,
     negative_binomial,
@@ -1119,3 +1120,36 @@ def test_student_t_incorrect_parameter(df: float, scale: float, name: str) -> No
 def test_student_t_incorrect_shapes() -> None:
     with pytest.raises(ValueError, match=r"Incorrect shapes"):
         student_t(torch.ones(2), torch.zeros(3), torch.ones(2))
+
+
+#############################
+#     Tests for laplace     #
+#############################
+
+
+def test_laplace_shape() -> None:
+    assert laplace(torch.zeros(2, 3), torch.ones(2, 3)).shape == (2, 3)
+
+
+def test_laplace_bounds() -> None:
+    values = laplace(
+        torch.zeros(1000),
+        torch.ones(1000),
+        min_value=torch.full((1000,), -1.0),
+        max_value=torch.full((1000,), 2.0),
+        rng=make_torch_generator(1),
+    )
+    assert torch.all((values >= -1.0) & (values <= 2.0))
+
+
+def test_laplace_same_seed() -> None:
+    zeros, ones = torch.zeros(10), torch.ones(10)
+    assert objects_are_equal(
+        laplace(zeros, ones, rng=make_torch_generator(1)),
+        laplace(zeros, ones, rng=make_torch_generator(1)),
+    )
+
+
+def test_laplace_incorrect_scale() -> None:
+    with pytest.raises(ValueError, match=r"All the `scale` values have to be greater than 0"):
+        laplace(torch.zeros(1), torch.zeros(1))
