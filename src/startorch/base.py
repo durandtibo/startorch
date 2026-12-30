@@ -62,7 +62,7 @@ class Configurable(ABC):  # noqa: B024
         }
 
     @classmethod
-    def resolve(cls, value: Self | dict) -> Self:
+    def resolve(cls, value: object) -> Self:
         r"""Get an object of this class from an object or its
         configuration.
 

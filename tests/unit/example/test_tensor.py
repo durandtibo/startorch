@@ -6,7 +6,7 @@ from coola.equality import objects_are_equal
 
 from startorch import constants as ct
 from startorch.example import TensorExampleGenerator
-from startorch.tensor import Full, RandUniform
+from startorch.tensor import Full, Uniform
 from startorch.utils.seed import get_torch_generator
 
 SIZES = (1, 2, 4)
@@ -20,7 +20,7 @@ SIZES = (1, 2, 4)
 def test_tensor_example_generator_str() -> None:
     assert str(
         TensorExampleGenerator(
-            generators={"value": RandUniform(), "time": RandUniform()},
+            generators={"value": Uniform(), "time": Uniform()},
             size=(10,),
         )
     ).startswith("TensorExampleGenerator(")
@@ -30,7 +30,7 @@ def test_tensor_example_generator_str() -> None:
 @pytest.mark.parametrize("feature_size", SIZES)
 def test_tensor_example_generator_generate(batch_size: int, feature_size: int) -> None:
     batch = TensorExampleGenerator(
-        generators={"value": RandUniform(), "time": RandUniform()},
+        generators={"value": Uniform(), "time": Uniform()},
         size=(feature_size,),
     ).generate(batch_size=batch_size)
     assert isinstance(batch, dict)
@@ -87,7 +87,7 @@ def test_tensor_example_generator_generate_empty() -> None:
 
 def test_tensor_example_generator_generate_same_random_seed() -> None:
     generator = TensorExampleGenerator(
-        generators={"value": RandUniform(), "time": RandUniform()},
+        generators={"value": Uniform(), "time": Uniform()},
         size=(10,),
     )
     assert objects_are_equal(
@@ -98,7 +98,7 @@ def test_tensor_example_generator_generate_same_random_seed() -> None:
 
 def test_tensor_example_generator_generate_different_random_seeds() -> None:
     generator = TensorExampleGenerator(
-        generators={"value": RandUniform(), "time": RandUniform()},
+        generators={"value": Uniform(), "time": Uniform()},
         size=(10,),
     )
     assert not objects_are_equal(

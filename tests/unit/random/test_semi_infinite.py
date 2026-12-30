@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from typing import TYPE_CHECKING
 
 import pytest
 import torch
@@ -16,6 +17,9 @@ from startorch.random import (
     rand_log_normal,
 )
 from startorch.utils.seed import get_torch_generator
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 TOLERANCE = 0.05
 
@@ -450,3 +454,34 @@ def test_log_normal_different_random_seeds() -> None:
     assert not log_normal(
         torch.ones(1000), torch.full((1000,), 2.0), rng=get_torch_generator(1)
     ).equal(log_normal(torch.ones(1000), torch.full((1000,), 2.0), rng=get_torch_generator(2)))
+
+
+###########################################################
+#     Tests for the bounds of the positive functions      #
+###########################################################
+
+
+@pytest.mark.parametrize("func", [half_cauchy, half_normal, exponential])
+def test_positive_law_min_value_only(func: Callable) -> None:
+    values = func(torch.ones(1000), min_value=torch.ones(1000), rng=get_torch_generator(1))
+    assert torch.all(values >= 1.0)
+
+
+@pytest.mark.parametrize("func", [half_cauchy, half_normal, exponential])
+def test_positive_law_max_value_only(func: Callable) -> None:
+    values = func(torch.ones(1000), max_value=torch.ones(1000), rng=get_torch_generator(1))
+    assert torch.all(values <= 1.0)
+
+
+def test_log_normal_min_value_only() -> None:
+    values = log_normal(
+        torch.zeros(1000), torch.ones(1000), min_value=torch.ones(1000), rng=get_torch_generator(1)
+    )
+    assert torch.all(values >= 1.0)
+
+
+def test_log_normal_max_value_only() -> None:
+    values = log_normal(
+        torch.zeros(1000), torch.ones(1000), max_value=torch.ones(1000), rng=get_torch_generator(1)
+    )
+    assert torch.all(values <= 1.0)

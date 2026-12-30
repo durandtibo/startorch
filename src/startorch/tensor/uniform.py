@@ -1,308 +1,228 @@
-r"""Contain the implementation of tensor generators where the values are
-sampled from a uniform distribution."""
+r"""Contain the tensor generators of the uniform family."""
 
 from __future__ import annotations
 
-__all__ = [
-    "AsinhUniformTensorGenerator",
-    "LogUniformTensorGenerator",
-    "RandAsinhUniformTensorGenerator",
-    "RandIntTensorGenerator",
-    "RandLogUniformTensorGenerator",
-    "RandUniformTensorGenerator",
-    "UniformTensorGenerator",
-]
+__all__ = ["AsinhUniform", "Integer", "LogUniform", "Uniform"]
 
 import torch
 
-from startorch.random import (
-    asinh_uniform,
-    log_uniform,
-    rand_asinh_uniform,
-    rand_log_uniform,
-    rand_uniform,
-    uniform,
-)
-from startorch.tensor.base import (
-    BaseTensorGenerator,
-)
+from startorch.random import asinh_uniform, log_uniform, uniform
+from startorch.tensor.base import Full, TensorGenerator, check_constant, draw_float
+from startorch.utils.seed import get_generator_device
+from startorch.utils.validation import check_ordered, check_positive
 
 
-class AsinhUniformTensorGenerator(BaseTensorGenerator):
-    r"""Implement a tensor generator to generate tensors by sampling
-    values from an asinh-uniform distribution.
+class Uniform(TensorGenerator):
+    r"""Implement a tensor generator that samples values from a uniform
+    distribution.
 
     Args:
-        low: A tensor generator (or its configuration) to
-            generate the minimum value (inclusive).
-        high: A tensor generator (or its configuration) to
-            generate the maximum value (exclusive).
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import RandUniform, AsinhUniform
-    >>> generator = AsinhUniform(
-    ...     low=RandUniform(low=-1000, high=-100), high=RandUniform(low=100, high=1000)
-    ... )
-    >>> generator
-    AsinhUniformTensorGenerator(
-      (low): RandUniformTensorGenerator(low=-1000.0, high=-100.0)
-      (high): RandUniformTensorGenerator(low=100.0, high=1000.0)
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def __init__(self, low: BaseTensorGenerator | dict, high: BaseTensorGenerator | dict) -> None:
-        super().__init__()
-        self._low = BaseTensorGenerator.resolve(low)
-        self._high = BaseTensorGenerator.resolve(high)
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return asinh_uniform(
-            low=self._low.generate(size=size, rng=rng),
-            high=self._high.generate(size=size, rng=rng),
-            rng=rng,
-        )
-
-
-class LogUniformTensorGenerator(BaseTensorGenerator):
-    r"""Implement a tensor generator to generate tensors by sampling
-    values from a log-uniform distribution.
-
-    Args:
-        low: A tensor generator (or its configuration) to
-            generate the minimum value (inclusive).
-        high: A tensor generator (or its configuration) to
-            generate the maximum value (exclusive).
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import RandUniform, LogUniform
-    >>> generator = LogUniform(
-    ...     low=RandUniform(low=0.1, high=1.0), high=RandUniform(low=100, high=1000)
-    ... )
-    >>> generator
-    LogUniformTensorGenerator(
-      (low): RandUniformTensorGenerator(low=0.1, high=1.0)
-      (high): RandUniformTensorGenerator(low=100.0, high=1000.0)
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def __init__(self, low: BaseTensorGenerator | dict, high: BaseTensorGenerator | dict) -> None:
-        super().__init__()
-        self._low = BaseTensorGenerator.resolve(low)
-        self._high = BaseTensorGenerator.resolve(high)
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return log_uniform(
-            low=self._low.generate(size=size, rng=rng),
-            high=self._high.generate(size=size, rng=rng),
-            rng=rng,
-        )
-
-
-class RandAsinhUniformTensorGenerator(BaseTensorGenerator):
-    r"""Implement a tensor generator by sampling values from an asinh-
-    uniform distribution.
-
-    Args:
-        low: The minimum value (inclusive).
-        high: The maximum value (exclusive).
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import RandAsinhUniform
-    >>> generator = RandAsinhUniform(low=-1000, high=1000)
-    >>> generator
-    RandAsinhUniformTensorGenerator(low=-1000.0, high=1000.0)
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def __init__(self, low: float, high: float) -> None:
-        super().__init__()
-        self._low = float(low)
-        if high < low:
-            msg = f"high ({high}) has to be greater or equal to low ({low})"
-            raise ValueError(msg)
-        self._high = float(high)
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return rand_asinh_uniform(
-            size=size,
-            low=self._low,
-            high=self._high,
-            rng=rng,
-        )
-
-
-class RandIntTensorGenerator(BaseTensorGenerator):
-    r"""Implement a tensor generator by sampling integer values from a
-    uniform distribution.
-
-    Args:
-        low: The minimum value (inclusive).
-        high: The maximum value (exclusive).
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import RandInt
-    >>> generator = RandInt(low=0, high=10)
-    >>> generator
-    RandIntTensorGenerator(low=0, high=10)
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def __init__(self, low: int, high: int) -> None:
-        super().__init__()
-        self._low = int(low)
-        if high <= low:
-            msg = f"high ({high}) has to be greater than low ({low})"
-            raise ValueError(msg)
-        self._high = int(high)
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return torch.randint(size=size, low=self._low, high=self._high, generator=rng)
-
-
-class RandLogUniformTensorGenerator(BaseTensorGenerator):
-    r"""Implement a tensor generator to generate tensors by sampling
-    values from a log-uniform distribution.
-
-    Args:
-        low: The minimum value (inclusive). It has to be greater
-            than 0.
+        low: The minimum value (inclusive). It is a number, a tensor
+            generator or the configuration of a tensor generator.
         high: The maximum value (exclusive).
 
     Raises:
-        ValueError: if ``low`` is not greater than 0 or if ``high``
-            is lower than ``low``.
+        ValueError: if ``high`` is lower than ``low``.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.tensor import RandLogUniform
-    >>> generator = RandLogUniform(low=0.1, high=100.0)
+    >>> from startorch.tensor import Uniform
+    >>> generator = Uniform(low=-1.0, high=1.0)
     >>> generator
-    RandLogUniformTensorGenerator(low=0.1, high=100.0)
+    Uniform(low=-1.0, high=1.0)
     >>> generator.generate((2, 6))
     tensor([[...]])
 
     ```
     """
 
-    def __init__(self, low: float, high: float) -> None:
+    def __init__(
+        self,
+        low: TensorGenerator | dict | float = 0.0,
+        high: TensorGenerator | dict | float = 1.0,
+    ) -> None:
         super().__init__()
-        if low <= 0:
-            msg = f"low ({low}) has to be greater than 0"
-            raise ValueError(msg)
-        self._low = float(low)
-        if high < low:
-            msg = f"high ({high}) has to be greater or equal to low ({low})"
-            raise ValueError(msg)
-        self._high = float(high)
+        self._low = TensorGenerator.resolve(low)
+        self._high = TensorGenerator.resolve(high)
+        _check_constant_range(self._low, self._high)
 
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return rand_log_uniform(
-            size=size,
-            low=self._low,
-            high=self._high,
-            rng=rng,
-        )
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        low = draw_float(self._low, size, rng)
+        high = draw_float(self._high, size, rng)
+        return uniform(low, high, rng=rng)
 
 
-class RandUniformTensorGenerator(BaseTensorGenerator):
-    r"""Implement a tensor generator by sampling values from a uniform
-    distribution.
+class LogUniform(TensorGenerator):
+    r"""Implement a tensor generator that samples values from a log-
+    uniform distribution.
 
     Args:
-        low: The minimum value (inclusive).
+        low: The minimum value (inclusive), greater than 0. It is a
+            number, a tensor generator or the configuration of a tensor
+            generator.
         high: The maximum value (exclusive).
 
+    Raises:
+        ValueError: if ``low`` is not greater than 0 or if ``high`` is
+            lower than ``low``.
+
     Example usage:
 
     ```pycon
 
-    >>> from startorch.tensor import RandUniform
-    >>> generator = RandUniform(low=0, high=10)
+    >>> from startorch.tensor import LogUniform
+    >>> generator = LogUniform(low=0.1, high=10.0)
     >>> generator
-    RandUniformTensorGenerator(low=0.0, high=10.0)
+    LogUniform(low=0.1, high=10.0)
     >>> generator.generate((2, 6))
     tensor([[...]])
 
     ```
     """
 
-    def __init__(self, low: float = 0.0, high: float = 1.0) -> None:
+    def __init__(
+        self,
+        low: TensorGenerator | dict | float,
+        high: TensorGenerator | dict | float,
+    ) -> None:
         super().__init__()
-        self._low = float(low)
-        if high < low:
-            msg = f"high ({high}) has to be greater or equal to low ({low})"
-            raise ValueError(msg)
-        self._high = float(high)
+        self._low = TensorGenerator.resolve(low)
+        self._high = TensorGenerator.resolve(high)
+        check_constant(self._low, check_positive, "low")
+        _check_constant_range(self._low, self._high)
 
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return rand_uniform(size=size, low=self._low, high=self._high, rng=rng)
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        low = draw_float(self._low, size, rng)
+        high = draw_float(self._high, size, rng)
+        return log_uniform(low, high, rng=rng)
 
 
-class UniformTensorGenerator(BaseTensorGenerator):
-    r"""Implement a tensor generator by sampling values from a uniform
-    distribution.
+class AsinhUniform(TensorGenerator):
+    r"""Implement a tensor generator that samples values from an asinh-
+    uniform distribution.
 
     Args:
-        low: A tensor generator (or its configuration) to
-            generate the minimum value (inclusive).
-        high: A tensor generator (or its configuration) to
-            generate the maximum value (exclusive).
+        low: The minimum value (inclusive). It is a number, a tensor
+            generator or the configuration of a tensor generator.
+        high: The maximum value (exclusive).
+
+    Raises:
+        ValueError: if ``high`` is lower than ``low``.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.tensor import RandUniform, Uniform
-    >>> generator = UniformTensorGenerator(
-    ...     low=RandUniform(low=0, high=2), high=RandUniform(low=8, high=10)
-    ... )
+    >>> from startorch.tensor import AsinhUniform
+    >>> generator = AsinhUniform(low=-10.0, high=10.0)
     >>> generator
-    UniformTensorGenerator(
-      (low): RandUniformTensorGenerator(low=0.0, high=2.0)
-      (high): RandUniformTensorGenerator(low=8.0, high=10.0)
-    )
+    AsinhUniform(low=-10.0, high=10.0)
     >>> generator.generate((2, 6))
     tensor([[...]])
 
     ```
     """
 
-    def __init__(self, low: BaseTensorGenerator | dict, high: BaseTensorGenerator | dict) -> None:
+    def __init__(
+        self,
+        low: TensorGenerator | dict | float,
+        high: TensorGenerator | dict | float,
+    ) -> None:
         super().__init__()
-        self._low = BaseTensorGenerator.resolve(low)
-        self._high = BaseTensorGenerator.resolve(high)
+        self._low = TensorGenerator.resolve(low)
+        self._high = TensorGenerator.resolve(high)
+        _check_constant_range(self._low, self._high)
 
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return uniform(
-            low=self._low.generate(size, rng=rng),
-            high=self._high.generate(size, rng=rng),
-            rng=rng,
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        low = draw_float(self._low, size, rng)
+        high = draw_float(self._high, size, rng)
+        return asinh_uniform(low, high, rng=rng)
+
+
+class Integer(TensorGenerator):
+    r"""Implement a tensor generator that samples integers uniformly.
+
+    Args:
+        low: The minimum value (inclusive). It is a number, a tensor
+            generator or the configuration of a tensor generator.
+        high: The maximum value (exclusive).
+
+    Raises:
+        ValueError: if ``low`` is not lower than ``high``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor import Integer
+    >>> generator = Integer(low=0, high=10)
+    >>> generator
+    Integer(low=0, high=10)
+    >>> generator.generate((2, 6))
+    tensor([[...]])
+
+    ```
+    """
+
+    def __init__(
+        self,
+        low: TensorGenerator | dict | int,
+        high: TensorGenerator | dict | int,
+    ) -> None:
+        super().__init__()
+        self._low = TensorGenerator.resolve(low)
+        self._high = TensorGenerator.resolve(high)
+        if isinstance(self._low, Full) and isinstance(self._high, Full):
+            _check_integer_range(
+                torch.as_tensor(self._low._value), torch.as_tensor(self._high._value)
+            )
+
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        low = self._low.generate(size, rng=rng).long()
+        high = self._high.generate(size, rng=rng).long()
+        _check_integer_range(low, high)
+        values = torch.rand(
+            size, generator=rng, dtype=torch.float64, device=get_generator_device(rng)
         )
+        return low + values.mul(high - low).long()
+
+
+def _check_constant_range(low: TensorGenerator, high: TensorGenerator) -> None:
+    r"""Check the order of the bounds of a range if they are constant.
+
+    Args:
+        low: The generator of the minimum value.
+        high: The generator of the maximum value.
+
+    Raises:
+        ValueError: if both values are constant and ``high`` is lower
+            than ``low``.
+    """
+    if isinstance(low, Full) and isinstance(high, Full):
+        check_ordered(torch.as_tensor(low._value), torch.as_tensor(high._value), "low", "high")
+
+
+def _check_integer_range(low: torch.Tensor, high: torch.Tensor) -> None:
+    r"""Check that each range of integers is not empty.
+
+    Args:
+        low: The minimum values (inclusive).
+        high: The maximum values (exclusive).
+
+    Raises:
+        ValueError: if a value of ``low`` is not lower than its value
+            in ``high``.
+    """
+    if torch.any(low >= high):
+        msg = "All the `low` values have to be lower than their associated `high` values"
+        raise ValueError(msg)

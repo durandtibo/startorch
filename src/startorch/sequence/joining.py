@@ -13,7 +13,7 @@ from startorch.sequence.base import (
     BaseSequenceGenerator,
 )
 from startorch.tensor.base import (
-    BaseTensorGenerator,
+    TensorGenerator,
 )
 
 if TYPE_CHECKING:
@@ -40,15 +40,15 @@ class Cat2SequenceGenerator(BaseSequenceGenerator):
 
     >>> import torch
     >>> from startorch.sequence import Cat2, RandUniform, RandNormal
-    >>> from startorch.tensor import RandInt
+    >>> from startorch.tensor import Integer
     >>> generator = Cat2(
-    ...     generator1=RandUniform(), generator2=RandNormal(), changepoint=RandInt(0, 12)
+    ...     generator1=RandUniform(), generator2=RandNormal(), changepoint=Integer(0, 12)
     ... )
     >>> generator
     Cat2SequenceGenerator(
       (generator1): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
       (generator2): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
-      (changepoint): RandIntTensorGenerator(low=0, high=12)
+      (changepoint): Integer(low=0, high=12)
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -60,12 +60,12 @@ class Cat2SequenceGenerator(BaseSequenceGenerator):
         self,
         generator1: BaseSequenceGenerator | dict,
         generator2: BaseSequenceGenerator | dict,
-        changepoint: BaseTensorGenerator | dict,
+        changepoint: TensorGenerator | dict,
     ) -> None:
         super().__init__()
         self._generator1 = BaseSequenceGenerator.resolve(generator1)
         self._generator2 = BaseSequenceGenerator.resolve(generator2)
-        self._changepoint = BaseTensorGenerator.resolve(changepoint)
+        self._changepoint = TensorGenerator.resolve(changepoint)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

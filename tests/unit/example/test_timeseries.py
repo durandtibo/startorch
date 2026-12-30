@@ -7,7 +7,7 @@ from coola.equality import objects_are_equal
 from startorch import constants as ct
 from startorch.example import TimeSeriesExampleGenerator
 from startorch.sequence import RandUniform
-from startorch.tensor import Full, RandInt
+from startorch.tensor import Full, Integer
 from startorch.timeseries import SequenceTimeSeries
 from startorch.utils.seed import get_torch_generator
 
@@ -23,7 +23,7 @@ def test_timeseries_str() -> None:
     assert str(
         TimeSeriesExampleGenerator(
             generators=SequenceTimeSeries({"value": RandUniform(), "time": RandUniform()}),
-            seq_len=RandInt(2, 5),
+            seq_len=Integer(2, 5),
         )
     ).startswith("TimeSeriesExampleGenerator(")
 

@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.factory import OBJECT_TARGET
 
-from startorch.tensor import Full, RandUniform
+from startorch.tensor import Full, Uniform
 from startorch.transition import (
     BaseTransitionGenerator,
     NormalizeTransitionGenerator,
@@ -52,7 +52,7 @@ def test_normalize_generate_p_2() -> None:
 
 
 def test_normalize_generate_same_random_seed() -> None:
-    generator = NormalizeTransitionGenerator(generator=TensorTransitionGenerator(RandUniform()))
+    generator = NormalizeTransitionGenerator(generator=TensorTransitionGenerator(Uniform()))
     assert objects_are_equal(
         generator.generate(n=9, rng=get_torch_generator(1)),
         generator.generate(n=9, rng=get_torch_generator(1)),
@@ -60,7 +60,7 @@ def test_normalize_generate_same_random_seed() -> None:
 
 
 def test_normalize_generate_different_random_seeds() -> None:
-    generator = NormalizeTransitionGenerator(generator=TensorTransitionGenerator(RandUniform()))
+    generator = NormalizeTransitionGenerator(generator=TensorTransitionGenerator(Uniform()))
     assert not objects_are_equal(
         generator.generate(n=9, rng=get_torch_generator(1)),
         generator.generate(n=9, rng=get_torch_generator(2)),

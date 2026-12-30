@@ -8,7 +8,7 @@ __all__ = ["TensorTransitionGenerator"]
 from typing import TYPE_CHECKING
 
 from startorch.tensor import (
-    BaseTensorGenerator,
+    TensorGenerator,
 )
 from startorch.transition import BaseTransitionGenerator
 
@@ -29,11 +29,11 @@ class TensorTransitionGenerator(BaseTransitionGenerator):
 
     >>> import torch
     >>> from startorch.transition import TensorTransitionGenerator
-    >>> from startorch.tensor import RandUniform
-    >>> generator = TensorTransitionGenerator(generator=RandUniform())
+    >>> from startorch.tensor import Uniform
+    >>> generator = TensorTransitionGenerator(generator=Uniform())
     >>> generator
     TensorTransitionGenerator(
-      (generator): RandUniformTensorGenerator(low=0.0, high=1.0)
+      (generator): Uniform(low=0.0, high=1.0)
     )
     >>> generator.generate(n=6)
     tensor([[...]])
@@ -41,9 +41,9 @@ class TensorTransitionGenerator(BaseTransitionGenerator):
     ```
     """
 
-    def __init__(self, generator: BaseTensorGenerator | dict) -> None:
+    def __init__(self, generator: TensorGenerator | dict) -> None:
         super().__init__()
-        self._generator = BaseTensorGenerator.resolve(generator)
+        self._generator = TensorGenerator.resolve(generator)
 
     def generate(
         self,

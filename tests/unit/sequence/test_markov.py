@@ -89,7 +89,7 @@ def test_markov_chain_create_from_generators_init() -> None:
     generator = MarkovChain.create_from_generators(
         n=6,
         transition={OBJECT_TARGET: "startorch.transition.Diagonal"},
-        init={"_target_": "startorch.tensor.RandUniform"},
+        init={"_target_": "startorch.tensor.Uniform"},
     )
     assert generator._transition.shape == (6, 6)
     assert generator._init.shape == (6,)

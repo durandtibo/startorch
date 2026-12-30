@@ -3,7 +3,7 @@ from __future__ import annotations
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.tensor import RandUniform
+from startorch.tensor import Uniform
 from startorch.tensor.transformer import Clamp
 from startorch.transition import Diagonal, TensorTransitionGenerator, Transform
 from startorch.utils.seed import get_torch_generator
@@ -37,7 +37,7 @@ def test_transform_generate() -> None:
 
 def test_transform_generate_same_random_seed() -> None:
     generator = Transform(
-        generator=TensorTransitionGenerator(generator=RandUniform()),
+        generator=TensorTransitionGenerator(generator=Uniform()),
         transformer=Clamp(min=0.0, max=0.5),
     )
     assert objects_are_equal(
@@ -48,7 +48,7 @@ def test_transform_generate_same_random_seed() -> None:
 
 def test_transform_generate_different_random_seeds() -> None:
     generator = Transform(
-        generator=TensorTransitionGenerator(generator=RandUniform()),
+        generator=TensorTransitionGenerator(generator=Uniform()),
         transformer=Clamp(min=0.0, max=0.5),
     )
     assert not objects_are_equal(

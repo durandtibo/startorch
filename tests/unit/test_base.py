@@ -160,7 +160,7 @@ def _make_child(annotation: str) -> Configurable:
     annotation."""
     factories = {
         "BaseSequenceGenerator": sequence.RandUniform,
-        "BaseTensorGenerator": tensor.RandUniform,
+        "TensorGenerator": tensor.Uniform,
         "BaseExampleGenerator": example.SwissRoll,
         "BaseTimeSeriesGenerator": lambda: timeseries.SequenceTimeSeries(
             {"value": sequence.RandUniform(), "time": sequence.RandUniform()}
@@ -199,8 +199,14 @@ def _make_argument(parameter: inspect.Parameter) -> Any:
     }
     if parameter.name == "data" and annotation == "torch.Tensor":
         return torch.ones(2, 3)
-    if "Base" not in annotation:
+    if "Base" not in annotation and "TensorGenerator" not in annotation:
         return values.get(parameter.name, "key")
+    return _make_children(annotation)
+
+
+def _make_children(annotation: str) -> Any:
+    r"""Make the object, or the container of objects, of an
+    annotation."""
     if annotation.startswith("Sequence[dict"):
         return [{"weight": 1.0, "generator": _make_child(annotation.split("dict[str,")[1][:-2])}]
     if annotation.startswith("Sequence["):

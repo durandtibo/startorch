@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.sequence import TensorSequence
-from startorch.tensor import Full, RandUniform
+from startorch.tensor import Full, Uniform
 from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
@@ -17,7 +17,7 @@ SIZES = [1, 2, 4]
 
 
 def test_tensor_sequence_str() -> None:
-    assert str(TensorSequence(RandUniform())).startswith("TensorSequenceGenerator(")
+    assert str(TensorSequence(Uniform())).startswith("TensorSequenceGenerator(")
 
 
 @pytest.mark.parametrize("batch_size", SIZES)
@@ -50,7 +50,7 @@ def test_tensor_sequence_generate_tuple(batch_size: int, seq_len: int) -> None:
 
 
 def test_tensor_sequence_generate_same_random_seed() -> None:
-    generator = TensorSequence(RandUniform())
+    generator = TensorSequence(Uniform())
     assert objects_are_equal(
         generator.generate(batch_size=4, seq_len=12, rng=get_torch_generator(1)),
         generator.generate(batch_size=4, seq_len=12, rng=get_torch_generator(1)),
@@ -58,7 +58,7 @@ def test_tensor_sequence_generate_same_random_seed() -> None:
 
 
 def test_tensor_sequence_generate_different_random_seeds() -> None:
-    generator = TensorSequence(RandUniform())
+    generator = TensorSequence(Uniform())
     assert not objects_are_equal(
         generator.generate(batch_size=4, seq_len=12, rng=get_torch_generator(1)),
         generator.generate(batch_size=4, seq_len=12, rng=get_torch_generator(2)),

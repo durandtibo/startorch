@@ -10,7 +10,7 @@ from coola.equality import objects_are_equal
 from startorch import constants as ct
 from startorch.periodic.timeseries import BasePeriodicTimeSeriesGenerator, Repeat
 from startorch.sequence import RandUniform
-from startorch.tensor import BaseTensorGenerator, RandInt
+from startorch.tensor import Integer, TensorGenerator
 from startorch.timeseries import BaseTimeSeriesGenerator, Periodic, SequenceTimeSeries
 from startorch.utils.seed import get_torch_generator
 
@@ -26,7 +26,7 @@ def test_periodic_str() -> None:
     assert str(
         Periodic(
             timeseries=SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()}),
-            period=RandInt(2, 5),
+            period=Integer(2, 5),
         )
     ).startswith("PeriodicTimeSeriesGenerator(")
 
@@ -43,7 +43,7 @@ def test_periodic_generate_incorrect_period(
     timeseries: BaseTimeSeriesGenerator | BasePeriodicTimeSeriesGenerator, low: int, high: int
 ) -> None:
     # Regression test: a period equal to 0 raised a bare ZeroDivisionError.
-    generator = Periodic(timeseries=timeseries, period=RandInt(low, high))
+    generator = Periodic(timeseries=timeseries, period=Integer(low, high))
     with pytest.raises(
         RuntimeError, match=r"Incorrect value for period. Expected a value greater or equal to 1"
     ):
@@ -66,7 +66,7 @@ def test_periodic_generate(
 ) -> None:
     batch = Periodic(
         timeseries=timeseries,
-        period=RandInt(2, 5),
+        period=Integer(2, 5),
     ).generate(batch_size=batch_size, seq_len=seq_len)
     assert isinstance(batch, dict)
     assert len(batch) == 2
@@ -94,7 +94,7 @@ def test_periodic_generate_period_4(
 ) -> None:
     batch = Periodic(
         timeseries=timeseries,
-        period=Mock(spec=BaseTensorGenerator, generate=Mock(return_value=torch.tensor([4]))),
+        period=Mock(spec=TensorGenerator, generate=Mock(return_value=torch.tensor([4]))),
     ).generate(batch_size=2, seq_len=10)
     assert isinstance(batch, dict)
     assert objects_are_equal(
@@ -108,7 +108,7 @@ def test_periodic_generate_period_4(
 def test_periodic_generate_same_random_seed() -> None:
     generator = Periodic(
         timeseries=SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()}),
-        period=RandInt(2, 5),
+        period=Integer(2, 5),
     )
     assert objects_are_equal(
         generator.generate(seq_len=12, batch_size=4, rng=get_torch_generator(1)),
@@ -119,7 +119,7 @@ def test_periodic_generate_same_random_seed() -> None:
 def test_periodic_generate_different_random_seeds() -> None:
     generator = Periodic(
         timeseries=SequenceTimeSeries({ct.VALUE: RandUniform(), ct.TIME: RandUniform()}),
-        period=RandInt(2, 5),
+        period=Integer(2, 5),
     )
     assert not objects_are_equal(
         generator.generate(seq_len=12, batch_size=4, rng=get_torch_generator(1)),

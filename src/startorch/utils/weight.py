@@ -2,10 +2,12 @@ r"""Contain utility functions to prepare weighted generators."""
 
 from __future__ import annotations
 
-__all__ = ["prepare_probabilities", "prepare_weighted_generators"]
+__all__ = ["prepare_probabilities", "prepare_weighted_generators", "prepare_weights"]
 
 
 from typing import TYPE_CHECKING, Any
+
+import torch
 
 from startorch.utils.conversion import to_tensor
 
@@ -15,8 +17,6 @@ WEIGHT = "weight"
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-
-    import torch
 
 
 def prepare_probabilities(weights: torch.Tensor | Sequence[float]) -> torch.Tensor:
@@ -92,14 +92,15 @@ def prepare_weighted_generators(
     ```pycon
 
     >>> from startorch.utils.weight import prepare_weighted_generators
-    >>> from startorch.tensor import RandUniform, RandNormal
+    >>> from startorch.tensor import Uniform, Normal
     >>> prepare_weighted_generators(
     ...     (
-    ...         {"weight": 2.0, "generator": RandUniform()},
-    ...         {"weight": 1.0, "generator": RandNormal()},
+    ...         {"weight": 2.0, "generator": Uniform()},
+    ...         {"weight": 1.0, "generator": Normal()},
     ...     )
     ... )
-    ((RandUniformTensorGenerator(low=0.0, high=1.0), RandNormalTensorGenerator(mean=0.0, std=1.0)), (2.0, 1.0))
+    ((Uniform(low=0.0, high=1.0), Normal(mean=0.0, std=1.0, min_value=None, max_value=None)),
+     (2.0, 1.0))
 
     ```
     """
@@ -109,3 +110,41 @@ def prepare_weighted_generators(
         gens.append(generator[GENERATOR])
         weights.append(float(generator.get(WEIGHT, 1.0)))
     return tuple(gens), tuple(weights)
+
+
+def prepare_weights(weights: Sequence[float] | torch.Tensor | None, num: int) -> torch.Tensor:
+    r"""Prepare the weights of a mixture.
+
+    Args:
+        weights: The weight of each item. ``None`` means that all the
+            items have the same weight.
+        num: The number of items.
+
+    Returns:
+        A float tensor of shape ``(num,)``.
+
+    Raises:
+        ValueError: if the number of weights is not ``num``, if a
+            weight is negative or not finite, or if all the weights are
+            0.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.utils.weight import prepare_weights
+    >>> prepare_weights([1.0, 3.0], 2)
+    tensor([1., 3.])
+
+    ```
+    """
+    if weights is None:
+        return torch.ones(num)
+    weights = torch.as_tensor(weights, dtype=torch.float)
+    if weights.shape != (num,):
+        msg = f"Expected {num} weights but received a tensor of shape {tuple(weights.shape)}"
+        raise ValueError(msg)
+    if not torch.isfinite(weights).all() or torch.any(weights < 0) or weights.sum() == 0:
+        msg = f"The weights have to be finite, positive and not all equal to 0: {weights}"
+        raise ValueError(msg)
+    return weights

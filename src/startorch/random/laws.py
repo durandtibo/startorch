@@ -15,6 +15,7 @@ __all__ = [
     "HALF_NORMAL",
     "NORMAL",
     "Law",
+    "sample_between",
     "sample_truncated",
 ]
 
@@ -24,6 +25,7 @@ from typing import TYPE_CHECKING, NamedTuple
 import torch
 
 from startorch.utils.seed import get_generator_device
+from startorch.utils.validation import check_ordered, check_same_shape
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -170,6 +172,55 @@ def sample_truncated(
     return values.clamp(
         min=torch.as_tensor(min_value, dtype=dtype, device=values.device),
         max=torch.as_tensor(max_value, dtype=dtype, device=values.device),
+    )
+
+
+def sample_between(
+    law: Law,
+    loc: torch.Tensor,
+    scale: torch.Tensor,
+    *,
+    min_value: torch.Tensor | None = None,
+    max_value: torch.Tensor | None = None,
+    rng: torch.Generator | None = None,
+) -> torch.Tensor:
+    r"""Sample values from a law with optional bounds given as tensors.
+
+    Args:
+        law: The standardized law.
+        loc: The location.
+        scale: The scale, greater than 0.
+        min_value: The optional minimum value, with the shape of
+            ``loc``.
+        max_value: The optional maximum value, with the shape of
+            ``loc``.
+        rng: An optional random number generator.
+
+    Returns:
+        A tensor with the shape of ``loc``.
+
+    Raises:
+        ValueError: if the shapes differ, if ``min_value`` is higher
+            than ``max_value`` or if the interval has no representable
+            probability mass.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.random.laws import NORMAL, sample_between
+    >>> sample_between(NORMAL, torch.zeros(3), torch.ones(3), min_value=torch.ones(3))
+    tensor([...])
+
+    ```
+    """
+    low = torch.full_like(loc, -math.inf, dtype=torch.float64) if min_value is None else min_value
+    high = torch.full_like(loc, math.inf, dtype=torch.float64) if max_value is None else max_value
+    check_same_shape(loc=loc, scale=scale, min_value=low, max_value=high)
+    check_ordered(low, high, "min_value", "max_value")
+    return sample_truncated(
+        law, loc=loc, scale=scale, min_value=low, max_value=high, size=loc.shape, rng=rng
     )
 
 

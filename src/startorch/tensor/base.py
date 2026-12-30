@@ -1,59 +1,214 @@
-r"""Contain the base class to implement a tensor generator."""
+r"""Contain the base class of the tensor generators and the constant
+generator."""
 
 from __future__ import annotations
 
-__all__ = [
-    "BaseTensorGenerator",
-]
+__all__ = ["Full", "TensorGenerator", "check_constant", "draw_float"]
 
 from abc import abstractmethod
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Self, overload
+
+import torch
 
 from startorch.base import Configurable
+from startorch.utils.seed import get_generator_device
 
 if TYPE_CHECKING:
-    import torch
+    from collections.abc import Callable
 
 
-class BaseTensorGenerator(Configurable):
-    r"""Define the base class to generate tensor.
+class TensorGenerator(Configurable):
+    r"""Define the base class of the tensor generators.
 
-    A child class has to implement the ``generate`` method.
+    A child class has to implement the ``generate`` method. A sequence
+    is a tensor of shape ``(batch_size, seq_len, *)``.
 
     Example usage:
 
     ```pycon
 
-    >>> import torch
-    >>> from startorch.tensor import RandUniform
-    >>> generator = RandUniform()
+    >>> from startorch.tensor import Uniform
+    >>> generator = Uniform()
     >>> generator
-    RandUniformTensorGenerator(low=0.0, high=1.0)
-    >>> generator.generate(size=(4, 12))
+    Uniform(low=0.0, high=1.0)
+    >>> generator.generate((4, 12))
     tensor([[...]])
 
     ```
     """
 
+    def _get_repr_args(self) -> dict[str, Any]:
+        return {
+            key: value._value if type(value) is Full and value._dtype is None else value
+            for key, value in super()._get_repr_args().items()
+        }
+
     @abstractmethod
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
         r"""Generate a tensor.
 
         Args:
-            size: The size of the tensor to generate.
+            size: The shape of the tensor to generate.
             rng: An optional random number generator.
 
         Returns:
-            The generated tensor with the specified size.
+            A tensor of shape ``size`` that belongs to the caller.
 
         Example usage:
 
         ```pycon
-        >>> import torch
-        >>> from startorch.tensor import RandUniform
-        >>> generator = RandUniform()
-        >>> generator.generate(size=(4, 12))
+
+        >>> from startorch.tensor import Uniform
+        >>> Uniform().generate((4, 12))
         tensor([[...]])
 
         ```
         """
+
+    @classmethod
+    def resolve(cls, value: object) -> Self:
+        r"""Get a tensor generator from a generator, a configuration or a
+        number.
+
+        Args:
+            value: A tensor generator, a configuration with the key
+                ``_target_``, or a number to build a constant
+                generator.
+
+        Returns:
+            The tensor generator.
+
+        Raises:
+            TypeError: if the value is a ``bool`` or does not give an
+                instance of this class.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.tensor import TensorGenerator
+        >>> TensorGenerator.resolve(2.0)
+        Full(value=2.0, dtype=None)
+
+        ```
+        """
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            value = Full(value)
+        return super().resolve(value)
+
+
+class Full(TensorGenerator):
+    r"""Implement a tensor generator that fills a tensor with a value.
+
+    It draws no random number.
+
+    Args:
+        value: The value.
+        dtype: The data type. ``None`` means the data type inferred by
+            torch from the value.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor import Full
+    >>> generator = Full(42)
+    >>> generator
+    Full(value=42, dtype=None)
+    >>> generator.generate((2, 6))
+    tensor([[42, 42, 42, 42, 42, 42],
+            [42, 42, 42, 42, 42, 42]])
+
+    ```
+    """
+
+    def __init__(self, value: bool | float, dtype: torch.dtype | None = None) -> None:
+        super().__init__()
+        self._value = value
+        self._dtype = dtype
+
+    def _get_repr_args(self) -> dict[str, Any]:
+        return {"value": self._value, "dtype": self._dtype}
+
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        return torch.full(size, self._value, dtype=self._dtype, device=get_generator_device(rng))
+
+
+def check_constant(
+    generator: TensorGenerator | None,
+    check: Callable[[torch.Tensor, str], None],
+    name: str,
+) -> None:
+    r"""Check the value of a constant parameter.
+
+    A parameter that is not constant is checked when it is sampled.
+
+    Args:
+        generator: The generator of the parameter.
+        check: The function that checks a tensor. It takes the tensor
+            and the name of the parameter.
+        name: The name of the parameter.
+
+    Raises:
+        ValueError: if the generator is constant and its value is not
+            valid.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor.base import Full, check_constant
+    >>> from startorch.utils.validation import check_positive
+    >>> check_constant(Full(1.0), check_positive, "std")
+
+    ```
+    """
+    if isinstance(generator, Full):
+        check(torch.as_tensor(generator._value), name)
+
+
+@overload
+def draw_float(
+    generator: TensorGenerator, size: tuple[int, ...], rng: torch.Generator | None
+) -> torch.Tensor: ...
+
+
+@overload
+def draw_float(
+    generator: TensorGenerator | None, size: tuple[int, ...], rng: torch.Generator | None
+) -> torch.Tensor | None: ...
+
+
+def draw_float(
+    generator: TensorGenerator | None,
+    size: tuple[int, ...],
+    rng: torch.Generator | None,
+) -> torch.Tensor | None:
+    r"""Sample a parameter with the default floating data type.
+
+    Args:
+        generator: The generator of the parameter, or ``None``.
+        size: The shape of the tensor to generate.
+        rng: An optional random number generator.
+
+    Returns:
+        The parameter values, or ``None`` if ``generator`` is
+            ``None``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor.base import Full, draw_float
+    >>> draw_float(Full(1), (3,), None)
+    tensor([1., 1., 1.])
+
+    ```
+    """
+    if generator is None:
+        return None
+    return generator.generate(size, rng=rng).to(torch.get_default_dtype())

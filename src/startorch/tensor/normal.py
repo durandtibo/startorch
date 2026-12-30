@@ -1,134 +1,99 @@
-r"""Contain the implementation of tensor generators where the values are
-sampled from a Normal distribution."""
+r"""Contain the tensor generators of the Normal family."""
 
 from __future__ import annotations
 
-__all__ = [
-    "NormalTensorGenerator",
-    "RandNormalTensorGenerator",
-    "RandTruncNormalTensorGenerator",
-    "TruncNormalTensorGenerator",
-]
+__all__ = ["HalfNormal", "LogNormal", "Normal"]
 
 from typing import TYPE_CHECKING
 
-from startorch.random import normal, rand_normal, rand_trunc_normal, trunc_normal
-from startorch.tensor.base import (
-    BaseTensorGenerator,
-)
+from startorch.random import half_normal, log_normal, normal
+from startorch.tensor.base import TensorGenerator, check_constant, draw_float
+from startorch.tensor.utils import check_constant_bounds
+from startorch.utils.validation import check_positive
 
 if TYPE_CHECKING:
     import torch
 
 
-class NormalTensorGenerator(BaseTensorGenerator):
-    r"""Implement a class to generate sequence by sampling values from a
-    Normal distribution.
+class Normal(TensorGenerator):
+    r"""Implement a tensor generator that samples values from a Normal distribution.
+
+    Each parameter is a number, a tensor generator or the
+    configuration of a tensor generator. The distribution is truncated
+    if ``min_value`` or ``max_value`` is given.
 
     Args:
-        mean: A tensor generator (or its configuration) to
-            generate the mean.
-        std: A tensor generator (or its configuration) to
-            generate the standard deviation.
+        mean: The mean of the distribution.
+        std: The standard deviation, greater than 0.
+        min_value: The optional minimum value.
+        max_value: The optional maximum value.
+
+    Raises:
+        ValueError: if ``std`` is not greater than 0 or if ``min_value`` is higher than
+            ``max_value``.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.tensor import Normal, RandUniform
-    >>> generator = Normal(
-    ...     mean=RandUniform(low=-1.0, high=1.0), std=RandUniform(low=1.0, high=2.0)
-    ... )
-    >>> generator
-    NormalTensorGenerator(
-      (mean): RandUniformTensorGenerator(low=-1.0, high=1.0)
-      (std): RandUniformTensorGenerator(low=1.0, high=2.0)
-    )
+    >>> from startorch.tensor import Normal
+    >>> generator = Normal(mean=0.0, std=1.0, min_value=-2.0, max_value=2.0)
     >>> generator.generate((2, 6))
     tensor([[...]])
 
     ```
     """
 
-    def __init__(self, mean: BaseTensorGenerator | dict, std: BaseTensorGenerator | dict) -> None:
+    def __init__(
+        self,
+        mean: TensorGenerator | dict | float = 0.0,
+        std: TensorGenerator | dict | float = 1.0,
+        min_value: TensorGenerator | dict | float | None = None,
+        max_value: TensorGenerator | dict | float | None = None,
+    ) -> None:
         super().__init__()
-        self._mean = BaseTensorGenerator.resolve(mean)
-        self._std = BaseTensorGenerator.resolve(std)
+        self._mean = TensorGenerator.resolve(mean)
+        self._std = TensorGenerator.resolve(std)
+        self._min_value = None if min_value is None else TensorGenerator.resolve(min_value)
+        self._max_value = None if max_value is None else TensorGenerator.resolve(max_value)
+        check_constant(self._std, check_positive, "std")
+        check_constant_bounds(self._min_value, self._max_value)
 
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        mean = draw_float(self._mean, size, rng)
+        std = draw_float(self._std, size, rng)
         return normal(
-            mean=self._mean.generate(size=size, rng=rng),
-            std=self._std.generate(size=size, rng=rng),
+            mean,
+            std,
+            min_value=draw_float(self._min_value, size, rng),
+            max_value=draw_float(self._max_value, size, rng),
             rng=rng,
         )
 
 
-class RandNormalTensorGenerator(BaseTensorGenerator):
-    r"""Implement a sequence generator to generate cyclic sequences by
-    sampling values from a Normal distribution.
+class HalfNormal(TensorGenerator):
+    r"""Implement a tensor generator that samples values from a half-Normal distribution.
+
+    Each parameter is a number, a tensor generator or the
+    configuration of a tensor generator. The distribution is truncated
+    if ``min_value`` or ``max_value`` is given.
 
     Args:
-        mean: The mean of the Normal distribution.
-        std: The standard deviation of the Normal
-            distribution.
+        std: The standard deviation, greater than 0.
+        min_value: The optional minimum value.
+        max_value: The optional maximum value.
 
     Raises:
-        ValueError: if ``std`` is not a positive number.
+        ValueError: if ``std`` is not greater than 0 or if the bounds are not valid.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.tensor import RandNormal
-    >>> generator = RandNormal(mean=0.0, std=1.0)
-    >>> generator
-    RandNormalTensorGenerator(mean=0.0, std=1.0)
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def __init__(self, mean: float = 0.0, std: float = 1.0) -> None:
-        super().__init__()
-        self._mean = float(mean)
-        if std <= 0:
-            msg = f"std has to be greater than 0 (received: {std})"
-            raise ValueError(msg)
-        self._std = float(std)
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return rand_normal(
-            size=size,
-            mean=self._mean,
-            std=self._std,
-            rng=rng,
-        )
-
-
-class RandTruncNormalTensorGenerator(BaseTensorGenerator):
-    r"""Implement a sequence generator to generate cyclic sequences by
-    sampling values from a truncated Normal distribution.
-
-    Args:
-        mean: The mean of the Normal distribution.
-        std: The standard deviation of the Normal
-            distribution.
-        min_value: The minimum value.
-        max_value: The maximum value.
-
-    Raises:
-        ValueError: if ``std`` is not a positive number.
-        ValueError: if ``max_value`` is lower than ``min_value``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import RandTruncNormal
-    >>> generator = RandTruncNormal(mean=0.0, std=1.0, min_value=-1.0, max_value=1.0)
-    >>> generator
-    RandTruncNormalTensorGenerator(mean=0.0, std=1.0, min_value=-1.0, max_value=1.0)
+    >>> from startorch.tensor import HalfNormal
+    >>> generator = HalfNormal(std=1.0, max_value=3.0)
     >>> generator.generate((2, 6))
     tensor([[...]])
 
@@ -137,66 +102,52 @@ class RandTruncNormalTensorGenerator(BaseTensorGenerator):
 
     def __init__(
         self,
-        mean: float = 0.0,
-        std: float = 1.0,
-        min_value: float = -3.0,
-        max_value: float = 3.0,
+        std: TensorGenerator | dict | float = 1.0,
+        min_value: TensorGenerator | dict | float | None = None,
+        max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
         super().__init__()
-        self._mean = float(mean)
-        if std <= 0:
-            msg = f"std has to be greater than 0 (received: {std})"
-            raise ValueError(msg)
-        self._std = float(std)
-        if max_value < min_value:
-            msg = f"max_value ({max_value}) has to be greater or equal to min_value ({min_value})"
-            raise ValueError(msg)
-        self._min_value = float(min_value)
-        self._max_value = float(max_value)
+        self._std = TensorGenerator.resolve(std)
+        self._min_value = None if min_value is None else TensorGenerator.resolve(min_value)
+        self._max_value = None if max_value is None else TensorGenerator.resolve(max_value)
+        check_constant(self._std, check_positive, "std")
+        check_constant_bounds(self._min_value, self._max_value)
 
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return rand_trunc_normal(
-            size=size,
-            mean=self._mean,
-            std=self._std,
-            min_value=self._min_value,
-            max_value=self._max_value,
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        std = draw_float(self._std, size, rng)
+        return half_normal(
+            std,
+            min_value=draw_float(self._min_value, size, rng),
+            max_value=draw_float(self._max_value, size, rng),
             rng=rng,
         )
 
 
-class TruncNormalTensorGenerator(BaseTensorGenerator):
-    r"""Implement a class to generate sequence by sampling values from a
-    truncated Normal distribution.
+class LogNormal(TensorGenerator):
+    r"""Implement a tensor generator that samples values from a log-Normal distribution.
+
+    Each parameter is a number, a tensor generator or the
+    configuration of a tensor generator. The distribution is truncated
+    if ``min_value`` or ``max_value`` is given.
 
     Args:
-        mean: A sequence generator (or its configuration) to
-            generate the mean.
-        std: A sequence generator (or its configuration) to
-            generate the standard deviation.
-        min_value: A sequence generator (or its
-            configuration) to generate the minimum value (included).
-        max_value: A sequence generator (or its
-            configuration) to generate the maximum value (excluded).
+        mean: The mean of the underlying Normal distribution.
+        std: The standard deviation of the underlying Normal
+            distribution, greater than 0.
+        min_value: The optional minimum value.
+        max_value: The optional maximum value.
+
+    Raises:
+        ValueError: if ``std`` is not greater than 0 or if the bounds are not valid.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.tensor import RandUniform, TruncNormal
-    >>> generator = TruncNormal(
-    ...     mean=RandUniform(low=-1.0, high=1.0),
-    ...     std=RandUniform(low=1.0, high=2.0),
-    ...     min_value=RandUniform(low=-10.0, high=-5.0),
-    ...     max_value=RandUniform(low=5.0, high=10.0),
-    ... )
-    >>> generator
-    TruncNormalTensorGenerator(
-      (mean): RandUniformTensorGenerator(low=-1.0, high=1.0)
-      (std): RandUniformTensorGenerator(low=1.0, high=2.0)
-      (min_value): RandUniformTensorGenerator(low=-10.0, high=-5.0)
-      (max_value): RandUniformTensorGenerator(low=5.0, high=10.0)
-    )
+    >>> from startorch.tensor import LogNormal
+    >>> generator = LogNormal(mean=0.0, std=1.0, max_value=5.0)
     >>> generator.generate((2, 6))
     tensor([[...]])
 
@@ -205,22 +156,28 @@ class TruncNormalTensorGenerator(BaseTensorGenerator):
 
     def __init__(
         self,
-        mean: BaseTensorGenerator | dict,
-        std: BaseTensorGenerator | dict,
-        min_value: BaseTensorGenerator | dict,
-        max_value: BaseTensorGenerator | dict,
+        mean: TensorGenerator | dict | float = 0.0,
+        std: TensorGenerator | dict | float = 1.0,
+        min_value: TensorGenerator | dict | float | None = None,
+        max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
         super().__init__()
-        self._mean = BaseTensorGenerator.resolve(mean)
-        self._std = BaseTensorGenerator.resolve(std)
-        self._min_value = BaseTensorGenerator.resolve(min_value)
-        self._max_value = BaseTensorGenerator.resolve(max_value)
+        self._mean = TensorGenerator.resolve(mean)
+        self._std = TensorGenerator.resolve(std)
+        self._min_value = None if min_value is None else TensorGenerator.resolve(min_value)
+        self._max_value = None if max_value is None else TensorGenerator.resolve(max_value)
+        check_constant(self._std, check_positive, "std")
+        check_constant_bounds(self._min_value, self._max_value)
 
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return trunc_normal(
-            mean=self._mean.generate(size=size, rng=rng),
-            std=self._std.generate(size=size, rng=rng),
-            min_value=self._min_value.generate(size=size, rng=rng),
-            max_value=self._max_value.generate(size=size, rng=rng),
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        mean = draw_float(self._mean, size, rng)
+        std = draw_float(self._std, size, rng)
+        return log_normal(
+            mean,
+            std,
+            min_value=draw_float(self._min_value, size, rng),
+            max_value=draw_float(self._max_value, size, rng),
             rng=rng,
         )

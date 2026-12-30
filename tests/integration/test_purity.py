@@ -48,15 +48,15 @@ def test_sequence_generate_does_not_change_data(
 @pytest.mark.parametrize(
     "make",
     [
-        lambda child: tensor.AddScalar(child, 1.0),
-        lambda child: tensor.MulScalar(child, 2.0),
+        lambda child: tensor.Add([child, 1.0]),
+        lambda child: tensor.Mul([child, 2.0]),
         lambda child: tensor.Add([child, child]),
         lambda child: tensor.Mul([child, child]),
         lambda child: tensor.Fmod(child, 2.0),
     ],
 )
 def test_tensor_generate_twice(
-    make: Callable[[tensor.BaseTensorGenerator], tensor.BaseTensorGenerator],
+    make: Callable[[tensor.TensorGenerator], tensor.TensorGenerator],
 ) -> None:
     generator = make(tensor.Full(3.0))
     first = generator.generate((2, 3))
@@ -65,7 +65,7 @@ def test_tensor_generate_twice(
 
 
 def test_tensor_add_integer_and_float() -> None:
-    generator = tensor.AddScalar(tensor.Full(1, dtype=torch.long), 0.5)
+    generator = tensor.Add([tensor.Full(1, dtype=torch.long), 0.5])
     assert torch.equal(generator.generate((2,)), torch.tensor([1.5, 1.5]))
 
 

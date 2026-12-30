@@ -8,6 +8,7 @@ __all__ = ["cauchy", "normal", "rand_cauchy", "rand_normal"]
 
 import torch
 
+from startorch.random.laws import CAUCHY, NORMAL, sample_between
 from startorch.utils.seed import get_generator_device
 from startorch.utils.validation import check_positive, check_same_shape
 
@@ -54,31 +55,30 @@ def rand_cauchy(
 
 
 def cauchy(
-    loc: torch.Tensor, scale: torch.Tensor, rng: torch.Generator | None = None
+    loc: torch.Tensor,
+    scale: torch.Tensor,
+    *,
+    min_value: torch.Tensor | None = None,
+    max_value: torch.Tensor | None = None,
+    rng: torch.Generator | None = None,
 ) -> torch.Tensor:
-    r"""Create a tensor filled with values sampled from a Cauchy
-    distribution.
-
-    Unlike ``rand_cauchy``, this function allows to sample values
-    from different Cauchy distributions at the same time.
-    The shape of the ``loc`` and ``scale`` tensors are used to infer
-    the output size.
+    r"""Create a tensor filled with values sampled from a Cauchy distribution.
 
     Args:
-        loc: The location/median of the Cauchy distribution.
-            It must be a float tensor of shape ``(d0, d1, ..., dn)``.
-        scale: The standard deviation of the Cauchy
-            distribution. It must be a float tensor of shape
-            ``(d0, d1, ..., dn)``.
-        rng: An optional random generator.
+        loc: The location of the distribution.
+        scale: The scale, greater than 0. It has the same shape
+            as ``loc``.
+        min_value: The optional minimum value, a tensor with the
+            same shape.
+        max_value: The optional maximum value, a tensor with the
+            same shape.
+        rng: An optional random number generator.
 
     Returns:
-        A tensor of shape ``(d0, d1, ..., dn)`` filled with values
-            sampled from a Cauchy distribution.
+        A tensor with the same shape as the parameters.
 
     Raises:
-        ValueError: if the ``loc`` and ``scale`` parameters are not
-            valid.
+        ValueError: if the parameters are not valid.
 
     Example usage:
 
@@ -86,14 +86,16 @@ def cauchy(
 
     >>> import torch
     >>> from startorch.random import cauchy
-    >>> cauchy(loc=torch.tensor([-1.0, 0.0, 1.0]), scale=torch.tensor([1.0, 3.0, 5.0]))
+    >>> cauchy(torch.zeros(3), torch.ones(3))
     tensor([...])
 
     ```
     """
     check_same_shape(loc=loc, scale=scale)
     check_positive(scale, "scale")
-    return rand_cauchy(loc.shape, rng=rng).mul(scale).add(loc)
+    if min_value is None and max_value is None:
+        return rand_cauchy(loc.shape, rng=rng).mul(scale).add(loc)
+    return sample_between(CAUCHY, loc, scale, min_value=min_value, max_value=max_value, rng=rng)
 
 
 def rand_normal(
@@ -136,25 +138,30 @@ def rand_normal(
 
 
 def normal(
-    mean: torch.Tensor, std: torch.Tensor, rng: torch.Generator | None = None
+    mean: torch.Tensor,
+    std: torch.Tensor,
+    *,
+    min_value: torch.Tensor | None = None,
+    max_value: torch.Tensor | None = None,
+    rng: torch.Generator | None = None,
 ) -> torch.Tensor:
-    r"""Create a tensor filled with values sampled from a Normal
-    distribution.
+    r"""Create a tensor filled with values sampled from a Normal distribution.
 
     Args:
-        mean: The mean. It must be a float tensor of shape
-            ``(d0, d1, ..., dn)``.
-        std: The standard deviation. It must be a float
-            tensor of shape ``(d0, d1, ..., dn)``.
-        rng: An optional random generator.
+        mean: The mean of the distribution.
+        std: The standard deviation, greater than 0. It has the
+            same shape as ``mean``.
+        min_value: The optional minimum value, a tensor with the
+            same shape.
+        max_value: The optional maximum value, a tensor with the
+            same shape.
+        rng: An optional random number generator.
 
     Returns:
-        A tensor of shape ``(d0, d1, ..., dn)`` filled with values
-            sampled from a Normal distribution.
+        A tensor with the same shape as the parameters.
 
     Raises:
-        ValueError: if the ``mean`` and ``std`` parameters are not
-            valid.
+        ValueError: if the parameters are not valid.
 
     Example usage:
 
@@ -162,11 +169,13 @@ def normal(
 
     >>> import torch
     >>> from startorch.random import normal
-    >>> normal(mean=torch.tensor([-1.0, 0.0, 1.0]), std=torch.tensor([1.0, 3.0, 5.0]))
+    >>> normal(torch.zeros(3), torch.ones(3))
     tensor([...])
 
     ```
     """
     check_same_shape(mean=mean, std=std)
     check_positive(std, "std")
-    return rand_normal(mean.shape, rng=rng).mul(std).add(mean)
+    if min_value is None and max_value is None:
+        return rand_normal(mean.shape, rng=rng).mul(std).add(mean)
+    return sample_between(NORMAL, mean, std, min_value=min_value, max_value=max_value, rng=rng)

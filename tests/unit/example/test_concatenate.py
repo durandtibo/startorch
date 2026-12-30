@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.example import ConcatenateExampleGenerator, TensorExampleGenerator
-from startorch.tensor import Full, RandInt, RandUniform
+from startorch.tensor import Full, Integer, Uniform
 from startorch.utils.seed import get_torch_generator
 
 SIZES = (1, 2, 4)
@@ -21,10 +21,10 @@ def test_concatenate_str() -> None:
         ConcatenateExampleGenerator(
             generators=[
                 TensorExampleGenerator(
-                    generators={"value": RandUniform(), "time": RandUniform()},
+                    generators={"value": Uniform(), "time": Uniform()},
                     size=(6,),
                 ),
-                TensorExampleGenerator(generators={"label": RandInt(0, 10)}),
+                TensorExampleGenerator(generators={"label": Integer(0, 10)}),
             ]
         )
     ).startswith("ConcatenateExampleGenerator(")
@@ -36,10 +36,10 @@ def test_concatenate_generate(batch_size: int, feature_size: int) -> None:
     batch = ConcatenateExampleGenerator(
         generators=[
             TensorExampleGenerator(
-                generators={"value": RandUniform(), "time": RandUniform()},
+                generators={"value": Uniform(), "time": Uniform()},
                 size=(feature_size,),
             ),
-            TensorExampleGenerator(generators={"label": RandInt(0, 10)}),
+            TensorExampleGenerator(generators={"label": Integer(0, 10)}),
         ]
     ).generate(batch_size=batch_size)
     assert isinstance(batch, dict)
@@ -91,10 +91,10 @@ def test_concatenate_generate_same_random_seed() -> None:
     generator = ConcatenateExampleGenerator(
         generators=[
             TensorExampleGenerator(
-                generators={"value": RandUniform(), "time": RandUniform()},
+                generators={"value": Uniform(), "time": Uniform()},
                 size=(6,),
             ),
-            TensorExampleGenerator(generators={"label": RandInt(0, 10)}),
+            TensorExampleGenerator(generators={"label": Integer(0, 10)}),
         ]
     )
     assert objects_are_equal(
@@ -107,10 +107,10 @@ def test_concatenate_generate_different_random_seeds() -> None:
     generator = ConcatenateExampleGenerator(
         generators=[
             TensorExampleGenerator(
-                generators={"value": RandUniform(), "time": RandUniform()},
+                generators={"value": Uniform(), "time": Uniform()},
                 size=(6,),
             ),
-            TensorExampleGenerator(generators={"label": RandInt(0, 10)}),
+            TensorExampleGenerator(generators={"label": Integer(0, 10)}),
         ]
     )
     assert not objects_are_equal(

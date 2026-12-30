@@ -15,11 +15,15 @@ __all__ = [
 ]
 
 
+import math
+
 import torch
 
 from startorch.random import cauchy, normal, rand_cauchy, rand_normal
+from startorch.random.bounded import _sample_truncated_log_normal
+from startorch.random.laws import EXPONENTIAL, HALF_CAUCHY, HALF_NORMAL, sample_between
 from startorch.utils.seed import get_generator_device
-from startorch.utils.validation import check_positive
+from startorch.utils.validation import check_ordered, check_positive, check_same_shape
 
 
 def rand_exponential(
@@ -61,25 +65,28 @@ def rand_exponential(
     return values
 
 
-def exponential(rate: torch.Tensor, rng: torch.Generator | None = None) -> torch.Tensor:
-    r"""Create a tensor filled with values sampled from an Exponential
-    distribution.
-
-    Unlike ``rand_exponential``, this function allows to sample values
-    from different Exponential distributions at the same time.
-    The shape of the ``rate`` tensor is used to infer the output size.
+def exponential(
+    rate: torch.Tensor,
+    *,
+    min_value: torch.Tensor | None = None,
+    max_value: torch.Tensor | None = None,
+    rng: torch.Generator | None = None,
+) -> torch.Tensor:
+    r"""Create a tensor filled with values sampled from an Exponential distribution.
 
     Args:
-        rate: The rates of the Exponential distribution.
-            It must be a float tensor of shape ``(d0, d1, ..., dn)``.
-        rng: An optional random generator.
+        rate: The rate, greater than 0.
+        min_value: The optional minimum value, a tensor with the
+            same shape.
+        max_value: The optional maximum value, a tensor with the
+            same shape.
+        rng: An optional random number generator.
 
     Returns:
-        A tensor of shape ``(d0, d1, ..., dn)`` filled with values
-            sampled from an Exponential distribution.
+        A tensor with the same shape as the parameters.
 
     Raises:
-        ValueError: if the ``rate`` parameter is not valid.
+        ValueError: if the parameters are not valid.
 
     Example usage:
 
@@ -87,14 +94,25 @@ def exponential(rate: torch.Tensor, rng: torch.Generator | None = None) -> torch
 
     >>> import torch
     >>> from startorch.random import exponential
-    >>> exponential(torch.tensor([1.0, 3.0, 5.0]))
+    >>> exponential(torch.ones(3))
     tensor([...])
 
     ```
     """
     check_positive(rate, "rate")
-    values = torch.empty_like(rate, dtype=torch.get_default_dtype())
-    return values.exponential_(generator=rng) / rate
+    if min_value is None and max_value is None:
+        values = torch.empty_like(rate, dtype=torch.get_default_dtype())
+        return values.exponential_(generator=rng) / rate
+    if max_value is not None:
+        check_positive(max_value, "max_value")
+    return sample_between(
+        EXPONENTIAL,
+        torch.zeros_like(rate),
+        rate.double().reciprocal(),
+        min_value=min_value,
+        max_value=max_value,
+        rng=rng,
+    )
 
 
 def rand_half_cauchy(
@@ -132,26 +150,28 @@ def rand_half_cauchy(
     return rand_cauchy(size=size, loc=0.0, scale=scale, rng=rng).abs()
 
 
-def half_cauchy(scale: torch.Tensor, rng: torch.Generator | None = None) -> torch.Tensor:
-    r"""Create a tensor filled with values sampled from a half-Cauchy
-    distribution.
-
-    Unlike ``rand_half_cauchy``, this function allows to sample values
-    from different half-Cauchy distributions at the same time.
-    The shape of the ``scale`` tensor is used to infer
-    the output size.
+def half_cauchy(
+    scale: torch.Tensor,
+    *,
+    min_value: torch.Tensor | None = None,
+    max_value: torch.Tensor | None = None,
+    rng: torch.Generator | None = None,
+) -> torch.Tensor:
+    r"""Create a tensor filled with values sampled from a half-Cauchy distribution.
 
     Args:
-        scale: The scale of the half-Cauchy distribution.
-            It must be a float tensor of shape ``(d0, d1, ..., dn)``.
-        rng: An optional random generator.
+        scale: The scale, greater than 0.
+        min_value: The optional minimum value, a tensor with the
+            same shape.
+        max_value: The optional maximum value, a tensor with the
+            same shape.
+        rng: An optional random number generator.
 
     Returns:
-        A tensor of shape ``(d0, d1, ..., dn)`` filled with values
-            sampled from a half-Cauchy distribution.
+        A tensor with the same shape as the parameters.
 
     Raises:
-        ValueError: if the ``scale`` parameter is not valid.
+        ValueError: if the parameters are not valid.
 
     Example usage:
 
@@ -159,12 +179,20 @@ def half_cauchy(scale: torch.Tensor, rng: torch.Generator | None = None) -> torc
 
     >>> import torch
     >>> from startorch.random import half_cauchy
-    >>> half_cauchy(torch.tensor([1.0, 3.0, 5.0]))
+    >>> half_cauchy(torch.ones(3))
     tensor([...])
 
     ```
     """
-    return cauchy(loc=torch.zeros_like(scale), scale=scale, rng=rng).abs()
+    check_positive(scale, "scale")
+    if min_value is None and max_value is None:
+        return cauchy(torch.zeros_like(scale), scale, rng=rng).abs()
+    if max_value is not None:
+        check_positive(max_value, "max_value")
+    loc = torch.zeros_like(scale)
+    return sample_between(
+        HALF_CAUCHY, loc, scale, min_value=min_value, max_value=max_value, rng=rng
+    )
 
 
 def rand_half_normal(
@@ -205,27 +233,29 @@ def rand_half_normal(
     return rand_normal(size=size, mean=0.0, std=std, rng=rng).abs()
 
 
-def half_normal(std: torch.Tensor, rng: torch.Generator | None = None) -> torch.Tensor:
-    r"""Create a tensor filled with values sampled from a half-Normal
-    distribution.
-
-    Unlike ``rand_half_normal``, this function allows to sample values
-    from different half-Normal distributions at the same time.
-    The shape of the ``std`` tensor is used to infer
-    the output size.
+def half_normal(
+    std: torch.Tensor,
+    *,
+    min_value: torch.Tensor | None = None,
+    max_value: torch.Tensor | None = None,
+    rng: torch.Generator | None = None,
+) -> torch.Tensor:
+    r"""Create a tensor filled with values sampled from a half-Normal distribution.
 
     Args:
-        std: The standard deviation of the half-Normal
-            distribution. It must be a float tensor of shape
-            ``(d0, d1, ..., dn)``.
-        rng: An optional random generator.
+        std: The standard deviation of the underlying Normal
+            distribution, greater than 0.
+        min_value: The optional minimum value, a tensor with the
+            same shape.
+        max_value: The optional maximum value, a tensor with the
+            same shape.
+        rng: An optional random number generator.
 
     Returns:
-        A tensor of shape ``(d0, d1, ..., dn)`` filled with values
-            sampled from a half-Normal distribution.
+        A tensor with the same shape as the parameters.
 
     Raises:
-        ValueError: if the ``std`` parameter is not valid.
+        ValueError: if the parameters are not valid.
 
     Example usage:
 
@@ -233,12 +263,18 @@ def half_normal(std: torch.Tensor, rng: torch.Generator | None = None) -> torch.
 
     >>> import torch
     >>> from startorch.random import half_normal
-    >>> half_normal(torch.tensor([1.0, 3.0, 5.0]))
+    >>> half_normal(torch.ones(3))
     tensor([...])
 
     ```
     """
-    return normal(mean=torch.zeros_like(std), std=std, rng=rng).abs()
+    check_positive(std, "std")
+    if min_value is None and max_value is None:
+        return normal(torch.zeros_like(std), std, rng=rng).abs()
+    if max_value is not None:
+        check_positive(max_value, "max_value")
+    loc = torch.zeros_like(std)
+    return sample_between(HALF_NORMAL, loc, std, min_value=min_value, max_value=max_value, rng=rng)
 
 
 def rand_log_normal(
@@ -285,31 +321,30 @@ def rand_log_normal(
 
 
 def log_normal(
-    mean: torch.Tensor, std: torch.Tensor, rng: torch.Generator | None = None
+    mean: torch.Tensor,
+    std: torch.Tensor,
+    *,
+    min_value: torch.Tensor | None = None,
+    max_value: torch.Tensor | None = None,
+    rng: torch.Generator | None = None,
 ) -> torch.Tensor:
-    r"""Create a tensor filled with values sampled from a log-Normal
-    distribution.
-
-    Unlike ``rand_log_normal``, this function allows to sample values
-    from different log-Normal distributions at the same time.
-    The shape of the ``mean`` and ``std`` tensors are used to infer
-    the output size.
+    r"""Create a tensor filled with values sampled from a log-Normal distribution.
 
     Args:
-        mean: The mean of the log-Normal distribution.
-            It must be a float tensor of shape ``(d0, d1, ..., dn)``.
-        std: The standard deviation of the log-Normal
-            distribution. It must be a float tensor of shape
-            ``(d0, d1, ..., dn)``.
-        rng: An optional random generator.
+        mean: The mean of the underlying Normal distribution.
+        std: The standard deviation of the underlying Normal
+            distribution, greater than 0.
+        min_value: The optional minimum value, a tensor with the
+            same shape.
+        max_value: The optional maximum value, a tensor with the
+            same shape.
+        rng: An optional random number generator.
 
     Returns:
-        A tensor of shape ``(d0, d1, ..., dn)`` filled with values
-            sampled from a log-Normal distribution.
+        A tensor with the same shape as the parameters.
 
     Raises:
-        ValueError: if the ``mean`` and ``std`` parametera are not
-            valid.
+        ValueError: if the parameters are not valid.
 
     Example usage:
 
@@ -317,9 +352,19 @@ def log_normal(
 
     >>> import torch
     >>> from startorch.random import log_normal
-    >>> log_normal(torch.tensor([-1.0, 0.0, 1.0]), torch.tensor([1.0, 3.0, 5.0]))
+    >>> log_normal(torch.zeros(3), torch.ones(3))
     tensor([...])
 
     ```
     """
-    return normal(mean=mean, std=std, rng=rng).exp()
+    check_same_shape(mean=mean, std=std)
+    check_positive(std, "std")
+    if min_value is None and max_value is None:
+        return normal(mean, std, rng=rng).exp()
+    low = torch.zeros_like(mean) if min_value is None else min_value
+    high = torch.full_like(mean, math.inf) if max_value is None else max_value
+    check_same_shape(mean=mean, min_value=low, max_value=high)
+    check_ordered(low, high, "min_value", "max_value")
+    return _sample_truncated_log_normal(
+        mean=mean, std=std, min_value=low, max_value=high, size=mean.shape, rng=rng
+    )

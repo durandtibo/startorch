@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from startorch.sequence.base import BaseSequenceGenerator
 from startorch.tensor.base import (
-    BaseTensorGenerator,
+    TensorGenerator,
 )
 from startorch.utils.conversion import to_tuple
 
@@ -31,11 +31,11 @@ class TensorSequenceGenerator(BaseSequenceGenerator):
 
     >>> import torch
     >>> from startorch.sequence import TensorSequence
-    >>> from startorch.tensor import RandUniform
-    >>> generator = TensorSequence(RandUniform())
+    >>> from startorch.tensor import Uniform
+    >>> generator = TensorSequence(Uniform())
     >>> generator
     TensorSequenceGenerator(
-      (tensor): RandUniformTensorGenerator(low=0.0, high=1.0)
+      (tensor): Uniform(low=0.0, high=1.0)
       (feature_size): ()
     )
     >>> generator.generate(seq_len=12, batch_size=4)
@@ -46,11 +46,11 @@ class TensorSequenceGenerator(BaseSequenceGenerator):
 
     def __init__(
         self,
-        tensor: BaseTensorGenerator | dict,
+        tensor: TensorGenerator | dict,
         feature_size: tuple[int, ...] | list[int] | int = (),
     ) -> None:
         super().__init__()
-        self._tensor = BaseTensorGenerator.resolve(tensor)
+        self._tensor = TensorGenerator.resolve(tensor)
         self._feature_size = to_tuple(feature_size)
 
     def generate(

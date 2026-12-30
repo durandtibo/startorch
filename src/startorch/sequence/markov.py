@@ -10,7 +10,7 @@ import torch
 
 from startorch.sequence.base import BaseSequenceGenerator
 from startorch.tensor import (
-    BaseTensorGenerator,
+    TensorGenerator,
 )
 from startorch.transition import (
     BaseTransitionGenerator,
@@ -66,7 +66,7 @@ class MarkovChainSequenceGenerator(BaseSequenceGenerator):
         cls,
         n: int,
         transition: BaseTransitionGenerator | dict,
-        init: BaseTensorGenerator | dict | None = None,
+        init: TensorGenerator | dict | None = None,
         rng: torch.Generator | None = None,
     ) -> MarkovChainSequenceGenerator:
         r"""Create the Markov chain sequence generator where the
@@ -94,7 +94,7 @@ class MarkovChainSequenceGenerator(BaseSequenceGenerator):
         >>> generator = MarkovChain.create_from_generators(
         ...     n=6,
         ...     transition={"_target_": "startorch.transition.Diagonal"},
-        ...     init={"_target_": "startorch.tensor.RandUniform"},
+        ...     init={"_target_": "startorch.tensor.Uniform"},
         ... )
         >>> generator
         MarkovChainSequenceGenerator(transition=tensor(...), init=tensor(...))
@@ -103,7 +103,7 @@ class MarkovChainSequenceGenerator(BaseSequenceGenerator):
         """
         transition = BaseTransitionGenerator.resolve(transition)
         init_tensor = (
-            None if init is None else BaseTensorGenerator.resolve(init).generate(size=(n,), rng=rng)
+            None if init is None else TensorGenerator.resolve(init).generate(size=(n,), rng=rng)
         )
         return cls(transition=transition.generate(n=n, rng=rng), init=init_tensor)
 
