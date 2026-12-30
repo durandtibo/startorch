@@ -36,6 +36,7 @@ from startorch.random.laws import (
     Law,
     sample_truncated,
 )
+from startorch.tensor import LowRank
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -213,3 +214,12 @@ def test_multivariate_normal_covariance() -> None:
 def test_dirichlet_mean() -> None:
     values = dirichlet(torch.tensor([1.0, 2.0, 5.0]).expand(100000, 3), rng=make_torch_generator(1))
     assert torch.allclose(values.mean(dim=0), torch.tensor([0.125, 0.25, 0.625]), atol=0.005)
+
+
+def test_low_rank_covariance() -> None:
+    values = LowRank([[1.0], [2.0]], noise_std=0.5).generate(
+        (100000, 2), rng=make_torch_generator(1)
+    )
+    # factor @ factor.T + noise_std^2 I
+    expected = torch.tensor([[1.25, 2.0], [2.0, 4.25]])
+    assert torch.allclose(torch.cov(values.T), expected, rtol=0.03)

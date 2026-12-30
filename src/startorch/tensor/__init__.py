@@ -24,6 +24,7 @@ __all__ = [
     "Linear",
     "LogNormal",
     "LogUniform",
+    "LowRank",
     "Mul",
     "Multinomial",
     "MultivariateNormal",
@@ -55,7 +56,7 @@ from startorch.tensor.laplace import Laplace
 from startorch.tensor.linear import Linear
 from startorch.tensor.math import Add, Div, Fmod, Mul, Sub
 from startorch.tensor.matrix import Eye, Permutation
-from startorch.tensor.multivariate import Dirichlet, MultivariateNormal
+from startorch.tensor.multivariate import Dirichlet, LowRank, MultivariateNormal
 from startorch.tensor.normal import HalfNormal, LogNormal, Normal
 from startorch.tensor.pareto import Pareto
 from startorch.tensor.poisson import Poisson

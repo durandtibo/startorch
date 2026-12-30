@@ -26,6 +26,7 @@ from startorch.tensor import (
     Laplace,
     LogNormal,
     LogUniform,
+    LowRank,
     MultivariateNormal,
     NegativeBinomial,
     Normal,
@@ -71,6 +72,7 @@ GENERATORS = [
     Pareto(2.0, max_value=3.0),
     MultivariateNormal(),
     Dirichlet(),
+    LowRank(Normal(), rank=2),
 ]
 BOUNDED = [Normal, Cauchy, LogNormal, HalfNormal, HalfCauchy, Exponential, Laplace, Weibull, Pareto]
 

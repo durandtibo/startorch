@@ -7,7 +7,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.tensor import Dirichlet, Full, MultivariateNormal, Uniform
+from startorch.tensor import Dirichlet, Full, LowRank, MultivariateNormal, Uniform
 from startorch.tensor.multivariate import _resolve_mean, _sample_mean
 
 ########################################
@@ -171,3 +171,81 @@ def test_dirichlet_concentration_does_not_match_size() -> None:
 def test_dirichlet_incorrect_generated_concentration() -> None:
     with pytest.raises(ValueError, match=r"`concentration` values have to be greater than 0"):
         Dirichlet(Uniform(-2.0, -1.0)).generate((4, 3))
+
+
+#############################
+#     Tests for LowRank     #
+#############################
+
+
+def test_low_rank_repr() -> None:
+    assert repr(LowRank(1.0, rank=2)) == "LowRank(factor=1.0, mean=0.0, noise_std=0.0, rank=2)"
+
+
+def test_low_rank_repr_of_data_has_its_rank() -> None:
+    assert "(rank): 1" in repr(LowRank([[1.0], [2.0]]))
+
+
+@pytest.mark.parametrize("size", [(3,), (4, 3), (2, 5, 3), (0, 3), (4, 0)])
+def test_low_rank_generate_shape(size: tuple[int, ...]) -> None:
+    assert LowRank(Uniform(), rank=2).generate(size).shape == size
+
+
+def test_low_rank_generate_rank() -> None:
+    values = LowRank(Uniform(), rank=2).generate((100, 5), rng=make_torch_generator(1))
+    assert torch.linalg.matrix_rank(values, atol=1e-4).item() == 2
+
+
+def test_low_rank_generate_noise_fills_the_space() -> None:
+    values = LowRank(Uniform(), rank=2, noise_std=0.5).generate(
+        (100, 5), rng=make_torch_generator(1)
+    )
+    assert torch.linalg.matrix_rank(values, atol=1e-4).item() == 5
+
+
+def test_low_rank_generate_data_and_mean() -> None:
+    generator = LowRank([[1.0], [2.0]], mean=[10.0, 20.0])
+    latent = torch.randn(4, 1, generator=make_torch_generator(1))
+    values = generator.generate((4, 2), rng=make_torch_generator(1))
+    assert values.allclose(latent * torch.tensor([1.0, 2.0]) + torch.tensor([10.0, 20.0]))
+
+
+def test_low_rank_missing_rank() -> None:
+    with pytest.raises(ValueError, match=r"`rank` is required"):
+        LowRank(Uniform())
+
+
+def test_low_rank_incorrect_rank() -> None:
+    with pytest.raises(ValueError, match=r"rank"):
+        LowRank(Uniform(), rank=0)
+
+
+def test_low_rank_incorrect_rank_type() -> None:
+    with pytest.raises(TypeError, match=r"rank must be"):
+        LowRank(Uniform(), rank=1.5)
+
+
+def test_low_rank_rank_contradicts_factor() -> None:
+    with pytest.raises(ValueError, match=r"does not have `rank`=2 columns"):
+        LowRank([[1.0], [2.0]], rank=2)
+
+
+@pytest.mark.parametrize("factor", [[1.0, 2.0], [[math.nan]], math.nan])
+def test_low_rank_incorrect_factor(factor: object) -> None:
+    with pytest.raises(ValueError, match=r"`factor`"):
+        LowRank(factor, rank=1)
+
+
+def test_low_rank_incorrect_noise_std() -> None:
+    with pytest.raises(ValueError, match=r"noise_std"):
+        LowRank([[1.0]], noise_std=-1.0)
+
+
+def test_low_rank_factor_does_not_match_size() -> None:
+    with pytest.raises(ValueError, match=r"`factor` has 2 rows"):
+        LowRank([[1.0], [2.0]]).generate((4, 3))
+
+
+def test_low_rank_mean_does_not_match_size() -> None:
+    with pytest.raises(ValueError, match=r"`mean` has 3 values"):
+        LowRank([[1.0], [2.0]], mean=[0.0, 0.0, 0.0]).generate((4, 2))

@@ -101,6 +101,7 @@ TENSOR_GENERATORS = {
     "tensor.Pareto": {},
     "tensor.MultivariateNormal": {},
     "tensor.Dirichlet": {},
+    "tensor.LowRank": {"factor": UNIFORM, "rank": 2},
 }
 
 EXAMPLE_GENERATORS = {
@@ -549,6 +550,7 @@ POSITIONAL_PARAMETERS = {
     "tensor.Pareto": ["concentration", "scale"],
     "tensor.MultivariateNormal": ["mean", "covariance"],
     "tensor.Dirichlet": ["concentration"],
+    "tensor.LowRank": ["factor"],
 }
 
 
