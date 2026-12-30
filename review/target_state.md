@@ -275,15 +275,15 @@ and CUDA or MPS for the new code.
 One branch and one pull request per step, stacked where a step touches the files of the previous
 one. Each step updates its tests, docs, notebooks and `CHANGELOG.md`.
 
-| Step | Branch                            | Change                                                                                                    | Fixes   | Breaking                               |
-| ---- | --------------------------------- | --------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------- |
-| 1    | `bugfix/strict-arguments`         | `SwissRoll.spin`, `Lut` indices, factory sizes, `cluster_std`, time of `Merge`, error of different keys.  | F1 - F4 | yes (errors)                           |
-| 2    | `feat/batched-matrix-transformer` | Batched `MaskSquare`, 1D `Markov.init`, remove the dead checks of the two.                                | F5, F6  | yes (`Markov`, values of `MaskSquare`) |
-| 3    | `refactor/one-way-to-create`      | Remove `tensor.Linear` and `Fields.feature_size`.                                                         | F7      | yes                                    |
-| 4    | `feat/regular-signatures`         | Keyword-only options, `Wiener(std)`, `rng` of the plots.                                                  | F8      | yes                                    |
-| 5    | `refactor/share-generator-bases`  | The bases of section 3.3. No value changes.                                                               | F9      | no                                     |
-| 6    | `docs/update-properties`          | Properties of section 1 in the user guide, docstrings of F10, `CONTRIBUTING` note: no stateful generator. | F10     | no                                     |
-| 7    | `chore/make-numpy-optional`       | Move `numpy` to the `matplotlib` extra and the `dev` group, remove it from `Markov` (section 3.7).        | F12     | yes (arrays in `Markov`, dependencies) |
+| Step | Branch                            | Change                                                                                                    | Fixes   | Breaking                               | PR    |
+| ---- | --------------------------------- | --------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------- | ----- |
+| 1    | `bugfix/strict-arguments`         | `SwissRoll.spin`, `Lut` indices, factory sizes, `cluster_std`, time of `Merge`, error of different keys.  | F1 - F4 | yes (errors)                           | #1051 |
+| 2    | `feat/batched-matrix-transformer` | Batched `MaskSquare`, 1D `Markov.init`, remove the dead checks of the two.                                | F5, F6  | yes (`Markov`, values of `MaskSquare`) | -     |
+| 3    | `refactor/one-way-to-create`      | Remove `tensor.Linear` and `Fields.feature_size`.                                                         | F7      | yes                                    | -     |
+| 4    | `feat/regular-signatures`         | Keyword-only options, `Wiener(std)`, `rng` of the plots.                                                  | F8      | yes                                    | -     |
+| 5    | `refactor/share-generator-bases`  | The bases of section 3.3. No value changes.                                                               | F9      | no                                     | -     |
+| 6    | `docs/update-properties`          | Properties of section 1 in the user guide, docstrings of F10, `CONTRIBUTING` note: no stateful generator. | F10     | no                                     | -     |
+| 7    | `chore/make-numpy-optional`       | Move `numpy` to the `matplotlib` extra and the `dev` group, remove it from `Markov` (section 3.7).        | F12     | yes (arrays in `Markov`, dependencies) | -     |
 
 Before step 1, answer pull request 1043 and close issue 232 (decision D5), so that the contributor
 does not rebase for nothing.

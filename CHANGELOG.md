@@ -159,4 +159,4 @@ there is one class for each behaviour.
 - `SwissRoll(hole=True, spin=...)`, `Lut` with indices that are not integers in
   `[0, len(weights))`, negative sizes of the `make_*` factories, a `bool` `cluster_std` and a time
   of `Merge` that is not a scalar per step raise. `Merge` raises `KeyError` for children with
-  different keys (#PR).
+  different keys (#1051).
