@@ -43,6 +43,7 @@ True
 | `PoissonProcess`       | the times between the events                                  |
 | `Parentheses`          | the lengths, the arrangements, the types                      |
 | `Garch`                | the noise                                                     |
+| `CheckerboardClassification` | the features, then the noise                                  |
 | `DAG`                  | the nodes in topological order: the mechanism, then the noise |
 | `MultivariateNormal`   | the mean, the covariance, the values                          |
 | `Add`, `Sub`, ...      | the operands from left to right                               |
