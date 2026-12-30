@@ -278,6 +278,8 @@ def _make_object(cls: type[Configurable]) -> Configurable:
         kwargs["feature_size"] = 2
     if cls.__name__ == "Markov":
         kwargs["transition"] = torch.ones(3, 3)
+    if cls.__name__ == "MissingValues":
+        kwargs["rate"] = 0.5
     if cls.__name__ == "LowRank":
         kwargs["factor"] = torch.ones(3, 2)
     return cls(**kwargs)

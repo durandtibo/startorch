@@ -155,6 +155,7 @@ EXAMPLE_TRANSFORMERS = {
     "transformer.example.Sequential": {
         "transformers": [config("transformer.example.Remove", keys=["missing"], missing_ok=True)]
     },
+    "transformer.example.MissingValues": {"key": "a", "rate": 0.5},
 }
 
 # The generators whose values are not of the default floating data type.
@@ -370,6 +371,7 @@ def test_example_transformer_pickle(name: str) -> None:
     assert objects_are_equal(
         restored.transform(data, rng=make_torch_generator(1)),
         transformer.transform(data, rng=make_torch_generator(1)),
+        equal_nan=True,
     )
 
 
@@ -551,6 +553,7 @@ POSITIONAL_PARAMETERS = {
     "tensor.MultivariateNormal": ["mean", "covariance"],
     "tensor.Dirichlet": ["concentration"],
     "tensor.LowRank": ["factor"],
+    "transformer.example.MissingValues": ["key", "rate"],
 }
 
 
