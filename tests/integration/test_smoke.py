@@ -108,6 +108,7 @@ TENSOR_GENERATORS = {
     "sequence.PoissonProcess": {},
     "sequence.Garch": {},
     "sequence.OrnsteinUhlenbeck": {},
+    "sequence.ColoredNoise": {},
 }
 
 NODE = config(
@@ -674,6 +675,7 @@ POSITIONAL_PARAMETERS = {
     "sequence.OrnsteinUhlenbeck": [],
     "example.SortTask": [],
     "example.SCurve": [],
+    "sequence.ColoredNoise": [],
 }
 
 

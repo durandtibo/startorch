@@ -46,6 +46,7 @@ True
 | `CheckerboardClassification` | the features, then the noise                                  |
 | `OrnsteinUhlenbeck`    | the noise                                                     |
 | `SCurve`               | the positions, then the noise                                 |
+| `ColoredNoise`         | the white noise                                               |
 | `DAG`                  | the nodes in topological order: the mechanism, then the noise |
 | `MultivariateNormal`   | the mean, the covariance, the values                          |
 | `Add`, `Sub`, ...      | the operands from left to right                               |

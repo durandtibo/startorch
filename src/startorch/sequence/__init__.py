@@ -11,6 +11,7 @@ __all__ = [
     "Arma",
     "AutoRegressive",
     "Cat",
+    "ColoredNoise",
     "Constant",
     "Cumsum",
     "Garch",
@@ -26,6 +27,7 @@ __all__ = [
 from startorch.sequence.ar import AutoRegressive
 from startorch.sequence.arma import Arma
 from startorch.sequence.base import SequenceGenerator
+from startorch.sequence.colored import ColoredNoise
 from startorch.sequence.constant import Constant
 from startorch.sequence.cumsum import Cumsum
 from startorch.sequence.joining import Cat
