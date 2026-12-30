@@ -265,7 +265,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="sequence/" class="md-tabs__link">
+        <a href="guide/quickstart/" class="md-tabs__link">
           
   
   
@@ -565,14 +565,210 @@
   
   
     <li class="md-nav__item">
-      <a href="sequence/" class="md-nav__link">
+      <a href="guide/quickstart/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sequence
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guide/shapes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shapes and the size contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guide/composing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Composing generators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guide/reproducibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reproducibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guide/writing_generator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing a generator
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guide/examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples and time series
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guide/naming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Naming rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guide/generators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    List of generators
   
 
     
@@ -660,34 +856,6 @@
     
   
     example
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="refs/periodic/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    periodic
   
 
     
@@ -820,62 +988,6 @@
   
   
     <li class="md-nav__item">
-      <a href="refs/tensor_transformer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    tensor.transformer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="refs/timeseries/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    timeseries
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="refs/transformer/" class="md-nav__link">
         
   
@@ -884,34 +996,6 @@
     
   
     transformer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="refs/transition/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    transition
   
 
     
@@ -1136,7 +1220,7 @@
 As the name suggest, <code>startorch</code> relies mostly on PyTorch to generate the time series and to control
 the randomness.
 <code>startorch</code> is built to be modular, flexible and extensible.
-For example, it is easy to combine multiple core sequence generator to generate complex sequences.
+For example, it is easy to combine multiple core generators to generate complex sequences.
 The user is responsible to define the recipe to generate the time series.
 Below show some generated sequences by <code>startorch</code> where the values are sampled from different
 distribution.</p>
@@ -1164,50 +1248,32 @@ distribution.</p>
 Another alternative is to use synthetic datasets.
 <code>startorch</code> provides modules to easily generate synthetic time series.
 The user is responsible to define the recipe to generate the time series.
-The following example shows how to generate a sequence where the values are sampled from a Normal
-distribution.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">RandNormal</span>
+The following example shows how to generate a batch of sequences whose values are sampled from a
+Normal distribution.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.tensor</span><span class="w"> </span><span class="kn">import</span> <span class="n">Normal</span>
 
-<span class="n">generator</span> <span class="o">=</span> <span class="n">RandNormal</span><span class="p">(</span><span class="n">mean</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">std</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
-<span class="n">batch</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">seq_len</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="n">generator</span> <span class="o">=</span> <span class="n">Normal</span><span class="p">(</span><span class="n">mean</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">std</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+<span class="n">batch</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>  <span class="c1"># (batch_size, seq_len, features)</span>
 </code></pre></div>
 <div align="center"><img src="https://durandtibo.github.io/startorch/assets/figures/normal.png" width="640" align="center"></div>
 
-<p>It is possible to combine multiple generators to build a more complex generator.
-The example below shows how to build a generator that sums multiple the output of three sine wave
-generators.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.sequence</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">Add</span><span class="p">,</span>
-    <span class="n">Arange</span><span class="p">,</span>
-    <span class="n">Constant</span><span class="p">,</span>
-    <span class="n">RandLogUniform</span><span class="p">,</span>
-    <span class="n">RandUniform</span><span class="p">,</span>
-    <span class="n">SineWave</span><span class="p">,</span>
-<span class="p">)</span>
+<p>Generators can be combined to build more complex generators.
+The example below sums three sine waves.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">Arange</span><span class="p">,</span> <span class="n">Constant</span><span class="p">,</span> <span class="n">SineWave</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">startorch.tensor</span><span class="w"> </span><span class="kn">import</span> <span class="n">Add</span><span class="p">,</span> <span class="n">LogUniform</span><span class="p">,</span> <span class="n">Uniform</span>
 
-<span class="n">generator</span> <span class="o">=</span> <span class="n">Add</span><span class="p">(</span>
-    <span class="p">(</span>
-        <span class="n">SineWave</span><span class="p">(</span>
-            <span class="n">value</span><span class="o">=</span><span class="n">Arange</span><span class="p">(),</span>
-            <span class="n">frequency</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">RandLogUniform</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)),</span>
-            <span class="n">phase</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">RandUniform</span><span class="p">(</span><span class="n">low</span><span class="o">=-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)),</span>
-            <span class="n">amplitude</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">RandLogUniform</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)),</span>
-        <span class="p">),</span>
-        <span class="n">SineWave</span><span class="p">(</span>
-            <span class="n">value</span><span class="o">=</span><span class="n">Arange</span><span class="p">(),</span>
-            <span class="n">frequency</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">RandLogUniform</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)),</span>
-            <span class="n">phase</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">RandUniform</span><span class="p">(</span><span class="n">low</span><span class="o">=-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)),</span>
-            <span class="n">amplitude</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">RandLogUniform</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)),</span>
-        <span class="p">),</span>
-        <span class="n">SineWave</span><span class="p">(</span>
-            <span class="n">value</span><span class="o">=</span><span class="n">Arange</span><span class="p">(),</span>
-            <span class="n">frequency</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">RandLogUniform</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)),</span>
-            <span class="n">phase</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">RandUniform</span><span class="p">(</span><span class="n">low</span><span class="o">=-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)),</span>
-            <span class="n">amplitude</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">RandLogUniform</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)),</span>
-        <span class="p">),</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sine_wave</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">SineWave</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">SineWave</span><span class="p">(</span>
+        <span class="n">value</span><span class="o">=</span><span class="n">Arange</span><span class="p">(),</span>
+        <span class="n">frequency</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">LogUniform</span><span class="p">(</span><span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">)),</span>
+        <span class="n">phase</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">Uniform</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)),</span>
+        <span class="n">amplitude</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">LogUniform</span><span class="p">(</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)),</span>
     <span class="p">)</span>
-<span class="p">)</span>
-<span class="n">batch</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">seq_len</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+
+
+<span class="n">generator</span> <span class="o">=</span> <span class="n">Add</span><span class="p">([</span><span class="n">sine_wave</span><span class="p">(),</span> <span class="n">sine_wave</span><span class="p">(),</span> <span class="n">sine_wave</span><span class="p">()])</span>
+<span class="n">batch</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
 </code></pre></div>
 <div align="center"><img src="https://durandtibo.github.io/startorch/assets/figures/add3sinewaves.png" width="640" align="center"></div>
 

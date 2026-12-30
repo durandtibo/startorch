@@ -12,7 +12,7 @@
         <link rel="prev" href="..">
       
       
-        <link rel="next" href="../sequence/">
+        <link rel="next" href="../guide/quickstart/">
       
       
         
@@ -267,7 +267,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../sequence/" class="md-tabs__link">
+        <a href="../guide/quickstart/" class="md-tabs__link">
           
   
   
@@ -545,14 +545,210 @@
   
   
     <li class="md-nav__item">
-      <a href="../sequence/" class="md-nav__link">
+      <a href="../guide/quickstart/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sequence
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/shapes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shapes and the size contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/composing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Composing generators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/reproducibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reproducibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/writing_generator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing a generator
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples and time series
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/naming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Naming rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/generators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    List of generators
   
 
     
@@ -640,34 +836,6 @@
     
   
     example
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../refs/periodic/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    periodic
   
 
     
@@ -800,62 +968,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../refs/tensor_transformer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    tensor.transformer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../refs/timeseries/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    timeseries
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../refs/transformer/" class="md-nav__link">
         
   
@@ -864,34 +976,6 @@
     
   
     transformer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../refs/transition/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    transition
   
 
     
@@ -1054,34 +1138,15 @@ In the following example, only matplotlib is installed:</p>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>startorch<span class="w"> </span>matplotlib
 </code></pre></div>
 <h2 id="installing-from-source">Installing from source<a class="headerlink" href="#installing-from-source" title="Permanent link">&para;</a></h2>
-<p>To install <code>startorch</code> from source, you can follow the steps below. First, you will need to
-install <a href="https://python-poetry.org/docs/master/"><code>poetry</code></a>. <code>poetry</code> is used to manage and install
-the dependencies.
-If <code>poetry</code> is already installed on your machine, you can skip this step. There are several ways to
-install <code>poetry</code> so you can use the one that you prefer. You can check the <code>poetry</code> installation by
-running the following command:</p>
-<div class="highlight"><pre><span></span><code>poetry<span class="w"> </span>--version
-</code></pre></div>
-<p>Then, you can clone the git repository:</p>
+<p><code>startorch</code> requires Python 3.11 or later and uses <a href="https://docs.astral.sh/uv/"><code>uv</code></a> to manage
+the dependencies.</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>git@github.com:durandtibo/startorch.git
+<span class="nb">cd</span><span class="w"> </span>startorch
+uv<span class="w"> </span>sync<span class="w"> </span>--all-extras
 </code></pre></div>
-<p>It is recommended to create a Python 3.8+ virtual environment. This step is optional so you
-can skip it. To create a virtual environment, you can use the following command:</p>
-<div class="highlight"><pre><span></span><code>make<span class="w"> </span>conda
-</code></pre></div>
-<p>It automatically creates a conda virtual environment. When the virtual environment is created, you
-can activate it with the following command:</p>
-<div class="highlight"><pre><span></span><code>conda<span class="w"> </span>activate<span class="w"> </span>startorch
-</code></pre></div>
-<p>This example uses <code>conda</code> to create a virtual environment, but you can use other tools or
-configurations. Then, you should install the required package to use <code>startorch</code> with the following
-command:</p>
-<div class="highlight"><pre><span></span><code>make<span class="w"> </span>install
-</code></pre></div>
-<p>This command will install all the required packages. You can also use this command to update the
-required packages. This command will check if there is a more recent package available and will
-install it. Finally, you can test the installation with the following command:</p>
-<div class="highlight"><pre><span></span><code>make<span class="w"> </span>unit-test-cov
+<p><code>uv sync</code> creates the virtual environment <code>.venv</code> with the library and the development tools.
+Test the installation with:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests
 </code></pre></div>
 
 

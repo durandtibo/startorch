@@ -9,7 +9,7 @@
       
       
       
-        <link rel="prev" href="../periodic/">
+        <link rel="prev" href="../example/">
       
       
         <link rel="next" href="../random/">
@@ -265,7 +265,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../sequence/" class="md-tabs__link">
+        <a href="../../guide/quickstart/" class="md-tabs__link">
           
   
   
@@ -476,14 +476,210 @@
   
   
     <li class="md-nav__item">
-      <a href="../../sequence/" class="md-nav__link">
+      <a href="../../guide/quickstart/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sequence
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/shapes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shapes and the size contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/composing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Composing generators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/reproducibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reproducibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/writing_generator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing a generator
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples and time series
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/naming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Naming rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/generators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    List of generators
   
 
     
@@ -574,34 +770,6 @@
     
   
     example
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../periodic/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    periodic
   
 
     
@@ -877,62 +1045,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../tensor_transformer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    tensor.transformer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../timeseries/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    timeseries
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../transformer/" class="md-nav__link">
         
   
@@ -941,34 +1053,6 @@
     
   
     transformer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../transition/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    transition
   
 
     
@@ -1423,13 +1507,14 @@ consistent</p>
 
 <a href="#startorch.plot.matplotlib.hist_sequence" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">hist_sequence</span><span class="p">(</span>
-    <span class="n">sequence</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="startorch.sequence.BaseSequenceGenerator (startorch.sequence.base.BaseSequenceGenerator)" href="../sequence/#startorch.sequence.BaseSequenceGenerator">BaseSequenceGenerator</a></span><span class="p">,</span>
+    <span class="n">sequence</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="startorch.tensor.TensorGenerator (startorch.tensor.base.TensorGenerator)" href="../tensor/#startorch.tensor.TensorGenerator">TensorGenerator</a></span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">bins</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">500</span><span class="p">,</span>
     <span class="n">seq_len</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1000</span><span class="p">,</span>
     <span class="n">batch_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">10000</span><span class="p">,</span>
     <span class="n">num_batches</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
-    <span class="n">rng</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="n"><span title="torch.Generator">Generator</span></span> <span class="o">=</span> <span class="mi">13683624337160779813</span><span class="p">,</span>
+    <span class="n">feature_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">rng</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="n"><span title="torch.Generator">Generator</span></span> <span class="o">=</span> <span class="n"><span title="startorch.constants.DEFAULT_SEED">DEFAULT_SEED</span></span><span class="p">,</span>
     <span class="n">figsize</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span>
     <span class="n">scale</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"identity"</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span>
@@ -1457,7 +1542,7 @@ consistent</p>
                 <code>sequence</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="startorch.sequence.BaseSequenceGenerator (startorch.sequence.base.BaseSequenceGenerator)" href="../sequence/#startorch.sequence.BaseSequenceGenerator">BaseSequenceGenerator</a></code>
+                  <code><a class="autorefs autorefs-internal" title="startorch.tensor.TensorGenerator (startorch.tensor.base.TensorGenerator)" href="../tensor/#startorch.tensor.TensorGenerator">TensorGenerator</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -1534,6 +1619,22 @@ consistent</p>
           </tr>
           <tr class="doc-section-item">
             <td>
+                <code>feature_size</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The number of features.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                 <code>rng</code>
             </td>
             <td>
@@ -1545,7 +1646,7 @@ consistent</p>
               </div>
             </td>
             <td>
-                  <code>13683624337160779813</code>
+                  <code><span title="startorch.constants.DEFAULT_SEED">DEFAULT_SEED</span></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -1623,8 +1724,8 @@ consistent</p>
     </table>
         <p>Example usage:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.plot.matplotlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">hist_sequence</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">RandUniform</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">fig</span> <span class="o">=</span> <span class="n">hist_sequence</span><span class="p">(</span><span class="n">RandUniform</span><span class="p">(</span><span class="n">low</span><span class="o">=-</span><span class="mi">5</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mi">5</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.tensor</span><span class="w"> </span><span class="kn">import</span> <span class="n">Uniform</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">fig</span> <span class="o">=</span> <span class="n">hist_sequence</span><span class="p">(</span><span class="n">Uniform</span><span class="p">(</span><span class="n">low</span><span class="o">=-</span><span class="mi">5</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mi">5</span><span class="p">))</span>
 </code></pre></div>
 
 
@@ -1641,12 +1742,13 @@ consistent</p>
 
 <a href="#startorch.plot.matplotlib.plot_sequence" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">plot_sequence</span><span class="p">(</span>
-    <span class="n">sequence</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="startorch.sequence.BaseSequenceGenerator (startorch.sequence.base.BaseSequenceGenerator)" href="../sequence/#startorch.sequence.BaseSequenceGenerator">BaseSequenceGenerator</a></span><span class="p">,</span>
+    <span class="n">sequence</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="startorch.tensor.TensorGenerator (startorch.tensor.base.TensorGenerator)" href="../tensor/#startorch.tensor.TensorGenerator">TensorGenerator</a></span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">seq_len</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">128</span><span class="p">,</span>
     <span class="n">batch_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
     <span class="n">num_batches</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
-    <span class="n">rng</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="n"><span title="torch.Generator">Generator</span></span> <span class="o">=</span> <span class="mi">13683624337160779813</span><span class="p">,</span>
+    <span class="n">feature_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">rng</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="n"><span title="torch.Generator">Generator</span></span> <span class="o">=</span> <span class="n"><span title="startorch.constants.DEFAULT_SEED">DEFAULT_SEED</span></span><span class="p">,</span>
     <span class="n">figsize</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span>
     <span class="n">xscale</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"linear"</span><span class="p">,</span>
     <span class="n">yscale</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"linear"</span><span class="p">,</span>
@@ -1675,7 +1777,7 @@ consistent</p>
                 <code>sequence</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="startorch.sequence.BaseSequenceGenerator (startorch.sequence.base.BaseSequenceGenerator)" href="../sequence/#startorch.sequence.BaseSequenceGenerator">BaseSequenceGenerator</a></code>
+                  <code><a class="autorefs autorefs-internal" title="startorch.tensor.TensorGenerator (startorch.tensor.base.TensorGenerator)" href="../tensor/#startorch.tensor.TensorGenerator">TensorGenerator</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -1736,6 +1838,22 @@ consistent</p>
           </tr>
           <tr class="doc-section-item">
             <td>
+                <code>feature_size</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The number of features.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                 <code>rng</code>
             </td>
             <td>
@@ -1747,7 +1865,7 @@ consistent</p>
               </div>
             </td>
             <td>
-                  <code>13683624337160779813</code>
+                  <code><span title="startorch.constants.DEFAULT_SEED">DEFAULT_SEED</span></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -1841,8 +1959,8 @@ consistent</p>
     </table>
         <p>Example usage:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.plot.matplotlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_sequence</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">RandUniform</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">fig</span> <span class="o">=</span> <span class="n">plot_sequence</span><span class="p">(</span><span class="n">RandUniform</span><span class="p">(</span><span class="n">low</span><span class="o">=-</span><span class="mi">5</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mi">5</span><span class="p">),</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.tensor</span><span class="w"> </span><span class="kn">import</span> <span class="n">Uniform</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">fig</span> <span class="o">=</span> <span class="n">plot_sequence</span><span class="p">(</span><span class="n">Uniform</span><span class="p">(</span><span class="n">low</span><span class="o">=-</span><span class="mi">5</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mi">5</span><span class="p">),</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
 </code></pre></div>
 
 
@@ -2092,13 +2210,14 @@ consistent</p>
 
 <a href="#startorch.plot.plotly.hist_sequence" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">hist_sequence</span><span class="p">(</span>
-    <span class="n">sequence</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="startorch.sequence.BaseSequenceGenerator (startorch.sequence.base.BaseSequenceGenerator)" href="../sequence/#startorch.sequence.BaseSequenceGenerator">BaseSequenceGenerator</a></span><span class="p">,</span>
+    <span class="n">sequence</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="startorch.tensor.TensorGenerator (startorch.tensor.base.TensorGenerator)" href="../tensor/#startorch.tensor.TensorGenerator">TensorGenerator</a></span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">bins</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">500</span><span class="p">,</span>
     <span class="n">seq_len</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1000</span><span class="p">,</span>
     <span class="n">batch_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">10000</span><span class="p">,</span>
     <span class="n">num_batches</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
-    <span class="n">rng</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="n"><span title="torch.Generator">Generator</span></span> <span class="o">=</span> <span class="mi">13683624337160779813</span><span class="p">,</span>
+    <span class="n">feature_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">rng</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="n"><span title="torch.Generator">Generator</span></span> <span class="o">=</span> <span class="n"><span title="startorch.constants.DEFAULT_SEED">DEFAULT_SEED</span></span><span class="p">,</span>
     <span class="n">figsize</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="n"><span title="int">int</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">800</span><span class="p">,</span> <span class="mi">600</span><span class="p">),</span>
     <span class="n">scale</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"identity"</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span>
@@ -2126,7 +2245,7 @@ consistent</p>
                 <code>sequence</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="startorch.sequence.BaseSequenceGenerator (startorch.sequence.base.BaseSequenceGenerator)" href="../sequence/#startorch.sequence.BaseSequenceGenerator">BaseSequenceGenerator</a></code>
+                  <code><a class="autorefs autorefs-internal" title="startorch.tensor.TensorGenerator (startorch.tensor.base.TensorGenerator)" href="../tensor/#startorch.tensor.TensorGenerator">TensorGenerator</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2203,6 +2322,22 @@ consistent</p>
           </tr>
           <tr class="doc-section-item">
             <td>
+                <code>feature_size</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The number of features.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                 <code>rng</code>
             </td>
             <td>
@@ -2214,7 +2349,7 @@ consistent</p>
               </div>
             </td>
             <td>
-                  <code>13683624337160779813</code>
+                  <code><span title="startorch.constants.DEFAULT_SEED">DEFAULT_SEED</span></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -2293,8 +2428,8 @@ consistent</p>
     </table>
         <p>Example usage:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.plot.plotly</span><span class="w"> </span><span class="kn">import</span> <span class="n">hist_sequence</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">RandUniform</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">fig</span> <span class="o">=</span> <span class="n">hist_sequence</span><span class="p">(</span><span class="n">RandUniform</span><span class="p">(</span><span class="n">low</span><span class="o">=-</span><span class="mi">5</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mi">5</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.tensor</span><span class="w"> </span><span class="kn">import</span> <span class="n">Uniform</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">fig</span> <span class="o">=</span> <span class="n">hist_sequence</span><span class="p">(</span><span class="n">Uniform</span><span class="p">(</span><span class="n">low</span><span class="o">=-</span><span class="mi">5</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mi">5</span><span class="p">))</span>
 </code></pre></div>
 
 
@@ -2311,12 +2446,16 @@ consistent</p>
 
 <a href="#startorch.plot.plotly.plot_sequence" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">plot_sequence</span><span class="p">(</span>
-    <span class="n">sequence</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="startorch.sequence.BaseSequenceGenerator (startorch.sequence.base.BaseSequenceGenerator)" href="../sequence/#startorch.sequence.BaseSequenceGenerator">BaseSequenceGenerator</a></span><span class="p">,</span>
+    <span class="n">sequence</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="startorch.tensor.TensorGenerator (startorch.tensor.base.TensorGenerator)" href="../tensor/#startorch.tensor.TensorGenerator">TensorGenerator</a></span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">seq_len</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">128</span><span class="p">,</span>
     <span class="n">batch_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
     <span class="n">num_batches</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
-    <span class="n">rng</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="n"><span title="torch.Generator">Generator</span></span> <span class="o">=</span> <span class="mi">13683624337160779813</span><span class="p">,</span>
+    <span class="n">feature_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">rng</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="n"><span title="torch.Generator">Generator</span></span> <span class="o">=</span> <span class="n"><span title="startorch.constants.DEFAULT_SEED">DEFAULT_SEED</span></span><span class="p">,</span>
+    <span class="n">figsize</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="n"><span title="int">int</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">800</span><span class="p">,</span> <span class="mi">600</span><span class="p">),</span>
+    <span class="n">xscale</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"linear"</span><span class="p">,</span>
+    <span class="n">yscale</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"linear"</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="plotly.graph_objects.Figure">Figure</span></span>
 </code></pre></div>
@@ -2342,7 +2481,7 @@ consistent</p>
                 <code>sequence</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="startorch.sequence.BaseSequenceGenerator (startorch.sequence.base.BaseSequenceGenerator)" href="../sequence/#startorch.sequence.BaseSequenceGenerator">BaseSequenceGenerator</a></code>
+                  <code><a class="autorefs autorefs-internal" title="startorch.tensor.TensorGenerator (startorch.tensor.base.TensorGenerator)" href="../tensor/#startorch.tensor.TensorGenerator">TensorGenerator</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2403,6 +2542,22 @@ consistent</p>
           </tr>
           <tr class="doc-section-item">
             <td>
+                <code>feature_size</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The number of features.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                 <code>rng</code>
             </td>
             <td>
@@ -2414,7 +2569,55 @@ consistent</p>
               </div>
             </td>
             <td>
-                  <code>13683624337160779813</code>
+                  <code><span title="startorch.constants.DEFAULT_SEED">DEFAULT_SEED</span></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>figsize</code>
+            </td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="int">int</span>, <span title="int">int</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The figure size in pixels.</p>
+              </div>
+            </td>
+            <td>
+                  <code>(800, 600)</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>xscale</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The x-axis scale: <code>"linear"</code> or <code>"log"</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;linear&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>yscale</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The y-axis scale: <code>"linear"</code> or <code>"log"</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;linear&#39;</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -2426,7 +2629,8 @@ consistent</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Additional keyword arguments for <code>plt.plot</code>.</p>
+                <p>Additional keyword arguments for
+<code>plotly.graph_objects.Scatter</code>.</p>
               </div>
             </td>
             <td>
@@ -2460,8 +2664,8 @@ consistent</p>
     </table>
         <p>Example usage:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.plot.plotly</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_sequence</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">RandUniform</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">fig</span> <span class="o">=</span> <span class="n">plot_sequence</span><span class="p">(</span><span class="n">RandUniform</span><span class="p">(</span><span class="n">low</span><span class="o">=-</span><span class="mi">5</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mi">5</span><span class="p">),</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.tensor</span><span class="w"> </span><span class="kn">import</span> <span class="n">Uniform</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">fig</span> <span class="o">=</span> <span class="n">plot_sequence</span><span class="p">(</span><span class="n">Uniform</span><span class="p">(</span><span class="n">low</span><span class="o">=-</span><span class="mi">5</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mi">5</span><span class="p">),</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
 </code></pre></div>
 
 
