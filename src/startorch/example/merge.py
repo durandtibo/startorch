@@ -135,9 +135,6 @@ def _merge_by_time(
 
     ```
     """
-    if not timeseries:
-        msg = "No time series is provided so it is not possible to merge time series"
-        raise ValueError(msg)
     ts = cat_along_seq(timeseries)
     batch_time = ts.get(time_key, None)
     if batch_time is None:

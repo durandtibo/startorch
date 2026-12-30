@@ -12,6 +12,7 @@ __all__ = [
     "validate_all_finite",
     "validate_integer",
     "validate_ndim",
+    "validate_noise_std",
     "validate_ordered",
     "validate_positive",
     "validate_same_shape",
@@ -19,6 +20,7 @@ __all__ = [
 ]
 
 import torch
+from coola.validation import validate_finite, validate_ge
 
 
 def resolve_dtype(dtype: object) -> torch.dtype:
@@ -135,6 +137,35 @@ def validate_ndim(value: torch.Tensor, ndim: int, name: str) -> None:
     if value.ndim != ndim:
         msg = f"`{name}` has to be a {ndim}D tensor (received shape: {tuple(value.shape)})"
         raise ValueError(msg)
+
+
+def validate_noise_std(noise_std: float) -> float:
+    r"""Check the standard deviation of a noise and convert it to a
+    float.
+
+    Args:
+        noise_std: The standard deviation.
+
+    Returns:
+        The standard deviation.
+
+    Raises:
+        TypeError: if ``noise_std`` is not a number.
+        ValueError: if ``noise_std`` is not finite or is negative.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.utils.validation import validate_noise_std
+    >>> validate_noise_std(1)
+    1.0
+
+    ```
+    """
+    validate_finite(noise_std, name="noise_std")
+    validate_ge(noise_std, 0, name="noise_std")
+    return float(noise_std)
 
 
 def validate_ordered(low: torch.Tensor, high: torch.Tensor, low_name: str, high_name: str) -> None:

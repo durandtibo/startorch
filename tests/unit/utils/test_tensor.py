@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import pytest
 import torch
 from coola.random import make_torch_generator
 
-from startorch.utils.tensor import linear, shuffle_batch, sine_wave
+from startorch.utils.tensor import add_gaussian_noise, linear, shuffle_batch, sine_wave
 
 ############################
 #     Tests for linear     #
@@ -53,3 +54,37 @@ def test_shuffle_batch_does_not_change_input() -> None:
 
 def test_shuffle_batch_zero_examples() -> None:
     assert shuffle_batch({"a": torch.zeros(0, 2)})["a"].shape == (0, 2)
+
+
+########################################
+#     Tests for add_gaussian_noise     #
+########################################
+
+
+def test_add_gaussian_noise() -> None:
+    values = torch.zeros(2, 3)
+    expected = 2.0 * torch.randn(2, 3, generator=make_torch_generator(1))
+    assert torch.equal(add_gaussian_noise(values, 2.0, rng=make_torch_generator(1)), expected)
+
+
+def test_add_gaussian_noise_does_not_change_input() -> None:
+    values = torch.zeros(2)
+    add_gaussian_noise(values, 1.0, rng=make_torch_generator(1))
+    assert torch.equal(values, torch.zeros(2))
+
+
+def test_add_gaussian_noise_zero_std_returns_values() -> None:
+    values = torch.ones(2)
+    assert add_gaussian_noise(values, 0.0) is values
+
+
+def test_add_gaussian_noise_zero_std_draws_nothing() -> None:
+    rng = make_torch_generator(1)
+    state = rng.get_state()
+    add_gaussian_noise(torch.ones(2), 0.0, rng=rng)
+    assert torch.equal(rng.get_state(), state)
+
+
+@pytest.mark.parametrize("shape", [(0,), (2, 0), ()])
+def test_add_gaussian_noise_shape(shape: tuple[int, ...]) -> None:
+    assert add_gaussian_noise(torch.zeros(shape), 1.0).shape == shape

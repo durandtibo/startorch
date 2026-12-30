@@ -6,6 +6,7 @@ from __future__ import annotations
 from coola.validation import validate_finite, validate_ge, validate_isinstance
 
 from startorch.utils.device import get_device
+from startorch.utils.tensor import add_gaussian_noise
 
 __all__ = ["SwissRoll"]
 
@@ -15,6 +16,7 @@ import torch
 
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
+from startorch.utils.validation import validate_noise_std
 
 
 class SwissRoll(FlatExampleGenerator):
@@ -55,9 +57,7 @@ class SwissRoll(FlatExampleGenerator):
         hole: bool = False,
     ) -> None:
         super().__init__()
-        validate_finite(noise_std, name="noise_std")
-        validate_ge(noise_std, 0, name="noise_std")
-        self._noise_std = float(noise_std)
+        self._noise_std = validate_noise_std(noise_std)
 
         validate_finite(spin, name="spin")
         validate_ge(spin, 1e-10, name="spin")
@@ -108,6 +108,5 @@ class SwissRoll(FlatExampleGenerator):
         z = targets.sin().mul(targets)
 
         features = torch.cat((x, y, z), dim=1)
-        if self._noise_std > 0.0:
-            features += self._noise_std * torch.randn(num_examples, 3, generator=rng, device=device)
+        features = add_gaussian_noise(features, self._noise_std, rng=rng)
         return {ct.TARGET: targets.flatten(), ct.FEATURE: features}

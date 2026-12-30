@@ -3,7 +3,7 @@ data using the hypercube pattern."""
 
 from __future__ import annotations
 
-from coola.validation import validate_finite, validate_ge, validate_int
+from coola.validation import validate_ge, validate_int
 
 from startorch.utils.device import get_device
 
@@ -14,6 +14,7 @@ import torch
 
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
+from startorch.utils.validation import validate_noise_std
 
 
 class HypercubeClassification(FlatExampleGenerator):
@@ -65,9 +66,7 @@ class HypercubeClassification(FlatExampleGenerator):
         validate_ge(feature_size, self._num_classes, name="feature_size")
         self._feature_size = int(feature_size)
 
-        validate_finite(noise_std, name="noise_std")
-        validate_ge(noise_std, 0, name="noise_std")
-        self._noise_std = float(noise_std)
+        self._noise_std = validate_noise_std(noise_std)
 
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None

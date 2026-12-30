@@ -9,6 +9,7 @@ from coola.random import make_torch_generator
 
 from startorch import constants as ct
 from startorch.example import Friedman1Regression, Friedman2Regression, Friedman3Regression
+from startorch.example.friedman import _make_features
 
 SIZES = [1, 2, 4]
 
@@ -424,3 +425,26 @@ def test_friedman2_regression_generate_size(size: tuple[int, ...]) -> None:
 def test_friedman3_regression_generate_size(size: tuple[int, ...]) -> None:
     data = Friedman3Regression(noise_std=0.1).generate(size)
     assert all(value.shape[: len(size)] == size for value in data.values())
+
+
+####################################
+#     Tests for _make_features     #
+####################################
+
+
+def test_make_features_ranges() -> None:
+    features = _make_features(1000, 5, rng=make_torch_generator(1))
+    low = torch.tensor([0.0, 40 * math.pi, 0.0, 1.0, 0.0])
+    high = torch.tensor([100.0, 560 * math.pi, 1.0, 11.0, 1.0])
+    assert bool(((features >= low) & (features < high)).all())
+
+
+def test_make_features_same_random_seed() -> None:
+    assert torch.equal(
+        _make_features(4, 4, rng=make_torch_generator(1)),
+        _make_features(4, 4, rng=make_torch_generator(1)),
+    )
+
+
+def test_make_features_empty() -> None:
+    assert _make_features(0, 4, rng=None).shape == (0, 4)
