@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from coola.utils.tensor import to_tensor
 
-__all__ = ["BlobsClassification"]
+__all__ = ["BlobsClassification", "make_uniform_blobs"]
 
 import math
 import numbers
@@ -130,52 +130,52 @@ class BlobsClassification(FlatExampleGenerator):
         batch = shuffle_batch(batch, rng=rng)
         return slice_along_batch(batch, stop=num_examples)
 
-    @classmethod
-    def make_uniform_centers(
-        cls,
-        num_clusters: int = 3,
-        feature_size: int = 2,
-        random_seed: int = ct.DEFAULT_SEED,
-    ) -> BlobsClassification:
-        r"""Instantiate a ``BlobsClassification`` where
-        the centers are sampled from a uniform distribution.
 
-        Args:
-            num_clusters: The number of clusters.
-            feature_size: The feature size.
-            random_seed: The random seed used to generate
-                the cluster centers.
+def make_uniform_blobs(
+    num_clusters: int = 3,
+    feature_size: int = 2,
+    random_seed: int = ct.DEFAULT_SEED,
+) -> BlobsClassification:
+    r"""Create a ``BlobsClassification`` whose centers are sampled from
+    a uniform distribution.
 
-        Returns:
-            An instantiated example generator.
+    Args:
+        num_clusters: The number of clusters.
+        feature_size: The feature size.
+        random_seed: The random seed used to generate
+            the cluster centers.
 
-        Example usage:
+    Returns:
+        The example generator.
 
-        ```pycon
-        >>> from startorch.example import BlobsClassification
-        >>> generator = BlobsClassification.make_uniform_centers()
-        >>> generator
-        BlobsClassification(
-          (centers): tensor([[-3.1721, -0.2656],
-                    [ 5.3376,  9.1881],
-                    [-7.7388,  3.5301]])
-          (cluster_std): tensor([[1., 1.],
-                    [1., 1.],
-                    [1., 1.]])
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.example import make_uniform_blobs
+    >>> generator = make_uniform_blobs()
+    >>> generator
+    BlobsClassification(
+      (centers): tensor([[-3.1721, -0.2656],
+                [ 5.3376,  9.1881],
+                [-7.7388,  3.5301]])
+      (cluster_std): tensor([[1., 1.],
+                [1., 1.],
+                [1., 1.]])
+    )
+    >>> batch = generator.generate((10,))
+    >>> batch
+    {'target': tensor([...]), 'feature': tensor([[...]])}
+
+    ```
+    """
+    return BlobsClassification(
+        centers=torch.rand(
+            num_clusters,
+            feature_size,
+            generator=make_torch_generator(random_seed),
+            device="cpu",
         )
-        >>> batch = generator.generate((10,))
-        >>> batch
-        {'target': tensor([...]), 'feature': tensor([[...]])}
-
-        ```
-        """
-        return cls(
-            centers=torch.rand(
-                num_clusters,
-                feature_size,
-                generator=make_torch_generator(random_seed),
-                device="cpu",
-            )
-            .mul(20.0)
-            .sub(10.0)
-        )
+        .mul(20.0)
+        .sub(10.0)
+    )

@@ -6,9 +6,7 @@ from __future__ import annotations
 from coola.utils.tensor import to_tensor
 from coola.validation import validate_finite, validate_ge
 
-__all__ = [
-    "LinearRegression",
-]
+__all__ = ["LinearRegression", "make_uniform_linear_regression"]
 
 from typing import TYPE_CHECKING
 
@@ -47,8 +45,8 @@ class LinearRegression(FlatExampleGenerator):
 
     ```pycon
 
-    >>> from startorch.example import LinearRegression
-    >>> generator = LinearRegression.make_uniform_weights()
+    >>> from startorch.example import make_uniform_linear_regression
+    >>> generator = make_uniform_linear_regression()
     >>> generator
     LinearRegression(
       (weights): tensor([ 0.0000, 67.6504,  0.0000, 34.1394, 47.7842,  0.0000,  0.0000,  0.0000,
@@ -105,50 +103,49 @@ class LinearRegression(FlatExampleGenerator):
             targets += self._noise_std * torch.randn(num_examples, generator=rng, device=device)
         return {ct.TARGET: targets, ct.FEATURE: features}
 
-    @classmethod
-    def make_uniform_weights(
-        cls,
-        *,
-        feature_size: int = 100,
-        informative_feature_size: int = 10,
-        bias: float = 0.0,
-        noise_std: float = 0.0,
-        random_seed: int = ct.DEFAULT_SEED,
-    ) -> LinearRegression:
-        r"""Create a linear regression generator with uniform weights.
 
-        Args:
-            feature_size: The number of features.
-            informative_feature_size: The number of features with a
-                non-zero weight.
-            bias: The bias of the linear model.
-            noise_std: The standard deviation of the noise of the
-                targets.
-            random_seed: The seed used to sample the weights.
+def make_uniform_linear_regression(
+    *,
+    feature_size: int = 100,
+    informative_feature_size: int = 10,
+    bias: float = 0.0,
+    noise_std: float = 0.0,
+    random_seed: int = ct.DEFAULT_SEED,
+) -> LinearRegression:
+    r"""Create a linear regression generator with uniform weights.
 
-        Returns:
-            The example generator.
+    Args:
+        feature_size: The number of features.
+        informative_feature_size: The number of features with a
+            non-zero weight.
+        bias: The bias of the linear model.
+        noise_std: The standard deviation of the noise of the
+            targets.
+        random_seed: The seed used to sample the weights.
 
-        Example usage:
+    Returns:
+        The example generator.
 
-        ```pycon
+    Example usage:
 
-        >>> from startorch.example import LinearRegression
-        >>> generator = LinearRegression.make_uniform_weights(feature_size=8)
-        >>> generator.generate((4,))
-        {'target': tensor([...]), 'feature': tensor([[...]])}
+    ```pycon
 
-        ```
-        """
-        return cls(
-            weights=_get_uniform_weights(
-                feature_size=feature_size,
-                informative_feature_size=informative_feature_size,
-                rng=make_torch_generator(random_seed),
-            ),
-            bias=bias,
-            noise_std=noise_std,
-        )
+    >>> from startorch.example import make_uniform_linear_regression
+    >>> generator = make_uniform_linear_regression(feature_size=8)
+    >>> generator.generate((4,))
+    {'target': tensor([...]), 'feature': tensor([[...]])}
+
+    ```
+    """
+    return LinearRegression(
+        weights=_get_uniform_weights(
+            feature_size=feature_size,
+            informative_feature_size=informative_feature_size,
+            rng=make_torch_generator(random_seed),
+        ),
+        bias=bias,
+        noise_std=noise_std,
+    )
 
 
 def _get_uniform_weights(
@@ -162,7 +159,7 @@ def _get_uniform_weights(
 
     The weights of the informative features are sampled from a uniform
     distribution. The other weights are set to 0.
-    This function is used by ``LinearRegression.make_uniform_weights``.
+    This function is used by ``make_uniform_linear_regression``.
 
     Args:
         feature_size: The feature size i.e. the number of

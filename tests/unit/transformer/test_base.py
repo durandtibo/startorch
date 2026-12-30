@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from coola.factory.config import OBJECT_TARGET
 
-from startorch.transformer import ExampleTransformer, Identity, TensorTransformer
-from startorch.transformer.example import Identity as ExampleIdentity
+from startorch.transformer import ExampleTransformer, Round, TensorTransformer
+from startorch.transformer.example import Remove
 
 #######################################
 #     Tests for TensorTransformer     #
@@ -11,8 +11,8 @@ from startorch.transformer.example import Identity as ExampleIdentity
 
 
 def test_tensor_transformer_resolve_dict() -> None:
-    transformer = TensorTransformer.resolve({OBJECT_TARGET: "startorch.transformer.Identity"})
-    assert isinstance(transformer, Identity)
+    transformer = TensorTransformer.resolve({OBJECT_TARGET: "startorch.transformer.Round"})
+    assert isinstance(transformer, Round)
 
 
 ########################################
@@ -22,6 +22,6 @@ def test_tensor_transformer_resolve_dict() -> None:
 
 def test_example_transformer_resolve_dict() -> None:
     transformer = ExampleTransformer.resolve(
-        {OBJECT_TARGET: "startorch.transformer.example.Identity"}
+        {OBJECT_TARGET: "startorch.transformer.example.Remove", "keys": ["a"]}
     )
-    assert isinstance(transformer, ExampleIdentity)
+    assert isinstance(transformer, Remove)

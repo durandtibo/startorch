@@ -24,10 +24,12 @@ __all__ = [
     "Union",
     "Vanilla",
     "VariableLength",
+    "make_uniform_blobs",
+    "make_uniform_linear_regression",
 ]
 
 from startorch.example.base import ExampleGenerator, FlatExampleGenerator
-from startorch.example.blobs import BlobsClassification
+from startorch.example.blobs import BlobsClassification, make_uniform_blobs
 from startorch.example.choice import Choice
 from startorch.example.circles import CirclesClassification
 from startorch.example.fields import Fields
@@ -36,7 +38,7 @@ from startorch.example.hypercube import HypercubeClassification
 from startorch.example.merge import Merge
 from startorch.example.moons import MoonsClassification
 from startorch.example.periodic import Periodic
-from startorch.example.regression import LinearRegression
+from startorch.example.regression import LinearRegression, make_uniform_linear_regression
 from startorch.example.sparse_uncorrelated import SparseUncorrelated
 from startorch.example.swissroll import SwissRoll
 from startorch.example.transform import Transform

@@ -45,8 +45,9 @@ class Merge(ExampleGenerator):
     ```pycon
 
     >>> from startorch.example import Fields, Merge
-    >>> from startorch.sequence import make_uniform_time
-    >>> series = Fields({"time": make_uniform_time()}, feature_size=(1,))
+    >>> from startorch.sequence import Sort
+    >>> from startorch.tensor import Uniform
+    >>> series = Fields({"time": Sort(Uniform())}, feature_size=(1,))
     >>> generator = Merge([series, series])
     >>> generator.generate((2, 4))
     {'time': tensor([[[...]]])}

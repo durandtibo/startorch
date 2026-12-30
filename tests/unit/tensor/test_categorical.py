@@ -1,18 +1,13 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
 
 import pytest
 import torch
 from coola.equality import objects_are_equal
-from coola.factory import OBJECT_TARGET
 from coola.random import make_torch_generator
 
-from startorch.tensor import Multinomial, TensorGenerator
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
+from startorch.tensor import Multinomial
 
 #################################
 #     Tests for Multinomial     #
@@ -43,50 +38,6 @@ def test_multinomial_generate_different_random_seeds() -> None:
         generator.generate((12,), rng=make_torch_generator(1)),
         generator.generate((12,), rng=make_torch_generator(2)),
     )
-
-
-def test_multinomial_make_uniform_weights() -> None:
-    assert repr(Multinomial.make_uniform_weights(3)) == (
-        "Multinomial(weights=tensor([1., 1., 1.]))"
-    )
-
-
-def test_multinomial_make_linear_weights() -> None:
-    assert repr(Multinomial.make_linear_weights(3)) == ("Multinomial(weights=tensor([3., 2., 1.]))")
-
-
-def test_multinomial_make_exp_weights() -> None:
-    assert repr(Multinomial.make_exp_weights(3, scale=1.0)) == (
-        "Multinomial(weights=tensor([1.0000, 0.3679, 0.1353]))"
-    )
-
-
-@pytest.mark.parametrize(
-    "factory",
-    [
-        Multinomial.make_uniform_weights,
-        Multinomial.make_linear_weights,
-        Multinomial.make_exp_weights,
-    ],
-)
-def test_multinomial_factory_incorrect_num_categories(factory: Callable) -> None:
-    with pytest.raises(ValueError, match=r"num_categories must be greater than or equal to 1"):
-        factory(0)
-
-
-def test_multinomial_make_exp_weights_not_finite_scale() -> None:
-    with pytest.raises(ValueError, match=r"scale must be finite"):
-        Multinomial.make_exp_weights(3, scale=math.nan)
-
-
-@pytest.mark.parametrize(
-    "name", ["make_uniform_weights", "make_linear_weights", "make_exp_weights"]
-)
-def test_multinomial_resolve_factory_config(name: str) -> None:
-    generator = TensorGenerator.resolve(
-        {OBJECT_TARGET: f"startorch.tensor.Multinomial.{name}", "num_categories": 3}
-    )
-    assert isinstance(generator, Multinomial)
 
 
 @pytest.mark.parametrize("value", [math.nan, math.inf])

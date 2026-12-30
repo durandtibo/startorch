@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import torch
 
-from startorch.sequence import Arange, Linear
+from startorch.sequence import Arange
+from startorch.tensor import Linear
 
 ############################
 #     Tests for Linear     #

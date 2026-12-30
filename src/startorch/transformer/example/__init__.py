@@ -6,7 +6,6 @@ __all__ = [
     "COMBINE_OPS",
     "Apply",
     "Combine",
-    "Identity",
     "Remove",
     "Select",
     "Sequential",
@@ -14,6 +13,5 @@ __all__ = [
 
 from startorch.transformer.example.apply import Apply
 from startorch.transformer.example.combine import COMBINE_OPS, Combine
-from startorch.transformer.example.identity import Identity
 from startorch.transformer.example.selection import Remove, Select
 from startorch.transformer.example.sequential import Sequential

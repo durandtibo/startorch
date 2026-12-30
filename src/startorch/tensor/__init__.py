@@ -15,6 +15,7 @@ __all__ = [
     "HalfCauchy",
     "HalfNormal",
     "Integer",
+    "Linear",
     "LogNormal",
     "LogUniform",
     "Mul",
@@ -23,10 +24,12 @@ __all__ = [
     "Permutation",
     "Poisson",
     "Shaped",
+    "SineWave",
     "Sub",
     "TensorGenerator",
     "Transform",
     "Uniform",
+    "Vanilla",
 ]
 
 from startorch.tensor.base import Full, TensorGenerator
@@ -34,6 +37,7 @@ from startorch.tensor.categorical import Multinomial
 from startorch.tensor.cauchy import Cauchy, HalfCauchy
 from startorch.tensor.choice import Choice
 from startorch.tensor.exponential import Exponential
+from startorch.tensor.linear import Linear
 from startorch.tensor.math import Add, Div, Fmod, Mul, Sub
 from startorch.tensor.matrix import Eye, Permutation
 from startorch.tensor.normal import HalfNormal, LogNormal, Normal
@@ -41,3 +45,5 @@ from startorch.tensor.poisson import Poisson
 from startorch.tensor.shaped import Shaped
 from startorch.tensor.transform import Transform
 from startorch.tensor.uniform import AsinhUniform, Integer, LogUniform, Uniform
+from startorch.tensor.vanilla import Vanilla
+from startorch.tensor.wave import SineWave

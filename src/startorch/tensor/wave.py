@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 
 class SineWave(TensorGenerator):
-    r"""Implement a sequence generator that computes ``amplitude *
+    r"""Implement a tensor generator that computes ``amplitude *
     sin(2 * pi * frequency * value + phase)`` elementwise.
 
     Args:
@@ -30,7 +30,8 @@ class SineWave(TensorGenerator):
 
     ```pycon
 
-    >>> from startorch.sequence import Arange, SineWave
+    >>> from startorch.sequence import Arange
+    >>> from startorch.tensor import SineWave
     >>> generator = SineWave(value=Arange(), frequency=0.25, phase=0.0, amplitude=1.0)
     >>> generator.generate((2, 4))
     tensor([[...]])

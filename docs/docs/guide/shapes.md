@@ -11,7 +11,8 @@ negative or non-integer dimension raises.
 
 A _sequence generator_ is a tensor generator that needs a time axis: its size is
 `(batch_size, seq_len, *features)` and it needs at least 2 dimensions.
-Elementwise generators accept any size, so they are sequence generators for free.
+The sequence generators subclass `startorch.sequence.SequenceGenerator`. The tensor generators
+accept any size, so they also create sequences.
 
 ```pycon
 >>> from startorch.tensor import Normal
@@ -42,10 +43,10 @@ For an example generator, `size` is `(batch_size,)` for tabular data and
 
 ```pycon
 >>> from startorch.example import Fields
->>> from startorch.sequence import make_uniform_time
->>> from startorch.tensor import Normal
+>>> from startorch.sequence import Sort
+>>> from startorch.tensor import Normal, Uniform
 >>> series = Fields(
-...     {"value": Normal(), "time": make_uniform_time()},
+...     {"value": Normal(), "time": Sort(Uniform())},
 ...     feature_size={"value": (3,), "time": (1,)},
 ... )
 >>> batch = series.generate((4, 16))

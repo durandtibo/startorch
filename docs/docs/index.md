@@ -102,7 +102,8 @@ Generators can be combined to build more complex generators.
 The example below sums three sine waves.
 
 ```python
-from startorch.sequence import Arange, Constant, SineWave
+from startorch.sequence import Arange, Constant
+from startorch.tensor import SineWave
 from startorch.tensor import Add, LogUniform, Uniform
 
 

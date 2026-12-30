@@ -7,7 +7,7 @@ from coola.equality import objects_are_allclose, objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch import constants as ct
-from startorch.example import BlobsClassification
+from startorch.example import BlobsClassification, make_uniform_blobs
 
 SIZES = [1, 2, 4]
 
@@ -67,16 +67,14 @@ def test_blobs_classification_generate_different_random_seeds(centers: torch.Ten
 
 @pytest.mark.parametrize("num_clusters", SIZES)
 @pytest.mark.parametrize("feature_size", SIZES)
-def test_blobs_classification_make_uniform_weights(num_clusters: int, feature_size: int) -> None:
-    generator = BlobsClassification.make_uniform_centers(
-        num_clusters=num_clusters, feature_size=feature_size
-    )
+def test_make_uniform_blobs(num_clusters: int, feature_size: int) -> None:
+    generator = make_uniform_blobs(num_clusters=num_clusters, feature_size=feature_size)
     assert generator._centers.shape == (num_clusters, feature_size)
     assert generator._cluster_std.equal(torch.ones(num_clusters, feature_size))
 
 
-def test_blobs_classification_make_uniform_weights_default() -> None:
-    generator = BlobsClassification.make_uniform_centers()
+def test_make_uniform_blobs_default() -> None:
+    generator = make_uniform_blobs()
     assert generator._centers.shape == (3, 2)
     assert generator._cluster_std.equal(torch.ones(3, 2))
 

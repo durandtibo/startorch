@@ -6,7 +6,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.sequence import Vanilla
+from startorch.tensor import Vanilla
 
 #############################
 #     Tests for Vanilla     #
@@ -43,6 +43,6 @@ def test_vanilla_list() -> None:
 
 
 def test_vanilla_generate_device() -> None:
-    with patch("startorch.sequence.vanilla.get_device", return_value=torch.device("meta")):
+    with patch("startorch.tensor.vanilla.get_device", return_value=torch.device("meta")):
         values = Vanilla(torch.zeros(2, 3)).generate((2, 3))
     assert values.device.type == "meta"
