@@ -255,15 +255,15 @@ Not prototyped: the helper of section 3.2, and CUDA or MPS for any of the new co
 One branch and one pull request per step, stacked where a step touches the files of the previous
 one. Each step updates its tests, docs and notebooks.
 
-| Step | Branch                            | Change                                                                                              | Fixes    | Breaking     | PR |
-| ---- | --------------------------------- | --------------------------------------------------------------------------------------------------- | -------- | ------------ | -- |
+| Step | Branch                            | Change                                                                                              | Fixes    | Breaking     | PR    |
+| ---- | --------------------------------- | --------------------------------------------------------------------------------------------------- | -------- | ------------ | ----- |
 | 1    | `bugfix/correct-datasets`         | Circles angles, `AutoRegressive` initial values, ranges of `Uniform` and `Integer`.                 | F1 - F4  | yes (values) | #1063 |
 | 2    | `bugfix/keep-shapes-and-values`   | Shape check of both `Transform`, `Full` with a `dtype`, `Combine` dimensions, informative features. | F5 - F8  | yes (errors) | #1064 |
 | 3    | `bugfix/early-errors`             | Section 2.2: bounds, change points, finite parameters, error types, plot arguments.                 | F9 - F13 | yes (errors) | #1066 |
 | 4    | `refactor/prepare-law-parameters` | The helper of section 3.2.                                                                          | F14, F15 | yes (dtype)  | #1067 |
 | 5    | `refactor/simplify-generators`    | `_BinaryGenerator`, `BlobsClassification`, `SwissRoll` corners.                                     | F18      | yes (values) | #1068 |
 | 6    | `feat/consistent-api`             | `ExampleTransformer`, `Shaped`, defaults, `ratio`, plot argument name, `Size`.                      | F16, F17 | yes          | #1069 |
-| 7    | `docs/update-properties`          | Properties of section 1 in the user guide, `figsize` docstrings.                                    | F19      | no           |    |
+| 7    | `docs/update-properties`          | Properties of section 1 in the user guide, `figsize` docstrings.                                    | F19      | no           | #1070 |
 
 Steps 1 and 2 go first because they fix results that are wrong without an error. Step 3 does not
 depend on them. Step 5 is separate from

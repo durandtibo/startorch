@@ -40,7 +40,7 @@ def hist_feature(
         feature_names: The feature names. If ``None``,
             the feature names are generated automatically.
         ncols: The number of columns.
-        figsize: The individual figure size in pixels.
+        figsize: The individual figure size in inches.
             The first dimension is the width and the second is the
             height.
         **kwargs: Additional keyword arguments for ``plt.hist``.
