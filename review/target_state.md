@@ -5,7 +5,7 @@ recipes that the user composes. This document gives, first, the **properties** t
 have, then the design that makes them true by construction, then the changes to make to the current
 implementation (`main`, `ed6ae3a`) to get there. The aim is a small library that is easy to
 maintain: **one way to create each thing, one place to resolve an argument, one rule for device and
-dtype, one plotting backend**. Breaking changes are accepted, and the future state is more important
+dtype, one plotting backend, and nothing that `coola` already does**. Breaking changes are accepted, and the future state is more important
 than the past one.
 
 It replaces the previous version of this document, written at `85bacbb`. The plan of that version is
@@ -35,6 +35,7 @@ a shared helper) instead of by the discipline of each class.
 | Stable output type         | The keys, dtype and trailing shape of an output depend on the recipe, never on the random draws.                                                                                                                      | the mixture helper                                |
 | Extensible with one method | A custom generator implements one method. The repr, the configuration, the argument resolution and (for a flat dataset) the reshaping come for free.                                                                  | the base classes                                  |
 | Small surface              | One public name per class, one class per behaviour, one way to create a given output.                                                                                                                                 | review rule, `__all__`                            |
+| Consistent with `coola`    | A helper that `coola` provides is used, not rewritten. Names follow `coola`: `validate_*` checks a value, `check_*` checks that a package is installed, `is_*` returns a `bool`, `resolve_*` accepts an object or its configuration, `make_*` builds an object, `sample_*` draws values. | review rule, section 3.12                         |
 | Lazy optional libraries    | `matplotlib` is the only optional library. Importing `startorch`, or any of its subpackages, does not import it.                                                                                                       | `coola.utils.imports.lazy_exports`, package tests |
 
 Not guaranteed, and documented as such:
@@ -81,6 +82,8 @@ Not guaranteed, and documented as such:
 | F15 | Error message       | `Configurable.resolve` formats the expected class with `cls.__name__` and the received one with `__qualname__`.                                                                                                                                                                                                                                             | **[reading]**  |
 | F16 | Tests               | `tests/integration/test_smoke.py` covers one class (`CirclesClassification`), not every class as planned. Golden values cover tensor and sequence generators, not examples. The repr test has a branch for a class that no longer exists (`BlobsClassificationExampleGenerator`). No test uses a non-default device.                                         | **[reading]**  |
 | F17 | Documentation       | The README dependency table has an `objectory` column; `docs/docs/index.md` shows a badge for a `Nightly Tests` workflow that does not exist. `notebooks/loss.ipynb` does not use `startorch`.                                                                                                                                                               | **[reading]**  |
+| F18 | Strict: targets     | `Configurable.resolve` calls a `_target_` that is a function before it checks the kind: `TensorGenerator.resolve({"_target_": "builtins.print"})` runs `print`, then raises `TypeError`. `coola.factory.resolve_object(..., strict=True)` does not call it.                                                                                                  | **[verified]** |
+| F19 | Consistent          | `startorch` re-implements helpers of `coola` (scalar validation, seeded generators, `to_array`, `to_tensor`, the multi-line `repr`, `is_config`) and names its checks `check_*` where `coola` uses `validate_*`.                                                                                                                                             | **[reading]**  |
 
 ## 3. Architecture
 
@@ -88,7 +91,7 @@ Not guaranteed, and documented as such:
 
 ```text
 startorch/
-  base.py         Configurable, is_config
+  base.py         Configurable
   constants.py
   random/         laws.py (law table, truncated sampler), functions.py (one function per law)
   tensor/         TensorGenerator and the elementwise generators
@@ -96,7 +99,7 @@ startorch/
   example/        ExampleGenerator, FlatExampleGenerator, combinators, datasets
   transformer/    tensor transformers; example/ for dict transformers
   plot/           __init__.py, feature.py, sequence.py   (matplotlib only)
-  utils/          validation, sampling, mixture, periodic, mask, seed, imports, tensor, typing
+  utils/          validation, sampling, mixture, periodic, mask, seed, tensor, typing
 ```
 
 Dependencies point one way: `utils` <- `base` <- `random` <- `transformer` <- `tensor` <-
@@ -114,17 +117,29 @@ The contract does not change:
 
 ### 3.2 `Configurable`
 
-`Configurable` stays as it is, with two changes:
+`Configurable` keeps its role and delegates to `coola`:
 
-- **`cls.__qualname__` replaces `cls.__name__`** in the `TypeError` of `resolve`, and in
-  `tests/unit/test_base.py`, so both sides of the message name a class the same way (a nested class
-  is shown as `Outer.Inner`).
-- **Data arguments are converted at construction** (F9, F10): `self._x = torch.as_tensor(x).clone()`
-  for `Vanilla.data` (tensor and each value of the example version), `Lut.weights`,
-  `BlobsClassification.centers` / `cluster_std`, `LinearRegression.weights`,
+- **Resolution** is `coola.factory.resolve_object(value, cls, strict=True)`. A target that is not
+  known to build a `cls` is not called (F18). The message of `coola` names the expected class with
+  `__qualname__`.
+- **`cls.__qualname__` replaces `cls.__name__`** wherever a class is named (F15): delegating does it
+  in `resolve`, and `tests/unit/test_base.py` is updated.
+- **`is_config` is deleted**: it only forwards to `coola.factory.is_object_config`.
+- **The repr comes from `coola.display.MultilineDisplayMixin`**: `_display_fields` returns the
+  constructor arguments, which `_get_repr_args` already computes. `_has_configurable`,
+  `_format_value` and their tests are deleted, and `str` comes for free. The format changes: it is
+  always multi-line, one `(name): value` per line (decision D7).
+- **Data arguments are converted at construction** (F9, F10): `self._x = to_tensor(x).clone()`, with
+  `coola.utils.tensor.to_tensor`, for `Vanilla.data` (tensor and each value of the example version),
+  `Lut.weights`, `BlobsClassification.centers` / `cluster_std`, `LinearRegression.weights`,
   `Multinomial.weights`, `Markov.transition` / `init` when they are data. A list from a
   configuration and a tensor behave the same, and the caller cannot change a generator by mutating
   the tensor.
+
+`strict=True` accepts a class and a function with a return annotation such as
+`create_uniform_time`, but it rejects the classmethod
+`Multinomial.create_uniform_weights` **[verified]**. The step has to make the classmethod factories
+resolvable, with a test for each one.
 
 A `repr` prints the data of a tensor argument (torch truncates large ones). No `to_config` method
 is added (decision D5).
@@ -137,23 +152,29 @@ Every argument is one of four kinds, each with one rule:
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | value parameter (`mean`, `scale`, ...)  | `TensorGenerator.resolve`: a generator, a configuration, or any `numbers.Real` except `bool` (becomes `Full`). A constant is validated at construction, a sampled value at `generate`, by the same check. |
 | optional value (`min_value`, ...)       | `TensorGenerator.resolve_optional` (`None` stays `None`); replaces the repeated `None if x is None else ...`.                                                                                             |
-| structural integer (`period`, `order`, `changepoints`, `seq_len`) | resolved the same way, then drawn with `draw_int(generator, rng, name=, low=)`: a non-integer or a value below `low` raises `ValueError`, nothing is truncated or clamped.         |
-| plain option (`descending`, `p`, `decimals`, `num_mask`, `step_size`, ...) | validated in `__init__` with `coola.validation` (`validate_isinstance` for a `bool`, `validate_int`, `validate_ge`, `validate_finite`).                               |
+| structural integer (`period`, `order`, `changepoints`, `seq_len`) | resolved the same way, then drawn with `sample_int(generator, rng, name=, low=)`: a non-integer or a value below `low` raises `ValueError`, nothing is truncated or clamped.         |
+| plain option (`descending`, `p`, `decimals`, `num_mask`, `step_size`, ...) | validated in `__init__` with `coola.validation` (`validate_isinstance` for a `bool`, `validate_int`, `validate_ge`, `validate_range`, `validate_finite`, `validate_in` for a name, `validate_not_empty` for a collection).                               |
 
-`draw_int` replaces the draw-cast-check code of `AutoRegressive`, the two `Periodic`, `Cat` and
-`VariableLength`. `check_constant` and `draw_float` stay; `check_constant_bounds` and the two range
+`sample_int` replaces the draw-cast-check code of `AutoRegressive`, the two `Periodic`, `Cat` and
+`VariableLength`. `check_constant` and `draw_float` are renamed `validate_constant` and
+`sample_float`; `validate_constant_bounds` and the two range
 checks of `uniform.py` move next to them, so only `tensor/base.py` reads `Full._value`, and
 `tensor/utils.py` is deleted.
 
 ### 3.4 Validation
 
-- `coola.validation` for scalar checks: it rejects `bool` as an `int`, rejects `nan`, and raises
-  `TypeError` or `ValueError` **[verified]**. `check_integer_ge`, `check_interval`, `check_std`,
-  `check_feature_size` and `check_num_examples` are deleted.
-- `startorch.utils.validation` keeps the checks on tensors and sizes: `check_positive`,
-  `check_ordered`, `check_same_shape`, `check_sequence_size`, and gains `check_finite`. Positivity
-  is written `torch.all(value > 0)`, so `nan` fails.
+- `coola.validation` for every scalar check: it rejects `bool` as an `int` and raises `TypeError` or
+  `ValueError`; `validate_gt`, `validate_ge` and `validate_range` reject `nan` **[verified]**.
+  `check_integer_ge`, `check_interval`, `check_std`, `check_feature_size` and `check_num_examples`
+  are deleted. `validate_int` has no bound, so a count is `validate_int` then `validate_ge`.
+- `startorch.utils.validation` keeps only what `coola` does not have, the checks on tensors and
+  sizes, under `coola` names: `validate_positive`, `validate_ordered`, `validate_same_shape`,
+  `validate_sequence_size`, and the new `validate_all_finite` (`validate_finite` is the scalar check
+  of `coola`). Positivity is written `torch.all(value > 0)`, so `nan` fails.
 - Parameters must be finite. Truncation bounds may be infinite (it means unbounded) but not `nan`.
+  `validate_ge` accepts `inf`, so it is combined with `validate_finite`.
+- `validate_int` rejects a NumPy integer, as `check_integer_ge` does today. NumPy scalars are
+  accepted for generator arguments (section 3.3), not for plain options.
 - No `RuntimeError` for a wrong argument.
 
 ### 3.5 Randomness, device and dtype
@@ -161,7 +182,8 @@ checks of `uniform.py` move next to them, so only `tensor/base.py` reads `Full._
 One rule: **every random draw and every tensor created by a generator passes
 `device=get_generator_device(rng)`**, and floating tensors use the default dtype.
 
-- `utils/sampling.py` holds `uniform64(size, rng)`, used by the truncated sampler and `Integer`.
+- `utils/sampling.py` holds `sample_uniform(size, rng)` (`float64`), used by the truncated sampler and
+  `Integer`.
   MPS has no `float64`: the uniform draw is made in `float32` on the device, the inversion in
   `float64` on the CPU, and the result is moved back. CPU and CUDA draws are unchanged.
 - `linspace`, `zeros`, `ones`, `randperm`, `randint` and `multinomial` in the datasets, `Markov` and
@@ -180,11 +202,13 @@ The set of classes does not change. Changes:
 - `Cat` raises on a change point outside `[0, seq_len]` or lower than the previous one (a change
   point sampled outside the range is an error of the recipe; decision D3).
 - `Arange`, `Wiener`, `AutoRegressive`, `Linear`, `SineWave`, `Cumsum`, `Sort`, `Constant`,
-  `Periodic` and the `create_*_time*` functions keep their behaviour apart from sections 3.3 to 3.5.
+  `Periodic` and the `create_*_time*` functions (renamed `make_*`, section 3.12) keep their behaviour apart from
+  sections 3.3 to 3.5.
 
 ### 3.7 Mixtures and periodicity: written once
 
-- `utils/mixture.py`: draw one child index per row, then combine the pieces. **Every child is
+- `utils/mixture.py`: `to_probabilities(weights, num)`, `sample_rows` (one child index per row) and
+  `combine_rows`. **Every child is
   called**, with 0 rows if it was not drawn. The output dtype is the promotion of all the children,
   and different keys or trailing shapes raise on every call, not only for some seeds (F8). This
   needs every generator to accept 0 rows (property _Caller-owned shape_). A child with a structural
@@ -215,8 +239,8 @@ Both `utils` modules work on tensors and import no other `startorch` package.
   prototype.
 - `Fields` raises on a `feature_size` key that is not a generator key, and accepts an `int`.
 - `Merge`, `Union`, `Fields` and `Choice` reject an empty collection at construction.
-- `LinearRegression` converts the weights to the default dtype; `create_uniform_weights` stays and
-  `get_uniform_weights` becomes private.
+- `LinearRegression` converts the weights to the default dtype; `create_uniform_weights` stays
+  (renamed `make_uniform_weights`) and `get_uniform_weights` becomes private.
 - `merge_by_time` becomes the private helper of `Merge`.
 - `Cache` documents that `rng` is used only when the batch is generated (same `size`: same data).
 
@@ -244,13 +268,13 @@ from startorch.plot import hist_feature, hist_sequence, plot_sequence
 
 - Delete `src/startorch/plot/plotly/` and `tests/unit/plot/plotly/`.
 - Delete the `plotly` extra of `pyproject.toml` (and refresh `uv.lock`), `check_plotly`,
-  `is_plotly_available` and their tests, `plotly_available` in `startorch.testing`,
+  `is_plotly_available` and their tests (all of `utils/imports.py` goes, section 3.12), `plotly_available` in `startorch.testing`,
   `notebooks/plot_plotly.ipynb`, the `plotly` entry of `dev/config/package_versions.json`, the
   column of the README table, and its mentions in `CLAUDE.md` and `tests/package/checks.py`.
 - Move `plot/matplotlib/feature.py` and `sequence.py` to `plot/`, and their tests to
   `tests/unit/plot/`. With one backend the shared `plot/utils.py` has no reason to exist: its
-  functions, `scale_batch` (`utils/batch.py`) and `to_array` move into the two modules as private
-  helpers with their tests.
+  functions and `scale_batch` (`utils/batch.py`) move into the two modules as private helpers with
+  their tests, and `to_array` comes from `coola.utils.array` (it also handles `bfloat16`).
 - **The package must stay lazy.** `plot/__init__.py` is empty today, and the package test
   `check_lazy_imports` imports every subpackage and fails if `matplotlib` is loaded. A plain
   re-export would break it. `plot/__init__.py` uses `coola.utils.imports.lazy_exports`:
@@ -272,13 +296,61 @@ from startorch.plot import hist_feature, hist_sequence, plot_sequence
 
 ### 3.11 Utilities and repository
 
-- `utils/`: delete `batch.py`, `conversion.py` (`torch.as_tensor` replaces `to_tensor`; `to_tuple`
-  moves into `Shaped`), `weight.py` (`prepare_weights` moves to `mixture.py`,
-  `prepare_probabilities` into `Multinomial`), `mask_by_row` and `shapes_are_equal`. `circulant`
-  moves to `mask.py`. `setup_torch_generator` moves into `plot`.
+- `utils/`: delete `batch.py`, `conversion.py` (`coola.utils.array.to_array`,
+  `coola.utils.tensor.to_tensor`; `to_tuple` moves into `Shaped`), `imports.py`, `weight.py`
+  (`to_probabilities` in `mixture.py`; `prepare_probabilities` moves into `Multinomial`),
+  `mask_by_row` and `shapes_are_equal`. `circulant` moves to `mask.py`. `seed.py` keeps only
+  `get_generator_device`.
 - Delete `notebooks/loss.ipynb` (unrelated to the package) and `review/suggestions.md` (it reviews
   a code base that no longer exists).
 - Fix the README table and the badges of `index.md`.
+- Update `CLAUDE.md` in the step that renames what it names (`startorch.utils.validation`,
+  `check_*`, `startorch.utils.imports`).
+
+### 3.12 Reuse `coola` and follow its names
+
+Reviewed: the public names of `coola` 2.0.1.
+
+**Reused** (the `startorch` code is deleted):
+
+| `startorch` today                                  | `coola`                                                              | Note                                                                |
+| -------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `check_integer_ge`, `check_interval`, `check_std`, ... | `coola.validation.validate_*`                                    | messages change                                                     |
+| `Configurable.resolve` body                        | `coola.factory.resolve_object(..., strict=True)`                     | fixes F18; see section 3.2                                          |
+| `is_config`                                        | `coola.factory.is_object_config`                                     |                                                                     |
+| `_has_configurable`, `_format_value`               | `coola.display.MultilineDisplayMixin`                                | repr format changes                                                 |
+| `get_torch_generator(seed)`                        | `coola.random.make_torch_generator(seed)`                            | the seed has no default and must be lower than `2**63` (see below)  |
+| `to_array`, `to_tensor`                            | `coola.utils.array.to_array`, `coola.utils.tensor.to_tensor`         |                                                                     |
+| `is_matplotlib_available`, `check_matplotlib`      | `coola.utils.imports.module_available("matplotlib")`, `check_package("matplotlib")` | `coola` has no helper named after `matplotlib`       |
+| device checks in the new tests                     | `coola.utils.tensor.is_mps_available`, `is_cuda_available`           |                                                                     |
+| `sorted(data.keys())` in `check_input_keys`        | `coola.utils.selection.sort_items`                                   | keys of mixed types no longer break the error message               |
+
+`DEFAULT_SEED` is `17532042831661189422`, which `make_torch_generator` rejects
+(`seed must be in the range [0, 9223372036854775808)`) **[verified]**. It takes a smaller value, so
+the data of `make_uniform_centers`, `make_uniform_weights` and the default plots change once
+(decision D8).
+
+**Renamed** (no equivalent in `coola`, so only the name changes):
+
+| Today                                                     | Target                                                        |
+| --------------------------------------------------------- | ------------------------------------------------------------- |
+| `check_positive`, `check_ordered`, `check_same_shape`, `check_sequence_size` | `validate_positive`, `validate_ordered`, `validate_same_shape`, `validate_sequence_size` |
+| `check_input_keys`                                        | `validate_keys`                                               |
+| `check_constant`, `check_constant_bounds`                 | `validate_constant`, `validate_constant_bounds`               |
+| `_check_square_size`, `_check_constant_range`, `_check_integer_range` | `_validate_square_size`, `_validate_constant_range`, `_validate_integer_range` |
+| `draw_float`                                              | `sample_float`                                                |
+| `setup_torch_generator` (seed or generator)               | private `_resolve_torch_generator` in `plot`                  |
+| `create_*_time_diff`, `create_uniform_time`               | `make_*_time_diff`, `make_uniform_time`                       |
+| `create_uniform_weights`, `create_linear_weights`, `create_exp_weights`, `create_uniform_centers` | `make_*` (decision D9) |
+
+**Not reused**, and why:
+
+| `coola`                                  | Why not                                                                                                                                                                     |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `coola.nested.merge_mappings` for `Union` | With `on_duplicate="raise"` it accepts a duplicated key whose two values are equal **[verified]**, so whether `Union` raises could depend on the random draws. The check of the keys stays. |
+| `coola.registry` for `UNARY_OPS`, `COMBINE_OPS` | A constant `dict` with `validate_in` is enough; nothing is registered at run time.                                                                                    |
+| `coola.recursive` for `Cache` and `Vanilla` | The data is a flat `dict` of tensors: a comprehension is simpler.                                                                                                        |
+| `coola.random.random_seed`, random managers | They set global state; `startorch` passes a `torch.Generator`.                                                                                                           |
 
 ## 4. Public API after the change
 
@@ -295,6 +367,11 @@ from startorch.plot import hist_feature, hist_sequence, plot_sequence
 | `Identity(copy=...)`                                    | `Identity()`                                            |
 | (new)                                                   | `example.FlatExampleGenerator`                          |
 | `utils.validation.check_integer_ge`, `check_interval`, ... | `coola.validation`                                   |
+| the other `check_*` helpers                             | `validate_*` (section 3.12)                             |
+| `create_*` factories                                    | `make_*`                                                |
+| `utils.seed.get_torch_generator`                        | `coola.random.make_torch_generator`                     |
+| `base.is_config`                                        | `coola.factory.is_object_config`                        |
+| `utils.imports`, `utils.conversion`                     | `coola.utils.imports`, `.array`, `.tensor`              |
 | `RuntimeError` for a wrong argument                     | `TypeError` or `ValueError`                             |
 
 ## 5. Dependents
@@ -329,16 +406,17 @@ step updates its tests, docs, notebooks and `CHANGELOG.md`.
 | Step | Change                                                                                                                                          | Fixes        | Breaking                      |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | ----------------------------- |
 | 1    | Remove `plotly`; move `startorch.plot.matplotlib` to `startorch.plot` with lazy exports (section 3.10).                                          | F14          | yes                           |
-| 2    | `cls.__qualname__` in `resolve` and in `test_base.py`; delete the dead branch of the repr test.                                                  | F15          | no (message)                  |
-| 3    | Validation: `coola.validation`, `check_finite`, `resolve_optional`, `draw_int`, `numbers.Real`; `TypeError` / `ValueError` only.                  | F3 to F6     | yes (exceptions, rejections)  |
+| 2    | Reuse `coola` in `Configurable` (`resolve_object(strict=True)`, `is_object_config`, `MultilineDisplayMixin`); `cls.__qualname__`; delete the dead branch of the repr test. | F15, F18, F19 | yes (repr, `is_config`) |
+| 3    | Validation and names: `coola.validation`, the `validate_*` and `sample_*` renames, `resolve_optional`, `sample_int`, `numbers.Real`; `TypeError` / `ValueError` only.            | F3 to F6, F19 | yes (names, exceptions)      |
 | 4    | `FlatExampleGenerator`; delete the `make_*` functions; datasets accept 0 examples.                                                               | F7, F11      | yes                           |
-| 5    | Device and dtype: `uniform64`, device on every draw, `random/functions.py`.                                                                      | F1, F2, F13  | yes (`rng` keyword-only)      |
+| 5    | Device and dtype: `sample_uniform`, device on every draw, `random/functions.py`.                                                                      | F1, F2, F13  | yes (`rng` keyword-only)      |
 | 6    | Data arguments converted and copied at construction.                                                                                             | F9, F10      | yes (no sharing)              |
 | 7    | `utils/mixture.py` and `utils/periodic.py`; every child of `Choice` is called; `Cat` rejects a bad change point.                                 | F4, F8, F12  | yes (values for a seed)       |
 | 8    | `Combine`, tensor `Lut`, `Identity` without `copy`.                                                                                              | F10, F12     | yes                           |
-| 9    | Clean `utils`, the `layers` contract, smoke and golden tests, README and badges, delete `loss.ipynb` and `suggestions.md`.                       | F13, F16, F17 | yes (`utils` names)          |
+| 9    | `coola` for seeds and conversions, `make_*` factories, clean `utils`, the `layers` contract, smoke and golden tests, README and badges, delete `loss.ipynb` and `suggestions.md`. | F13, F16, F17, F19 | yes (names, default seed) |
 
-Steps 1 and 2 are independent of the others and can be merged first. Step 7 needs step 4.
+Steps 1 and 2 are independent of the others and can be merged first. Step 7 needs step 4. Step 1
+uses `coola.utils.array.to_array` directly.
 
 ## 8. Tests and gates
 
@@ -356,7 +434,7 @@ for every bug, checked to fail without the fix). In addition:
   not checked, so the PR of step 5 states where they were run.
 - **Mixtures**: keys and dtype identical over many seeds (an integration test, because it loops).
 - **Golden values** for examples (mixtures and datasets) in addition to tensors and sequences; they
-  are re-baselined only in the PRs of steps 5 and 7, as a reviewed diff.
+  are re-baselined only in the PRs of steps 5, 7 and 9, as a reviewed diff.
 - **Package tests**: `check_lazy_imports` covers `startorch.plot`; step 1 runs
   `tests/package/checks.py` with and without `--extra matplotlib`.
 - **Gates**: `ruff`, `ty`, `import-linter`, doctests, 100% coverage, notebooks.
@@ -373,6 +451,9 @@ The design assumes each recommendation.
 | D4  | `plot` names are exported lazily                           | **Yes.** It keeps the import of every subpackage free of optional libraries.                                      | Exporting nothing and using `startorch.plot.sequence.plot_sequence` is simpler but longer to write.     |
 | D5  | `to_config()` on `Configurable`                            | **Not now.** `repr` is enough to read a recipe. Add it if users need to save one; it needs tensors turned into lists. | A small method and one more contract to test for every class.                                       |
 | D6  | Support MPS for truncated laws and `Integer`               | **Yes**, with the `float32` draw.                                                                                 | Raising a clear error on MPS is smaller, but property _Device aware_ then has an exception.             |
+| D7  | Use the `coola` multi-line repr                            | **Yes.** It deletes the custom formatting and matches the rest of the stack.                                      | Keeping the inline form for plain arguments is shorter to read and keeps two formatters.                |
+| D8  | A new `DEFAULT_SEED` below `2**63`                         | **Yes.** It is what lets `make_torch_generator` replace the local helper.                                          | Keeping the value keeps `get_torch_generator` only for it.                                              |
+| D9  | Rename the `create_*` factories to `make_*`                | **Yes.** `coola` builds objects with `make_*`.                                                                     | `create_*` reads well on a classmethod, and `coola` has one `create_default_registry`.                  |
 
 ## 10. Not covered
 
