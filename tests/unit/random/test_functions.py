@@ -16,6 +16,7 @@ from startorch.random import (
     binomial,
     cauchy,
     exponential,
+    gamma,
     half_cauchy,
     half_normal,
     log_normal,
@@ -1059,3 +1060,33 @@ def test_beta_incorrect_parameter(alpha: float, beta_value: float, name: str) ->
 def test_beta_incorrect_shapes() -> None:
     with pytest.raises(ValueError, match=r"Incorrect shapes"):
         beta(torch.ones(2), torch.ones(3))
+
+
+###########################
+#     Tests for gamma     #
+###########################
+
+
+def test_gamma_shape() -> None:
+    assert gamma(torch.ones(2, 3), torch.ones(2, 3)).shape == (2, 3)
+
+
+def test_gamma_same_seed() -> None:
+    parameter = torch.ones(10)
+    assert objects_are_equal(
+        gamma(parameter, parameter, rng=make_torch_generator(1)),
+        gamma(parameter, parameter, rng=make_torch_generator(1)),
+    )
+
+
+@pytest.mark.parametrize(
+    ("concentration", "rate", "name"), [(0.0, 1.0, "concentration"), (1.0, -1.0, "rate")]
+)
+def test_gamma_incorrect_parameter(concentration: float, rate: float, name: str) -> None:
+    with pytest.raises(ValueError, match=rf"All the `{name}` values have to be greater than 0"):
+        gamma(torch.tensor([concentration]), torch.tensor([rate]))
+
+
+def test_gamma_incorrect_shapes() -> None:
+    with pytest.raises(ValueError, match=r"Incorrect shapes"):
+        gamma(torch.ones(2), torch.ones(3))

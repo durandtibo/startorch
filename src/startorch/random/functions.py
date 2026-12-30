@@ -15,6 +15,7 @@ __all__ = [
     "binomial",
     "cauchy",
     "exponential",
+    "gamma",
     "half_cauchy",
     "half_normal",
     "log_normal",
@@ -494,6 +495,45 @@ def exponential(
         max_value=max_value,
         rng=rng,
     )
+
+
+def gamma(
+    concentration: torch.Tensor, rate: torch.Tensor, *, rng: torch.Generator | None = None
+) -> torch.Tensor:
+    r"""Create a tensor filled with values sampled from a Gamma
+    distribution.
+
+    The mean is ``concentration / rate``.
+
+    Args:
+        concentration: The concentration (shape), greater than 0.
+        rate: The rate (inverse scale), greater than 0, with the same
+            shape as ``concentration``.
+        rng: An optional random number generator.
+
+    Returns:
+        A tensor of the default floating data type, with the shape of
+            the parameters, on the device of ``rng``.
+
+    Raises:
+        ValueError: if the shapes differ or if a parameter is not
+            greater than 0.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.random import gamma
+    >>> gamma(torch.ones(3), torch.ones(3))
+    tensor([...])
+
+    ```
+    """
+    concentration, rate = _prepare(rng, concentration=concentration, rate=rate)
+    validate_positive(concentration, "concentration")
+    validate_positive(rate, "rate")
+    return torch._standard_gamma(concentration, generator=rng) / rate
 
 
 def half_cauchy(

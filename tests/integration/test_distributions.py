@@ -13,6 +13,7 @@ from startorch.random import (
     beta,
     cauchy,
     exponential,
+    gamma,
     half_cauchy,
     half_normal,
     log_normal,
@@ -128,4 +129,14 @@ def test_beta_mean_and_variance() -> None:
     # mean = a / (a + b), variance = a b / ((a + b)^2 (a + b + 1))
     assert torch.allclose(
         torch.stack([values.mean(), values.var()]), torch.tensor([0.4, 0.04]), rtol=0.03
+    )
+
+
+def test_gamma_mean_and_variance() -> None:
+    values = gamma(
+        torch.full((100000,), 3.0), torch.full((100000,), 2.0), rng=make_torch_generator(1)
+    )
+    # mean = concentration / rate, variance = concentration / rate^2
+    assert torch.allclose(
+        torch.stack([values.mean(), values.var()]), torch.tensor([1.5, 0.75]), rtol=0.03
     )

@@ -76,6 +76,11 @@ def test_beta_dtype() -> None:
     assert random.beta(parameter, parameter).dtype == torch.float32
 
 
+def test_gamma_dtype() -> None:
+    parameter = torch.ones(3, dtype=torch.float64)
+    assert random.gamma(parameter, parameter).dtype == torch.float32
+
+
 def test_normal_same_values_for_float32_and_float64_parameters() -> None:
     values = [
         random.normal(
