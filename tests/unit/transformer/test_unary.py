@@ -24,7 +24,7 @@ def test_unary_transform_does_not_change_input(op: str) -> None:
 
 
 def test_unary_repr() -> None:
-    assert repr(Unary("abs")) == "Unary(op='abs')"
+    assert repr(Unary("abs")) == "Unary(\n  (op): abs\n)"
 
 
 def test_unary_incorrect_op() -> None:

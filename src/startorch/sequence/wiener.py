@@ -36,7 +36,9 @@ class Wiener(TensorGenerator):
     >>> from startorch.sequence import Wiener
     >>> generator = Wiener()
     >>> generator
-    Wiener(step_size=1.0)
+    Wiener(
+      (step_size): 1.0
+    )
     >>> generator.generate((2, 6, 1))
     tensor([[[...]]])
 

@@ -38,7 +38,9 @@ class Multinomial(TensorGenerator):
     >>> from startorch.tensor import Multinomial
     >>> generator = Multinomial(torch.ones(10))
     >>> generator
-    Multinomial(weights=tensor([1., 1., 1., 1., 1., 1., 1., 1., 1., 1.]))
+    Multinomial(
+      (weights): tensor([1., 1., 1., 1., 1., 1., 1., 1., 1., 1.])
+    )
     >>> generator.generate(size=(4, 12))
     tensor([[...]])
 
@@ -80,7 +82,9 @@ class Multinomial(TensorGenerator):
         >>> from startorch.tensor import Multinomial
         >>> generator = Multinomial.create_uniform_weights(10)
         >>> generator
-        Multinomial(weights=tensor([1., 1., 1., 1., 1., 1., 1., 1., 1., 1.]))
+        Multinomial(
+          (weights): tensor([1., 1., 1., 1., 1., 1., 1., 1., 1., 1.])
+        )
         >>> generator.generate(size=(4, 12))
         tensor([[...]])
 
@@ -112,8 +116,9 @@ class Multinomial(TensorGenerator):
         >>> from startorch.tensor import Multinomial
         >>> generator = Multinomial.create_linear_weights(10)
         >>> generator
-        Multinomial(weights=tensor([10.,  9.,  8.,  7.,  6.,  5.,  4.,  3.,  2.,
-         1.]))
+        Multinomial(
+          (weights): tensor([10.,  9.,  8.,  7.,  6.,  5.,  4.,  3.,  2.,  1.])
+        )
         >>> generator.generate(size=(4, 12))
         tensor([[...]])
 
@@ -146,9 +151,10 @@ class Multinomial(TensorGenerator):
         >>> from startorch.tensor import Multinomial
         >>> generator = Multinomial.create_exp_weights(10)
         >>> generator
-        Multinomial(weights=tensor([1.0000, 0.9048, 0.8187, 0.7408, 0.6703, 0.6065,
-        0.5488, 0.4966, 0.4493,
-                0.4066]))
+        Multinomial(
+          (weights): tensor([1.0000, 0.9048, 0.8187, 0.7408, 0.6703, 0.6065, 0.5488, 0.4966, 0.4493,
+                    0.4066])
+        )
         >>> generator.generate(size=(4, 12))
         tensor([[...]])
 

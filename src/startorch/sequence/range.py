@@ -29,7 +29,7 @@ class Arange(TensorGenerator):
     >>> from startorch.sequence import Arange
     >>> generator = Arange()
     >>> generator
-    Arange()
+    Arange(...)
     >>> generator.generate((2, 6))
     tensor([[0, 1, 2, 3, 4, 5],
             [0, 1, 2, 3, 4, 5]])

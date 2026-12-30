@@ -35,10 +35,13 @@ class Add(TensorGenerator):
     >>> generator = Add([Full(1.0), 2.0])
     >>> generator
     Add(
-      (terms): (
-          (0): Full(value=1.0, dtype=None)
-          (1): Full(value=2.0, dtype=None)
-        )
+      (terms): (Full(
+          (value): 1.0
+          (dtype): None
+        ), Full(
+          (value): 2.0
+          (dtype): None
+        ))
     )
     >>> generator.generate((2, 3))
     tensor([[3., 3., 3.],

@@ -169,7 +169,10 @@ def test_distribution_incorrect_max_value_of_positive_law(cls: type[TensorGenera
 
 
 def test_normal_repr() -> None:
-    assert repr(Normal()) == "Normal(mean=0.0, std=1.0, min_value=None, max_value=None)"
+    assert (
+        repr(Normal())
+        == "Normal(\n  (mean): 0.0\n  (std): 1.0\n  (min_value): None\n  (max_value): None\n)"
+    )
 
 
 def test_normal_generate_constant_parameters() -> None:

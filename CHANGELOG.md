@@ -22,12 +22,13 @@ there is one class for each behaviour.
 | `timeseries.Sequence`, `example.Tensor`                                                   | `example.Fields`                                                |
 | `timeseries.Concatenate`, `example.Concatenate`                                           | `example.Union` (duplicate key raises)                          |
 | `timeseries.Mixed`                                                                        | removed                                                         |
-| `setup_*`, `is_*_config`                                                                  | `Base.resolve(value)`, `is_config(config, Base)`                |
+| `setup_*`, `is_*_config`                                                                  | `Base.resolve(value)`, `coola.factory.is_object_config`         |
 | `generate(seq_len, batch_size, rng)`                                                      | `generate(size, *, rng=None)`                                   |
 | `startorch.plot.matplotlib`                                                               | `startorch.plot`                                                |
 | `startorch.plot.plotly`, the `plotly` extra                                               | removed                                                         |
 | `startorch.utils.imports`                                                                 | `coola.utils.imports`                                           |
 | `startorch.utils.batch.scale_batch`                                                       | removed, use the `scale` argument of `hist_sequence`            |
+| `startorch.base.is_config`                                                                | `coola.factory.is_object_config`                                |
 | `generator=` in `startorch.random` and `make_*`                                           | `rng=`                                                          |
 
 ### Changes
@@ -52,4 +53,7 @@ there is one class for each behaviour.
 - `Vanilla` raises `ValueError` when the size does not fit in the data.
 - The `Binary` transformer takes exactly two keys and has no `rounding_mode`.
 - The sampled period of `SineWavePeriodic` has no direct replacement.
+- `repr` and `str` of an object show one argument per line.
+- `resolve` calls a `_target_` only if it is known to build the expected class: a function needs a
+  return type annotation.
 - The outputs for a given seed differ from the previous release.

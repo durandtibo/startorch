@@ -39,17 +39,17 @@ def test_multinomial_generate_different_random_seeds() -> None:
 
 def test_multinomial_create_uniform_weights() -> None:
     assert repr(Multinomial.create_uniform_weights(3)) == (
-        "Multinomial(weights=tensor([1., 1., 1.]))"
+        "Multinomial(\n  (weights): tensor([1., 1., 1.])\n)"
     )
 
 
 def test_multinomial_create_linear_weights() -> None:
     assert repr(Multinomial.create_linear_weights(3)) == (
-        "Multinomial(weights=tensor([3., 2., 1.]))"
+        "Multinomial(\n  (weights): tensor([3., 2., 1.])\n)"
     )
 
 
 def test_multinomial_create_exp_weights() -> None:
     assert repr(Multinomial.create_exp_weights(3, scale=1.0)) == (
-        "Multinomial(weights=tensor([1.0000, 0.3679, 0.1353]))"
+        "Multinomial(\n  (weights): tensor([1.0000, 0.3679, 0.1353])\n)"
     )
