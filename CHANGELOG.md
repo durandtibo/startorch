@@ -168,4 +168,4 @@ there is one class for each behaviour.
 - The bounds, flags and options of the public classes and functions are keyword-only, such as
   `Sort(generator, descending=True)`. `Wiener(step_size=v)` is now `Wiener(std=math.sqrt(v))`.
   `hist_sequence` and `plot_sequence` take `rng: torch.Generator | None = None` instead of a seed or
-  a generator with a fixed default, so a figure differs at each call unless `rng` is given (#PR).
+  a generator with a fixed default, so a figure differs at each call unless `rng` is given (#1055).
