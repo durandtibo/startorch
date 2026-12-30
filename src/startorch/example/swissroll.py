@@ -37,11 +37,7 @@ class SwissRoll(FlatExampleGenerator):
     >>> from startorch.example import SwissRoll
     >>> generator = SwissRoll()
     >>> generator
-    SwissRoll(
-      (noise_std): 0.0
-      (spin): 1.5
-      (hole): False
-    )
+    SwissRoll(noise_std=0.0, spin=1.5, hole=False)
     >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
