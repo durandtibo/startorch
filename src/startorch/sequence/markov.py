@@ -38,10 +38,9 @@ class Markov(SequenceGenerator):
             tensor generator or its configuration. The generator is called with the size
             ``(num_states, num_states)``.
         init: The weights of the initial state, of shape
-            ``(num_states,)`` or ``(batch_size, num_states)``: a tensor,
-            a tensor generator or its configuration. A generator is
-            called with the size ``(num_states,)``. ``None`` means a
-            uniform initial state.
+            ``(num_states,)``: a tensor, a tensor generator or its
+            configuration. A generator is called with the size
+            ``(num_states,)``. ``None`` means a uniform initial state.
         num_states: The number of states. It can be omitted if
             ``transition`` is data.
 
@@ -89,10 +88,9 @@ class Markov(SequenceGenerator):
         if isinstance(transition, torch.Tensor):
             _validate_transition(transition, num_states)
         if isinstance(init, torch.Tensor):
-            if init.ndim not in (1, 2) or init.shape[-1] != num_states:
+            if init.shape != (num_states,):
                 msg = (
-                    f"init has to have shape ({num_states},) or (batch_size, {num_states}) "
-                    f"(received shape: {tuple(init.shape)})"
+                    f"init has to have shape ({num_states},) (received shape: {tuple(init.shape)})"
                 )
                 raise ValueError(msg)
             to_probabilities(init, name="init")
@@ -112,8 +110,6 @@ class Markov(SequenceGenerator):
             to_probabilities(init, name="init")
         batch_size, seq_len, feature_size = size[0], size[1], size[2:]
         num_chains = math.prod(feature_size)
-        if init is not None and init.ndim == 2:
-            init = init.repeat_interleave(num_chains, dim=0)
         chains = _make_markov_chain(
             batch_size=batch_size * num_chains,
             seq_len=seq_len,
@@ -181,15 +177,11 @@ def _make_markov_chain(
         transition: The transition weights, of shape
             ``(num_states, num_states)``.
         init: The weights of the initial state, of shape
-            ``(num_states,)`` or ``(batch_size, num_states)``. ``None``
-            means a uniform initial state.
+            ``(num_states,)``. ``None`` means a uniform initial state.
         rng: An optional random number generator.
 
     Returns:
         A long tensor of shape ``(batch_size, seq_len)``.
-
-    Raises:
-        ValueError: if the shapes are not valid.
 
     Example usage:
 
@@ -202,24 +194,13 @@ def _make_markov_chain(
 
     ```
     """
-    if transition.ndim != 2 or transition.shape[0] != transition.shape[1]:
-        msg = f"transition has to be a square matrix (received shape: {tuple(transition.shape)})"
-        raise ValueError(msg)
     num_states = transition.shape[0]
     device = get_device(rng)
     transition = transition.to(device=device)
     init = None if init is None else init.to(device=device)
     out = torch.zeros(batch_size, seq_len, dtype=torch.long, device=device)
-    if init is None:
-        init = torch.ones(batch_size, num_states, device=device)
-    elif init.ndim == 1 and init.shape[0] == num_states:
-        init = init.unsqueeze(0).expand(batch_size, -1)
-    elif tuple(init.shape) != (batch_size, num_states):
-        msg = (
-            f"init has to have shape ({num_states},) or ({batch_size}, {num_states}) "
-            f"(received shape: {tuple(init.shape)})"
-        )
-        raise ValueError(msg)
+    init = torch.ones(num_states, device=device) if init is None else init
+    init = init.expand(batch_size, -1)
     if batch_size == 0:
         return out
     for i in range(seq_len):
