@@ -297,3 +297,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | MultiLabel           | #1116 |
 | LogisticMap          | #1117 |
 | Arithmetic task      | #1118 |
+| HawkesProcess        | #1119 |
