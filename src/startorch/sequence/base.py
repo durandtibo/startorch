@@ -8,8 +8,7 @@ import logging
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
-from objectory import AbstractFactory
-from objectory.utils import is_object_config
+from coola.factory import is_object_config, resolve_object
 
 from startorch.utils.format import str_target_object
 
@@ -19,7 +18,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class BaseSequenceGenerator(ABC, metaclass=AbstractFactory):
+class BaseSequenceGenerator(ABC):
     r"""Define the base class to generate sequences.
 
     A child class has to implement the ``generate`` method.
@@ -127,7 +126,7 @@ def setup_sequence_generator(generator: BaseSequenceGenerator | dict) -> BaseSeq
             "Initializing a sequence generator from its configuration... %s",
             str_target_object(generator),
         )
-        generator = BaseSequenceGenerator.factory(**generator)
+        generator = resolve_object(generator, BaseSequenceGenerator)
     if not isinstance(generator, BaseSequenceGenerator):
         logger.warning("generator is not a `BaseSequenceGenerator` (received: %s)", type(generator))
     return generator

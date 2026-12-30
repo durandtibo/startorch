@@ -5,10 +5,8 @@ from coola.utils.imports import MissingPackageError
 
 from startorch.utils.imports import (
     check_matplotlib,
-    check_objectory,
     check_plotly,
     is_matplotlib_available,
-    is_objectory_available,
     is_plotly_available,
 )
 
@@ -38,34 +36,6 @@ def test_is_matplotlib_available() -> None:
 
 def test_is_matplotlib_available_installed() -> None:
     assert is_matplotlib_available()
-
-
-###############################
-#     Tests for objectory     #
-###############################
-
-
-def test_check_objectory_with_package() -> None:
-    with patch("startorch.utils.imports.is_objectory_available", lambda: True):
-        check_objectory()
-
-
-def test_check_objectory_without_package() -> None:
-    with (
-        patch("startorch.utils.imports.is_objectory_available", lambda: False),
-        pytest.raises(
-            MissingPackageError, match=r"'objectory' package is required but not installed."
-        ),
-    ):
-        check_objectory()
-
-
-def test_is_objectory_available() -> None:
-    assert isinstance(is_objectory_available(), bool)
-
-
-def test_is_objectory_available_installed() -> None:
-    assert is_objectory_available()
 
 
 ############################

@@ -1,9 +1,7 @@
-import logging
-
 import pytest
-from objectory import OBJECT_TARGET
+from coola.factory import OBJECT_TARGET
 
-from startorch.sequence import RandInt, RandUniform, UniformCategorical
+from startorch.sequence import RandUniform, UniformCategorical
 from startorch.timeseries import (
     SequenceTimeSeries,
     is_timeseries_generator_config,
@@ -64,12 +62,8 @@ def test_setup_timeseries_generator_dict() -> None:
     )
 
 
-def test_setup_timeseries_generator_incorrect_type(caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(level=logging.WARNING):
-        assert isinstance(
-            setup_timeseries_generator(
-                {OBJECT_TARGET: "startorch.sequence.RandInt", "low": 0, "high": 10}
-            ),
-            RandInt,
+def test_setup_timeseries_generator_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"Received object is not a"):
+        setup_timeseries_generator(
+            {OBJECT_TARGET: "startorch.sequence.RandInt", "low": 0, "high": 10}
         )
-        assert caplog.messages

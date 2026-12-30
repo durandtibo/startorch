@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from objectory import OBJECT_TARGET
+from coola.factory import OBJECT_TARGET
 
 from startorch.utils.format import str_target_object, str_weighted_modules
 

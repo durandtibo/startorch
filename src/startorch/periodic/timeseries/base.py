@@ -13,8 +13,7 @@ import logging
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
-from objectory import AbstractFactory
-from objectory.utils import is_object_config
+from coola.factory import is_object_config, resolve_object
 
 from startorch.utils.format import str_target_object
 
@@ -27,7 +26,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class BasePeriodicTimeSeriesGenerator(ABC, metaclass=AbstractFactory):
+class BasePeriodicTimeSeriesGenerator(ABC):
     r"""Define the base class to generate periodic time series.
 
     A child class has to implement the ``generate`` method.
@@ -174,7 +173,7 @@ def setup_periodic_timeseries_generator(
             "Initializing a periodic time series generator from its configuration... %s",
             str_target_object(generator),
         )
-        generator = BasePeriodicTimeSeriesGenerator.factory(**generator)
+        generator = resolve_object(generator, BasePeriodicTimeSeriesGenerator)
     if not isinstance(generator, BasePeriodicTimeSeriesGenerator):
         logger.warning(
             "generator is not a `BasePeriodicTimeSeriesGenerator` (received: %s)", type(generator)

@@ -4,10 +4,8 @@ from __future__ import annotations
 
 __all__ = [
     "check_matplotlib",
-    "check_objectory",
     "check_plotly",
     "is_matplotlib_available",
-    "is_objectory_available",
     "is_plotly_available",
 ]
 
@@ -60,51 +58,6 @@ def is_matplotlib_available() -> bool:
     ```
     """
     return module_available("matplotlib")
-
-
-#####################
-#     objectory     #
-#####################
-
-
-def check_objectory() -> None:
-    r"""Check if the ``objectory`` package is installed.
-
-    Raises:
-        MissingPackageError: if the ``objectory`` package is not
-            installed.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.utils.imports import check_objectory
-    >>> check_objectory()
-
-    ```
-    """
-    if not is_objectory_available():
-        raise_package_missing_error("objectory")
-
-
-@availability_cache
-def is_objectory_available() -> bool:
-    r"""Indicate if the ``objectory`` package is installed and can be
-    imported.
-
-    Returns:
-        ``True`` if ``objectory`` is available otherwise ``False``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.utils.imports import is_objectory_available
-    >>> is_objectory_available()  # doctest: +SKIP
-
-    ```
-    """
-    return module_available("objectory")
 
 
 ##################

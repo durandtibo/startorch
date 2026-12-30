@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
-from objectory import OBJECT_TARGET
+from coola.factory import OBJECT_TARGET
 
 from startorch.sequence import MarkovChain
 from startorch.sequence.markov import make_markov_chain

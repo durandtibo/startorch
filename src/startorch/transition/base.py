@@ -12,8 +12,7 @@ import logging
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
-from objectory import AbstractFactory
-from objectory.utils import is_object_config
+from coola.factory import is_object_config, resolve_object
 
 from startorch.utils.format import str_target_object
 
@@ -23,7 +22,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class BaseTransitionGenerator(ABC, metaclass=AbstractFactory):
+class BaseTransitionGenerator(ABC):
     r"""Define the base class to generate a transition matrix.
 
     A child class has to implement the ``generate`` method.
@@ -137,7 +136,7 @@ def setup_transition_generator(
             "Initializing a transition matrix generator from its configuration... %s",
             str_target_object(generator),
         )
-        generator = BaseTransitionGenerator.factory(**generator)
+        generator = resolve_object(generator, BaseTransitionGenerator)
     if not isinstance(generator, BaseTransitionGenerator):
         logger.warning(
             "generator is not a `BaseTransitionGenerator` (received: %s)", type(generator)

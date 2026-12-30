@@ -1,19 +1,14 @@
 from __future__ import annotations
 
-import logging
-from typing import TYPE_CHECKING
-
-from objectory import OBJECT_TARGET
+import pytest
+from coola.factory import OBJECT_TARGET
 
 from startorch.periodic.sequence import (
     Repeat,
     is_periodic_sequence_generator_config,
     setup_periodic_sequence_generator,
 )
-from startorch.sequence import RandInt, RandUniform
-
-if TYPE_CHECKING:
-    import pytest
+from startorch.sequence import RandUniform
 
 ###########################################################
 #     Tests for is_periodic_sequence_generator_config     #
@@ -55,12 +50,8 @@ def test_setup_periodic_sequence_generator_dict() -> None:
     )
 
 
-def test_setup_periodic_sequence_generator_incorrect_type(caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(level=logging.WARNING):
-        assert isinstance(
-            setup_periodic_sequence_generator(
-                {OBJECT_TARGET: "startorch.sequence.RandInt", "low": 0, "high": 10}
-            ),
-            RandInt,
+def test_setup_periodic_sequence_generator_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"Received object is not a"):
+        setup_periodic_sequence_generator(
+            {OBJECT_TARGET: "startorch.sequence.RandInt", "low": 0, "high": 10}
         )
-        assert caplog.messages

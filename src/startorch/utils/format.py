@@ -6,8 +6,8 @@ __all__ = ["str_target_object", "str_weighted_modules"]
 
 from typing import TYPE_CHECKING
 
+from coola.factory import OBJECT_TARGET
 from coola.formatting.structure import str_indent
-from objectory import OBJECT_TARGET
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

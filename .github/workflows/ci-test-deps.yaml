@@ -22,7 +22,7 @@ jobs:
       contents: read
     uses: ./.github/workflows/lib-get-package-deps.yaml
     with:
-      extra-values: '["batchtensor", "coola", "numpy", "objectory", "torch"]'
+      extra-values: '["batchtensor", "coola", "numpy", "torch"]'
 
   # One job per optional dependency, driven by get-deps instead of a
   # hardcoded list, so a new optional dependency only needs to be added to

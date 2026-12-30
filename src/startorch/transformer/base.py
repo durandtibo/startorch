@@ -8,8 +8,7 @@ import logging
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
-from objectory import AbstractFactory
-from objectory.utils import is_object_config
+from coola.factory import is_object_config, resolve_object
 
 from startorch.transformer.utils import add_item, check_input_keys
 from startorch.utils.format import str_target_object
@@ -22,7 +21,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class BaseTransformer(ABC, metaclass=AbstractFactory):
+class BaseTransformer(ABC):
     r"""Define the base class to transform a batch of data.
 
     A child class has to implement the ``transform`` method.
@@ -200,7 +199,7 @@ def setup_transformer(transformer: BaseTransformer | dict) -> BaseTransformer:
             "Initializing a tensor transformer from its configuration... %s",
             str_target_object(transformer),
         )
-        transformer = BaseTransformer.factory(**transformer)
+        transformer = resolve_object(transformer, BaseTransformer)
     if not isinstance(transformer, BaseTransformer):
         logger.warning("transformer is not a `BaseTransformer` (received: %s)", type(transformer))
     return transformer

@@ -13,8 +13,7 @@ import logging
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
-from objectory import AbstractFactory
-from objectory.utils import is_object_config
+from coola.factory import is_object_config, resolve_object
 
 from startorch.utils.format import str_target_object
 
@@ -24,7 +23,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class BasePeriodicSequenceGenerator(ABC, metaclass=AbstractFactory):
+class BasePeriodicSequenceGenerator(ABC):
     r"""Define the base class to generate periodic sequences.
 
     A child class has to implement the ``generate`` method.
@@ -151,7 +150,7 @@ def setup_periodic_sequence_generator(
             "Initializing a periodic sequence generator from its configuration... %s",
             str_target_object(generator),
         )
-        generator = BasePeriodicSequenceGenerator.factory(**generator)
+        generator = resolve_object(generator, BasePeriodicSequenceGenerator)
     if not isinstance(generator, BasePeriodicSequenceGenerator):
         logger.warning(
             "generator is not a `BasePeriodicSequenceGenerator` (received: %s)", type(generator)
