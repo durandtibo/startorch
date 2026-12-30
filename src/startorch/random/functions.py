@@ -1,5 +1,5 @@
-r"""Contain the functions that sample tensors from the laws, one
-function per law.
+r"""Contain the functions that sample tensors from the laws, one function
+per law.
 
 Every function returns values of the default floating data type, on the
 device of ``rng`` (the default device of torch if ``rng`` is ``None``),

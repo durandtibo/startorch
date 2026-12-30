@@ -1,5 +1,5 @@
-r"""Check that the functions of ``random`` return the default floating data
-type, whatever the data type of their parameters."""
+r"""Check that the functions of ``random`` return the default floating
+data type, whatever the data type of their parameters."""
 
 from __future__ import annotations
 
