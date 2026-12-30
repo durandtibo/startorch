@@ -19,9 +19,9 @@ class SampleExponential(TensorTransformer):
     r"""Implement a tensor transformer that samples values from
     exponential distributions whose rates are the input values.
 
-    The values are drawn on the device of ``rng`` (the device of the
-    input if ``rng`` is ``None``) and returned on the device of the
-    input.
+    The values have the default floating data type. They are drawn on
+    the device of ``rng`` (the device of the input if ``rng`` is
+    ``None``) and returned on the device of the input.
 
     Example usage:
 
@@ -48,9 +48,9 @@ class SamplePoisson(TensorTransformer):
     r"""Implement a tensor transformer that samples values from Poisson
     distributions whose rates are the input values.
 
-    The values are drawn on the device of ``rng`` (the device of the
-    input if ``rng`` is ``None``) and returned on the device of the
-    input.
+    The values have the default floating data type. They are drawn on
+    the device of ``rng`` (the device of the input if ``rng`` is
+    ``None``) and returned on the device of the input.
 
     Example usage:
 
@@ -91,4 +91,4 @@ def _sample(
     """
     # The laws create their values on the default device when ``rng`` is ``None``.
     with torch.device(rate.device if rng is None else rng.device):
-        return law(rate.to(torch.get_default_device()), rng=rng).to(rate.device)
+        return law(rate, rng=rng).to(rate.device)

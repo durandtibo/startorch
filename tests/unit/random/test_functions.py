@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 import torch
+from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.random import (
@@ -23,7 +24,7 @@ from startorch.random import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 from startorch.random import poisson
-from startorch.random.functions import _sample_truncated_log_normal
+from startorch.random.functions import _move_bounds, _prepare, _sample_truncated_log_normal
 
 TOLERANCE = 0.05
 
@@ -881,3 +882,43 @@ def test_poisson_incorrect_rate(rate: float) -> None:
 def test_log_normal_not_positive_max_value(max_value: float) -> None:
     with pytest.raises(ValueError, match=r"`max_value` values have to be greater than 0"):
         log_normal(torch.zeros(3), torch.ones(3), max_value=torch.full((3,), max_value))
+
+
+##############################
+#     Tests for _prepare     #
+##############################
+
+
+@pytest.mark.parametrize("dtype", [torch.long, torch.float16, torch.float64])
+def test_prepare_dtype(dtype: torch.dtype) -> None:
+    mean, std = _prepare(None, mean=torch.zeros(2, dtype=dtype), std=torch.ones(2, dtype=dtype))
+    assert objects_are_equal([mean, std], [torch.zeros(2), torch.ones(2)])
+
+
+def test_prepare_does_not_modify_parameters() -> None:
+    rate = torch.ones(2, dtype=torch.float64)
+    _prepare(None, rate=rate)
+    assert objects_are_equal(rate, torch.ones(2, dtype=torch.float64))
+
+
+def test_prepare_different_shapes() -> None:
+    with pytest.raises(ValueError, match=r"Incorrect shapes"):
+        _prepare(None, mean=torch.zeros(2), std=torch.ones(3))
+
+
+@pytest.mark.parametrize("value", [math.nan, math.inf, 1e39])
+def test_prepare_not_finite(value: float) -> None:
+    with pytest.raises(ValueError, match=r"All the `rate` values have to be finite"):
+        _prepare(None, rate=torch.tensor([value], dtype=torch.float64))
+
+
+##################################
+#     Tests for _move_bounds     #
+##################################
+
+
+def test_move_bounds_keeps_dtype_and_infinite_values() -> None:
+    assert objects_are_equal(
+        _move_bounds(None, torch.tensor([-math.inf], dtype=torch.float64), None),
+        [torch.tensor([-math.inf], dtype=torch.float64), None],
+    )

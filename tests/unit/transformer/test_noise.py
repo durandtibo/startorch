@@ -57,3 +57,11 @@ def test_sample_draws_on_rate_device_without_rng() -> None:
     law = Mock(side_effect=lambda rate, **_: torch.empty(rate.shape))
     out = _sample(law, torch.ones(2, device="meta"), None)
     assert out.device.type == "meta"
+
+
+@pytest.mark.parametrize("transformer", [SampleExponential(), SamplePoisson()])
+@pytest.mark.parametrize("dtype", [torch.long, torch.float32, torch.float64])
+def test_sample_transformer_default_dtype(
+    transformer: TensorTransformer, dtype: torch.dtype
+) -> None:
+    assert transformer.transform(torch.ones(3, dtype=dtype)).dtype == torch.float32

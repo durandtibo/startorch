@@ -1,5 +1,10 @@
-r"""Contain the functions that sample tensors from the laws, one
-function per law."""
+r"""Contain the functions that sample tensors from the laws, one function
+per law.
+
+Every function returns values of the default floating data type, on the
+device of ``rng`` (the default device of torch if ``rng`` is ``None``),
+whatever the data type and the device of its parameters.
+"""
 
 from __future__ import annotations
 
@@ -58,7 +63,8 @@ def uniform(
         rng: An optional random generator.
 
     Returns:
-        A tensor of shape ``(d0, d1, ..., dn)`` filled with values
+        A tensor of the default floating data type and shape
+            ``(d0, d1, ..., dn)``, on the device of ``rng``, filled with values
             sampled from a uniform distribution where the minimum and
             maximum values are given as input.
 
@@ -80,9 +86,7 @@ def uniform(
 
     ```
     """
-    validate_same_shape(low=low, high=high)
-    validate_all_finite(low, "low")
-    validate_all_finite(high, "high")
+    low, high = _prepare(rng, low=low, high=high)
     validate_ordered(low, high, "low", "high")
     validate_finite_width(low, high, "low", "high")
     values = torch.rand(size=high.shape, generator=rng, device=get_device(rng))
@@ -104,7 +108,8 @@ def log_uniform(
         rng: An optional random generator.
 
     Returns:
-        A tensor of shape ``(d0, d1, ..., dn)`` filled with values
+        A tensor of the default floating data type and shape
+            ``(d0, d1, ..., dn)``, on the device of ``rng``, filled with values
             sampled from a uniform distribution in the log space where
             the minimum and maximum values are given as input.
 
@@ -124,9 +129,7 @@ def log_uniform(
 
     ```
     """
-    validate_same_shape(low=low, high=high)
-    validate_all_finite(low, "low")
-    validate_all_finite(high, "high")
+    low, high = _prepare(rng, low=low, high=high)
     validate_positive(low, "low")
     validate_ordered(low, high, "low", "high")
     values = torch.rand(size=high.shape, generator=rng, device=get_device(rng))
@@ -148,7 +151,8 @@ def asinh_uniform(
         rng: An optional random generator.
 
     Returns:
-        A tensor of shape ``(d0, d1, ..., dn)`` filled with values
+        A tensor of the default floating data type and shape
+            ``(d0, d1, ..., dn)``, on the device of ``rng``, filled with values
             sampled from a uniform distribution in the inverse
             hyperbolic sine space where the minimum and maximum values
             are given as input.
@@ -170,9 +174,7 @@ def asinh_uniform(
 
     ```
     """
-    validate_same_shape(low=low, high=high)
-    validate_all_finite(low, "low")
-    validate_all_finite(high, "high")
+    low, high = _prepare(rng, low=low, high=high)
     validate_ordered(low, high, "low", "high")
     values = torch.rand(size=high.shape, generator=rng, device=get_device(rng))
     asinh_low = low.asinh()
@@ -201,7 +203,8 @@ def cauchy(
         rng: An optional random number generator.
 
     Returns:
-        A tensor with the same shape as the parameters.
+        A tensor of the default floating data type, with the shape of
+            the parameters, on the device of ``rng``.
 
     Raises:
         ValueError: if the parameters are not valid.
@@ -217,10 +220,9 @@ def cauchy(
 
     ```
     """
-    validate_same_shape(loc=loc, scale=scale)
+    loc, scale = _prepare(rng, loc=loc, scale=scale)
     validate_positive(scale, "scale")
-    validate_all_finite(loc, "loc")
-    validate_all_finite(scale, "scale")
+    min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
         values = torch.empty(loc.shape, device=get_device(rng))
         return values.cauchy_(generator=rng).mul(scale).add(loc)
@@ -249,7 +251,8 @@ def normal(
         rng: An optional random number generator.
 
     Returns:
-        A tensor with the same shape as the parameters.
+        A tensor of the default floating data type, with the shape of
+            the parameters, on the device of ``rng``.
 
     Raises:
         ValueError: if the parameters are not valid.
@@ -265,10 +268,9 @@ def normal(
 
     ```
     """
-    validate_same_shape(mean=mean, std=std)
+    mean, std = _prepare(rng, mean=mean, std=std)
     validate_positive(std, "std")
-    validate_all_finite(mean, "mean")
-    validate_all_finite(std, "std")
+    min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
         values = torch.randn(mean.shape, generator=rng, device=get_device(rng))
         return values.mul(std).add(mean)
@@ -294,7 +296,8 @@ def exponential(
         rng: An optional random number generator.
 
     Returns:
-        A tensor with the same shape as the parameters.
+        A tensor of the default floating data type, with the shape of
+            the parameters, on the device of ``rng``.
 
     Raises:
         ValueError: if the parameters are not valid.
@@ -310,12 +313,12 @@ def exponential(
 
     ```
     """
+    (rate,) = _prepare(rng, rate=rate)
     validate_positive(rate, "rate")
-    validate_all_finite(rate, "rate")
+    min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
-        device = get_device(rng)
-        values = torch.empty(rate.shape, device=device)
-        return values.exponential_(generator=rng) / rate.to(device)
+        values = torch.empty(rate.shape, device=get_device(rng))
+        return values.exponential_(generator=rng) / rate
     if max_value is not None:
         validate_positive(max_value, "max_value")
     return sample_between(
@@ -347,7 +350,8 @@ def half_cauchy(
         rng: An optional random number generator.
 
     Returns:
-        A tensor with the same shape as the parameters.
+        A tensor of the default floating data type, with the shape of
+            the parameters, on the device of ``rng``.
 
     Raises:
         ValueError: if the parameters are not valid.
@@ -363,8 +367,9 @@ def half_cauchy(
 
     ```
     """
+    (scale,) = _prepare(rng, scale=scale)
     validate_positive(scale, "scale")
-    validate_all_finite(scale, "scale")
+    min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
         return cauchy(torch.zeros_like(scale), scale, rng=rng).abs()
     if max_value is not None:
@@ -395,7 +400,8 @@ def half_normal(
         rng: An optional random number generator.
 
     Returns:
-        A tensor with the same shape as the parameters.
+        A tensor of the default floating data type, with the shape of
+            the parameters, on the device of ``rng``.
 
     Raises:
         ValueError: if the parameters are not valid.
@@ -411,8 +417,9 @@ def half_normal(
 
     ```
     """
+    (std,) = _prepare(rng, std=std)
     validate_positive(std, "std")
-    validate_all_finite(std, "std")
+    min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
         return normal(torch.zeros_like(std), std, rng=rng).abs()
     if max_value is not None:
@@ -443,7 +450,8 @@ def log_normal(
         rng: An optional random number generator.
 
     Returns:
-        A tensor with the same shape as the parameters.
+        A tensor of the default floating data type, with the shape of
+            the parameters, on the device of ``rng``.
 
     Raises:
         ValueError: if the parameters are not valid.
@@ -459,10 +467,9 @@ def log_normal(
 
     ```
     """
-    validate_same_shape(mean=mean, std=std)
+    mean, std = _prepare(rng, mean=mean, std=std)
     validate_positive(std, "std")
-    validate_all_finite(mean, "mean")
-    validate_all_finite(std, "std")
+    min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
         return normal(mean, std, rng=rng).exp()
     if max_value is not None:
@@ -486,7 +493,8 @@ def poisson(rate: torch.Tensor, *, rng: torch.Generator | None = None) -> torch.
         rng: An optional random number generator.
 
     Returns:
-        A tensor with the same shape as ``rate``.
+        A tensor of the default floating data type, with the shape of
+            the parameters, on the device of ``rng``.
 
     Raises:
         ValueError: if at least one value of ``rate`` is not finite or not
@@ -503,11 +511,54 @@ def poisson(rate: torch.Tensor, *, rng: torch.Generator | None = None) -> torch.
 
     ```
     """
+    (rate,) = _prepare(rng, rate=rate)
     validate_positive(rate, "rate")
-    validate_all_finite(rate, "rate")
-    return torch.poisson(
-        rate.to(device=get_device(rng), dtype=torch.get_default_dtype()), generator=rng
-    )
+    return torch.poisson(rate, generator=rng)
+
+
+def _prepare(rng: torch.Generator | None, **parameters: torch.Tensor) -> list[torch.Tensor]:
+    r"""Prepare the parameters of a law.
+
+    The parameters are moved to the device of ``rng`` with the default
+    floating data type, then checked.
+
+    Args:
+        rng: An optional random number generator.
+        **parameters: The parameters, by name.
+
+    Returns:
+        The parameters, in the order of the arguments.
+
+    Raises:
+        ValueError: if the shapes are not all equal, or if a value is
+            not finite in the default floating data type.
+    """
+    validate_same_shape(**parameters)
+    device, dtype = get_device(rng), torch.get_default_dtype()
+    prepared = []
+    for name, parameter in parameters.items():
+        value = parameter.to(device=device, dtype=dtype)
+        validate_all_finite(value, name)
+        prepared.append(value)
+    return prepared
+
+
+def _move_bounds(
+    rng: torch.Generator | None, *bounds: torch.Tensor | None
+) -> list[torch.Tensor | None]:
+    r"""Move the optional bounds of a law to the device of ``rng``.
+
+    Their data type is kept, and they can be infinite.
+
+    Args:
+        rng: An optional random number generator.
+        *bounds: The bounds, or ``None``.
+
+    Returns:
+        The bounds on the device of ``rng``.
+    """
+    device = get_device(rng)
+    return [None if bound is None else bound.to(device) for bound in bounds]
 
 
 def _sample_truncated_log_normal(
