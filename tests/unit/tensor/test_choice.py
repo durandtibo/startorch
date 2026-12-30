@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from startorch.tensor import Choice, Full, Normal, Uniform
+from startorch.tensor import Choice, Full, Normal, Shaped, Uniform
 from startorch.utils.seed import get_torch_generator
 
 ############################
@@ -34,6 +34,21 @@ def test_choice_generate_promotes_dtype() -> None:
     generator = Choice([Full(1), Full(0.5)])
     values = generator.generate((100,), rng=get_torch_generator(1))
     assert torch.equal(values.unique(), torch.tensor([0.5, 1.0]))
+
+
+def test_choice_generate_dtype_of_generator_without_row() -> None:
+    generator = Choice([Full(1), Full(0.5)], weights=[1.0, 0.0])
+    assert generator.generate((2,)).dtype == torch.float32
+
+
+def test_choice_generate_empty_batch_dtype() -> None:
+    assert Choice([Full(1)]).generate((0, 2)).dtype == torch.long
+
+
+def test_choice_generate_different_trailing_shapes() -> None:
+    generator = Choice([Full(1.0), Shaped(Full(1.0), feature_size=3)], weights=[1.0, 0.0])
+    with pytest.raises(ValueError, match=r"different trailing shapes"):
+        generator.generate((2,))
 
 
 def test_choice_generate_same_random_seed() -> None:

@@ -29,7 +29,7 @@ AR = AutoRegressive(
 )
 GENERATORS = [
     AR,
-    Cat([Uniform(), Normal()], changepoints=[3]),
+    Cat([Uniform(), Normal()], changepoints=[0]),
     Constant(Uniform()),
     Cumsum(Uniform()),
     Markov(torch.ones(3, 3)),

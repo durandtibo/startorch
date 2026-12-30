@@ -25,7 +25,7 @@ class Cat(TensorGenerator):
 
     The change points are drawn first, once per call, and shared by the
     whole batch. The segment ``i`` ends at the change point ``i``, which
-    is clipped to be between the previous change point and ``seq_len``.
+    has to be between the previous change point and ``seq_len``.
 
     Args:
         generators: The N tensor generators or their configurations.
@@ -35,7 +35,8 @@ class Cat(TensorGenerator):
     Raises:
         ValueError: if the number of change points is not the number of
             generators minus 1, or if a change point is not an integer
-            or is negative.
+            or is negative, or at generation if it is greater than
+            ``seq_len`` or lower than the previous one.
 
     Example usage:
 
@@ -73,7 +74,13 @@ class Cat(TensorGenerator):
         start = 0
         for changepoint in self._changepoints:
             value = sample_int(changepoint, rng, name="changepoints", low=0)
-            start = max(min(value, size[1]), start)
+            if not start <= value <= size[1]:
+                msg = (
+                    f"A change point has to be in [{start}, {size[1]}], between the previous "
+                    f"change point and seq_len (received {value})"
+                )
+                raise ValueError(msg)
+            start = value
             ends.append(start)
         ends.append(size[1])
         segments = []
