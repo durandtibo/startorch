@@ -8,7 +8,7 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from typing_extensions import override
 
-from startorch.transformer.example import BlockMissing, MissingValues, Outliers
+from startorch.transformer.example import BlockMissing, LabelNoise, MissingValues, Outliers
 from startorch.transformer.example.corruption import (
     _Corruption,
     _sample_uniform,
@@ -343,3 +343,80 @@ def test_outliers_incorrect_scale(scale: float) -> None:
 def test_outliers_incorrect_rate() -> None:
     with pytest.raises(ValueError, match=r"rate"):
         Outliers("x", 2.0, 1.0)
+
+
+################################
+#     Tests for LabelNoise     #
+################################
+
+
+def test_label_noise_repr() -> None:
+    assert str(LabelNoise("y", 3, 0.1)).startswith("LabelNoise(")
+
+
+def test_label_noise_transform_rate_0() -> None:
+    out = LabelNoise("y", num_classes=3, rate=0.0).transform({"y": torch.tensor([0, 1, 2])})
+    assert objects_are_equal(
+        out, {"y": torch.tensor([0, 1, 2]), "y_clean": torch.tensor([0, 1, 2])}
+    )
+
+
+def test_label_noise_transform_rate_1_changes_all() -> None:
+    data = {"y": torch.arange(1000) % 5}
+    out = LabelNoise("y", num_classes=5, rate=1.0).transform(data, rng=make_torch_generator(1))
+    assert torch.all(out["y"] != out["y_clean"])
+
+
+def test_label_noise_transform_uses_all_the_other_classes() -> None:
+    out = LabelNoise("y", num_classes=4, rate=1.0).transform(
+        {"y": torch.zeros(1000, dtype=torch.long)}, rng=make_torch_generator(1)
+    )
+    assert out["y"].unique().tolist() == [1, 2, 3]
+
+
+def test_label_noise_transform_rate() -> None:
+    out = LabelNoise("y", num_classes=4, rate=0.2).transform(
+        {"y": torch.zeros(10000, dtype=torch.long)}, rng=make_torch_generator(1)
+    )
+    assert (out["y"] != 0).float().mean().item() == pytest.approx(0.2, abs=0.02)
+
+
+def test_label_noise_transform_keeps_dtype() -> None:
+    out = LabelNoise("y", num_classes=3, rate=1.0).transform(
+        {"y": torch.zeros(3, dtype=torch.int32)}
+    )
+    assert out["y"].dtype == torch.int32
+
+
+def test_label_noise_clean_labels_are_a_copy() -> None:
+    data = {"y": torch.zeros(3, dtype=torch.long)}
+    out = LabelNoise("y", num_classes=2, rate=1.0).transform(data)
+    out["y_clean"].add_(1)
+    assert objects_are_equal(data["y"], torch.zeros(3, dtype=torch.long))
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.bool])
+def test_label_noise_transform_not_integer(dtype: torch.dtype) -> None:
+    with pytest.raises(TypeError, match=r"has to be integers"):
+        LabelNoise("y", 2, 0.5).transform({"y": torch.zeros(2, dtype=dtype)})
+
+
+@pytest.mark.parametrize("label", [-1, 3])
+def test_label_noise_transform_label_out_of_range(label: int) -> None:
+    with pytest.raises(ValueError, match=r"have to be in \[0, 3\)"):
+        LabelNoise("y", 3, 0.5).transform({"y": torch.tensor([label])})
+
+
+def test_label_noise_transform_dtype_too_small() -> None:
+    with pytest.raises(ValueError, match=r"cannot hold 200 classes"):
+        LabelNoise("y", 200, 0.5).transform({"y": torch.zeros(2, dtype=torch.int8)})
+
+
+def test_label_noise_incorrect_num_classes() -> None:
+    with pytest.raises(ValueError, match=r"num_classes"):
+        LabelNoise("y", 1, 0.5)
+
+
+def test_label_noise_incorrect_num_classes_type() -> None:
+    with pytest.raises(TypeError, match=r"num_classes"):
+        LabelNoise("y", 2.5, 0.5)

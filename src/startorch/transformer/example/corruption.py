@@ -10,6 +10,7 @@ from __future__ import annotations
 
 __all__ = [
     "BlockMissing",
+    "LabelNoise",
     "MissingValues",
     "Outliers",
 ]
@@ -353,3 +354,83 @@ class Outliers(_Corruption):
         negative = _sample_uniform(value.shape, value, rng) < 0.5
         error = torch.where(negative, -magnitude, magnitude).to(value.dtype)
         return torch.where(mask, value + error, value), mask
+
+
+class LabelNoise(_Corruption):
+    r"""Implement a transformer that changes some labels.
+
+    Each label is changed with the probability ``rate``. A changed
+    label is uniform over the other classes, so it always differs from
+    the clean one. The clean labels are added to the data.
+
+    Args:
+        key: The key of the labels, an integer tensor of values in
+            ``[0, num_classes)``.
+        num_classes: The number of classes, at least 2.
+        rate: The probability that a label is changed, in ``[0, 1]``.
+        clean_key: The key of the clean labels. ``None`` means
+            ``"<key>_clean"``.
+        exist_ok: If ``False``, an exception is raised if the key of
+            the clean labels already exists.
+
+    Raises:
+        TypeError: if ``num_classes`` is not an integer, ``rate`` is not
+            a number or ``exist_ok`` is not a ``bool``.
+        ValueError: if ``num_classes`` is lower than 2, ``rate`` is not
+            in ``[0, 1]`` or ``clean_key`` is ``key``.
+        KeyError: at transformation, if ``key`` is missing, or if the
+            clean key exists and ``exist_ok`` is ``False``.
+        TypeError: at transformation, if the labels are not integers.
+        ValueError: at transformation, if a label is not in
+            ``[0, num_classes)`` or the data type of the labels cannot
+            hold ``num_classes`` classes.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.transformer.example import LabelNoise
+    >>> transformer = LabelNoise("target", num_classes=2, rate=1.0)
+    >>> transformer.transform({"target": torch.tensor([0, 1, 1])})
+    {'target': tensor([1, 0, 0]), 'target_clean': tensor([0, 1, 1])}
+
+    ```
+    """
+
+    def __init__(
+        self,
+        key: str,
+        num_classes: int,
+        rate: float,
+        *,
+        clean_key: str | None = None,
+        exist_ok: bool = False,
+    ) -> None:
+        clean_key = f"{key}_clean" if clean_key is None else clean_key
+        super().__init__(key, extra_key=clean_key, exist_ok=exist_ok)
+        validate_int(num_classes, name="num_classes")
+        validate_ge(num_classes, 2, name="num_classes")
+        self._num_classes = int(num_classes)
+        self._rate = _validate_rate(rate)
+        self._clean_key = clean_key
+
+    def _corrupt(
+        self, value: torch.Tensor, *, rng: torch.Generator | None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        if value.is_floating_point() or value.is_complex() or value.dtype == torch.bool:
+            msg = f"The value of {self._key!r} has to be integers (received {value.dtype})"
+            raise TypeError(msg)
+        if self._num_classes - 1 > torch.iinfo(value.dtype).max:
+            msg = f"The data type {value.dtype} cannot hold {self._num_classes} classes"
+            raise ValueError(msg)
+        labels = value.long()
+        if torch.any((labels < 0) | (labels >= self._num_classes)):
+            msg = f"The values of {self._key!r} have to be in [0, {self._num_classes})"
+            raise ValueError(msg)
+        mask = _sample_uniform(value.shape, value, rng) < self._rate
+        uniform = _sample_uniform(value.shape, value, rng)
+        # a shift in [1, num_classes) never gives back the clean label
+        shift = (uniform * (self._num_classes - 1)).long() + 1
+        noisy = torch.where(mask, (labels + shift) % self._num_classes, labels)
+        return noisy.to(value.dtype), value.clone()

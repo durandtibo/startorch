@@ -257,6 +257,21 @@ def _make_children(annotation: str) -> Any:
     return _make_child(annotation)
 
 
+# The arguments that cannot be guessed from the annotations.
+SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
+    "BlockMissing": {"num_blocks": 1, "length": 2},
+    "Cat": {"generators": [tensor.Uniform(), tensor.Uniform()], "changepoints": [1]},
+    "Clamp": {"min_value": 0.0},
+    "Combine": {"op": "add", "input_keys": ["a", "b"]},
+    "LabelNoise": {"num_classes": 3, "rate": 0.5},
+    "LowRank": {"factor": torch.ones(3, 2)},
+    "Markov": {"transition": torch.ones(3, 3)},
+    "MissingValues": {"rate": 0.5},
+    "Outliers": {"rate": 0.5, "scale": 2.0},
+    "Shaped": {"feature_size": 2},
+}
+
+
 def _make_object(cls: type[Configurable]) -> Configurable:
     r"""Make an object with the required constructor arguments."""
     parameters = list(inspect.signature(cls.__init__).parameters.values())[1:]
@@ -266,28 +281,7 @@ def _make_object(cls: type[Configurable]) -> Configurable:
         if parameter.default is inspect.Parameter.empty
         and parameter.kind not in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD)
     }
-    if cls.__name__ == "Clamp":
-        kwargs["min_value"] = 0.0
-    if cls.__name__ == "Combine":
-        kwargs["op"] = "add"
-        kwargs["input_keys"] = ["a", "b"]
-    if cls.__name__ == "Cat":
-        kwargs["generators"] = [tensor.Uniform(), tensor.Uniform()]
-        kwargs["changepoints"] = [1]
-    if cls.__name__ == "Shaped":
-        kwargs["feature_size"] = 2
-    if cls.__name__ == "Markov":
-        kwargs["transition"] = torch.ones(3, 3)
-    if cls.__name__ == "BlockMissing":
-        kwargs["num_blocks"] = 1
-        kwargs["length"] = 2
-    if cls.__name__ == "Outliers":
-        kwargs["rate"] = 0.5
-        kwargs["scale"] = 2.0
-    if cls.__name__ == "MissingValues":
-        kwargs["rate"] = 0.5
-    if cls.__name__ == "LowRank":
-        kwargs["factor"] = torch.ones(3, 2)
+    kwargs.update(SPECIAL_ARGUMENTS.get(cls.__name__, {}))
     return cls(**kwargs)
 
 

@@ -158,6 +158,7 @@ EXAMPLE_TRANSFORMERS = {
     "transformer.example.MissingValues": {"key": "a", "rate": 0.5},
     "transformer.example.BlockMissing": {"key": "a", "num_blocks": 1, "length": 2},
     "transformer.example.Outliers": {"key": "a", "rate": 0.5, "scale": 2.0},
+    "transformer.example.LabelNoise": {"key": "a", "num_classes": 3, "rate": 0.5},
 }
 
 # The generators whose values are not of the default floating data type.
@@ -190,6 +191,8 @@ def tensor_input(name: str) -> torch.Tensor:
 
 
 def example_input(name: str) -> dict[str, torch.Tensor]:
+    if name == "transformer.example.LabelNoise":
+        return {"a": torch.tensor([0, 1]), "b": torch.tensor([1, 2])}
     if name == "transformer.example.BlockMissing":
         return {"a": torch.ones(2, 4), "b": torch.ones(2, 4)}
     return {"a": torch.ones(2), "b": torch.ones(2)}
@@ -564,6 +567,7 @@ POSITIONAL_PARAMETERS = {
     "transformer.example.MissingValues": ["key", "rate"],
     "transformer.example.BlockMissing": ["key", "num_blocks", "length"],
     "transformer.example.Outliers": ["key", "rate", "scale"],
+    "transformer.example.LabelNoise": ["key", "num_classes", "rate"],
 }
 
 
