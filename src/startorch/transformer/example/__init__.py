@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __all__ = [
     "COMBINE_OPS",
+    "AdditiveNoise",
     "Apply",
     "BlockMissing",
     "Combine",
@@ -25,5 +26,6 @@ from startorch.transformer.example.corruption import (
     MissingValues,
     Outliers,
 )
+from startorch.transformer.example.noise import AdditiveNoise
 from startorch.transformer.example.selection import Remove, Select
 from startorch.transformer.example.sequential import Sequential

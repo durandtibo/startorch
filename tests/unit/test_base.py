@@ -259,6 +259,7 @@ def _make_children(annotation: str) -> Any:
 
 # The arguments that cannot be guessed from the annotations.
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
+    "AdditiveNoise": {"generator": 1.0},
     "BlockMissing": {"num_blocks": 1, "length": 2},
     "Cat": {"generators": [tensor.Uniform(), tensor.Uniform()], "changepoints": [1]},
     "Clamp": {"min_value": 0.0},
