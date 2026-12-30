@@ -4,7 +4,8 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.utils.tensor import circulant, linear, shapes_are_equal, sine_wave
+from startorch.utils.seed import get_torch_generator
+from startorch.utils.tensor import circulant, linear, shapes_are_equal, shuffle_batch, sine_wave
 
 ######################################
 #     Tests for shapes_are_equal     #
@@ -102,3 +103,30 @@ def test_sine_wave() -> None:
 
 def test_circulant_empty() -> None:
     assert torch.equal(circulant(torch.arange(0)), torch.empty(0, 0, dtype=torch.long))
+
+
+###################################
+#     Tests for shuffle_batch     #
+###################################
+
+
+def test_shuffle_batch() -> None:
+    batch = shuffle_batch(
+        {"a": torch.arange(5), "b": torch.arange(5) * 10}, rng=get_torch_generator(1)
+    )
+    assert torch.equal(batch["a"] * 10, batch["b"])
+
+
+def test_shuffle_batch_permutation() -> None:
+    batch = shuffle_batch({"a": torch.arange(5)}, rng=get_torch_generator(1))
+    assert torch.equal(batch["a"], torch.randperm(5, generator=get_torch_generator(1)))
+
+
+def test_shuffle_batch_does_not_change_input() -> None:
+    data = {"a": torch.arange(5)}
+    shuffle_batch(data, rng=get_torch_generator(1))
+    assert torch.equal(data["a"], torch.arange(5))
+
+
+def test_shuffle_batch_zero_examples() -> None:
+    assert shuffle_batch({"a": torch.zeros(0, 2)})["a"].shape == (0, 2)

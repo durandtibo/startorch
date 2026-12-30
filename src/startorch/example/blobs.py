@@ -9,12 +9,13 @@ __all__ = ["BlobsClassification"]
 import math
 
 import torch
-from batchtensor.nested import shuffle_along_batch, slice_along_batch
+from batchtensor.nested import slice_along_batch
 
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
 from startorch.random import normal
-from startorch.utils.seed import get_torch_generator
+from startorch.utils.seed import get_generator_device, get_torch_generator
+from startorch.utils.tensor import shuffle_batch
 
 
 class BlobsClassification(FlatExampleGenerator):
@@ -74,22 +75,24 @@ class BlobsClassification(FlatExampleGenerator):
     def _generate(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        num_centers, feature_size = self._centers.shape
+        device = get_generator_device(rng)
+        dtype = torch.get_default_dtype()
+        centers = self._centers.to(device=device, dtype=dtype)
+        cluster_std = self._cluster_std.to(device=device, dtype=dtype)
+        num_centers, feature_size = centers.shape
         num_examples_per_center = math.ceil(num_examples / num_centers)
 
-        features = torch.empty(
-            num_examples_per_center * num_centers, feature_size, dtype=torch.float
+        features = torch.empty(num_examples_per_center * num_centers, feature_size, device=device)
+        targets = torch.empty(
+            num_examples_per_center * num_centers, dtype=torch.long, device=device
         )
-        targets = torch.empty(num_examples_per_center * num_centers, dtype=torch.long)
 
         for i in range(num_centers):
             start_idx = i * num_examples_per_center
             end_idx = (i + 1) * num_examples_per_center
             features[start_idx:end_idx] = normal(
-                mean=self._centers[i]
-                .view(1, feature_size)
-                .expand(num_examples_per_center, feature_size),
-                std=self._cluster_std[i]
+                mean=centers[i].view(1, feature_size).expand(num_examples_per_center, feature_size),
+                std=cluster_std[i]
                 .view(1, feature_size)
                 .expand(num_examples_per_center, feature_size),
                 rng=rng,
@@ -97,7 +100,7 @@ class BlobsClassification(FlatExampleGenerator):
             targets[start_idx:end_idx] = i
 
         batch: dict[str, torch.Tensor] = {ct.TARGET: targets, ct.FEATURE: features}
-        batch = shuffle_along_batch(batch, generator=rng)
+        batch = shuffle_batch(batch, rng=rng)
         return slice_along_batch(batch, stop=num_examples)
 
     @classmethod

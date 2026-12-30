@@ -6,6 +6,7 @@ __all__ = ["mask_by_row", "mask_square_matrix"]
 
 import torch
 
+from startorch.utils.seed import get_generator_device
 from startorch.utils.tensor import circulant
 
 
@@ -47,12 +48,16 @@ def mask_by_row(
     if n < 0 or n > n_cols:
         msg = f"Incorrect number of values to mask: {n}"
         raise ValueError(msg)
-    index = torch.rand(n_rows, n_cols, generator=rng).argsort(dim=1)[:, :n]
+    device = get_generator_device(rng)
+    index = torch.rand(n_rows, n_cols, generator=rng, device=device).argsort(dim=1)[:, :n]
+    index = index.to(tensor.device)
     tensor = tensor.clone()
     tensor.scatter_(
         dim=1,
         index=index,
-        src=torch.full(size=(n_rows, n_cols), fill_value=mask_value, dtype=tensor.dtype),
+        src=torch.full(
+            size=(n_rows, n_cols), fill_value=mask_value, dtype=tensor.dtype, device=tensor.device
+        ),
     )
     return tensor
 
@@ -101,9 +106,14 @@ def mask_square_matrix(
     if n < 0 or n > n_cols:
         msg = f"Incorrect number of values to mask: {n}"
         raise ValueError(msg)
-    mask = circulant(torch.arange(n_rows)) < n
+    device = get_generator_device(rng)
+    mask = circulant(torch.arange(n_rows, device=device)) < n
     # Shuffle rows and columns
-    mask = mask[torch.randperm(n_rows, generator=rng)][:, torch.randperm(n_rows, generator=rng)]
+    mask = mask[torch.randperm(n_rows, generator=rng, device=device)]
+    mask = mask[:, torch.randperm(n_rows, generator=rng, device=device)].to(matrix.device)
     return matrix.masked_scatter(
-        mask, torch.full(size=(n_rows, n_cols), fill_value=mask_value, dtype=matrix.dtype)
+        mask,
+        torch.full(
+            size=(n_rows, n_cols), fill_value=mask_value, dtype=matrix.dtype, device=matrix.device
+        ),
     )
