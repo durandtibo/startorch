@@ -2,6 +2,7 @@ r"""Contain the example generator that generates one tensor per key."""
 
 from __future__ import annotations
 
+import copy
 import numbers
 
 from coola.utils.selection import sort_items
@@ -68,7 +69,7 @@ class Fields(ExampleGenerator):
             key: TensorGenerator.resolve(generator) for key, generator in generators.items()
         }
         _validate_feature_size(feature_size, self._generators)
-        self._feature_size = feature_size
+        self._feature_size = copy.deepcopy(feature_size)
 
     def _generate(
         self,
