@@ -155,6 +155,7 @@ EXAMPLE_GENERATORS = {
     "example.SCurve": {},
     "example.Adding": {},
     "example.MultiLabel": {},
+    "example.Arithmetic": {},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -682,6 +683,7 @@ POSITIONAL_PARAMETERS = {
     "example.Adding": [],
     "example.MultiLabel": [],
     "sequence.LogisticMap": [],
+    "example.Arithmetic": [],
 }
 
 
