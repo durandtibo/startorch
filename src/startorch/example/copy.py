@@ -1,0 +1,139 @@
+r"""Contain the example generator of the copy task."""
+
+from __future__ import annotations
+
+__all__ = ["Copy"]
+
+from typing import TYPE_CHECKING, ClassVar
+
+import torch
+from coola.validation import validate_ge, validate_int
+
+from startorch import constants as ct
+from startorch.example.base import ExampleGenerator
+from startorch.utils.device import get_device
+from startorch.utils.mask import make_mask
+
+if TYPE_CHECKING:
+    from startorch.utils.typing import Size
+
+# the tokens that are not symbols
+_BLANK = 0
+_DELIMITER = 1
+_NUM_SPECIAL = 2
+
+
+class Copy(ExampleGenerator):
+    r"""Implement the example generator of the copy task: a model reads
+    symbols, then a delimiter, and has to repeat the symbols.
+
+    A sequence of ``n`` symbols uses ``2n + 1`` steps:
+
+    - ``input`` is the symbols, the delimiter, then ``n`` blanks;
+    - ``target`` is ``n + 1`` blanks, then the symbols.
+
+    The token 0 is the blank, the token 1 is the delimiter and the
+    symbols are uniform in ``[2, num_symbols + 2)``. ``size`` is
+    ``(batch_size, seq_len)`` with ``seq_len >= 3``, and ``n`` is at
+    most ``(seq_len - 1) // 2``. The steps after the sequence are
+    blanks.
+
+    Args:
+        num_symbols: The number of symbols, at least 1.
+        min_length: ``None`` means that all the sequences have the
+            largest number of symbols. Otherwise ``n`` is uniform
+            between ``min_length`` and the largest number for each
+            sequence, and the padding mask ``mask``, ``True`` on the
+            ``2n + 1`` steps of the sequence, is added.
+
+    Raises:
+        TypeError: if ``num_symbols`` or ``min_length`` is not an
+            integer.
+        ValueError: if ``num_symbols`` or ``min_length`` is lower than
+            1, or at generation if ``size`` does not have 2 dimensions
+            or ``seq_len`` is too short.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.example import Copy
+    >>> batch = Copy(num_symbols=8).generate((2, 7))
+    >>> batch
+    {'input': tensor([[...]]), 'target': tensor([[...]])}
+
+    ```
+    """
+
+    _min_ndim: ClassVar[int] = 2
+
+    def __init__(self, *, num_symbols: int = 8, min_length: int | None = None) -> None:
+        super().__init__()
+        validate_int(num_symbols, name="num_symbols")
+        validate_ge(num_symbols, 1, name="num_symbols")
+        self._num_symbols = int(num_symbols)
+        if min_length is not None:
+            validate_int(min_length, name="min_length")
+            validate_ge(min_length, 1, name="min_length")
+            min_length = int(min_length)
+        self._min_length = min_length
+
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
+        if len(size) != 2:
+            msg = f"`size` has to be (batch_size, seq_len) (received {tuple(size)})"
+            raise ValueError(msg)
+        batch_size, seq_len = size
+        max_length = (seq_len - 1) // 2
+        min_length = max_length if self._min_length is None else self._min_length
+        if not 1 <= min_length <= max_length:
+            required = 2 * (self._min_length or 1) + 1
+            msg = f"`seq_len` has to be at least {required} (received {seq_len})"
+            raise ValueError(msg)
+        device = get_device(rng)
+        symbols = torch.randint(
+            _NUM_SPECIAL,
+            self._num_symbols + _NUM_SPECIAL,
+            (batch_size, max_length),
+            generator=rng,
+            device=device,
+        )
+        if self._min_length is None:
+            lengths = torch.full((batch_size,), max_length, device=device)
+        else:
+            lengths = torch.randint(
+                min_length, max_length + 1, (batch_size,), generator=rng, device=device
+            )
+        data = _make_copy_task(symbols, lengths, seq_len)
+        if self._min_length is not None:
+            data[ct.MASK] = make_mask(2 * lengths + 1, seq_len)
+        return data
+
+
+def _make_copy_task(
+    symbols: torch.Tensor, lengths: torch.Tensor, seq_len: int
+) -> dict[str, torch.Tensor]:
+    r"""Make the input and the target of the copy task.
+
+    Args:
+        symbols: The symbols, of shape ``(batch_size, max_length)``.
+            Only the first ``lengths`` symbols of a row are used.
+        lengths: The number of symbols of each sequence, of shape
+            ``(batch_size,)``, in ``[1, max_length]``.
+        seq_len: The number of time steps, at least
+            ``2 * max_length + 1``.
+
+    Returns:
+        The ``input`` and ``target`` tensors, of shape
+            ``(batch_size, seq_len)``.
+    """
+    batch_size, max_length = symbols.shape
+    steps = torch.arange(seq_len, device=symbols.device).expand(batch_size, seq_len)
+    lengths = lengths.unsqueeze(1)
+    padded = torch.nn.functional.pad(symbols, (0, seq_len - max_length), value=_BLANK)
+    inputs = torch.where(steps < lengths, padded, _BLANK)
+    inputs = torch.where(steps == lengths, _DELIMITER, inputs)
+    # the step of the symbol to repeat at each step
+    source = steps - lengths - 1
+    repeated = (source >= 0) & (source < lengths)
+    target = torch.where(repeated, padded.gather(1, source.clamp(min=0)), _BLANK)
+    return {ct.INPUT: inputs, ct.TARGET: target}

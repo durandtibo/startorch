@@ -5,6 +5,7 @@ from __future__ import annotations
 __all__ = [
     "DEFAULT_SEED",
     "FEATURE",
+    "INPUT",
     "MASK",
     "TARGET",
     "TIME",
@@ -13,6 +14,7 @@ __all__ = [
 
 DEFAULT_SEED = 1753204283166118942
 FEATURE = "feature"
+INPUT = "input"
 MASK = "mask"
 TARGET = "target"
 TIME = "time"

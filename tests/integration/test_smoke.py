@@ -140,6 +140,7 @@ EXAMPLE_GENERATORS = {
         "nodes": {"z": config("tensor.Shaped", generator=UNIFORM, feature_size=3), "y": NODE}
     },
     "example.Classification": {},
+    "example.Copy": {"min_length": 1},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -306,7 +307,11 @@ def test_example_generator_shape(name: str, size: tuple[int, ...]) -> None:
 @pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
 def test_example_generator_dtype(name: str) -> None:
     data = make(EXAMPLE_GENERATORS, name).generate((4, 8), rng=make_torch_generator(1))
-    assert {value.dtype for value in data.values()} <= {torch.float32, torch.long}
+    # the padding mask is the only boolean key
+    assert {value.dtype for key, value in data.items() if key != "mask"} <= {
+        torch.float32,
+        torch.long,
+    }
 
 
 @pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
@@ -648,6 +653,7 @@ POSITIONAL_PARAMETERS = {
     "mechanism.Lookup": ["table"],
     "example.Classification": [],
     "sequence.Arma": [],
+    "example.Copy": [],
 }
 
 

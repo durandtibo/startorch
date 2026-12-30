@@ -167,6 +167,8 @@ CASES: dict[str, Callable[[], object]] = {
     "sequence.Arma.ma": lambda: sequence.Arma(ma=[NAN]),
     "sequence.Arma.noise": lambda: sequence.Arma(noise=NAN),
     "sequence.Arma.warmup": lambda: sequence.Arma(warmup=NAN),
+    "example.Copy.num_symbols": lambda: example.Copy(num_symbols=NAN),
+    "example.Copy.min_length": lambda: example.Copy(min_length=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
