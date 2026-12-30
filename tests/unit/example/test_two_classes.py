@@ -1,13 +1,15 @@
 from __future__ import annotations
 
+import math
+
 import pytest
 import torch
 from coola.equality import objects_are_allclose, objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch import constants as ct
-from startorch.example import CirclesClassification, MoonsClassification
-from startorch.example.two_classes import _TwoCurvesClassification
+from startorch.example import CirclesClassification, MoonsClassification, SpiralsClassification
+from startorch.example.two_classes import _make_spiral, _TwoCurvesClassification
 
 SIZES = [1, 2, 4]
 
@@ -412,3 +414,37 @@ def test_two_curves_classification_single_class(
 ) -> None:
     data = cls(ratio=ratio).generate((4,))
     assert data[ct.TARGET].tolist() == expected
+
+
+##################################
+#     Tests for _make_spiral     #
+##################################
+
+
+def test_make_spiral() -> None:
+    points = _make_spiral(3, 1.0, device=torch.device("cpu"))
+    assert points.allclose(torch.tensor([[0.0, 0.0], [-0.5, 0.0], [1.0, 0.0]]), atol=1e-6)
+
+
+###########################################
+#     Tests for SpiralsClassification     #
+###########################################
+
+
+def test_spirals_classification_generate_shape() -> None:
+    batch = SpiralsClassification().generate((2, 5))
+    assert {key: value.shape for key, value in batch.items()} == {
+        "target": (2, 5),
+        "feature": (2, 5, 2),
+    }
+
+
+def test_spirals_classification_classes_are_opposite() -> None:
+    batch = SpiralsClassification(shuffle=False).generate((10,))
+    assert objects_are_equal(batch["feature"][5:], -batch["feature"][:5])
+
+
+@pytest.mark.parametrize("num_turns", [0.0, math.inf])
+def test_spirals_classification_incorrect_num_turns(num_turns: float) -> None:
+    with pytest.raises(ValueError, match=r"num_turns"):
+        SpiralsClassification(num_turns=num_turns)

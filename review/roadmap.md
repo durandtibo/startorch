@@ -285,3 +285,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Survival             | #1103 |
 | PoissonProcess       | #1104 |
 | Parentheses          | #1105 |
+| Spirals              | #1107 |
