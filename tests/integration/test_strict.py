@@ -196,6 +196,8 @@ CASES: dict[str, Callable[[], object]] = {
     "sequence.OrnsteinUhlenbeck.theta": lambda: sequence.OrnsteinUhlenbeck(theta=NAN),
     "sequence.OrnsteinUhlenbeck.sigma": lambda: sequence.OrnsteinUhlenbeck(sigma=NAN),
     "sequence.OrnsteinUhlenbeck.dt": lambda: sequence.OrnsteinUhlenbeck(dt=NAN),
+    "example.SortTask.num_symbols": lambda: example.SortTask(num_symbols=NAN),
+    "example.SortTask.min_length": lambda: example.SortTask(min_length=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

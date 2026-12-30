@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.example import Copy, Reverse
+from startorch.example import Copy, Reverse, SortTask
 from startorch.example.copy import _make_copy_task
 
 #####################################
@@ -124,3 +124,22 @@ def test_reverse_generate_variable_lengths() -> None:
 def test_reverse_make_answer() -> None:
     answer = Reverse()._make_answer(torch.tensor([[2, 3, 4], [5, 6, 7]]), torch.tensor([3, 2]))
     assert objects_are_equal(answer[0], torch.tensor([4, 3, 2]))
+
+
+##############################
+#     Tests for SortTask     #
+##############################
+
+
+def test_sort_task_repr() -> None:
+    assert repr(SortTask()) == "SortTask(num_symbols=8, min_length=None)"
+
+
+def test_sort_task_generate_target() -> None:
+    batch = SortTask().generate((4, 11), rng=make_torch_generator(1))
+    assert objects_are_equal(batch["target"][:, 6:], batch["input"][:, :5].sort(dim=1).values)
+
+
+def test_sort_task_make_answer_ignores_unused_symbols() -> None:
+    answer = SortTask()._make_answer(torch.tensor([[5, 3, 2]]), torch.tensor([2]))
+    assert objects_are_equal(answer[:, :2], torch.tensor([[3, 5]]))

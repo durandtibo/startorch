@@ -2,7 +2,7 @@ r"""Contain the example generator of the copy task."""
 
 from __future__ import annotations
 
-__all__ = ["Copy", "Reverse"]
+__all__ = ["Copy", "Reverse", "SortTask"]
 
 from typing import TYPE_CHECKING, ClassVar
 
@@ -195,3 +195,42 @@ class Reverse(Copy):
     def _make_answer(self, symbols: torch.Tensor, lengths: torch.Tensor) -> torch.Tensor:
         steps = torch.arange(symbols.shape[1], device=symbols.device)
         return symbols.gather(1, (lengths.unsqueeze(1) - 1 - steps).clamp(min=0))
+
+
+class SortTask(Copy):
+    r"""Implement the example generator of the sorting task: a model
+    reads symbols, then a delimiter, and has to give the symbols in
+    increasing order.
+
+    The sequences and the tokens are those of ``Copy``, with the symbols
+    of the target sorted.
+
+    Args:
+        num_symbols: The number of symbols, at least 1.
+        min_length: ``None`` or the minimum number of symbols of a
+            sequence, as for ``Copy``.
+
+    Raises:
+        TypeError: if ``num_symbols`` or ``min_length`` is not an
+            integer.
+        ValueError: if ``num_symbols`` or ``min_length`` is lower than
+            1, or at generation if ``size`` does not have 2 dimensions
+            or ``seq_len`` is too short.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.example import SortTask
+    >>> SortTask(num_symbols=8).generate((2, 7))
+    {'input': tensor([[...]]), 'target': tensor([[...]])}
+
+    ```
+    """
+
+    @override
+    def _make_answer(self, symbols: torch.Tensor, lengths: torch.Tensor) -> torch.Tensor:
+        steps = torch.arange(symbols.shape[1], device=symbols.device)
+        # the unused symbols are sorted after all the others
+        last = self._num_symbols + _NUM_SPECIAL
+        return symbols.masked_fill(steps >= lengths.unsqueeze(1), last).sort(dim=1).values
