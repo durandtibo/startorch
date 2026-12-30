@@ -1705,6 +1705,13 @@ def test_rand_log_uniform_mock() -> None:
         ).allclose(torch.tensor([1.0, 10.0, 100.0], dtype=torch.float), atol=TOLERANCE)
 
 
+@pytest.mark.parametrize("low", [0, 0.0, -1, -0.5])
+def test_rand_log_uniform_incorrect_low(low: float) -> None:
+    # Regression test: low=0 raised a cryptic "expected a positive input" error from math.log.
+    with pytest.raises(ValueError, match=r"`low` \(.*\) has to be greater than 0"):
+        rand_log_uniform((1000,), low=low, high=1.0)
+
+
 def test_rand_log_uniform_incorrect_low_high() -> None:
     with pytest.raises(ValueError, match=r"`high` (.*) has to be greater or equal to `low` (.*)"):
         rand_log_uniform((1000,), low=1, high=0.5)
@@ -1793,6 +1800,16 @@ def test_log_uniform_mock() -> None:
         assert log_uniform(
             torch.ones(3), torch.full((3,), 100.0), generator=get_torch_generator(1)
         ).allclose(torch.tensor([1.0, 10.0, 100.0], dtype=torch.float), atol=TOLERANCE)
+
+
+@pytest.mark.parametrize("low", [0.0, -1.0])
+def test_log_uniform_incorrect_low(low: float) -> None:
+    # Regression test: low=0 returned nan.
+    with pytest.raises(
+        ValueError,
+        match=r"Found at least one value in `low` that is not greater than 0",
+    ):
+        log_uniform(torch.tensor([1.0, low, 2.0]), torch.full((3,), 10.0))
 
 
 def test_log_uniform_incorrect_low_high() -> None:

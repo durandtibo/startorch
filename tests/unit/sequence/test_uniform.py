@@ -123,6 +123,11 @@ def test_log_uniform_generate_value_1() -> None:
     )
 
 
+def test_log_uniform_generate_incorrect_low() -> None:
+    with pytest.raises(ValueError, match=r"Found at least one value in `low` that is not greater"):
+        LogUniform(low=Full(0.0), high=Full(1.0)).generate(seq_len=12, batch_size=4)
+
+
 def test_log_uniform_generate_same_random_seed() -> None:
     generator = LogUniform(
         low=RandUniform(low=0.001, high=1.0),
@@ -343,6 +348,12 @@ def test_rand_log_uniform_low(low: float) -> None:
 @pytest.mark.parametrize("high", [1.0, 10.0])
 def test_rand_log_uniform_high(high: float) -> None:
     assert RandLogUniform(low=0.1, high=high)._high == high
+
+
+@pytest.mark.parametrize("low", [0.0, -1.0])
+def test_rand_log_uniform_incorrect_low(low: float) -> None:
+    with pytest.raises(ValueError, match=r"low \(.*\) has to be greater than 0"):
+        RandLogUniform(low=low, high=1.0)
 
 
 def test_rand_log_uniform_incorrect_min_high() -> None:
