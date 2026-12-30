@@ -14,6 +14,7 @@ from startorch.tensor import (
     Add,
     AsinhUniform,
     Bernoulli,
+    Binomial,
     Cauchy,
     Exponential,
     HalfCauchy,
@@ -48,6 +49,7 @@ GENERATORS = [
     Poisson(),
     Uniform(),
     Bernoulli(),
+    Binomial(10, 0.5),
 ]
 
 ##########################################

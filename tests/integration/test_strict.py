@@ -117,6 +117,8 @@ CASES: dict[str, Callable[[], object]] = {
     "example.SwissRoll.spin": lambda: example.SwissRoll(spin=NAN),
     "example.VariableLength.seq_len": lambda: example.VariableLength(FIELDS, seq_len=NAN),
     "tensor.Bernoulli.prob": lambda: tensor.Bernoulli(prob=NAN),
+    "tensor.Binomial.num_trials": lambda: tensor.Binomial(num_trials=NAN),
+    "tensor.Binomial.prob": lambda: tensor.Binomial(prob=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

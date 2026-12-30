@@ -11,6 +11,7 @@ from __future__ import annotations
 __all__ = [
     "asinh_uniform",
     "bernoulli",
+    "binomial",
     "cauchy",
     "exponential",
     "half_cauchy",
@@ -39,6 +40,7 @@ from startorch.utils.device import get_device
 from startorch.utils.validation import (
     validate_all_finite,
     validate_finite_width,
+    validate_integer,
     validate_ordered,
     validate_positive,
     validate_probability,
@@ -212,6 +214,47 @@ def bernoulli(prob: torch.Tensor, *, rng: torch.Generator | None = None) -> torc
     (prob,) = _prepare(rng, prob=prob)
     validate_probability(prob, "prob")
     return torch.bernoulli(prob, generator=rng)
+
+
+def binomial(
+    num_trials: torch.Tensor, prob: torch.Tensor, *, rng: torch.Generator | None = None
+) -> torch.Tensor:
+    r"""Create a tensor filled with values sampled from a Binomial
+    distribution.
+
+    Each value is the number of successes of ``num_trials`` independent
+    trials.
+
+    Args:
+        num_trials: The number of trials, a non-negative integer.
+        prob: The probability of success of a trial, in ``[0, 1]``,
+            with the same shape as ``num_trials``.
+        rng: An optional random number generator.
+
+    Returns:
+        A tensor of integers with the default floating data type, with
+            the shape of the parameters, on the device of ``rng``.
+
+    Raises:
+        ValueError: if the shapes differ, if a value of ``num_trials``
+            is not a non-negative integer or if a value of ``prob`` is
+            not in ``[0, 1]``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.random import binomial
+    >>> binomial(torch.tensor([5.0, 3.0]), torch.tensor([1.0, 0.0]))
+    tensor([5., 0.])
+
+    ```
+    """
+    num_trials, prob = _prepare(rng, num_trials=num_trials, prob=prob)
+    validate_integer(num_trials, "num_trials", low=0)
+    validate_probability(prob, "prob")
+    return torch.binomial(num_trials, prob, generator=rng)
 
 
 def cauchy(
