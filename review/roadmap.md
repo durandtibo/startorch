@@ -17,7 +17,7 @@ datasets = (generators + structures) x corruptions x random options
 
 - **Add** new generators for data that the current pieces cannot express (a Hawkes process, a
   chaotic system, a sequence task) or express only with a long recipe that is easy to get wrong.
-- **Multiply** with pieces that apply to many generators: the dependency graph, the corruptions and
+- **Multiply** with pieces that apply to many generators: the dependency DAG, the corruptions and
   the random recipes.
 
 Both are needed. A new generator gives more when the multipliers apply to it, and a multiplier gives
@@ -32,13 +32,13 @@ from `rng`, objects are stateless and built from plain data, and the device and 
 ### 2.1 Keys that depend on each other
 
 `example.Fields` draws each key independently. Links between keys need `Transform` and `Combine`,
-which has a fixed list of operations. `example.Graph` creates the keys in order, and each node can
-use the keys before it:
+which has a fixed list of operations. `example.DAG` creates the keys of a directed acyclic graph:
+each node can use the keys of its parents.
 
 ```python
 from startorch import example, mechanism, tensor
 
-generator = example.Graph(
+generator = example.DAG(
     {
         "z": tensor.Shaped(tensor.Normal(), 4),
         "x": example.Node(
@@ -55,16 +55,21 @@ generator = example.Graph(
 batch = generator.generate((128,))
 ```
 
-- A node is a tensor generator (a root) or a `Node`. A parent has to be defined before its child, so
-  a cycle cannot be written.
+- A node is a tensor generator (a root) or a `Node`.
+- Trees and chains are special cases. A node can have several children and several parents, so two
+  keys can share a cause (here `z` is a parent of both `x` and `y`).
+- The nodes are sorted by their parents, with ties broken by name. The order of the mapping does not
+  matter, so a configuration whose keys were sorted by a YAML or JSON tool gives the same data.
+- A cycle or an unknown parent raises `ValueError` at construction. A feedback over time
+  (`x[t-1]` to `y[t]` to `x[t+1]`) is not supported: it would need a separate sequence generator.
 - A parent value has the shape `(*size, d)`. The inputs are concatenated on the last dimension.
 - A `Mechanism` is a new kind of object with one method, `apply(inputs, *, rng)`. First ones:
   `Linear`, `MLP`, `Argmax` (classes from scores), `Threshold`, `Lookup` (a table per state).
 - The weights of a mechanism are drawn from its `seed` at construction. They describe the dataset,
   so they do not change between calls.
-- The draws follow the order of the nodes: the parents, the mechanism, the noise.
+- The draws follow the sorted order of the nodes. For each node: the mechanism, then the noise.
 - A latent key is removed with `transformer.example.Remove`.
-- A causal intervention is the same graph with one node replaced.
+- A causal intervention is the same DAG with one node replaced.
 
 This covers regression, classification, latent-variable and causal datasets with one class. It does
 not cover a dependency on the previous time step: that stays in the sequence generators.
@@ -73,15 +78,15 @@ not cover a dependency on the previous time step: that stays in the sequence gen
 
 Example transformers, so that each one applies to every dataset:
 
-| Transformer                              | Effect                                        | Adds a key     |
-| ---------------------------------------- | --------------------------------------------- | -------------- |
-| `MissingValues(key, rate)`               | sets random values to `nan`                   | mask           |
-| `BlockMissing(key, num_blocks, length)`  | removes intervals of a time series            | mask           |
-| `Outliers(key, rate, scale)`             | adds large errors                             | mask           |
-| `LabelNoise(key, num_classes, rate)`     | changes some labels                           | clean label    |
-| `AdditiveNoise(key, generator)`          | adds noise from any tensor generator          | no             |
-| `Quantize(key, step)`                    | rounds to a grid, like a sensor               | no             |
-| `Drift(key, generator)`                  | adds a slow change over time                  | no             |
+| Transformer                             | Effect                               | Adds a key  |
+| --------------------------------------- | ------------------------------------ | ----------- |
+| `MissingValues(key, rate)`              | sets random values to `nan`          | mask        |
+| `BlockMissing(key, num_blocks, length)` | removes intervals of a time series   | mask        |
+| `Outliers(key, rate, scale)`            | adds large errors                    | mask        |
+| `LabelNoise(key, num_classes, rate)`    | changes some labels                  | clean label |
+| `AdditiveNoise(key, generator)`         | adds noise from any tensor generator | no          |
+| `Quantize(key, step)`                   | rounds to a grid, like a sensor      | no          |
+| `Drift(key, generator)`                 | adds a slow change over time         | no          |
 
 ```python
 generator = example.Transform(
@@ -160,59 +165,59 @@ respect it.
 
 ### 4.1 Laws (used by all data types)
 
-| Kind             | Generators                                                                        |
-| ---------------- | --------------------------------------------------------------------------------- |
-| Discrete         | `Bernoulli`, `Binomial`, `NegativeBinomial`                                       |
-| Continuous       | `Beta`, `Gamma`, `StudentT`, `Laplace`, `Weibull`, `Pareto`                       |
-| Multivariate     | `MultivariateNormal`, `Dirichlet`, `LowRank`                                      |
+| Kind         | Generators                                                  |
+| ------------ | ----------------------------------------------------------- |
+| Discrete     | `Bernoulli`, `Binomial`, `NegativeBinomial`                 |
+| Continuous   | `Beta`, `Gamma`, `StudentT`, `Laplace`, `Weibull`, `Pareto` |
+| Multivariate | `MultivariateNormal`, `Dirichlet`, `LowRank`                |
 
 ### 4.2 Tabular
 
-| Generator                      | What it gives                                              |
-| ------------------------------ | ---------------------------------------------------------- |
-| `Classification`               | informative, redundant and useless features, class weights |
-| `Spirals`, `Checkerboard`      | non-linear boundaries                                      |
-| `SCurve`                       | a second manifold, next to `SwissRoll`                     |
-| `MultiLabel`                   | several labels per example                                 |
-| `Survival`                     | event times with censoring                                 |
-| `Ranking`                      | queries, items and relevance                               |
-| `Interactions`                 | users, items and ratings from latent factors               |
-| `Anomaly`                      | normal data and labelled anomalies                         |
+| Generator                 | What it gives                                              |
+| ------------------------- | ---------------------------------------------------------- |
+| `Classification`          | informative, redundant and useless features, class weights |
+| `Spirals`, `Checkerboard` | non-linear boundaries                                      |
+| `SCurve`                  | a second manifold, next to `SwissRoll`                     |
+| `MultiLabel`              | several labels per example                                 |
+| `Survival`                | event times with censoring                                 |
+| `Ranking`                 | queries, items and relevance                               |
+| `Interactions`            | users, items and ratings from latent factors               |
+| `Anomaly`                 | normal data and labelled anomalies                         |
 
 ### 4.3 Time series
 
-| Generator                                  | What it gives                              |
-| ------------------------------------------ | ------------------------------------------ |
-| `Arma`, `Garch`                            | moving average, changing volatility        |
-| `OrnsteinUhlenbeck`                        | mean reversion                             |
-| `ColoredNoise`                             | pink and brown noise                       |
-| `Lorenz`, `LogisticMap`                    | chaotic systems                            |
-| `VectorAutoRegressive`                     | features that drive each other             |
-| `PoissonProcess`, `HawkesProcess`          | irregular and self-exciting events         |
-| `ChangePoints`                             | segments and the labels of the changes     |
+| Generator                         | What it gives                          |
+| --------------------------------- | -------------------------------------- |
+| `Arma`, `Garch`                   | moving average, changing volatility    |
+| `OrnsteinUhlenbeck`               | mean reversion                         |
+| `ColoredNoise`                    | pink and brown noise                   |
+| `Lorenz`, `LogisticMap`           | chaotic systems                        |
+| `VectorAutoRegressive`            | features that drive each other         |
+| `PoissonProcess`, `HawkesProcess` | irregular and self-exciting events     |
+| `ChangePoints`                    | segments and the labels of the changes |
 
 ### 4.4 Sequences (tasks with a known answer)
 
-| Generator                       | Tests                              |
-| ------------------------------- | ---------------------------------- |
-| `Copy`, `Reverse`, `SortTask`   | memory and order                   |
-| `Adding`                        | long-range dependencies            |
-| `Parentheses`                   | nested structure (Dyck languages)  |
-| `Arithmetic`                    | operations on digits               |
-| `NGram`                         | token sequences with a known law   |
-| `KeyValueRecall`                | association                        |
+| Generator                     | Tests                             |
+| ----------------------------- | --------------------------------- |
+| `Copy`, `Reverse`, `SortTask` | memory and order                  |
+| `Adding`                      | long-range dependencies           |
+| `Parentheses`                 | nested structure (Dyck languages) |
+| `Arithmetic`                  | operations on digits              |
+| `NGram`                       | token sequences with a known law  |
+| `KeyValueRecall`              | association                       |
 
 Each one returns `input`, `target` and, if lengths vary, `mask`.
 
 ### 4.5 Already possible: document as recipes, do not add classes
 
-| Dataset                       | Composition                                               |
-| ----------------------------- | --------------------------------------------------------- |
-| Trend and seasonality         | `Add` of `Linear(Arange())`, `SineWave` and noise         |
-| Geometric Brownian motion     | `Transform(Cumsum(Normal(...)), Unary("exp"))`            |
-| Regime switching              | `Markov` for the state, a mechanism for each state (2.1)  |
-| Hidden Markov model           | `Markov` for the state, then `Lookup` (2.1)               |
-| XOR, Gaussian mixtures        | `Graph`, or `Choice` of `Fields`                          |
+| Dataset                   | Composition                                              |
+| ------------------------- | -------------------------------------------------------- |
+| Trend and seasonality     | `Add` of `Linear(Arange())`, `SineWave` and noise        |
+| Geometric Brownian motion | `Transform(Cumsum(Normal(...)), Unary("exp"))`           |
+| Regime switching          | `Markov` for the state, a mechanism for each state (2.1) |
+| Hidden Markov model       | `Markov` for the state, then `Lookup` (2.1)              |
+| XOR, Gaussian mixtures    | `DAG`, or `Choice` of `Fields`                           |
 
 A gallery page with one tested recipe for each helps users more than more classes.
 
@@ -220,24 +225,24 @@ A gallery page with one tested recipe for each helps users more than more classe
 
 One pull request per generator or feature.
 
-| Phase | Content                                                                   | Needs     |
-| ----- | ------------------------------------------------------------------------- | --------- |
-| 0     | Wrong results of `target_state.md`                                        |           |
-| 1     | Laws of 4.1, corruptions of 2.2, recipe gallery of 4.5                    | 0         |
-| 2     | `Graph` and mechanisms (2.1)                                              | design    |
-| 3     | Mask convention (3.3), then tabular, time series and sequence generators, in turn | 1  |
-| 4     | `to_config` (2.4), then random recipes (2.3)                              | 2         |
-| 5     | `startorch.data` (3.1), benchmarks and speed (3.2)                        | 1         |
+| Phase | Content                                                                           | Needs  |
+| ----- | --------------------------------------------------------------------------------- | ------ |
+| 0     | Wrong results of `target_state.md`                                                |        |
+| 1     | Laws of 4.1, corruptions of 2.2, recipe gallery of 4.5                            | 0      |
+| 2     | `DAG` and mechanisms (2.1)                                                        | design |
+| 3     | Mask convention (3.3), then tabular, time series and sequence generators, in turn | 1      |
+| 4     | `to_config` (2.4), then random recipes (2.3)                                      | 2      |
+| 5     | `startorch.data` (3.1), benchmarks and speed (3.2)                                | 1      |
 
 In phase 3, alternate the three data types so that all of them progress. A first batch:
 `Classification`, `Arma`, `Copy`; then `Survival`, `PoissonProcess`, `Parentheses`.
 
 ## 6. Decisions for the maintainers
 
-| #   | Decision                            | Recommendation                                                                             |
-| --- | ----------------------------------- | ------------------------------------------------------------------------------------------ |
-| D1  | `Graph`, or more operations in `Combine` | **`Graph`.** `Combine` cannot express weights or noise without intermediate keys.     |
-| D2  | Weights of a mechanism              | **A `seed` argument.** They stay fixed for a dataset and are short in a configuration.      |
-| D3  | Corruptions and the clean values    | **Return the mask or the clean label**, so a model can be evaluated.                       |
-| D4  | New dependencies                    | **None.** All of the above is written with `torch`.                                        |
-| D5  | Images, text corpora and graphs     | **Later.** The goal covers tabular data, time series and sequences.                        |
+| #  | Decision                               | Recommendation                                                                         |
+| -- | -------------------------------------- | -------------------------------------------------------------------------------------- |
+| D1 | `DAG`, or more operations in `Combine` | **`DAG`.** `Combine` cannot express weights or noise without intermediate keys.        |
+| D2 | Weights of a mechanism                 | **A `seed` argument.** They stay fixed for a dataset and are short in a configuration. |
+| D3 | Corruptions and the clean values       | **Return the mask or the clean label**, so a model can be evaluated.                   |
+| D4 | New dependencies                       | **None.** All of the above is written with `torch`.                                    |
+| D5 | Images, text corpora and graphs        | **Later.** The goal covers tabular data, time series and sequences.                    |
