@@ -38,10 +38,7 @@ class SparseUncorrelated(ExampleGenerator):
     >>> from startorch.example import SparseUncorrelated
     >>> generator = SparseUncorrelated(feature_size=5)
     >>> generator
-    SparseUncorrelated(
-      (feature_size): 5
-      (noise_std): 0.0
-    )
+    SparseUncorrelated(feature_size=5, noise_std=0.0)
     >>> generator.generate((10,))
     {'target': tensor([...]), 'feature': tensor([[...]])}
 

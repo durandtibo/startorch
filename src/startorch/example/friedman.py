@@ -52,10 +52,7 @@ class Friedman1Regression(ExampleGenerator):
     >>> from startorch.example import Friedman1Regression
     >>> generator = Friedman1Regression(feature_size=6)
     >>> generator
-    Friedman1Regression(
-      (feature_size): 6
-      (noise_std): 0.0
-    )
+    Friedman1Regression(feature_size=6, noise_std=0.0)
     >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
@@ -112,10 +109,7 @@ class Friedman2Regression(ExampleGenerator):
     >>> from startorch.example import Friedman2Regression
     >>> generator = Friedman2Regression(feature_size=6)
     >>> generator
-    Friedman2Regression(
-      (feature_size): 6
-      (noise_std): 0.0
-    )
+    Friedman2Regression(feature_size=6, noise_std=0.0)
     >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
@@ -172,10 +166,7 @@ class Friedman3Regression(ExampleGenerator):
     >>> from startorch.example import Friedman3Regression
     >>> generator = Friedman3Regression(feature_size=6)
     >>> generator
-    Friedman3Regression(
-      (feature_size): 6
-      (noise_std): 0.0
-    )
+    Friedman3Regression(feature_size=6, noise_std=0.0)
     >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
