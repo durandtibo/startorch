@@ -260,3 +260,36 @@ def test_blobs_classification_cluster_std_bool() -> None:
 def test_make_uniform_blobs_incorrect_size(kwargs: dict, message: str) -> None:
     with pytest.raises(ValueError, match=message):
         make_uniform_blobs(**kwargs)
+
+
+@pytest.mark.parametrize(
+    ("num_examples", "expected"),
+    [(0, [0, 0, 0]), (1, [1, 0, 0]), (6, [2, 2, 2]), (7, [3, 2, 2])],
+)
+def test_blobs_classification_balanced_classes(num_examples: int, expected: list[int]) -> None:
+    generator = BlobsClassification(torch.zeros(3, 2))
+    targets = generator.generate((num_examples,), rng=make_torch_generator(1))[ct.TARGET]
+    assert torch.bincount(targets, minlength=3).tolist() == expected
+
+
+def test_blobs_classification_examples_of_their_center() -> None:
+    centers = torch.tensor([[0.0, 0.0], [100.0, 100.0], [-100.0, -100.0]])
+    batch = BlobsClassification(centers, cluster_std=1e-3).generate(
+        (10,), rng=make_torch_generator(1)
+    )
+    assert torch.allclose(batch[ct.FEATURE], centers[batch[ct.TARGET]], atol=1e-2)
+
+
+@pytest.mark.parametrize(
+    ("centers", "cluster_std", "name"),
+    [([[1e39]], [[1.0]], "centers"), ([[0.0]], [[1e39]], "cluster_std")],
+)
+def test_blobs_classification_overflow_of_the_default_dtype(
+    centers: list, cluster_std: list, name: str
+) -> None:
+    generator = BlobsClassification(
+        torch.tensor(centers, dtype=torch.float64),
+        cluster_std=torch.tensor(cluster_std, dtype=torch.float64),
+    )
+    with pytest.raises(ValueError, match=rf"All the `{name}` values have to be finite"):
+        generator.generate((2,))

@@ -9,19 +9,15 @@ from coola.validation import validate_ge, validate_int
 
 __all__ = ["BlobsClassification", "make_uniform_blobs"]
 
-import math
 import numbers
 from typing import TYPE_CHECKING
 
 import torch
-from batchtensor.nested import slice_along_batch
 from coola.random import make_torch_generator
 
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
-from startorch.random import normal
 from startorch.utils.device import get_device
-from startorch.utils.tensor import shuffle_batch
 from startorch.utils.validation import validate_all_finite, validate_ndim, validate_positive
 
 if TYPE_CHECKING:
@@ -31,6 +27,9 @@ if TYPE_CHECKING:
 class BlobsClassification(FlatExampleGenerator):
     r"""Implement a binary classification example generator where the
     data are generated from isotropic Gaussian blobs.
+
+    The classes are balanced: their numbers of examples differ by at
+    most 1.
 
     The implementation is based on
     https://scikit-learn.org/stable/modules/generated/sklearn.datasets.make_blobs.html
@@ -111,29 +110,14 @@ class BlobsClassification(FlatExampleGenerator):
         dtype = torch.get_default_dtype()
         centers = self._centers.to(device=device, dtype=dtype)
         cluster_std = self._cluster_std.to(device=device, dtype=dtype)
+        validate_all_finite(centers, "centers")
+        validate_all_finite(cluster_std, "cluster_std")
         num_centers, feature_size = centers.shape
-        num_examples_per_center = math.ceil(num_examples / num_centers)
-
-        features = torch.empty(num_examples_per_center * num_centers, feature_size, device=device)
-        targets = torch.empty(
-            num_examples_per_center * num_centers, dtype=torch.long, device=device
-        )
-
-        for i in range(num_centers):
-            start_idx = i * num_examples_per_center
-            end_idx = (i + 1) * num_examples_per_center
-            features[start_idx:end_idx] = normal(
-                mean=centers[i].view(1, feature_size).expand(num_examples_per_center, feature_size),
-                std=cluster_std[i]
-                .view(1, feature_size)
-                .expand(num_examples_per_center, feature_size),
-                rng=rng,
-            )
-            targets[start_idx:end_idx] = i
-
-        batch: dict[str, torch.Tensor] = {ct.TARGET: targets, ct.FEATURE: features}
-        batch = shuffle_batch(batch, rng=rng)
-        return slice_along_batch(batch, stop=num_examples)
+        # A permutation of the cluster indices balances the classes.
+        targets = torch.randperm(num_examples, generator=rng, device=device) % num_centers
+        noise = torch.randn(num_examples, feature_size, generator=rng, device=device)
+        features = centers[targets] + cluster_std[targets] * noise
+        return {ct.TARGET: targets, ct.FEATURE: features}
 
 
 def make_uniform_blobs(

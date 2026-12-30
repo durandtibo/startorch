@@ -87,16 +87,8 @@ class SwissRoll(FlatExampleGenerator):
                 ],
                 device=device,
             )
-            # ``multinomial`` does not draw 0 samples.
-            corner_index = (
-                torch.multinomial(
-                    torch.ones(8, device=device),
-                    num_examples,
-                    replacement=True,
-                    generator=rng,
-                )
-                if num_examples
-                else torch.empty(0, dtype=torch.long, device=device)
+            corner_index = torch.randint(
+                len(corners), (num_examples,), generator=rng, device=device
             )
             parameters = torch.rand(num_examples, 2, generator=rng, device=device) * torch.tensor(
                 [[math.pi, 7.0]], device=device

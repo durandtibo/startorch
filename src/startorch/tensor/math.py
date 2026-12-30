@@ -45,32 +45,6 @@ class _ReduceGenerator(TensorGenerator):
         return output
 
 
-class _BinaryGenerator(TensorGenerator):
-    r"""Define the base class of the generators that combine two operands
-    with one operator.
-
-    Args:
-        left: The generator of the left operand, sampled first.
-        right: The generator of the right operand.
-        op: The operator, which takes two tensors.
-    """
-
-    def __init__(
-        self,
-        left: TensorGenerator,
-        right: TensorGenerator,
-        op: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
-    ) -> None:
-        super().__init__()
-        self._left = left
-        self._right = right
-        self._op = op
-
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        left = self._left.generate(size, rng=rng)
-        return self._op(left, self._right.generate(size, rng=rng))
-
-
 class Add(_ReduceGenerator):
     r"""Implement a tensor generator that adds the values of several
     tensor generators.
@@ -138,7 +112,7 @@ class Mul(_ReduceGenerator):
         super().__init__(self._factors, operator.mul)
 
 
-class Sub(_BinaryGenerator):
+class Sub(_ReduceGenerator):
     r"""Implement a tensor generator that computes ``left - right``.
 
     Args:
@@ -164,10 +138,10 @@ class Sub(_BinaryGenerator):
     ) -> None:
         self._left = TensorGenerator.resolve(left)
         self._right = TensorGenerator.resolve(right)
-        super().__init__(self._left, self._right, operator.sub)
+        super().__init__((self._left, self._right), operator.sub)
 
 
-class Div(_BinaryGenerator):
+class Div(_ReduceGenerator):
     r"""Implement a tensor generator that computes ``left / right``.
 
     Args:
@@ -203,11 +177,11 @@ class Div(_BinaryGenerator):
         validate_in(rounding_mode, (None, "trunc", "floor"), name="rounding_mode")
         self._rounding_mode = rounding_mode
         super().__init__(
-            self._left, self._right, functools.partial(torch.div, rounding_mode=rounding_mode)
+            (self._left, self._right), functools.partial(torch.div, rounding_mode=rounding_mode)
         )
 
 
-class Fmod(_BinaryGenerator):
+class Fmod(_ReduceGenerator):
     r"""Implement a tensor generator that computes the remainder of
     ``left / right`` with the sign of ``left`` (``torch.fmod``).
 
@@ -234,4 +208,4 @@ class Fmod(_BinaryGenerator):
     ) -> None:
         self._left = TensorGenerator.resolve(left)
         self._right = TensorGenerator.resolve(right)
-        super().__init__(self._left, self._right, torch.fmod)
+        super().__init__((self._left, self._right), torch.fmod)

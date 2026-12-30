@@ -32,14 +32,16 @@ True
 
 ## Order of the draws
 
-| Generator        | Order                                                         |
-| ---------------- | ------------------------------------------------------------- |
-| `Normal`, ...    | the parameters in the order of the signature, then the values |
-| `Add`, `Mul`     | the operands from left to right                               |
-| `AutoRegressive` | the order, the values, the noise, the coefficients            |
-| `Cat`            | the change points, then the segments from left to right       |
-| `Periodic`       | the period, then the values of one period                     |
-| `Choice`         | the index of each row, then the generators from left to right |
+| Generator              | Order                                                         |
+| ---------------------- | ------------------------------------------------------------- |
+| `Normal`, ...          | the parameters in the order of the signature, then the values |
+| `Add`, `Sub`, ...      | the operands from left to right                               |
+| `AutoRegressive`       | the order, the values, the noise, the coefficients            |
+| `Cat`                  | the change points, then the segments from left to right       |
+| `Periodic`             | the period, then the values of one period                     |
+| `Choice`               | the index of each row, then the generators from left to right |
+| `BlobsClassification`  | the cluster of each example, then the noise                   |
+| `SwissRoll(hole=True)` | the corner of each example, the position, the noise           |
 
 ## Recipe: a reproducible dataset
 
