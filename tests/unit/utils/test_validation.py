@@ -9,6 +9,7 @@ import torch
 from startorch.utils.validation import (
     resolve_dtype,
     validate_all_finite,
+    validate_finite_width,
     validate_integer,
     validate_ndim,
     validate_noise_std,
@@ -230,3 +231,21 @@ def test_validate_noise_std_incorrect_value(noise_std: float) -> None:
 def test_validate_noise_std_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"noise_std"):
         validate_noise_std("a")
+
+
+###########################################
+#     Tests for validate_finite_width     #
+###########################################
+
+
+@pytest.mark.parametrize(("low", "high"), [(0.0, 1.0), (1.0, 1.0), (0.0, 3e38), ([], [])])
+def test_validate_finite_width(low: float | list, high: float | list) -> None:
+    validate_finite_width(torch.tensor(low), torch.tensor(high), "low", "high")
+
+
+@pytest.mark.parametrize(
+    ("low", "high"), [(-3e38, 3e38), (0.0, math.inf), (math.nan, 0.0), ([0.0, -3e38], [1.0, 3e38])]
+)
+def test_validate_finite_width_incorrect(low: float | list, high: float | list) -> None:
+    with pytest.raises(ValueError, match=r"All the `high - low` values have to be finite"):
+        validate_finite_width(torch.tensor(low), torch.tensor(high), "low", "high")

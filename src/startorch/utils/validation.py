@@ -10,6 +10,7 @@ import numbers
 __all__ = [
     "resolve_dtype",
     "validate_all_finite",
+    "validate_finite_width",
     "validate_integer",
     "validate_ndim",
     "validate_noise_std",
@@ -75,6 +76,37 @@ def validate_all_finite(value: torch.Tensor, name: str) -> None:
     """
     if not torch.all(torch.isfinite(value)):
         msg = f"All the `{name}` values have to be finite"
+        raise ValueError(msg)
+
+
+def validate_finite_width(
+    low: torch.Tensor, high: torch.Tensor, low_name: str, high_name: str
+) -> None:
+    r"""Check that the width ``high - low`` of each range is finite.
+
+    The difference of two finite values can overflow their data type.
+
+    Args:
+        low: The tensor with the lower values.
+        high: The tensor with the upper values.
+        low_name: The variable name of ``low``.
+        high_name: The variable name of ``high``.
+
+    Raises:
+        ValueError: if at least one difference is ``nan`` or infinite.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.validation import validate_finite_width
+    >>> validate_finite_width(torch.tensor([1.0]), torch.tensor([2.0]), "low", "high")
+
+    ```
+    """
+    if not torch.all(torch.isfinite(high - low)):
+        msg = f"All the `{high_name} - {low_name}` values have to be finite"
         raise ValueError(msg)
 
 

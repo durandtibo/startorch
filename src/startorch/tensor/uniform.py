@@ -17,7 +17,7 @@ from startorch.tensor.base import (
     sample_float,
 )
 from startorch.utils.device import get_device
-from startorch.utils.validation import validate_integer
+from startorch.utils.validation import validate_finite_width, validate_integer
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -71,8 +71,8 @@ class Uniform(_UniformFamilyGenerator):
         high: The maximum value (exclusive).
 
     Raises:
-        ValueError: if a bound is not finite or ``high`` is lower than
-            ``low``.
+        ValueError: if a bound is not finite, ``high`` is lower than
+            ``low`` or ``high - low`` overflows the default data type.
 
     Example usage:
 
@@ -96,6 +96,11 @@ class Uniform(_UniformFamilyGenerator):
         low = resolve_parameter(low, "low")
         high = resolve_parameter(high, "high")
         super().__init__(uniform, low, high)
+        if isinstance(low, Full) and isinstance(high, Full):
+            # A constant generator draws no random number.
+            validate_finite_width(
+                sample_float(low, (1,), None), sample_float(high, (1,), None), "low", "high"
+            )
 
 
 class LogUniform(_UniformFamilyGenerator):
@@ -176,14 +181,18 @@ class AsinhUniform(_UniformFamilyGenerator):
 class Integer(TensorGenerator):
     r"""Implement a tensor generator that samples integers uniformly.
 
+    A range cannot have more than ``2**53`` integers, the number of
+    values that the ``float64`` uniform sample can reach.
+
     Args:
         low: The minimum value (inclusive). It is a number, a tensor
             generator or the configuration of a tensor generator.
         high: The maximum value (exclusive).
 
     Raises:
-        ValueError: if a bound is not an integer or ``low`` is not
-            lower than ``high``.
+        ValueError: if a bound is not an integer, ``low`` is not
+            lower than ``high`` or ``high - low`` is greater than
+            ``2**53``.
 
     Example usage:
 
@@ -228,11 +237,17 @@ def _validate_integer_range(low: torch.Tensor, high: torch.Tensor) -> None:
         high: The maximum values (exclusive).
 
     Raises:
-        ValueError: if a value is not an integer, or if a value of
-            ``low`` is not lower than its value in ``high``.
+        ValueError: if a value is not an integer, if a value of
+            ``low`` is not lower than its value in ``high``, or if a
+            range has more than ``2**53`` integers.
     """
     validate_integer(low, "low")
     validate_integer(high, "high")
     if torch.any(low >= high):
         msg = "All the `low` values have to be lower than their associated `high` values"
+        raise ValueError(msg)
+    width = high.long() - low.long()
+    # A negative width is an overflow of int64.
+    if torch.any((width < 0) | (width > 2**53)):
+        msg = "All the `high - low` values have to be lower or equal to 2**53"
         raise ValueError(msg)

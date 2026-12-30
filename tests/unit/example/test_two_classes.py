@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch import constants as ct
@@ -155,6 +155,12 @@ def test_circles_classification_different_random_seeds(noise_std: float) -> None
 def test_circles_incorrect_shuffle() -> None:
     with pytest.raises(TypeError, match=r"shuffle must be"):
         CirclesClassification(shuffle="no")
+
+
+@pytest.mark.parametrize("num_examples", [2, 4, 10, 11])
+def test_circles_classification_no_duplicated_point(num_examples: int) -> None:
+    data = CirclesClassification(shuffle=False).generate((num_examples,))
+    assert torch.unique(data[ct.FEATURE].round(decimals=4), dim=0).shape == (num_examples, 2)
 
 
 @pytest.mark.parametrize("size", [(0,), (2, 0), (4,), (2, 3)])
@@ -362,6 +368,23 @@ def test_circles_make_curves() -> None:
     assert objects_are_equal(
         (first, second), (torch.tensor([[1.0, 0.0]]), torch.tensor([[0.5, 0.0]]))
     )
+
+
+def test_circles_make_curves_excludes_the_full_turn() -> None:
+    first, second = CirclesClassification(factor=0.5)._make_curves(4, 2, device=torch.device("cpu"))
+    assert objects_are_allclose(
+        (first, second),
+        (
+            torch.tensor([[1.0, 0.0], [0.0, 1.0], [-1.0, 0.0], [0.0, -1.0]]),
+            torch.tensor([[0.5, 0.0], [-0.5, 0.0]]),
+        ),
+        atol=1e-6,
+    )
+
+
+def test_circles_make_curves_empty() -> None:
+    first, second = CirclesClassification()._make_curves(0, 0, device=torch.device("cpu"))
+    assert objects_are_equal((first, second), (torch.zeros(0, 2), torch.zeros(0, 2)))
 
 
 def test_moons_make_curves() -> None:

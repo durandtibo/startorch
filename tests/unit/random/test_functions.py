@@ -154,6 +154,11 @@ def test_uniform_incorrect_low_high() -> None:
         uniform(torch.full((1000,), 1.0), torch.full((1000,), 0.5))
 
 
+def test_uniform_range_overflow() -> None:
+    with pytest.raises(ValueError, match=r"`high - low` values have to be finite"):
+        uniform(torch.tensor([-3e38]), torch.tensor([3e38]))
+
+
 def test_uniform_shape_mismatch() -> None:
     with pytest.raises(
         ValueError, match=r"Incorrect shapes. The shapes of all the input tensors must be equal:"
