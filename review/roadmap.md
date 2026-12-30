@@ -296,3 +296,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Adding task          | #1115 |
 | MultiLabel           | #1116 |
 | LogisticMap          | #1117 |
+| Arithmetic task      | #1118 |
