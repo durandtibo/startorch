@@ -256,8 +256,9 @@ def _make_object(cls: type[Configurable]) -> Configurable:
     }
     if cls.__name__ == "Clamp":
         kwargs["min"] = 0.0
-    if cls.__name__ == "Binary":
+    if cls.__name__ == "Combine":
         kwargs["op"] = "add"
+        kwargs["inputs"] = ["a", "b"]
     if cls.__name__ == "Cat":
         kwargs["generators"] = [tensor.Uniform(), tensor.Uniform()]
         kwargs["changepoints"] = [1]

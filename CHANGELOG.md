@@ -37,6 +37,10 @@ there is one class for each behaviour.
 | `example.regression.get_uniform_weights`                                                  | `LinearRegression.create_uniform_weights`                       |
 | `startorch.random.bounded`, `discrete`, `infinite`, `semi_infinite`                       | `startorch.random` (or `startorch.random.functions`)            |
 | `uniform(low, high, rng)`, `poisson(rate, rng)`                                           | `uniform(low, high, rng=rng)`, `poisson(rate, rng=rng)`         |
+| `transformer.example.Binary(op, left, right, output)`                                     | `transformer.example.Combine(op, [left, right], output)`        |
+| `transformer.example.Linear`, `Wave`                                                      | `Combine("linear", ...)`, `Combine("sine_wave", ...)`           |
+| `transformer.example.Lut(weights, index, output)`                                         | `Apply(transformer.Lut(weights), index, output)`                |
+| `Identity(copy=...)`                                                                      | `Identity()`                                                    |
 | `startorch.base.is_config`                                                                | `coola.factory.is_object_config`                                |
 | `generator=` in `startorch.random` and `make_*`                                           | `rng=`                                                          |
 
@@ -66,7 +70,7 @@ there is one class for each behaviour.
 
 - `AutoRegressive` clamps to `max_abs_value` instead of using `fmod`.
 - `Vanilla` raises `ValueError` when the size does not fit in the data.
-- The `Binary` transformer takes exactly two keys and has no `rounding_mode`.
+- The `Binary` transformer takes exactly two keys and has no `rounding_mode` (now `Combine`).
 - The sampled period of `SineWavePeriodic` has no direct replacement.
 - `repr` and `str` of an object show one argument per line.
 - `resolve` calls a `_target_` only if it is known to build the expected class: a function needs a
@@ -85,3 +89,5 @@ there is one class for each behaviour.
 - Every generator of a `Choice` is called, so the keys, data type and trailing shape of its output do
   not depend on the draws. The values of some recipes change.
 - `Cat` raises `ValueError` on a change point outside `[previous, seq_len]` instead of clipping it.
+- `Identity` has no `copy` argument. The tensor version returns a clone, and the example version a
+  new dictionary with the same tensors.

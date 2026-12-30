@@ -4,7 +4,6 @@ from __future__ import annotations
 
 __all__ = ["Identity"]
 
-import copy as cp
 from typing import TYPE_CHECKING
 
 from startorch.transformer.base import ExampleTransformer
@@ -16,8 +15,8 @@ if TYPE_CHECKING:
 class Identity(ExampleTransformer):
     r"""Implement a transformer that returns its input.
 
-    Args:
-        copy: If ``True``, a deep copy of the input is returned.
+    The output is a new dictionary that contains the tensors of the
+    input, which are not copied.
 
     Example usage:
 
@@ -32,14 +31,10 @@ class Identity(ExampleTransformer):
     ```
     """
 
-    def __init__(self, copy: bool = True) -> None:
-        super().__init__()
-        self._copy = copy
-
     def transform(
         self,
         data: dict[str, torch.Tensor],
         *,
         rng: torch.Generator | None = None,  # noqa: ARG002
     ) -> dict[str, torch.Tensor]:
-        return cp.deepcopy(data) if self._copy else data
+        return data.copy()
