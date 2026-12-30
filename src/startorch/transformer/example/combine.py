@@ -1,0 +1,104 @@
+r"""Contain the transformer that combines several keys."""
+
+from __future__ import annotations
+
+from coola.validation import validate_in, validate_isinstance
+
+__all__ = ["COMBINE_OPS", "Combine"]
+
+from typing import TYPE_CHECKING
+
+import torch
+
+from startorch.transformer.base import ExampleTransformer
+from startorch.transformer.utils import add_item, validate_keys
+from startorch.utils.tensor import linear, sine_wave
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+
+COMBINE_OPS: dict[str, tuple[Callable[..., torch.Tensor], int]] = {
+    "add": (torch.add, 2),
+    "div": (torch.div, 2),
+    "fmod": (torch.fmod, 2),
+    "linear": (linear, 3),
+    "mul": (torch.mul, 2),
+    "sine_wave": (sine_wave, 4),
+    "sub": (torch.sub, 2),
+}
+r"""The operations that ``Combine`` can apply, with their number of
+inputs."""
+
+
+class Combine(ExampleTransformer):
+    r"""Implement a transformer that computes a new value from the values
+    of several keys.
+
+    The inputs of the operations are, in order:
+
+    - ``add``, ``sub``, ``mul``, ``div``, ``fmod``: the two operands.
+    - ``linear``: the value, the slope and the intercept, to compute
+      ``slope * value + intercept``.
+    - ``sine_wave``: the value, the frequency, the phase and the
+      amplitude, to compute
+      ``amplitude * sin(2 * pi * frequency * value + phase)``.
+
+    Args:
+        op: The name of the operation, a key of ``COMBINE_OPS``.
+        inputs: The keys of the inputs of the operation.
+        output: The key of the output tensor.
+        exist_ok: If ``False``, an exception is raised if the output key
+            already exists.
+
+    Raises:
+        ValueError: if ``op`` is not a key of ``COMBINE_OPS`` or the
+            number of inputs is not the one of the operation.
+        TypeError: if ``inputs`` is not a list or a tuple.
+        KeyError: at transformation, if an input key is missing, or if
+            the output key exists and ``exist_ok`` is ``False``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.transformer.example import Combine
+    >>> transformer = Combine("linear", inputs=["x", "a", "b"], output="y")
+    >>> transformer.transform(
+    ...     {"x": torch.tensor([2.0]), "a": torch.tensor([3.0]), "b": torch.tensor([1.0])}
+    ... )
+    {'x': tensor([2.]), 'a': tensor([3.]), 'b': tensor([1.]), 'y': tensor([7.])}
+
+    ```
+    """
+
+    def __init__(self, op: str, inputs: Sequence[str], output: str, exist_ok: bool = False) -> None:
+        super().__init__()
+        validate_in(op, tuple(sorted(COMBINE_OPS)), name="op")
+        self._op = op
+        validate_isinstance(inputs, (list, tuple), name="inputs")
+        num_inputs = COMBINE_OPS[op][1]
+        if len(inputs) != num_inputs:
+            msg = f"The operation {op!r} has {num_inputs} inputs but received {list(inputs)}"
+            raise ValueError(msg)
+        self._inputs = tuple(inputs)
+        self._output = output
+        validate_isinstance(exist_ok, bool, name="exist_ok")
+        self._exist_ok = exist_ok
+
+    def transform(
+        self,
+        data: dict[str, torch.Tensor],
+        *,
+        rng: torch.Generator | None = None,  # noqa: ARG002
+    ) -> dict[str, torch.Tensor]:
+        validate_keys(data=data, keys=self._inputs)
+        data = data.copy()
+        add_item(
+            data=data,
+            key=self._output,
+            value=COMBINE_OPS[self._op][0](*(data[key] for key in self._inputs)),
+            exist_ok=self._exist_ok,
+        )
+        return data

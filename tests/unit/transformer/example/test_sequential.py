@@ -3,7 +3,7 @@ from __future__ import annotations
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.transformer.example import Binary, Remove, Sequential
+from startorch.transformer.example import Combine, Remove, Sequential
 
 ################################
 #     Tests for Sequential     #
@@ -11,6 +11,6 @@ from startorch.transformer.example import Binary, Remove, Sequential
 
 
 def test_sequential_transform_order() -> None:
-    transformer = Sequential([Binary("add", left="a", right="a", output="b"), Remove(["a"])])
+    transformer = Sequential([Combine("add", inputs=["a", "a"], output="b"), Remove(["a"])])
     out = transformer.transform({"a": torch.ones(1)})
     assert objects_are_equal(out, {"b": torch.tensor([2.0])})

@@ -9,11 +9,11 @@ from startorch.transformer import Identity
 ##############################
 
 
+def test_identity_transform() -> None:
+    assert torch.equal(Identity().transform(torch.ones(2)), torch.ones(2))
+
+
 def test_identity_transform_copy() -> None:
     tensor = torch.ones(2)
-    assert Identity().transform(tensor) is not tensor
-
-
-def test_identity_transform_no_copy() -> None:
-    tensor = torch.ones(2)
-    assert Identity(copy=False).transform(tensor) is tensor
+    Identity().transform(tensor).fill_(2.0)
+    assert torch.equal(tensor, torch.ones(2))

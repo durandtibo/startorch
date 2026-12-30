@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+import pytest
+import torch
+from coola.equality import objects_are_equal
+
+from startorch.transformer.example import Combine
+
+#############################
+#     Tests for Combine     #
+#############################
+
+
+@pytest.mark.parametrize(
+    ("op", "expected"), [("add", 9.0), ("sub", 5.0), ("mul", 14.0), ("div", 3.5), ("fmod", 1.0)]
+)
+def test_combine_transform_two_inputs(op: str, expected: float) -> None:
+    data = {"a": torch.tensor([7.0]), "b": torch.tensor([2.0])}
+    out = Combine(op, inputs=["a", "b"], output="c").transform(data)
+    assert objects_are_equal(out, {**data, "c": torch.tensor([expected])})
+
+
+def test_combine_transform_linear() -> None:
+    data = {"x": torch.tensor([2.0]), "a": torch.tensor([3.0]), "b": torch.tensor([1.0])}
+    out = Combine("linear", inputs=["x", "a", "b"], output="y").transform(data)
+    assert objects_are_equal(out["y"], torch.tensor([7.0]))
+
+
+def test_combine_transform_sine_wave() -> None:
+    data = {
+        "t": torch.tensor([0.0, 1.0]),
+        "f": torch.tensor([0.25, 0.25]),
+        "p": torch.zeros(2),
+        "a": torch.tensor([2.0, 2.0]),
+    }
+    out = Combine("sine_wave", inputs=["t", "f", "p", "a"], output="y").transform(data)
+    assert torch.allclose(out["y"], torch.tensor([0.0, 2.0]))
+
+
+def test_combine_transform_does_not_change_data() -> None:
+    data = {"a": torch.tensor([7.0]), "b": torch.tensor([2.0])}
+    Combine("add", inputs=["a", "b"], output="a", exist_ok=True).transform(data)
+    assert objects_are_equal(data["a"], torch.tensor([7.0]))
+
+
+def test_combine_incorrect_op() -> None:
+    with pytest.raises(ValueError, match=r"op must be one of .* got 'nope'"):
+        Combine("nope", inputs=["a", "b"], output="c")
+
+
+@pytest.mark.parametrize(("op", "inputs"), [("add", ["a"]), ("linear", ["a", "b"])])
+def test_combine_incorrect_number_of_inputs(op: str, inputs: list[str]) -> None:
+    with pytest.raises(ValueError, match=r"inputs but received"):
+        Combine(op, inputs=inputs, output="c")
+
+
+def test_combine_inputs_string() -> None:
+    with pytest.raises(TypeError, match=r"inputs must be"):
+        Combine("add", inputs="ab", output="c")
+
+
+def test_combine_transform_missing_key() -> None:
+    with pytest.raises(KeyError, match=r"Missing key: b"):
+        Combine("add", inputs=["a", "b"], output="c").transform({"a": torch.ones(1)})
+
+
+def test_combine_incorrect_exist_ok() -> None:
+    with pytest.raises(TypeError, match=r"exist_ok must be"):
+        Combine("add", inputs=["a", "b"], output="c", exist_ok="no")
