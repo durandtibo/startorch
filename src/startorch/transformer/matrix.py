@@ -61,13 +61,17 @@ class Normalize(TensorTransformer):
 
 class MaskSquare(TensorTransformer):
     r"""Implement a tensor transformer that sets to 0 some values of each
-    row and column of a square matrix.
+    row and column of square matrices.
+
+    The input has the shape ``(*, n, n)``. Each matrix has its own mask.
 
     Args:
         num_mask: The number of values to mask in each row and column.
 
     Raises:
-        ValueError: if ``num_mask`` is negative.
+        ValueError: if ``num_mask`` is negative, or at transformation if
+            the input is not a batch of square matrices or ``num_mask``
+            is greater than ``n``.
 
     Example usage:
 
@@ -75,8 +79,13 @@ class MaskSquare(TensorTransformer):
 
     >>> import torch
     >>> from startorch.transformer import MaskSquare
-    >>> MaskSquare(num_mask=1).transform(torch.ones(3, 3))
-    tensor([[...]])
+    >>> transformer = MaskSquare(num_mask=3)
+    >>> transformer
+    MaskSquare(num_mask=3)
+    >>> out = transformer.transform(torch.ones(2, 4, 4))
+    >>> out.sum(dim=-1)
+    tensor([[1., 1., 1., 1.],
+            [1., 1., 1., 1.]])
 
     ```
     """
@@ -93,111 +102,44 @@ class MaskSquare(TensorTransformer):
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
-        return _mask_square_matrix(tensor, n=self._num_mask, rng=rng)
+        return _mask_square_matrices(tensor, num_mask=self._num_mask, rng=rng)
 
 
-def _circulant(vector: torch.Tensor) -> torch.Tensor:
-    r"""Return a circulant matrix of shape ``(n, n)``.
-
-    Args:
-        vector: The base vector of shape ``(n,)`` used to generate
-            the circulant matrix.
-
-    Returns:
-        A circulant matrix of shape ``(n, n)``.
-
-    Raises:
-        ValueError: if the input tensor is not a vector.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.transformer.matrix import _circulant
-    >>> c = _circulant(torch.arange(5))
-    >>> c
-    tensor([[0, 1, 2, 3, 4],
-            [4, 0, 1, 2, 3],
-            [3, 4, 0, 1, 2],
-            [2, 3, 4, 0, 1],
-            [1, 2, 3, 4, 0]])
-    >>> c = _circulant(torch.tensor([1, 2, 3, 0]))
-    >>> c
-    tensor([[1, 2, 3, 0],
-            [0, 1, 2, 3],
-            [3, 0, 1, 2],
-            [2, 3, 0, 1]])
-
-    ```
-    """
-    if vector.ndim != 1:
-        msg = f"Expected a vector but received a {vector.ndim}-d tensor"
-        raise ValueError(msg)
-    n = vector.shape[0]
-    if n == 0:
-        return vector.new_empty((0, 0))
-    return (
-        torch.cat(
-            [vector.flip((0,)), torch.narrow(vector.flip((0,)), dim=0, start=0, length=n - 1)],
-            dim=0,
-        )
-        .unfold(0, n, 1)
-        .flip((1,))
-    )
-
-
-def _mask_square_matrix(
-    matrix: torch.Tensor, n: int, mask_value: float = 0.0, rng: torch.Generator | None = None
+def _mask_square_matrices(
+    matrices: torch.Tensor, num_mask: int, *, rng: torch.Generator | None = None
 ) -> torch.Tensor:
-    r"""Mask some values of a square matrix.
+    r"""Set to 0 the same number of values in each row and column of
+    square matrices.
 
-    This function is designed to mask all the rows and columns
-    with the same number.
+    The mask of each matrix is a band of a circulant matrix whose rows
+    and columns are shuffled.
 
     Args:
-        matrix: The input tensor with the data to zero.
-            This input must be a 2D tensor.
-        n: The number of values to mask for each row.
-        mask_value: The value used to mask.
-        rng: An optional random number generator.
+        matrices: The matrices, of shape ``(*, n, n)``.
+        num_mask: The number of values to mask in each row and column.
+        rng: An optional random number generator. ``None`` means the
+            global generator of the device of ``matrices``.
 
     Returns:
-        The tensor with the masked values.
+        A new tensor with the masked values.
 
     Raises:
-        ValueError: if the number of dimension is not 2.
-        ValueError: if number of values to mask is incorrect.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.transformer.matrix import _mask_square_matrix
-    >>> _mask_square_matrix(torch.ones(4, 4), n=2)
-    tensor([[...]])
-
-    ```
+        ValueError: if the input is not a batch of square matrices or
+            ``num_mask`` is greater than ``n``.
     """
-    if matrix.ndim != 2:
-        msg = f"Expected a 2D tensor but received a tensor with {matrix.ndim} dimensions"
+    if matrices.ndim < 2 or matrices.shape[-1] != matrices.shape[-2]:
+        msg = f"Expected a tensor of shape (*, n, n) but received {tuple(matrices.shape)}"
         raise ValueError(msg)
-    n_rows, n_cols = matrix.shape
-    if n_rows != n_cols:
-        msg = f"Expected a square matrix but received {matrix.shape}"
+    size = matrices.shape[-1]
+    if num_mask > size:
+        msg = f"Incorrect number of values to mask: {num_mask}"
         raise ValueError(msg)
-    if n < 0 or n > n_cols:
-        msg = f"Incorrect number of values to mask: {n}"
-        raise ValueError(msg)
-    device = matrix.device if rng is None else rng.device
-    mask = _circulant(torch.arange(n_rows, device=device)) < n
-    # Shuffle rows and columns
-    mask = mask[torch.randperm(n_rows, generator=rng, device=device)]
-    mask = mask[:, torch.randperm(n_rows, generator=rng, device=device)].to(matrix.device)
-    return matrix.masked_scatter(
-        mask,
-        torch.full(
-            size=(n_rows, n_cols), fill_value=mask_value, dtype=matrix.dtype, device=matrix.device
-        ),
+    device = matrices.device if rng is None else rng.device
+    indices = torch.arange(size, device=device)
+    band = (indices.unsqueeze(1) - indices) % max(size, 1) < num_mask
+    rows, columns = (
+        torch.rand(matrices.shape[:-1], generator=rng, device=device).argsort(dim=-1)
+        for _ in range(2)
     )
+    mask = band[rows.unsqueeze(-1), columns.unsqueeze(-2)]
+    return matrices.masked_fill(mask.to(matrices.device), 0)
