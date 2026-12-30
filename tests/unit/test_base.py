@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib
 import inspect
 import pkgutil
+from functools import partial
 from typing import Any
 
 import pytest
@@ -11,7 +12,7 @@ from coola.factory import OBJECT_TARGET
 
 import startorch
 from startorch import example, tensor, transformer
-from startorch.base import Configurable, _format_value, _has_configurable, _is_classmethod_factory
+from startorch.base import Configurable, _format_value, _has_configurable
 from startorch.transformer import example as example_transformer
 
 CALLS: list[str] = []
@@ -21,10 +22,6 @@ class Point(Configurable):
     def __init__(self, x: Any, y: float = 0.0) -> None:
         self._x = x
         self._y = y
-
-    @classmethod
-    def origin(cls) -> Point:
-        return cls(0)
 
     @classmethod
     def record(cls):  # noqa: ANN206
@@ -122,22 +119,17 @@ def test_configurable_resolve_function_with_return_annotation() -> None:
     assert isinstance(point, Point)
 
 
-def test_configurable_resolve_classmethod_factory() -> None:
-    point = Point.resolve({OBJECT_TARGET: f"{__name__}.Point.origin"})
-    assert isinstance(point, Point)
+def test_configurable_resolve_classmethod_without_annotation_is_not_called() -> None:
+    CALLS.clear()
+    with pytest.raises(TypeError, match=r"it was not called"):
+        Point.resolve({OBJECT_TARGET: f"{__name__}.Point.record"})
+    assert CALLS == []
 
 
 def test_configurable_resolve_function_without_annotation_is_not_called() -> None:
     CALLS.clear()
     with pytest.raises(TypeError, match=r"it was not called"):
         Point.resolve({OBJECT_TARGET: f"{__name__}.record_call"})
-    assert CALLS == []
-
-
-def test_configurable_resolve_classmethod_without_annotation_is_not_called() -> None:
-    CALLS.clear()
-    with pytest.raises(TypeError, match=r"it was not called"):
-        Point.resolve({OBJECT_TARGET: f"{__name__}.Point.record"})
     assert CALLS == []
 
 
@@ -155,32 +147,6 @@ def test_configurable_resolve_qualified_name() -> None:
 def test_configurable_resolve_wrong_type(value: Any) -> None:
     with pytest.raises(TypeError, match=r"Received object is not a Point instance"):
         Point.resolve(value)
-
-
-#############################################
-#     Tests for _is_classmethod_factory     #
-#############################################
-
-
-@pytest.mark.parametrize("target", [f"{__name__}.Point.origin", f"{__name__}.Point3.origin"])
-def test_is_classmethod_factory_true(target: str) -> None:
-    assert _is_classmethod_factory({OBJECT_TARGET: target}, Point)
-
-
-@pytest.mark.parametrize(
-    "target", [f"{__name__}.Point", f"{__name__}.make_point", f"{__name__}.Point.record"]
-)
-def test_is_classmethod_factory_false(target: str) -> None:
-    assert not _is_classmethod_factory({OBJECT_TARGET: target}, Point)
-
-
-def test_is_classmethod_factory_other_class() -> None:
-    assert not _is_classmethod_factory({OBJECT_TARGET: f"{__name__}.Point.origin"}, NoArgument)
-
-
-@pytest.mark.parametrize("value", [1, None, {}, {"x": 1}, NoArgument()])
-def test_is_classmethod_factory_not_a_config(value: Any) -> None:
-    assert not _is_classmethod_factory(value, Point)
 
 
 #######################################
@@ -242,8 +208,8 @@ def _make_child(annotation: str) -> Configurable:
     factories = {
         "TensorGenerator": tensor.Uniform,
         "ExampleGenerator": example.SwissRoll,
-        "ExampleTransformer": example_transformer.Identity,
-        "TensorTransformer": transformer.Identity,
+        "ExampleTransformer": partial(example_transformer.Remove, ["a"]),
+        "TensorTransformer": transformer.Round,
     }
     name = next(part.strip() for part in annotation.split("|") if part.strip() in factories)
     return factories[name]()

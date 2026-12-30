@@ -34,20 +34,24 @@ there is one class for each behaviour.
 | `transformer.utils.check_input_keys`                                                      | `validate_keys`                                                   |
 | `utils.seed.setup_torch_generator`                                                        | removed                                                           |
 | `example.make_<name>(num_examples=n, ...)`                                                | `example.<Name>(...).generate((n,), rng=rng)`                     |
-| `example.regression.get_uniform_weights`                                                  | `LinearRegression.create_uniform_weights`                         |
+| `example.regression.get_uniform_weights`                                                  | `example.make_uniform_linear_regression`                          |
 | `startorch.random.bounded`, `discrete`, `infinite`, `semi_infinite`                       | `startorch.random` (or `startorch.random.functions`)              |
 | `uniform(low, high, rng)`, `poisson(rate, rng)`                                           | `uniform(low, high, rng=rng)`, `poisson(rate, rng=rng)`           |
 | `transformer.example.Binary(op, left, right, output)`                                     | `transformer.example.Combine(op, [left, right], output)`          |
 | `transformer.example.Linear`, `Wave`                                                      | `Combine("linear", ...)`, `Combine("sine_wave", ...)`             |
 | `transformer.example.Lut(weights, index, output)`                                         | `Apply(transformer.Lut(weights), index, output)`                  |
-| `Identity(copy=...)`                                                                      | `Identity()`                                                      |
+| `transformer.Identity`, `transformer.example.Identity`                                    | removed                                                           |
 | `utils.seed.get_torch_generator(seed)`                                                    | `coola.random.make_torch_generator(seed)`                         |
 | `utils.conversion.to_array`, `to_tensor`                                                  | `coola.utils.array.to_array`, `coola.utils.tensor.to_tensor`      |
 | `utils.conversion.to_tuple`, `utils.weight`, `mask_by_row`, `shapes_are_equal`            | removed                                                           |
 | `utils.tensor.circulant`                                                                  | `utils.mask.circulant`                                            |
-| `create_*_time_diff`, `create_uniform_time`                                               | `make_*_time_diff`, `make_uniform_time`                           |
-| `create_uniform_weights`, `create_linear_weights`, `create_exp_weights`                   | `make_uniform_weights`, `make_linear_weights`, `make_exp_weights` |
-| `create_uniform_centers`                                                                  | `make_uniform_centers`                                            |
+| `create_uniform_time`, `sequence.make_uniform_time(a, b)`                                 | `sequence.Sort(tensor.Uniform(a, b))`                             |
+| `create_<law>_time_diff`, `make_<law>_time_diff`                                          | `sequence.Cumsum(tensor.<Law>(...))`                              |
+| `create_<law>_constant_time_diff`, `make_<law>_constant_time_diff`                        | `sequence.Cumsum(sequence.Constant(tensor.<Law>(...)))`           |
+| `Multinomial.create_*_weights(n)`, `Multinomial.make_*_weights(n)`                        | `Multinomial(weights)`                                            |
+| `create_uniform_centers`, `BlobsClassification.make_uniform_centers`                      | `example.make_uniform_blobs`                                      |
+| `LinearRegression.make_uniform_weights`                                                   | `example.make_uniform_linear_regression`                          |
+| `sequence.Linear`, `SineWave`, `Vanilla`                                                  | `tensor.Linear`, `SineWave`, `Vanilla`                            |
 | `example.merge_by_time(batches)`                                                          | `example.Merge(generators)`                                       |
 | `sequence.make_markov_chain(...)`                                                         | `sequence.Markov(...).generate((batch, seq))`                     |
 | `startorch.base.is_config`                                                                | `coola.factory.is_object_config`                                  |
@@ -84,6 +88,8 @@ there is one class for each behaviour.
 - Check the size in the base classes of the generators, add `sequence.SequenceGenerator` (#1040).
 - Apply one device rule with `utils.device.get_device` and remove `example.Cache` (#1041).
 - Resolve and check the arguments once, at construction (#1042).
+- Move `Linear`, `SineWave` and `Vanilla` to `tensor` and remove the one-line factories and
+  `Identity` (#1044).
 
 ### Other behaviour changes
 
@@ -125,8 +131,9 @@ there is one class for each behaviour.
 - Every generator of a `Choice` is called, so the keys, data type and trailing shape of its output do
   not depend on the draws. The values of some recipes change.
 - `Cat` raises `ValueError` on a change point outside `[previous, seq_len]` instead of clipping it.
-- `Identity` has no `copy` argument. The tensor version returns a clone, and the example version a
-  new dictionary with the same tensors.
-- `constants.DEFAULT_SEED` is lower than `2**63`, so the data of `make_uniform_centers`,
-  `make_uniform_weights` and the default plots changes once.
+- The two `Identity` transformers are removed.
+- A configuration can only call a class or a function with a return type annotation: class methods
+  are not accepted.
+- `constants.DEFAULT_SEED` is lower than `2**63`, so the data of `make_uniform_blobs`,
+  `make_uniform_linear_regression` and the default plots changes once.
 - A seed given to `plot` has to be lower than `2**63`.

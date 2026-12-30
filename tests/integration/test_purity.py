@@ -8,7 +8,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch import example, sequence, tensor
+from startorch import example, tensor
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -23,10 +23,10 @@ def modify(output: Any) -> None:
 @pytest.mark.parametrize(
     "make",
     [
-        sequence.Vanilla,
-        lambda data: tensor.Add([sequence.Vanilla(data), 1.0]),
-        lambda data: tensor.Mul([sequence.Vanilla(data), 2.0]),
-        lambda data: tensor.Fmod(sequence.Vanilla(data), 2.0),
+        tensor.Vanilla,
+        lambda data: tensor.Add([tensor.Vanilla(data), 1.0]),
+        lambda data: tensor.Mul([tensor.Vanilla(data), 2.0]),
+        lambda data: tensor.Fmod(tensor.Vanilla(data), 2.0),
     ],
 )
 def test_sequence_generate_does_not_change_data(

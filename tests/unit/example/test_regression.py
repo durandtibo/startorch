@@ -8,7 +8,7 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch import constants as ct
-from startorch.example import LinearRegression
+from startorch.example import LinearRegression, make_uniform_linear_regression
 from startorch.example.regression import _get_uniform_weights
 
 SIZES = [1, 2, 4]
@@ -20,7 +20,7 @@ SIZES = [1, 2, 4]
 
 
 def test_linear_regression_str() -> None:
-    assert str(LinearRegression.make_uniform_weights()).startswith("LinearRegression(")
+    assert str(make_uniform_linear_regression()).startswith("LinearRegression(")
 
 
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
@@ -29,13 +29,13 @@ def test_linear_regression_incorrect_noise_std(noise_std: float) -> None:
         ValueError,
         match=r"noise_std must be greater than or equal to 0",
     ):
-        LinearRegression.make_uniform_weights(noise_std=noise_std)
+        make_uniform_linear_regression(noise_std=noise_std)
 
 
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("feature_size", [5, 8, 10])
 def test_linear_regression_generate(batch_size: int, feature_size: int) -> None:
-    data = LinearRegression.make_uniform_weights(feature_size=feature_size).generate((batch_size,))
+    data = make_uniform_linear_regression(feature_size=feature_size).generate((batch_size,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -49,7 +49,7 @@ def test_linear_regression_generate(batch_size: int, feature_size: int) -> None:
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
 @pytest.mark.parametrize("bias", [0.0, 1.0])
 def test_linear_regression_generate_same_random_seed(noise_std: float, bias: float) -> None:
-    generator = LinearRegression.make_uniform_weights(noise_std=noise_std, bias=bias)
+    generator = make_uniform_linear_regression(noise_std=noise_std, bias=bias)
     assert objects_are_equal(
         generator.generate((64,), rng=make_torch_generator(1)),
         generator.generate((64,), rng=make_torch_generator(1)),
@@ -59,7 +59,7 @@ def test_linear_regression_generate_same_random_seed(noise_std: float, bias: flo
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
 @pytest.mark.parametrize("bias", [0.0, 1.0])
 def test_linear_regression_generate_different_random_seeds(noise_std: float, bias: float) -> None:
-    generator = LinearRegression.make_uniform_weights(noise_std=noise_std, bias=bias)
+    generator = make_uniform_linear_regression(noise_std=noise_std, bias=bias)
     assert not objects_are_equal(
         generator.generate((64,), rng=make_torch_generator(1)),
         generator.generate((64,), rng=make_torch_generator(2)),

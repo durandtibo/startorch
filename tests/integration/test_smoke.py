@@ -19,7 +19,11 @@ from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch.base import Configurable
-from startorch.example import BlobsClassification, ExampleGenerator, LinearRegression
+from startorch.example import (
+    ExampleGenerator,
+    make_uniform_blobs,
+    make_uniform_linear_regression,
+)
 from startorch.tensor import TensorGenerator
 from startorch.transformer import ExampleTransformer, TensorTransformer
 
@@ -43,6 +47,9 @@ UNIFORM = config("tensor.Uniform")
 FIELDS = config("example.Fields", generators={"value": UNIFORM, "time": UNIFORM})
 
 TENSOR_GENERATORS = {
+    "tensor.Vanilla": {"data": [[1.0] * 8] * 4},
+    "tensor.SineWave": {"value": UNIFORM, "frequency": 1.0, "phase": 0.0, "amplitude": 2.0},
+    "tensor.Linear": {"value": UNIFORM, "slope": 2.0, "intercept": 1.0},
     "tensor.Add": {"terms": [UNIFORM, 1.0]},
     "tensor.AsinhUniform": {"low": 1.0, "high": 2.0},
     "tensor.Cauchy": {},
@@ -64,7 +71,7 @@ TENSOR_GENERATORS = {
     "tensor.Poisson": {},
     "tensor.Shaped": {"generator": UNIFORM, "feature_size": 2},
     "tensor.Sub": {"left": UNIFORM, "right": 2.0},
-    "tensor.Transform": {"generator": UNIFORM, "transformer": config("transformer.Identity")},
+    "tensor.Transform": {"generator": UNIFORM, "transformer": config("transformer.Round")},
     "tensor.Uniform": {},
     "sequence.Arange": {},
     "sequence.AutoRegressive": {
@@ -77,12 +84,9 @@ TENSOR_GENERATORS = {
     "sequence.Cat": {"generators": [0.0, UNIFORM], "changepoints": [0]},
     "sequence.Constant": {"generator": UNIFORM},
     "sequence.Cumsum": {"generator": UNIFORM},
-    "sequence.Linear": {"value": UNIFORM, "slope": 2.0, "intercept": 1.0},
     "sequence.Markov": {"transition": [[1, 1], [1, 1]]},
     "sequence.Periodic": {"generator": UNIFORM, "period": 2},
-    "sequence.SineWave": {"value": UNIFORM, "frequency": 1.0, "phase": 0.0, "amplitude": 2.0},
     "sequence.Sort": {"generator": UNIFORM},
-    "sequence.Vanilla": {"data": [[1.0] * 8] * 4},
     "sequence.Wiener": {},
 }
 
@@ -103,7 +107,7 @@ EXAMPLE_GENERATORS = {
     "example.SwissRoll": {"hole": True},
     "example.Transform": {
         "generator": FIELDS,
-        "transformer": config("transformer.example.Identity"),
+        "transformer": config("transformer.example.Remove", keys=["missing"], missing_ok=True),
     },
     "example.Union": {"generators": [FIELDS]},
     "example.Vanilla": {"data": {"value": [[1.0] * 8] * 4}},
@@ -114,7 +118,6 @@ TENSOR_TRANSFORMERS = {
     "transformer.Cast": {"dtype": "float32"},
     "transformer.Clamp": {"min": 0.0},
     "transformer.Exponential": {},
-    "transformer.Identity": {},
     "transformer.Logit": {},
     "transformer.Lut": {"weights": [1.0, 2.0]},
     "transformer.MaskSquare": {"num_mask": 1},
@@ -122,21 +125,22 @@ TENSOR_TRANSFORMERS = {
     "transformer.Poisson": {},
     "transformer.Pow": {"exponent": 2.0},
     "transformer.Round": {},
-    "transformer.Sequential": {"transformers": [config("transformer.Identity")]},
+    "transformer.Sequential": {"transformers": [config("transformer.Round")]},
     "transformer.Unary": {"op": "abs"},
 }
 
 EXAMPLE_TRANSFORMERS = {
     "transformer.example.Apply": {
-        "transformer": config("transformer.Identity"),
+        "transformer": config("transformer.Round"),
         "input": "a",
         "output": "c",
     },
     "transformer.example.Combine": {"op": "add", "inputs": ["a", "b"], "output": "c"},
-    "transformer.example.Identity": {},
     "transformer.example.Remove": {"keys": ["a"]},
     "transformer.example.Select": {"keys": ["a"]},
-    "transformer.example.Sequential": {"transformers": [config("transformer.example.Identity")]},
+    "transformer.example.Sequential": {
+        "transformers": [config("transformer.example.Remove", keys=["missing"], missing_ok=True)]
+    },
 }
 
 # The generators whose values are not of the default floating data type.
@@ -368,7 +372,7 @@ def test_example_generator_cpu_rng_default_device(name: str) -> None:
 @pytest.mark.usefixtures("default_device")
 @pytest.mark.parametrize(
     "factory",
-    [BlobsClassification.make_uniform_centers, LinearRegression.make_uniform_weights],
+    [make_uniform_blobs, make_uniform_linear_regression],
 )
 def test_seeded_factory_default_device(factory: Callable) -> None:
     assert factory().generate((8,))["feature"].shape[0] == 8

@@ -8,8 +8,7 @@ import inspect
 from abc import ABC
 from typing import Any, Self
 
-from coola.factory import OBJECT_TARGET, import_object, resolve_object
-from coola.factory.target import builds
+from coola.factory import resolve_object
 from coola.formatting.structure import str_indent
 
 
@@ -71,8 +70,8 @@ class Configurable(ABC):  # noqa: B024
         configuration.
 
         The target of a configuration is called only if it is known to
-        build an instance of this class: a class, or a function or a
-        class method with a return type annotation.
+        build an instance of this class: a class, or a function with a
+        return type annotation.
 
         Args:
             value: An object of this class, or a configuration with the
@@ -95,43 +94,7 @@ class Configurable(ABC):  # noqa: B024
 
         ```
         """
-        return resolve_object(value, cls, strict=not _is_classmethod_factory(value, cls))
-
-
-def _is_classmethod_factory(config: object, cls: type) -> bool:
-    r"""Indicate if a value is a configuration whose target is a class
-    method that builds an instance of a class.
-
-    ``coola`` reads the return type annotation of a function, not of a
-    class method, so the annotation of a class method is read here.
-
-    Args:
-        config: The value to check.
-        cls: The expected class.
-
-    Returns:
-        ``True`` if ``config`` is a configuration whose target is a
-            class method annotated to return a ``cls``, otherwise
-            ``False``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.base import _is_classmethod_factory
-    >>> from startorch.tensor import TensorGenerator
-    >>> _is_classmethod_factory(
-    ...     {"_target_": "startorch.tensor.Multinomial.make_uniform_weights"},
-    ...     TensorGenerator,
-    ... )
-    True
-
-    ```
-    """
-    if not (isinstance(config, dict) and OBJECT_TARGET in config):
-        return False
-    target = import_object(config[OBJECT_TARGET])
-    return inspect.ismethod(target) and builds(target.__func__, cls) is True
+        return resolve_object(value, cls, strict=True)
 
 
 def _has_configurable(value: object) -> bool:

@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import torch
 
-from startorch.sequence import Arange, SineWave
+from startorch.sequence import Arange
+from startorch.tensor import SineWave
 
 ##############################
 #     Tests for SineWave     #

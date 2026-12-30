@@ -36,7 +36,7 @@ class Vanilla(TensorGenerator):
     ```pycon
 
     >>> import torch
-    >>> from startorch.sequence import Vanilla
+    >>> from startorch.tensor import Vanilla
     >>> generator = Vanilla(torch.arange(20).view(4, 5))
     >>> generator.generate((2, 3))
     tensor([[0, 1, 2],

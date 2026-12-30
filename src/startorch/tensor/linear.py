@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 
 class Linear(TensorGenerator):
-    r"""Implement a sequence generator that computes ``slope * value +
+    r"""Implement a tensor generator that computes ``slope * value +
     intercept`` elementwise.
 
     Args:
@@ -28,7 +28,8 @@ class Linear(TensorGenerator):
 
     ```pycon
 
-    >>> from startorch.sequence import Arange, Linear
+    >>> from startorch.sequence import Arange
+    >>> from startorch.tensor import Linear
     >>> generator = Linear(value=Arange(), slope=2.0, intercept=1.0)
     >>> generator.generate((2, 4))
     tensor([[1., 3., 5., 7.],

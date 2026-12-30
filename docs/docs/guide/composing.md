@@ -62,7 +62,7 @@ The kind of the object is checked:
 
 ```pycon
 >>> from startorch.tensor import TensorGenerator
->>> TensorGenerator.resolve({"_target_": "startorch.transformer.Identity"})
+>>> TensorGenerator.resolve({"_target_": "startorch.transformer.Round"})
 Traceback (most recent call last):
 ...
 TypeError: ...

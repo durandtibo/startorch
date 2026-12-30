@@ -31,8 +31,8 @@ class Sequential(ExampleTransformer):
 
     >>> import torch
     >>> from startorch.transformer.example import Sequential
-    >>> from startorch.transformer.example import Identity, Select
-    >>> transformer = Sequential([Select(["a"]), Identity()])
+    >>> from startorch.transformer.example import Remove, Select
+    >>> transformer = Sequential([Select(["a", "b"]), Remove(["b"])])
     >>> transformer.transform({"a": torch.ones(2), "b": torch.ones(2)})
     {'a': tensor([1., 1.])}
 
