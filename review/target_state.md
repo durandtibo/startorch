@@ -278,7 +278,7 @@ one. Each step updates its tests, docs, notebooks and `CHANGELOG.md`.
 | Step | Branch                            | Change                                                                                                    | Fixes   | Breaking                               | PR    |
 | ---- | --------------------------------- | --------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------- | ----- |
 | 1    | `bugfix/strict-arguments`         | `SwissRoll.spin`, `Lut` indices, factory sizes, `cluster_std`, time of `Merge`, error of different keys.  | F1 - F4 | yes (errors)                           | #1051 |
-| 2    | `feat/batched-matrix-transformer` | Batched `MaskSquare`, 1D `Markov.init`, remove the dead checks of the two.                                | F5, F6  | yes (`Markov`, values of `MaskSquare`) | -     |
+| 2    | `feat/batched-matrix-transformer` | Batched `MaskSquare`, 1D `Markov.init`, remove the dead checks of the two.                                | F5, F6  | yes (`Markov`, values of `MaskSquare`) | #1052 |
 | 3    | `refactor/one-way-to-create`      | Remove `tensor.Linear` and `Fields.feature_size`.                                                         | F7      | yes                                    | -     |
 | 4    | `feat/regular-signatures`         | Keyword-only options, `Wiener(std)`, `rng` of the plots.                                                  | F8      | yes                                    | -     |
 | 5    | `refactor/share-generator-bases`  | The bases of section 3.3. No value changes.                                                               | F9      | no                                     | -     |

@@ -162,4 +162,4 @@ there is one class for each behaviour.
   different keys (#1051).
 - `MaskSquare` transforms batches of matrices `(*, n, n)` with one mask per matrix, and its values
   for a seed change. `Markov.init` has to have the shape `(num_states,)`: one initial distribution
-  per sequence is not supported any more (#PR).
+  per sequence is not supported any more (#1052).
