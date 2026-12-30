@@ -7,11 +7,9 @@ __all__ = ["NormalizeTransitionGenerator"]
 
 
 import torch
-from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.transition.base import (
     BaseTransitionGenerator,
-    setup_transition_generator,
 )
 
 
@@ -49,12 +47,8 @@ class NormalizeTransitionGenerator(BaseTransitionGenerator):
 
     def __init__(self, generator: BaseTransitionGenerator | dict, *, p: float = 2.0) -> None:
         super().__init__()
-        self._generator = setup_transition_generator(generator)
+        self._generator = BaseTransitionGenerator.resolve(generator)
         self._p = p
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"generator": self._generator, "p": self._p}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(
         self,

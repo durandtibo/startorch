@@ -73,14 +73,6 @@ class HypercubeClassificationExampleGenerator(BaseExampleGenerator):
         check_std(noise_std, "noise_std")
         self._noise_std = float(noise_std)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}("
-            f"num_classes={self._num_classes:,}, "
-            f"feature_size={self._feature_size:,}, "
-            f"noise_std={self._noise_std:,})"
-        )
-
     @property
     def num_classes(self) -> int:
         r"""The number of classes when the data are created."""

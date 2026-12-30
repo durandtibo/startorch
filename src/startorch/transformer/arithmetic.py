@@ -7,8 +7,6 @@ __all__ = ["AddTransformer", "DivTransformer", "MulTransformer", "SubTransformer
 import logging
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import repr_indent, repr_mapping
-
 from startorch.transformer.base import BaseTransformer
 from startorch.transformer.utils import add_item, check_input_keys
 
@@ -41,11 +39,7 @@ class AddTransformer(BaseTransformer):
     >>> from startorch.transformer import AddTransformer
     >>> transformer = AddTransformer(inputs=["input1", "input2"], output="output")
     >>> transformer
-    AddTransformer(
-      (inputs): ('input1', 'input2')
-      (output): output
-      (exist_ok): False
-    )
+    AddTransformer(inputs=('input1', 'input2'), output='output', exist_ok=False)
     >>> data = {
     ...     "input1": torch.tensor([[0.0, -1.0, 2.0], [-4.0, 5.0, -6.0]]),
     ...     "input2": torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]),
@@ -73,18 +67,6 @@ class AddTransformer(BaseTransformer):
         self._inputs = tuple(inputs)
         self._output = output
         self._exist_ok = exist_ok
-
-    def __repr__(self) -> str:
-        args = repr_indent(
-            repr_mapping(
-                {
-                    "inputs": self._inputs,
-                    "output": self._output,
-                    "exist_ok": self._exist_ok,
-                }
-            )
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def transform(
         self,
@@ -130,7 +112,8 @@ class DivTransformer(BaseTransformer):
     >>> from startorch.transformer import DivTransformer
     >>> transformer = DivTransformer(dividend="input1", divisor="input2", output="output")
     >>> transformer
-    DivTransformer(dividend=input1, divisor=input2, output=output, rounding_mode=None, exist_ok=False)
+    DivTransformer(dividend='input1', divisor='input2', output='output', rounding_mode=None,
+    exist_ok=False)
     >>> data = {
     ...     "input1": torch.tensor([[0.0, -1.0, 2.0], [-4.0, 5.0, -6.0]]),
     ...     "input2": torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]),
@@ -159,13 +142,6 @@ class DivTransformer(BaseTransformer):
         self._output = output
         self._rounding_mode = rounding_mode
         self._exist_ok = exist_ok
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(dividend={self._dividend}, "
-            f"divisor={self._divisor}, output={self._output}, "
-            f"rounding_mode={self._rounding_mode}, exist_ok={self._exist_ok})"
-        )
 
     def transform(
         self,
@@ -207,7 +183,7 @@ class FmodTransformer(BaseTransformer):
     >>> from startorch.transformer import FmodTransformer
     >>> transformer = FmodTransformer(dividend="input1", divisor="input2", output="output")
     >>> transformer
-    FmodTransformer(dividend=input1, divisor=input2, output=output, exist_ok=False)
+    FmodTransformer(dividend='input1', divisor='input2', output='output', exist_ok=False)
     >>> data = {
     ...     "input1": torch.tensor([[0.0, -1.0, 2.0], [-3.0, 6.0, -7.0]]),
     ...     "input2": torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]),
@@ -234,13 +210,6 @@ class FmodTransformer(BaseTransformer):
         self._divisor = divisor
         self._output = output
         self._exist_ok = exist_ok
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(dividend={self._dividend}, "
-            f"divisor={self._divisor}, output={self._output}, "
-            f"exist_ok={self._exist_ok})"
-        )
 
     def transform(
         self,
@@ -280,11 +249,7 @@ class MulTransformer(BaseTransformer):
     >>> from startorch.transformer import MulTransformer
     >>> transformer = MulTransformer(inputs=["input1", "input2"], output="output")
     >>> transformer
-    MulTransformer(
-      (inputs): ('input1', 'input2')
-      (output): output
-      (exist_ok): False
-    )
+    MulTransformer(inputs=('input1', 'input2'), output='output', exist_ok=False)
     >>> data = {
     ...     "input1": torch.tensor([[0.0, -1.0, 2.0], [-4.0, 5.0, -6.0]]),
     ...     "input2": torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]),
@@ -312,18 +277,6 @@ class MulTransformer(BaseTransformer):
         self._inputs = tuple(inputs)
         self._output = output
         self._exist_ok = exist_ok
-
-    def __repr__(self) -> str:
-        args = repr_indent(
-            repr_mapping(
-                {
-                    "inputs": self._inputs,
-                    "output": self._output,
-                    "exist_ok": self._exist_ok,
-                }
-            )
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def transform(
         self,
@@ -363,7 +316,7 @@ class SubTransformer(BaseTransformer):
     >>> from startorch.transformer import SubTransformer
     >>> transformer = SubTransformer(minuend="input1", subtrahend="input2", output="output")
     >>> transformer
-    SubTransformer(minuend=input1, subtrahend=input2, output=output, exist_ok=False)
+    SubTransformer(minuend='input1', subtrahend='input2', output='output', exist_ok=False)
     >>> data = {
     ...     "input1": torch.tensor([[0.0, -1.0, 2.0], [-4.0, 5.0, -6.0]]),
     ...     "input2": torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]),
@@ -390,12 +343,6 @@ class SubTransformer(BaseTransformer):
         self._subtrahend = subtrahend
         self._output = output
         self._exist_ok = exist_ok
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(minuend={self._minuend}, "
-            f"subtrahend={self._subtrahend}, output={self._output}, exist_ok={self._exist_ok})"
-        )
 
     def transform(
         self,

@@ -3,42 +3,46 @@ from __future__ import annotations
 import pytest
 from coola.factory import OBJECT_TARGET
 
+from startorch.base import is_config
 from startorch.example import (
+    BaseExampleGenerator,
     HypercubeClassification,
-    is_example_generator_config,
-    setup_example_generator,
 )
 
-#################################################
-#     Tests for is_example_generator_config     #
-#################################################
+#########################################################
+#     Tests for is_config with BaseExampleGenerator     #
+#########################################################
 
 
-def test_is_example_generator_config_true() -> None:
-    assert is_example_generator_config({OBJECT_TARGET: "startorch.example.HypercubeClassification"})
+def test_is_config_example_generator_true() -> None:
+    assert is_config(
+        {OBJECT_TARGET: "startorch.example.HypercubeClassification"}, BaseExampleGenerator
+    )
 
 
-def test_is_example_generator_config_false() -> None:
-    assert not is_example_generator_config({OBJECT_TARGET: "torch.nn.Identity"})
+def test_is_config_example_generator_false() -> None:
+    assert not is_config({OBJECT_TARGET: "torch.nn.Identity"}, BaseExampleGenerator)
 
 
-##############################################
-#     Tests for setup_example_generator     #
-##############################################
+##################################################
+#     Tests for BaseExampleGenerator.resolve     #
+##################################################
 
 
-def test_setup_example_generator_object() -> None:
+def test_example_generator_resolve_object() -> None:
     generator = HypercubeClassification()
-    assert setup_example_generator(generator) is generator
+    assert BaseExampleGenerator.resolve(generator) is generator
 
 
-def test_setup_example_generator_dict() -> None:
+def test_example_generator_resolve_dict() -> None:
     assert isinstance(
-        setup_example_generator({OBJECT_TARGET: "startorch.example.HypercubeClassification"}),
+        BaseExampleGenerator.resolve({OBJECT_TARGET: "startorch.example.HypercubeClassification"}),
         HypercubeClassification,
     )
 
 
-def test_setup_example_generator_incorrect_type() -> None:
+def test_example_generator_resolve_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"Received object is not a"):
-        setup_example_generator({OBJECT_TARGET: "startorch.tensor.RandInt", "low": 0, "high": 10})
+        BaseExampleGenerator.resolve(
+            {OBJECT_TARGET: "startorch.tensor.RandInt", "low": 0, "high": 10}
+        )

@@ -30,7 +30,6 @@ __all__ = [
     "TimeSeriesExampleGenerator",
     "TransformExampleGenerator",
     "VanillaExampleGenerator",
-    "is_example_generator_config",
     "make_blobs_classification",
     "make_circles_classification",
     "make_friedman1_regression",
@@ -41,13 +40,10 @@ __all__ = [
     "make_moons_classification",
     "make_sparse_uncorrelated_regression",
     "make_swiss_roll",
-    "setup_example_generator",
 ]
 
 from startorch.example.base import (
     BaseExampleGenerator,
-    is_example_generator_config,
-    setup_example_generator,
 )
 from startorch.example.blobs import (
     BlobsClassificationExampleGenerator,

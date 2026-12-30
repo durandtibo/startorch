@@ -8,9 +8,9 @@ __all__ = ["TensorTimeSeriesGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 from startorch.timeseries.base import BaseTimeSeriesGenerator
 
 if TYPE_CHECKING:
@@ -36,8 +36,10 @@ class TensorTimeSeriesGenerator(BaseTimeSeriesGenerator):
     >>> generator = TensorTimeSeriesGenerator({"value": RandUniform(), "time": RandUniform()})
     >>> generator
     TensorTimeSeriesGenerator(
-      (value): RandUniformTensorGenerator(low=0.0, high=1.0)
-      (time): RandUniformTensorGenerator(low=0.0, high=1.0)
+      (generators): {
+          (value): RandUniformTensorGenerator(low=0.0, high=1.0)
+          (time): RandUniformTensorGenerator(low=0.0, high=1.0)
+        }
       (size): ()
     )
     >>> generator.generate(seq_len=12, batch_size=4)
@@ -53,13 +55,9 @@ class TensorTimeSeriesGenerator(BaseTimeSeriesGenerator):
     ) -> None:
         super().__init__()
         self._generators = {
-            key: setup_tensor_generator(generator) for key, generator in generators.items()
+            key: BaseTensorGenerator.resolve(generator) for key, generator in generators.items()
         }
         self._size = tuple(size)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping(self._generators | {"size": self._size}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

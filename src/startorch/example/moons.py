@@ -64,12 +64,6 @@ class MoonsClassificationExampleGenerator(BaseExampleGenerator):
         check_interval(ratio, low=0.0, high=1.0, name="ratio")
         self._ratio = float(ratio)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(shuffle={self._shuffle}, "
-            f"noise_std={self._noise_std}, ratio={self._ratio})"
-        )
-
     @property
     def noise_std(self) -> float:
         r"""The standard deviation of the Gaussian noise."""

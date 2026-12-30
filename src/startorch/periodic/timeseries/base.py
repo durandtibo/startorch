@@ -5,17 +5,12 @@ from __future__ import annotations
 
 __all__ = [
     "BasePeriodicTimeSeriesGenerator",
-    "is_periodic_timeseries_generator_config",
-    "setup_periodic_timeseries_generator",
 ]
 
-import logging
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from typing import TYPE_CHECKING
 
-from coola.factory import is_object_config, resolve_object
-
-from startorch.utils.format import str_target_object
+from startorch.base import Configurable
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
@@ -23,10 +18,7 @@ if TYPE_CHECKING:
     import torch
 
 
-logger = logging.getLogger(__name__)
-
-
-class BasePeriodicTimeSeriesGenerator(ABC):
+class BasePeriodicTimeSeriesGenerator(Configurable):
     r"""Define the base class to generate periodic time series.
 
     A child class has to implement the ``generate`` method.
@@ -44,8 +36,10 @@ class BasePeriodicTimeSeriesGenerator(ABC):
     >>> generator
     RepeatPeriodicTimeSeriesGenerator(
       (generator): SequenceTimeSeriesGenerator(
-          (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-          (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+          (generators): {
+              (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+              (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+            }
         )
     )
     >>> generator.generate(seq_len=12, period=4, batch_size=4)
@@ -85,97 +79,3 @@ class BasePeriodicTimeSeriesGenerator(ABC):
 
         ```
         """
-
-
-def is_periodic_timeseries_generator_config(config: dict) -> bool:
-    r"""Indicate if the input configuration is a configuration for a
-    ``BasePeriodicTimeSeriesGenerator``.
-
-    This function only checks if the value of the key  ``_target_``
-    is valid. It does not check the other values. If ``_target_``
-    indicates a function, the returned type hint is used to check
-    the class.
-
-    Args:
-        config: The configuration to check.
-
-    Returns:
-        ``True`` if the input configuration is a configuration
-            for a ``BasePeriodicTimeSeriesGenerator`` object.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.periodic.timeseries import is_periodic_timeseries_generator_config
-    >>> is_periodic_timeseries_generator_config(
-    ...     {
-    ...         "_target_": "startorch.periodic.timeseries.Repeat",
-    ...         "generator": {
-    ...             "_target_": "startorch.timeseries.SequenceTimeSeriesGenerator",
-    ...             "generators": {
-    ...                 "value": {"_target_": "startorch.sequence.RandUniform"},
-    ...                 "time": {"_target_": "startorch.sequence.RandUniform"},
-    ...             },
-    ...         },
-    ...     }
-    ... )
-    True
-
-    ```
-    """
-    return is_object_config(config, BasePeriodicTimeSeriesGenerator)
-
-
-def setup_periodic_timeseries_generator(
-    generator: BasePeriodicTimeSeriesGenerator | dict,
-) -> BasePeriodicTimeSeriesGenerator:
-    r"""Set up a periodic time series generator.
-
-    The time series generator is instantiated from its configuration by
-    using the ``BasePeriodicTimeSeriesGenerator`` factory function.
-
-    Args:
-        generator: A periodic time series generator or its
-            configuration.
-
-    Returns:
-        A periodic time series generator.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.periodic.timeseries import setup_periodic_timeseries_generator
-    >>> setup_periodic_timeseries_generator(
-    ...     {
-    ...         "_target_": "startorch.periodic.timeseries.Repeat",
-    ...         "generator": {
-    ...             "_target_": "startorch.timeseries.SequenceTimeSeriesGenerator",
-    ...             "generators": {
-    ...                 "value": {"_target_": "startorch.sequence.RandUniform"},
-    ...                 "time": {"_target_": "startorch.sequence.RandUniform"},
-    ...             },
-    ...         },
-    ...     }
-    ... )
-    RepeatPeriodicTimeSeriesGenerator(
-      (generator): SequenceTimeSeriesGenerator(
-          (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-          (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-        )
-    )
-
-    ```
-    """
-    if isinstance(generator, dict):
-        logger.info(
-            "Initializing a periodic time series generator from its configuration... %s",
-            str_target_object(generator),
-        )
-        generator = resolve_object(generator, BasePeriodicTimeSeriesGenerator)
-    if not isinstance(generator, BasePeriodicTimeSeriesGenerator):
-        logger.warning(
-            "generator is not a `BasePeriodicTimeSeriesGenerator` (received: %s)", type(generator)
-        )
-    return generator

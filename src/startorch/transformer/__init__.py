@@ -34,9 +34,7 @@ __all__ = [
     "Sub",
     "SubTransformer",
     "TensorTransformer",
-    "is_transformer_config",
     "linear",
-    "setup_transformer",
     "sine_wave",
 ]
 
@@ -55,8 +53,6 @@ from startorch.transformer.arithmetic import (
 from startorch.transformer.base import (
     BaseTensorTransformer,
     BaseTransformer,
-    is_transformer_config,
-    setup_transformer,
 )
 from startorch.transformer.exponential import (
     ExponentialTransformer,

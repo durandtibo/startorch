@@ -36,7 +36,7 @@ class PoissonTransformer(BaseTensorTransformer):
     >>> from startorch.transformer import Poisson
     >>> transformer = Poisson(rate="rate", output="output")
     >>> transformer
-    PoissonTransformer(rate=rate, output=output, exist_ok=False)
+    PoissonTransformer(rate='rate', output='output', exist_ok=False)
     >>> data = {"rate": torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])}
     >>> out = transformer.transform(data)
     >>> out
@@ -50,12 +50,7 @@ class PoissonTransformer(BaseTensorTransformer):
 
     def __init__(self, *, rate: str, output: str, exist_ok: bool = False) -> None:
         super().__init__(input=rate, output=output, exist_ok=exist_ok)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(rate={self._input}, "
-            f"output={self._output}, exist_ok={self._exist_ok})"
-        )
+        self._rate = rate
 
     def _transform(
         self,

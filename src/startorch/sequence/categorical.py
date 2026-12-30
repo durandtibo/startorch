@@ -37,7 +37,7 @@ class MultinomialSequenceGenerator(BaseSequenceGenerator):
     >>> from startorch.sequence import Multinomial
     >>> generator = Multinomial(weights=torch.ones(5))
     >>> generator
-    MultinomialSequenceGenerator(num_categories=5, feature_size=(1,))
+    MultinomialSequenceGenerator(weights=tensor([1., 1., 1., 1., 1.]), feature_size=(1,))
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
 
@@ -50,14 +50,9 @@ class MultinomialSequenceGenerator(BaseSequenceGenerator):
         feature_size: tuple[int, ...] | list[int] | int = 1,
     ) -> None:
         super().__init__()
+        self._weights = weights
         self._probabilities = prepare_probabilities(weights)
         self._feature_size = to_tuple(feature_size)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(num_categories={self._probabilities.numel()}, "
-            f"feature_size={self._feature_size})"
-        )
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -168,12 +163,6 @@ class UniformCategoricalSequenceGenerator(BaseSequenceGenerator):
             raise ValueError(msg)
         self._num_categories = int(num_categories)
         self._feature_size = to_tuple(feature_size)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(num_categories={self._num_categories}, "
-            f"feature_size={self._feature_size})"
-        )
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

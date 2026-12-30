@@ -3,42 +3,44 @@ from __future__ import annotations
 import pytest
 from coola.factory import OBJECT_TARGET
 
+from startorch.base import is_config
 from startorch.sequence import (
+    BaseSequenceGenerator,
     RandUniform,
-    is_sequence_generator_config,
-    setup_sequence_generator,
 )
 
-##################################################
-#     Tests for is_sequence_generator_config     #
-##################################################
+##########################################################
+#     Tests for is_config with BaseSequenceGenerator     #
+##########################################################
 
 
-def test_is_sequence_generator_config_true() -> None:
-    assert is_sequence_generator_config({OBJECT_TARGET: "startorch.sequence.RandUniform"})
+def test_is_config_sequence_generator_true() -> None:
+    assert is_config({OBJECT_TARGET: "startorch.sequence.RandUniform"}, BaseSequenceGenerator)
 
 
-def test_is_sequence_generator_config_false() -> None:
-    assert not is_sequence_generator_config({OBJECT_TARGET: "torch.nn.Identity"})
+def test_is_config_sequence_generator_false() -> None:
+    assert not is_config({OBJECT_TARGET: "torch.nn.Identity"}, BaseSequenceGenerator)
 
 
-##############################################
-#     Tests for setup_sequence_generator     #
-##############################################
+###################################################
+#     Tests for BaseSequenceGenerator.resolve     #
+###################################################
 
 
-def test_setup_sequence_generator_object() -> None:
+def test_sequence_generator_resolve_object() -> None:
     generator = RandUniform()
-    assert setup_sequence_generator(generator) is generator
+    assert BaseSequenceGenerator.resolve(generator) is generator
 
 
-def test_setup_sequence_generator_dict() -> None:
+def test_sequence_generator_resolve_dict() -> None:
     assert isinstance(
-        setup_sequence_generator({OBJECT_TARGET: "startorch.sequence.RandUniform"}),
+        BaseSequenceGenerator.resolve({OBJECT_TARGET: "startorch.sequence.RandUniform"}),
         RandUniform,
     )
 
 
-def test_setup_sequence_generator_incorrect_type() -> None:
+def test_sequence_generator_resolve_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"Received object is not a"):
-        setup_sequence_generator({OBJECT_TARGET: "startorch.tensor.RandInt", "low": 0, "high": 10})
+        BaseSequenceGenerator.resolve(
+            {OBJECT_TARGET: "startorch.tensor.RandInt", "low": 0, "high": 10}
+        )

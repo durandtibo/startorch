@@ -38,7 +38,7 @@ class TimeSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Time(RandUniform())
     >>> generator
     TimeSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])
@@ -73,11 +73,12 @@ class TimeSequenceGenerator(BaseWrapperSequenceGenerator):
         >>> generator = Time.create_exponential_constant_time_diff()
         >>> generator
         TimeSequenceGenerator(
-          (sequence): CumsumSequenceGenerator(
-              (sequence): ConstantSequenceGenerator(
-                  (sequence): ExponentialSequenceGenerator(
+          (generator): CumsumSequenceGenerator(
+              (generator): ConstantSequenceGenerator(
+                  (generator): ExponentialSequenceGenerator(
                       (rate): ConstantSequenceGenerator(
-                          (sequence): RandUniformSequenceGenerator(low=1.0, high=1.0, feature_size=(1,))
+                          (generator): RandUniformSequenceGenerator(low=1.0, high=1.0,
+        feature_size=(1,))
                         )
                     )
                 )
@@ -122,10 +123,11 @@ class TimeSequenceGenerator(BaseWrapperSequenceGenerator):
         >>> generator = Time.create_exponential_time_diff()
         >>> generator
         TimeSequenceGenerator(
-          (sequence): CumsumSequenceGenerator(
-              (sequence): ExponentialSequenceGenerator(
+          (generator): CumsumSequenceGenerator(
+              (generator): ExponentialSequenceGenerator(
                   (rate): ConstantSequenceGenerator(
-                      (sequence): RandUniformSequenceGenerator(low=1.0, high=1.0, feature_size=(1,))
+                      (generator): RandUniformSequenceGenerator(low=1.0, high=1.0,
+        feature_size=(1,))
                     )
                 )
             )
@@ -167,9 +169,9 @@ class TimeSequenceGenerator(BaseWrapperSequenceGenerator):
         >>> generator = Time.create_poisson_constant_time_diff()
         >>> generator
         TimeSequenceGenerator(
-          (sequence): CumsumSequenceGenerator(
-              (sequence): ConstantSequenceGenerator(
-                  (sequence): RandPoissonSequenceGenerator(rate=1.0, feature_size=(1,))
+          (generator): CumsumSequenceGenerator(
+              (generator): ConstantSequenceGenerator(
+                  (generator): RandPoissonSequenceGenerator(rate=1.0, feature_size=(1,))
                 )
             )
         )
@@ -205,8 +207,8 @@ class TimeSequenceGenerator(BaseWrapperSequenceGenerator):
         >>> generator = Time.create_poisson_time_diff()
         >>> generator
         TimeSequenceGenerator(
-          (sequence): CumsumSequenceGenerator(
-              (sequence): RandPoissonSequenceGenerator(rate=1.0, feature_size=(1,))
+          (generator): CumsumSequenceGenerator(
+              (generator): RandPoissonSequenceGenerator(rate=1.0, feature_size=(1,))
             )
         )
         >>> generator.generate(seq_len=12, batch_size=4)
@@ -248,9 +250,9 @@ class TimeSequenceGenerator(BaseWrapperSequenceGenerator):
         >>> generator = Time.create_uniform_constant_time_diff()
         >>> generator
         TimeSequenceGenerator(
-          (sequence): CumsumSequenceGenerator(
-              (sequence): ConstantSequenceGenerator(
-                  (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+          (generator): CumsumSequenceGenerator(
+              (generator): ConstantSequenceGenerator(
+                  (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
                 )
             )
         )
@@ -305,8 +307,8 @@ class TimeSequenceGenerator(BaseWrapperSequenceGenerator):
         >>> generator = Time.create_uniform_time_diff()
         >>> generator
         TimeSequenceGenerator(
-          (sequence): CumsumSequenceGenerator(
-              (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+          (generator): CumsumSequenceGenerator(
+              (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
             )
         )
         >>> generator.generate(seq_len=12, batch_size=4)
@@ -356,8 +358,9 @@ class TimeSequenceGenerator(BaseWrapperSequenceGenerator):
             >>> generator = Time.create_uniform_time()
             >>> generator
             TimeSequenceGenerator(
-              (sequence): SortSequenceGenerator(
-                  (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+              (generator): SortSequenceGenerator(
+                  (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+                  (descending): False
                 )
             )
             >>> generator.generate(seq_len=12, batch_size=4)

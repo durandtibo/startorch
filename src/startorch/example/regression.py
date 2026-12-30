@@ -49,7 +49,20 @@ class LinearRegressionExampleGenerator(BaseExampleGenerator):
     >>> from startorch.example import LinearRegression
     >>> generator = LinearRegression.create_uniform_weights()
     >>> generator
-    LinearRegressionExampleGenerator(feature_size=100, bias=0.0, noise_std=0.0)
+    LinearRegressionExampleGenerator(weights=tensor([75.6938,  0.0000,  0.0000,  0.0000, 75.8978,
+     0.0000,  0.0000,  0.0000,
+            74.9089,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+             0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+             0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+             0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+             0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  5.9617,
+             0.0000, 64.7928,  0.0000,  0.0000,  0.0000, 27.8551,  0.0000,  0.0000,
+             5.1133,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+             0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+             0.0000,  0.0000,  0.0000, 69.2682,  0.0000,  0.0000,  0.0000,  0.0000,
+             0.0000, 61.0736,  0.0000, 13.6213,  0.0000,  0.0000,  0.0000,  0.0000,
+             0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+             0.0000,  0.0000,  0.0000,  0.0000]), bias=0.0, noise_std=0.0)
     >>> batch = generator.generate(batch_size=10)
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
@@ -70,12 +83,6 @@ class LinearRegressionExampleGenerator(BaseExampleGenerator):
 
         check_std(noise_std, "noise_std")
         self._noise_std = float(noise_std)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(feature_size={self.feature_size:,}, "
-            f"bias={self._bias}, noise_std={self._noise_std:,})"
-        )
 
     @property
     def bias(self) -> float:

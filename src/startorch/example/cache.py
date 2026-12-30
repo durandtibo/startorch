@@ -8,9 +8,9 @@ __all__ = ["CacheExampleGenerator"]
 import copy
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
-from startorch.example.base import BaseExampleGenerator, setup_example_generator
+from startorch.example.base import (
+    BaseExampleGenerator,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
@@ -50,16 +50,12 @@ class CacheExampleGenerator(BaseExampleGenerator):
 
     def __init__(self, generator: BaseExampleGenerator | dict, deepcopy: bool = False) -> None:
         super().__init__()
-        self._generator = setup_example_generator(generator)
+        self._generator = BaseExampleGenerator.resolve(generator)
         self._deepcopy = bool(deepcopy)
 
         # This variable is used to store the cached value.
         self._cache = None
         self._cache_batch_size = 0
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"generator": self._generator, "deepcopy": self._deepcopy}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(
         self, batch_size: int = 1, rng: torch.Generator | None = None

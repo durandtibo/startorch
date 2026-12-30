@@ -7,10 +7,11 @@ __all__ = ["PoissonTensorGenerator", "RandPoissonTensorGenerator"]
 
 
 import torch
-from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.random import rand_poisson
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 
 
 class PoissonTensorGenerator(BaseTensorGenerator):
@@ -43,11 +44,7 @@ class PoissonTensorGenerator(BaseTensorGenerator):
 
     def __init__(self, rate: BaseTensorGenerator | dict) -> None:
         super().__init__()
-        self._rate = setup_tensor_generator(rate)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"rate": self._rate}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._rate = BaseTensorGenerator.resolve(rate)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return torch.poisson(self._rate.generate(size=size, rng=rng), generator=rng)
@@ -84,9 +81,6 @@ class RandPoissonTensorGenerator(BaseTensorGenerator):
             msg = f"rate has to be greater than 0 (received: {rate})"
             raise ValueError(msg)
         self._rate = float(rate)
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(rate={self._rate})"
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return rand_poisson(size=size, rate=self._rate, generator=rng)

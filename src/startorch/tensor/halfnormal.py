@@ -12,15 +12,15 @@ __all__ = [
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.random import (
     half_normal,
     rand_half_normal,
     rand_trunc_half_normal,
     trunc_half_normal,
 )
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 
 if TYPE_CHECKING:
     import torch
@@ -52,11 +52,7 @@ class HalfNormalTensorGenerator(BaseTensorGenerator):
 
     def __init__(self, std: BaseTensorGenerator | dict) -> None:
         super().__init__()
-        self._std = setup_tensor_generator(std)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"std": self._std}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._std = BaseTensorGenerator.resolve(std)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return half_normal(
@@ -95,9 +91,6 @@ class RandHalfNormalTensorGenerator(BaseTensorGenerator):
             msg = f"std has to be greater than 0 (received: {std})"
             raise ValueError(msg)
         self._std = float(std)
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(std={self._std})"
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return rand_half_normal(
@@ -144,9 +137,6 @@ class RandTruncHalfNormalTensorGenerator(BaseTensorGenerator):
             raise ValueError(msg)
         self._max_value = float(max_value)
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(std={self._std}, max_value={self._max_value})"
-
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return rand_trunc_half_normal(
             size=size,
@@ -190,12 +180,8 @@ class TruncHalfNormalTensorGenerator(BaseTensorGenerator):
         self, std: BaseTensorGenerator | dict, max_value: BaseTensorGenerator | dict
     ) -> None:
         super().__init__()
-        self._std = setup_tensor_generator(std)
-        self._max_value = setup_tensor_generator(max_value)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"std": self._std, "max_value": self._max_value}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._std = BaseTensorGenerator.resolve(std)
+        self._max_value = BaseTensorGenerator.resolve(max_value)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return trunc_half_normal(

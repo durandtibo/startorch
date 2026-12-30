@@ -12,15 +12,15 @@ __all__ = [
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.random import (
     log_normal,
     rand_log_normal,
     rand_trunc_log_normal,
     trunc_log_normal,
 )
-from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
+from startorch.sequence.base import (
+    BaseSequenceGenerator,
+)
 from startorch.utils.conversion import to_tuple
 
 if TYPE_CHECKING:
@@ -61,12 +61,8 @@ class LogNormalSequenceGenerator(BaseSequenceGenerator):
         self, mean: BaseSequenceGenerator | dict, std: BaseSequenceGenerator | dict
     ) -> None:
         super().__init__()
-        self._mean = setup_sequence_generator(mean)
-        self._std = setup_sequence_generator(std)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"mean": self._mean, "std": self._std}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._mean = BaseSequenceGenerator.resolve(mean)
+        self._std = BaseSequenceGenerator.resolve(std)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -118,12 +114,6 @@ class RandLogNormalSequenceGenerator(BaseSequenceGenerator):
             raise ValueError(msg)
         self._std = float(std)
         self._feature_size = to_tuple(feature_size)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(mean={self._mean}, std={self._std}, "
-            f"feature_size={self._feature_size})"
-        )
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -186,13 +176,6 @@ class RandTruncLogNormalSequenceGenerator(BaseSequenceGenerator):
         self._min_value = float(min_value)
         self._max_value = float(max_value)
         self._feature_size = to_tuple(feature_size)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(mean={self._mean}, std={self._std}, "
-            f"min_value={self._min_value}, max_value={self._max_value}, "
-            f"feature_size={self._feature_size})"
-        )
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -257,23 +240,10 @@ class TruncLogNormalSequenceGenerator(BaseSequenceGenerator):
         max_value: BaseSequenceGenerator | dict,
     ) -> None:
         super().__init__()
-        self._mean = setup_sequence_generator(mean)
-        self._std = setup_sequence_generator(std)
-        self._min_value = setup_sequence_generator(min_value)
-        self._max_value = setup_sequence_generator(max_value)
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping(
-                {
-                    "mean": self._mean,
-                    "std": self._std,
-                    "min_value": self._min_value,
-                    "max_value": self._max_value,
-                }
-            )
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._mean = BaseSequenceGenerator.resolve(mean)
+        self._std = BaseSequenceGenerator.resolve(std)
+        self._min_value = BaseSequenceGenerator.resolve(min_value)
+        self._max_value = BaseSequenceGenerator.resolve(max_value)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

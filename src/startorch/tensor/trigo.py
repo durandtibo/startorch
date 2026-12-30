@@ -32,7 +32,7 @@ class AcoshTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Acosh(RandUniform(low=1.0, high=5.0))
     >>> generator
     AcoshTensorGenerator(
-      (tensor): RandUniformTensorGenerator(low=1.0, high=5.0)
+      (generator): RandUniformTensorGenerator(low=1.0, high=5.0)
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -56,7 +56,7 @@ class AsinhTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Asinh(RandUniform(low=0.0, high=1000.0))
     >>> generator
     AsinhTensorGenerator(
-      (tensor): RandUniformTensorGenerator(low=0.0, high=1000.0)
+      (generator): RandUniformTensorGenerator(low=0.0, high=1000.0)
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -80,7 +80,7 @@ class AtanhTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Atanh(RandUniform(low=-0.5, high=0.5))
     >>> generator
     AtanhTensorGenerator(
-      (tensor): RandUniformTensorGenerator(low=-0.5, high=0.5)
+      (generator): RandUniformTensorGenerator(low=-0.5, high=0.5)
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -104,7 +104,7 @@ class CoshTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Cosh(RandUniform())
     >>> generator
     CoshTensorGenerator(
-      (tensor): RandUniformTensorGenerator(low=0.0, high=1.0)
+      (generator): RandUniformTensorGenerator(low=0.0, high=1.0)
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -128,7 +128,7 @@ class SinhTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Sinh(RandUniform(low=0.0, high=1.0))
     >>> generator
     SinhTensorGenerator(
-      (tensor): RandUniformTensorGenerator(low=0.0, high=1.0)
+      (generator): RandUniformTensorGenerator(low=0.0, high=1.0)
     )
     >>> generator.generate((2, 6))
     tensor([[...]])
@@ -152,7 +152,7 @@ class TanhTensorGenerator(BaseWrapperTensorGenerator):
     >>> generator = Tanh(RandUniform(low=0.0, high=1.0))
     >>> generator
     TanhTensorGenerator(
-      (tensor): RandUniformTensorGenerator(low=0.0, high=1.0)
+      (generator): RandUniformTensorGenerator(low=0.0, high=1.0)
     )
     >>> generator.generate((2, 6))
     tensor([[...]])

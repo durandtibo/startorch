@@ -122,14 +122,10 @@ __all__ = [
     "UniformCategorical",
     "UniformCategoricalTensorGenerator",
     "UniformTensorGenerator",
-    "is_tensor_generator_config",
-    "setup_tensor_generator",
 ]
 
 from startorch.tensor.base import (
     BaseTensorGenerator,
-    is_tensor_generator_config,
-    setup_tensor_generator,
 )
 from startorch.tensor.categorical import (
     MultinomialTensorGenerator,

@@ -47,9 +47,6 @@ class IdentityTransformer(BaseTransformer):
         super().__init__()
         self._copy = copy
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(copy={self._copy})"
-
     def transform(
         self,
         data: dict[Hashable, torch.Tensor],

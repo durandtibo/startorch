@@ -9,13 +9,13 @@ import math
 from typing import TYPE_CHECKING
 
 from batchtensor.nested import repeat_along_seq, slice_along_seq
-from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.periodic.timeseries.base import BasePeriodicTimeSeriesGenerator
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 from startorch.timeseries.base import (
     BaseTimeSeriesGenerator,
-    setup_timeseries_generator,
 )
 from startorch.utils.validation import check_integer_ge
 
@@ -50,9 +50,11 @@ class PeriodicTimeSeriesGenerator(BaseTimeSeriesGenerator):
     ... )
     >>> generator
     PeriodicTimeSeriesGenerator(
-      (sequence): SequenceTimeSeriesGenerator(
-          (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-          (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (timeseries): SequenceTimeSeriesGenerator(
+          (generators): {
+              (value): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+              (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+            }
         )
       (period): RandIntTensorGenerator(low=2, high=5)
     )
@@ -71,13 +73,9 @@ class PeriodicTimeSeriesGenerator(BaseTimeSeriesGenerator):
         self._timeseries = (
             timeseries
             if isinstance(timeseries, BasePeriodicTimeSeriesGenerator)
-            else setup_timeseries_generator(timeseries)
+            else BaseTimeSeriesGenerator.resolve(timeseries)
         )
-        self._period = setup_tensor_generator(period)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"sequence": self._timeseries, "period": self._period}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._period = BaseTensorGenerator.resolve(period)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

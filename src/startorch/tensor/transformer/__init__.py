@@ -70,8 +70,6 @@ __all__ = [
     "SqrtTensorTransformer",
     "Tanh",
     "TanhTensorTransformer",
-    "is_tensor_transformer_config",
-    "setup_tensor_transformer",
 ]
 
 from startorch.tensor.transformer.arithmetic import (
@@ -88,8 +86,6 @@ from startorch.tensor.transformer.arithmetic import (
 )
 from startorch.tensor.transformer.base import (
     BaseTensorTransformer,
-    is_tensor_transformer_config,
-    setup_tensor_transformer,
 )
 from startorch.tensor.transformer.dtype import (
     FloatTensorTransformer,

@@ -7,9 +7,9 @@ __all__ = ["LinearSequenceGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
-from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
+from startorch.sequence.base import (
+    BaseSequenceGenerator,
+)
 from startorch.transformer import linear
 
 if TYPE_CHECKING:
@@ -62,15 +62,9 @@ class LinearSequenceGenerator(BaseSequenceGenerator):
         intercept: BaseSequenceGenerator | dict,
     ) -> None:
         super().__init__()
-        self._value = setup_sequence_generator(value)
-        self._slope = setup_sequence_generator(slope)
-        self._intercept = setup_sequence_generator(intercept)
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping({"value": self._value, "slope": self._slope, "intercept": self._intercept})
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._value = BaseSequenceGenerator.resolve(value)
+        self._slope = BaseSequenceGenerator.resolve(slope)
+        self._intercept = BaseSequenceGenerator.resolve(intercept)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

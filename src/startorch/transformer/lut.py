@@ -38,7 +38,8 @@ class LookupTableTransformer(BaseTensorTransformer):
     ...     weights=torch.tensor([5.0, 4.0, 3.0, 2.0, 1.0, 0.0]), index="index", output="output"
     ... )
     >>> transformer
-    LookupTableTransformer(size=6, index=index, output=output, exist_ok=False)
+    LookupTableTransformer(weights=tensor([5., 4., 3., 2., 1., 0.]), index='index',
+    output='output', exist_ok=False)
     >>> data = {"index": torch.tensor([[1, 2, 3], [4, 0, 2]])}
     >>> out = transformer.transform(data)
     >>> out
@@ -51,13 +52,8 @@ class LookupTableTransformer(BaseTensorTransformer):
         self, *, weights: torch.Tensor, index: str, output: str, exist_ok: bool = False
     ) -> None:
         super().__init__(input=index, output=output, exist_ok=exist_ok)
+        self._index = index
         self._weights = weights
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(size={self._weights.shape[0]:,}, index={self._input}, "
-            f"output={self._output}, exist_ok={self._exist_ok})"
-        )
 
     def _transform(
         self,

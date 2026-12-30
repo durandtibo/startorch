@@ -34,7 +34,8 @@ class SortSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Sort(RandUniform())
     >>> generator
     SortSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
+      (descending): False
     )
     >>> generator.generate(seq_len=12, batch_size=4)
     tensor([[...]])

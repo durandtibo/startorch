@@ -66,13 +66,6 @@ class Friedman1RegressionExampleGenerator(BaseExampleGenerator):
         check_std(noise_std, "noise_std")
         self._noise_std = float(noise_std)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}("
-            f"feature_size={self._feature_size:,}, "
-            f"noise_std={self._noise_std:,})"
-        )
-
     @property
     def feature_size(self) -> int:
         r"""The feature size when the data are created."""
@@ -135,13 +128,6 @@ class Friedman2RegressionExampleGenerator(BaseExampleGenerator):
         check_std(noise_std, "noise_std")
         self._noise_std = float(noise_std)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}("
-            f"feature_size={self._feature_size:,}, "
-            f"noise_std={self._noise_std:,})"
-        )
-
     @property
     def feature_size(self) -> int:
         r"""The feature size when the data are created."""
@@ -203,13 +189,6 @@ class Friedman3RegressionExampleGenerator(BaseExampleGenerator):
 
         check_std(noise_std, "noise_std")
         self._noise_std = float(noise_std)
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}("
-            f"feature_size={self._feature_size:,}, "
-            f"noise_std={self._noise_std:,})"
-        )
 
     @property
     def feature_size(self) -> int:

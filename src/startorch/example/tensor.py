@@ -7,17 +7,13 @@ __all__ = ["TensorExampleGenerator"]
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.example.base import BaseExampleGenerator
-from startorch.tensor.base import setup_tensor_generator
+from startorch.tensor import BaseTensorGenerator
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Mapping, Sequence
 
     import torch
-
-    from startorch.tensor import BaseTensorGenerator
 
 
 class TensorExampleGenerator(BaseExampleGenerator):
@@ -40,8 +36,10 @@ class TensorExampleGenerator(BaseExampleGenerator):
     ... )
     >>> generator
     TensorExampleGenerator(
-      (value): RandUniformTensorGenerator(low=0.0, high=1.0)
-      (time): RandUniformTensorGenerator(low=0.0, high=1.0)
+      (generators): {
+          (value): RandUniformTensorGenerator(low=0.0, high=1.0)
+          (time): RandUniformTensorGenerator(low=0.0, high=1.0)
+        }
       (size): (6,)
     )
     >>> generator.generate(batch_size=10)
@@ -57,13 +55,9 @@ class TensorExampleGenerator(BaseExampleGenerator):
     ) -> None:
         super().__init__()
         self._generators = {
-            key: setup_tensor_generator(generator) for key, generator in generators.items()
+            key: BaseTensorGenerator.resolve(generator) for key, generator in generators.items()
         }
         self._size = tuple(size)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping(self._generators | {"size": self._size}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
 
     def generate(
         self, batch_size: int = 1, rng: torch.Generator | None = None

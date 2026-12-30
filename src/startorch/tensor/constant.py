@@ -40,9 +40,6 @@ class FullTensorGenerator(BaseTensorGenerator):
         self._value = value
         self._dtype = dtype
 
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(value={self._value}, dtype={self._dtype})"
-
     def generate(
         self,
         size: tuple[int, ...],

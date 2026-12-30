@@ -39,7 +39,8 @@ class LinearTransformer(BaseTransformer):
     ...     value="value", slope="slope", intercept="intercept", output="output"
     ... )
     >>> transformer
-    LinearTransformer(value=value, slope=slope, intercept=intercept, output=output, exist_ok=False)
+    LinearTransformer(value='value', slope='slope', intercept='intercept', output='output',
+    exist_ok=False)
     >>> data = {
     ...     "value": torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]),
     ...     "slope": torch.tensor([[2.0, 2.0, 2.0], [4.0, 4.0, 4.0]]),
@@ -64,12 +65,6 @@ class LinearTransformer(BaseTransformer):
         self._intercept = intercept
         self._output = output
         self._exist_ok = exist_ok
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(value={self._value}, slope={self._slope}, "
-            f"intercept={self._intercept}, output={self._output}, exist_ok={self._exist_ok})"
-        )
 
     def transform(
         self,

@@ -223,9 +223,6 @@ class FortyTwoSequenceGenerator(BaseSequenceGenerator):
         super().__init__()
         self._feature_size = to_tuple(feature_size)
 
-    def __repr__(self) -> str:  # This method is optional but nice to have
-        return f"{self.__class__.__qualname__}(feature_size={self._feature_size})"
-
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
@@ -246,6 +243,8 @@ tensor([[42., 42., 42., 42., 42., 42.],
 ```
 
 This implementation allows to configure the feature size.
+The representation of the generator is built from the arguments of its constructor, so each argument
+`x` has to be stored in the attribute `self._x`.
 
 ## Naming conventions
 

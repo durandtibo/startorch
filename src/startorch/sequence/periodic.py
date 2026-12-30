@@ -9,11 +9,14 @@ import math
 from typing import TYPE_CHECKING
 
 from batchtensor.tensor import repeat_along_seq, slice_along_seq
-from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.periodic.sequence.base import BasePeriodicSequenceGenerator
-from startorch.sequence.base import BaseSequenceGenerator, setup_sequence_generator
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
+from startorch.sequence.base import (
+    BaseSequenceGenerator,
+)
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 from startorch.utils.validation import check_integer_ge
 
 if TYPE_CHECKING:
@@ -58,13 +61,9 @@ class PeriodicSequenceGenerator(BaseSequenceGenerator):
         self._sequence = (
             sequence
             if isinstance(sequence, BasePeriodicSequenceGenerator)
-            else setup_sequence_generator(sequence)
+            else BaseSequenceGenerator.resolve(sequence)
         )
-        self._period = setup_tensor_generator(period)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"sequence": self._sequence, "period": self._period}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._period = BaseTensorGenerator.resolve(period)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

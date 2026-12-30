@@ -8,11 +8,8 @@ __all__ = ["SineWavePeriodicSequenceGenerator"]
 import math
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.periodic.sequence import (
     BasePeriodicSequenceGenerator,
-    setup_periodic_sequence_generator,
 )
 from startorch.utils.validation import check_integer_ge
 
@@ -73,15 +70,9 @@ class SineWavePeriodicSequenceGenerator(BasePeriodicSequenceGenerator):
         amplitude: BasePeriodicSequenceGenerator | dict,
     ) -> None:
         super().__init__()
-        self._value = setup_periodic_sequence_generator(value)
-        self._phase = setup_periodic_sequence_generator(phase)
-        self._amplitude = setup_periodic_sequence_generator(amplitude)
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping({"value": self._value, "phase": self._phase, "amplitude": self._amplitude})
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._value = BasePeriodicSequenceGenerator.resolve(value)
+        self._phase = BasePeriodicSequenceGenerator.resolve(phase)
+        self._amplitude = BasePeriodicSequenceGenerator.resolve(amplitude)
 
     def generate(
         self, seq_len: int, period: int, batch_size: int = 1, rng: torch.Generator | None = None

@@ -9,8 +9,12 @@ __all__ = ["MarkovChainSequenceGenerator", "make_markov_chain"]
 import torch
 
 from startorch.sequence.base import BaseSequenceGenerator
-from startorch.tensor import BaseTensorGenerator, setup_tensor_generator
-from startorch.transition import BaseTransitionGenerator, setup_transition_generator
+from startorch.tensor import (
+    BaseTensorGenerator,
+)
+from startorch.transition import (
+    BaseTransitionGenerator,
+)
 
 
 class MarkovChainSequenceGenerator(BaseSequenceGenerator):
@@ -30,7 +34,7 @@ class MarkovChainSequenceGenerator(BaseSequenceGenerator):
     >>> from startorch.sequence import MarkovChain
     >>> generator = MarkovChain(transition=torch.rand(5, 5))
     >>> generator
-    MarkovChainSequenceGenerator(transition=(5, 5), init=None)
+    MarkovChainSequenceGenerator(transition=tensor(...), init=...)
     >>> generator.generate(seq_len=6, batch_size=2)
     tensor([[...]])
 
@@ -45,10 +49,6 @@ class MarkovChainSequenceGenerator(BaseSequenceGenerator):
         super().__init__()
         self._transition = transition
         self._init = init
-
-    def __repr__(self) -> str:
-        init = self._init if self._init is None else tuple(self._init.shape)
-        return f"{self.__class__.__qualname__}(transition={tuple(self._transition.shape)}, init={init})"
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
@@ -97,13 +97,13 @@ class MarkovChainSequenceGenerator(BaseSequenceGenerator):
         ...     init={"_target_": "startorch.tensor.RandUniform"},
         ... )
         >>> generator
-        MarkovChainSequenceGenerator(transition=(6, 6), init=(6,))
+        MarkovChainSequenceGenerator(transition=tensor(...), init=tensor(...))
 
         ```
         """
-        transition = setup_transition_generator(transition)
+        transition = BaseTransitionGenerator.resolve(transition)
         init_tensor = (
-            None if init is None else setup_tensor_generator(init).generate(size=(n,), rng=rng)
+            None if init is None else BaseTensorGenerator.resolve(init).generate(size=(n,), rng=rng)
         )
         return cls(transition=transition.generate(n=n, rng=rng), init=init_tensor)
 

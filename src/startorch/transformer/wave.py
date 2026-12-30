@@ -44,7 +44,8 @@ class SineWaveTransformer(BaseTransformer):
     ...     output="output",
     ... )
     >>> transformer
-    SineWaveTransformer(value=value, frequency=frequency, phase=phase, amplitude=amplitude, output=output, exist_ok=False)
+    SineWaveTransformer(value='value', frequency='frequency', phase='phase', amplitude='amplitude',
+    output='output', exist_ok=False)
     >>> data = {
     ...     "value": torch.tensor([[0.1, 0.2, 0.3], [0.5, 0.6, 0.7]]),
     ...     "frequency": torch.tensor([[2.0, 2.0, 2.0], [4.0, 4.0, 4.0]]),
@@ -79,13 +80,6 @@ class SineWaveTransformer(BaseTransformer):
         self._amplitude = amplitude
         self._output = output
         self._exist_ok = exist_ok
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(value={self._value}, frequency={self._frequency}, "
-            f"phase={self._phase}, amplitude={self._amplitude}, output={self._output}, "
-            f"exist_ok={self._exist_ok})"
-        )
 
     def transform(
         self,

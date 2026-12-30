@@ -25,7 +25,7 @@ class FloatSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Float(RandInt(low=0, high=10))
     >>> generator
     FloatSequenceGenerator(
-      (sequence): RandIntSequenceGenerator(low=0, high=10, feature_size=())
+      (generator): RandIntSequenceGenerator(low=0, high=10, feature_size=())
     )
     >>> generator.generate(seq_len=6, batch_size=2)
     tensor([[...]])
@@ -51,7 +51,7 @@ class LongSequenceGenerator(BaseWrapperSequenceGenerator):
     >>> generator = Long(RandUniform(low=0, high=10))
     >>> generator
     LongSequenceGenerator(
-      (sequence): RandUniformSequenceGenerator(low=0.0, high=10.0, feature_size=(1,))
+      (generator): RandUniformSequenceGenerator(low=0.0, high=10.0, feature_size=(1,))
     )
     >>> generator.generate(seq_len=6, batch_size=2)
     tensor([[...]])

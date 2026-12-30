@@ -12,10 +12,10 @@ __all__ = [
 
 from typing import TYPE_CHECKING
 
-from coola.formatting.structure import str_indent, str_mapping
-
 from startorch.random import normal, rand_normal, rand_trunc_normal, trunc_normal
-from startorch.tensor.base import BaseTensorGenerator, setup_tensor_generator
+from startorch.tensor.base import (
+    BaseTensorGenerator,
+)
 
 if TYPE_CHECKING:
     import torch
@@ -52,12 +52,8 @@ class NormalTensorGenerator(BaseTensorGenerator):
 
     def __init__(self, mean: BaseTensorGenerator | dict, std: BaseTensorGenerator | dict) -> None:
         super().__init__()
-        self._mean = setup_tensor_generator(mean)
-        self._std = setup_tensor_generator(std)
-
-    def __repr__(self) -> str:
-        args = str_indent(str_mapping({"mean": self._mean, "std": self._std}))
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._mean = BaseTensorGenerator.resolve(mean)
+        self._std = BaseTensorGenerator.resolve(std)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return normal(
@@ -100,9 +96,6 @@ class RandNormalTensorGenerator(BaseTensorGenerator):
             msg = f"std has to be greater than 0 (received: {std})"
             raise ValueError(msg)
         self._std = float(std)
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__qualname__}(mean={self._mean}, std={self._std})"
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return rand_normal(
@@ -161,12 +154,6 @@ class RandTruncNormalTensorGenerator(BaseTensorGenerator):
         self._min_value = float(min_value)
         self._max_value = float(max_value)
 
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__}(mean={self._mean}, std={self._std}, "
-            f"min_value={self._min_value}, max_value={self._max_value})"
-        )
-
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return rand_trunc_normal(
             size=size,
@@ -224,23 +211,10 @@ class TruncNormalTensorGenerator(BaseTensorGenerator):
         max_value: BaseTensorGenerator | dict,
     ) -> None:
         super().__init__()
-        self._mean = setup_tensor_generator(mean)
-        self._std = setup_tensor_generator(std)
-        self._min_value = setup_tensor_generator(min_value)
-        self._max_value = setup_tensor_generator(max_value)
-
-    def __repr__(self) -> str:
-        args = str_indent(
-            str_mapping(
-                {
-                    "mean": self._mean,
-                    "std": self._std,
-                    "min_value": self._min_value,
-                    "max_value": self._max_value,
-                }
-            )
-        )
-        return f"{self.__class__.__qualname__}(\n  {args}\n)"
+        self._mean = BaseTensorGenerator.resolve(mean)
+        self._std = BaseTensorGenerator.resolve(std)
+        self._min_value = BaseTensorGenerator.resolve(min_value)
+        self._max_value = BaseTensorGenerator.resolve(max_value)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return trunc_normal(
