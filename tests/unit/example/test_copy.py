@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.example import Copy
+from startorch.example import Copy, Reverse
 from startorch.example.copy import _make_copy_task
 
 #####################################
@@ -22,6 +22,11 @@ def test_make_copy_task() -> None:
             "target": torch.tensor([[0, 0, 0, 5, 6, 0], [0, 0, 7, 0, 0, 0]]),
         },
     )
+
+
+def test_make_copy_task_answer() -> None:
+    data = _make_copy_task(torch.tensor([[5, 6]]), torch.tensor([2]), 5, torch.tensor([[8, 9]]))
+    assert objects_are_equal(data["target"], torch.tensor([[0, 0, 0, 8, 9]]))
 
 
 ##########################
@@ -95,3 +100,27 @@ def test_copy_incorrect_value(name: str) -> None:
 def test_copy_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
         Copy(**{name: 1.5})
+
+
+#############################
+#     Tests for Reverse     #
+#############################
+
+
+def test_reverse_repr() -> None:
+    assert repr(Reverse()) == "Reverse(num_symbols=8, min_length=None)"
+
+
+def test_reverse_generate_target() -> None:
+    batch = Reverse().generate((4, 11), rng=make_torch_generator(1))
+    assert objects_are_equal(batch["target"][:, 6:], batch["input"][:, :5].flip(1))
+
+
+def test_reverse_generate_variable_lengths() -> None:
+    batch = Reverse(min_length=1).generate((100, 9), rng=make_torch_generator(1))
+    assert objects_are_equal(batch["target"].sum(dim=1), batch["input"].sum(dim=1) - 1)
+
+
+def test_reverse_make_answer() -> None:
+    answer = Reverse()._make_answer(torch.tensor([[2, 3, 4], [5, 6, 7]]), torch.tensor([3, 2]))
+    assert objects_are_equal(answer[0], torch.tensor([4, 3, 2]))
