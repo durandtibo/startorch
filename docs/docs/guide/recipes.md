@@ -101,6 +101,27 @@ Gaussian values around its own level. Remove the `state` key to hide it from a m
 
 ```
 
+## Regimes with a mechanism for each state
+
+In a `DAG`, a root can be a Markov chain and the next nodes can read a table for each state. The
+states need a feature dimension, which `Shaped` adds.
+
+```pycon
+>>> from startorch.example import DAG, Node
+>>> from startorch.mechanism import Lookup
+>>> from startorch.sequence import Markov
+>>> from startorch.tensor import Normal, Shaped
+>>> series = DAG(
+...     {
+...         "state": Shaped(Markov([[0.9, 0.1], [0.1, 0.9]]), 1),
+...         "value": Node(["state"], Lookup([[-1.0], [1.0]]), noise=Normal(std=0.1)),
+...     }
+... )
+>>> {key: tuple(value.shape) for key, value in series.generate((4, 100)).items()}
+{'state': (4, 100, 1), 'value': (4, 100, 1)}
+
+```
+
 ## XOR
 
 Four clusters on the corners of a square, where two opposite corners are in the same class. `Lut`
