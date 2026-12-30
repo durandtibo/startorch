@@ -10,9 +10,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 import torch
+from coola.random import make_torch_generator
 
 from startorch import tensor as t
-from startorch.utils.seed import get_torch_generator
 
 if TYPE_CHECKING:
     from startorch.tensor import TensorGenerator
@@ -53,5 +53,5 @@ if TYPE_CHECKING:
     ids=lambda value: type(value).__name__ if not isinstance(value, list) else "",
 )
 def test_golden_values(generator: TensorGenerator, expected: list) -> None:
-    values = generator.generate((2, 2), rng=get_torch_generator(42))
+    values = generator.generate((2, 2), rng=make_torch_generator(42))
     assert torch.allclose(values.double(), torch.tensor(expected, dtype=torch.float64))

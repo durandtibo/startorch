@@ -3,9 +3,9 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
+from coola.random import make_torch_generator
 
 from startorch.utils.mixture import combine_rows, sample_rows, to_probabilities
-from startorch.utils.seed import get_torch_generator
 
 ######################################
 #     Tests for to_probabilities     #
@@ -59,15 +59,15 @@ def test_sample_rows_zero_rows() -> None:
 
 
 def test_sample_rows_partition() -> None:
-    rows = sample_rows(torch.tensor([0.5, 0.5]), 20, rng=get_torch_generator(1))
+    rows = sample_rows(torch.tensor([0.5, 0.5]), 20, rng=make_torch_generator(1))
     assert objects_are_equal(torch.cat(rows).sort().values, torch.arange(20))
 
 
 def test_sample_rows_same_seed() -> None:
     probabilities = torch.tensor([0.5, 0.5])
     assert objects_are_equal(
-        sample_rows(probabilities, 20, rng=get_torch_generator(1)),
-        sample_rows(probabilities, 20, rng=get_torch_generator(1)),
+        sample_rows(probabilities, 20, rng=make_torch_generator(1)),
+        sample_rows(probabilities, 20, rng=make_torch_generator(1)),
     )
 
 

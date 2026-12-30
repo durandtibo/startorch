@@ -5,10 +5,10 @@ import math
 import pytest
 import torch
 from coola.equality import objects_are_equal
+from coola.random import make_torch_generator
 
 from startorch import constants as ct
 from startorch.example import Friedman1Regression, Friedman2Regression, Friedman3Regression
-from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
 
@@ -58,8 +58,8 @@ def test_friedman1_regression_generate(batch_size: int, feature_size: int) -> No
 def test_friedman1_regression_generate_same_random_seed(noise_std: float) -> None:
     generator = Friedman1Regression(feature_size=8, noise_std=noise_std)
     assert objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
     )
 
 
@@ -67,8 +67,8 @@ def test_friedman1_regression_generate_same_random_seed(noise_std: float) -> Non
 def test_friedman1_regression_generate_different_random_seeds(noise_std: float) -> None:
     generator = Friedman1Regression(feature_size=8, noise_std=noise_std)
     assert not objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(2)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(2)),
     )
 
 
@@ -117,8 +117,8 @@ def test_friedman2_regression_generate(batch_size: int, feature_size: int) -> No
 def test_friedman2_regression_generate_same_random_seed(noise_std: float) -> None:
     generator = Friedman2Regression(feature_size=8, noise_std=noise_std)
     assert objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
     )
 
 
@@ -126,8 +126,8 @@ def test_friedman2_regression_generate_same_random_seed(noise_std: float) -> Non
 def test_friedman2_regression_generate_different_random_seeds(noise_std: float) -> None:
     generator = Friedman2Regression(feature_size=8, noise_std=noise_std)
     assert not objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(2)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(2)),
     )
 
 
@@ -176,8 +176,8 @@ def test_friedman3_regression_generate(batch_size: int, feature_size: int) -> No
 def test_friedman3_regression_generate_same_random_seed(noise_std: float) -> None:
     generator = Friedman3Regression(feature_size=8, noise_std=noise_std)
     assert objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
     )
 
 
@@ -185,8 +185,8 @@ def test_friedman3_regression_generate_same_random_seed(noise_std: float) -> Non
 def test_friedman3_regression_generate_different_random_seeds(noise_std: float) -> None:
     generator = Friedman3Regression(feature_size=8, noise_std=noise_std)
     assert not objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(2)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(2)),
     )
 
 
@@ -220,10 +220,10 @@ def test_friedman1_regression_feature_size(feature_size: int) -> None:
 def test_friedman1_regression_same_random_seed(noise_std: float) -> None:
     assert objects_are_equal(
         Friedman1Regression(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
         Friedman1Regression(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
     )
 
@@ -232,10 +232,10 @@ def test_friedman1_regression_same_random_seed(noise_std: float) -> None:
 def test_friedman1_regression_different_random_seeds(noise_std: float) -> None:
     assert not objects_are_equal(
         Friedman1Regression(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
         Friedman1Regression(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(2)
+            (10,), rng=make_torch_generator(2)
         ),
     )
 
@@ -304,10 +304,10 @@ def test_friedman2_regression_feature_size(feature_size: int) -> None:
 def test_friedman2_regression_same_random_seed(noise_std: float) -> None:
     assert objects_are_equal(
         Friedman2Regression(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
         Friedman2Regression(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
     )
 
@@ -316,10 +316,10 @@ def test_friedman2_regression_same_random_seed(noise_std: float) -> None:
 def test_friedman2_regression_different_random_seeds(noise_std: float) -> None:
     assert not objects_are_equal(
         Friedman2Regression(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
         Friedman2Regression(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(2)
+            (10,), rng=make_torch_generator(2)
         ),
     )
 
@@ -388,10 +388,10 @@ def test_friedman3_regression_feature_size(feature_size: int) -> None:
 def test_friedman3_regression_same_random_seed(noise_std: float) -> None:
     assert objects_are_equal(
         Friedman3Regression(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
         Friedman3Regression(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
     )
 
@@ -400,10 +400,10 @@ def test_friedman3_regression_same_random_seed(noise_std: float) -> None:
 def test_friedman3_regression_different_random_seeds(noise_std: float) -> None:
     assert not objects_are_equal(
         Friedman3Regression(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(1)
+            (10,), rng=make_torch_generator(1)
         ),
         Friedman3Regression(feature_size=8, noise_std=noise_std).generate(
-            (10,), rng=get_torch_generator(2)
+            (10,), rng=make_torch_generator(2)
         ),
     )
 

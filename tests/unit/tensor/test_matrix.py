@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import pytest
 import torch
+from coola.random import make_torch_generator
 
 from startorch.tensor import Eye, Permutation
 from startorch.tensor.matrix import _validate_square_size
-from startorch.utils.seed import get_torch_generator
 
 #########################
 #     Tests for Eye     #
@@ -28,7 +28,7 @@ def test_eye_generate() -> None:
 
 @pytest.mark.parametrize("size", [(5, 5), (2, 5, 5)])
 def test_permutation_generate_is_a_permutation(size: tuple[int, ...]) -> None:
-    values = Permutation().generate(size, rng=get_torch_generator(1))
+    values = Permutation().generate(size, rng=make_torch_generator(1))
     assert torch.equal(values.sum(dim=-1) * values.sum(dim=-2), torch.ones(size[:-1]))
 
 

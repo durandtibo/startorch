@@ -4,11 +4,13 @@ from __future__ import annotations
 
 __all__ = [
     "get_generator_device",
-    "get_torch_generator",
 ]
 
 
-import torch
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import torch
 
 
 def get_generator_device(rng: torch.Generator | None) -> torch.device | None:
@@ -26,44 +28,11 @@ def get_generator_device(rng: torch.Generator | None) -> torch.device | None:
 
     ```pycon
 
-    >>> from startorch.utils.seed import get_generator_device, get_torch_generator
-    >>> get_generator_device(get_torch_generator(42))
+    >>> from coola.random import make_torch_generator
+    >>> from startorch.utils.seed import get_generator_device
+    >>> get_generator_device(make_torch_generator(42))
     device(type='cpu')
 
     ```
     """
     return None if rng is None else rng.device
-
-
-def get_torch_generator(
-    random_seed: int = 1, device: torch.device | str | None = "cpu"
-) -> torch.Generator:
-    r"""Create a ``torch.Generator`` initialized with a given seed.
-
-    Args:
-        random_seed: A random seed.
-        device: The desired device for the generator.
-
-    Returns:
-        A ``torch.Generator`` object.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.utils.seed import get_torch_generator
-    >>> generator = get_torch_generator(42)
-    >>> torch.rand(2, 4, generator=generator)
-    tensor([[0.8823, 0.9150, 0.3829, 0.9593],
-            [0.3904, 0.6009, 0.2566, 0.7936]])
-    >>> generator = get_torch_generator(42)
-    >>> torch.rand(2, 4, generator=generator)
-    tensor([[0.8823, 0.9150, 0.3829, 0.9593],
-            [0.3904, 0.6009, 0.2566, 0.7936]])
-
-    ```
-    """
-    generator = torch.Generator(device)
-    generator.manual_seed(random_seed)
-    return generator

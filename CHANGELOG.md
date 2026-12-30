@@ -7,42 +7,51 @@ there is one class for each behaviour.
 
 ### Migration
 
-| Old                                                                                       | New                                                             |
-| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `sequence.RandX`, `sequence.X`, `sequence.RandTruncX`, `sequence.TruncX`, `tensor.*` same | `tensor.X(..., min_value, max_value)`                           |
-| `sequence.RandInt`                                                                        | `tensor.Integer`                                                |
-| `sequence.Abs`, `Exp`, ... , `tensor.Abs`, ..., `tensor.transformer.AbsTensorTransformer` | `transformer.Unary("abs")`, used with `Transform`               |
-| `sequence.Add`, `AddScalar`, `Mul`, `MulScalar`, `Div`, `Fmod`, `Neg`                     | `tensor.Add`, `Mul`, `Sub`, `Div`, `Fmod` (numbers as operands) |
-| `sequence.Full`, `tensor.Full`                                                            | `tensor.Full`                                                   |
-| `sequence.Tensor` (`TensorSequenceGenerator`)                                             | `tensor.Shaped`                                                 |
-| `sequence.MultinomialChoice`, `timeseries.MultinomialChoice`, `tensor.MultinomialChoice`  | `tensor.Choice`, `example.Choice` (per example)                 |
-| `sequence.Cat2`                                                                           | `sequence.Cat`                                                  |
-| `sequence.Periodic`, `periodic.*`, `timeseries.Periodic`                                  | `sequence.Periodic`, `example.Periodic`                         |
-| `transition.*`                                                                            | `tensor.Eye`, `tensor.Permutation`, `transformer.Normalize`     |
-| `timeseries.Sequence`, `example.Tensor`                                                   | `example.Fields`                                                |
-| `timeseries.Concatenate`, `example.Concatenate`                                           | `example.Union` (duplicate key raises)                          |
-| `timeseries.Mixed`                                                                        | removed                                                         |
-| `setup_*`, `is_*_config`                                                                  | `Base.resolve(value)`, `coola.factory.is_object_config`         |
-| `generate(seq_len, batch_size, rng)`                                                      | `generate(size, *, rng=None)`                                   |
-| `startorch.plot.matplotlib`                                                               | `startorch.plot`                                                |
-| `startorch.plot.plotly`, the `plotly` extra                                               | removed                                                         |
-| `startorch.utils.imports`                                                                 | `coola.utils.imports`                                           |
-| `startorch.utils.batch.scale_batch`                                                       | removed, use the `scale` argument of `hist_sequence`            |
-| `utils.validation.check_integer_ge`, `check_interval`, `check_std`, ...                   | `coola.validation`                                              |
-| `utils.validation.check_positive`, `check_ordered`, `check_same_shape`, ...               | `validate_positive`, `validate_ordered`, `validate_same_shape`  |
-| `tensor.base.check_constant`, `draw_float`, `tensor.utils.check_constant_bounds`          | `validate_constant`, `sample_float`, `validate_constant_bounds` |
-| `transformer.utils.check_input_keys`                                                      | `validate_keys`                                                 |
-| `utils.seed.setup_torch_generator`                                                        | removed                                                         |
-| `example.make_<name>(num_examples=n, ...)`                                                | `example.<Name>(...).generate((n,), rng=rng)`                   |
-| `example.regression.get_uniform_weights`                                                  | `LinearRegression.create_uniform_weights`                       |
-| `startorch.random.bounded`, `discrete`, `infinite`, `semi_infinite`                       | `startorch.random` (or `startorch.random.functions`)            |
-| `uniform(low, high, rng)`, `poisson(rate, rng)`                                           | `uniform(low, high, rng=rng)`, `poisson(rate, rng=rng)`         |
-| `transformer.example.Binary(op, left, right, output)`                                     | `transformer.example.Combine(op, [left, right], output)`        |
-| `transformer.example.Linear`, `Wave`                                                      | `Combine("linear", ...)`, `Combine("sine_wave", ...)`           |
-| `transformer.example.Lut(weights, index, output)`                                         | `Apply(transformer.Lut(weights), index, output)`                |
-| `Identity(copy=...)`                                                                      | `Identity()`                                                    |
-| `startorch.base.is_config`                                                                | `coola.factory.is_object_config`                                |
-| `generator=` in `startorch.random` and `make_*`                                           | `rng=`                                                          |
+| Old                                                                                       | New                                                               |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `sequence.RandX`, `sequence.X`, `sequence.RandTruncX`, `sequence.TruncX`, `tensor.*` same | `tensor.X(..., min_value, max_value)`                             |
+| `sequence.RandInt`                                                                        | `tensor.Integer`                                                  |
+| `sequence.Abs`, `Exp`, ... , `tensor.Abs`, ..., `tensor.transformer.AbsTensorTransformer` | `transformer.Unary("abs")`, used with `Transform`                 |
+| `sequence.Add`, `AddScalar`, `Mul`, `MulScalar`, `Div`, `Fmod`, `Neg`                     | `tensor.Add`, `Mul`, `Sub`, `Div`, `Fmod` (numbers as operands)   |
+| `sequence.Full`, `tensor.Full`                                                            | `tensor.Full`                                                     |
+| `sequence.Tensor` (`TensorSequenceGenerator`)                                             | `tensor.Shaped`                                                   |
+| `sequence.MultinomialChoice`, `timeseries.MultinomialChoice`, `tensor.MultinomialChoice`  | `tensor.Choice`, `example.Choice` (per example)                   |
+| `sequence.Cat2`                                                                           | `sequence.Cat`                                                    |
+| `sequence.Periodic`, `periodic.*`, `timeseries.Periodic`                                  | `sequence.Periodic`, `example.Periodic`                           |
+| `transition.*`                                                                            | `tensor.Eye`, `tensor.Permutation`, `transformer.Normalize`       |
+| `timeseries.Sequence`, `example.Tensor`                                                   | `example.Fields`                                                  |
+| `timeseries.Concatenate`, `example.Concatenate`                                           | `example.Union` (duplicate key raises)                            |
+| `timeseries.Mixed`                                                                        | removed                                                           |
+| `setup_*`, `is_*_config`                                                                  | `Base.resolve(value)`, `coola.factory.is_object_config`           |
+| `generate(seq_len, batch_size, rng)`                                                      | `generate(size, *, rng=None)`                                     |
+| `startorch.plot.matplotlib`                                                               | `startorch.plot`                                                  |
+| `startorch.plot.plotly`, the `plotly` extra                                               | removed                                                           |
+| `startorch.utils.imports`                                                                 | `coola.utils.imports`                                             |
+| `startorch.utils.batch.scale_batch`                                                       | removed, use the `scale` argument of `hist_sequence`              |
+| `utils.validation.check_integer_ge`, `check_interval`, `check_std`, ...                   | `coola.validation`                                                |
+| `utils.validation.check_positive`, `check_ordered`, `check_same_shape`, ...               | `validate_positive`, `validate_ordered`, `validate_same_shape`    |
+| `tensor.base.check_constant`, `draw_float`, `tensor.utils.check_constant_bounds`          | `validate_constant`, `sample_float`, `validate_constant_bounds`   |
+| `transformer.utils.check_input_keys`                                                      | `validate_keys`                                                   |
+| `utils.seed.setup_torch_generator`                                                        | removed                                                           |
+| `example.make_<name>(num_examples=n, ...)`                                                | `example.<Name>(...).generate((n,), rng=rng)`                     |
+| `example.regression.get_uniform_weights`                                                  | `LinearRegression.create_uniform_weights`                         |
+| `startorch.random.bounded`, `discrete`, `infinite`, `semi_infinite`                       | `startorch.random` (or `startorch.random.functions`)              |
+| `uniform(low, high, rng)`, `poisson(rate, rng)`                                           | `uniform(low, high, rng=rng)`, `poisson(rate, rng=rng)`           |
+| `transformer.example.Binary(op, left, right, output)`                                     | `transformer.example.Combine(op, [left, right], output)`          |
+| `transformer.example.Linear`, `Wave`                                                      | `Combine("linear", ...)`, `Combine("sine_wave", ...)`             |
+| `transformer.example.Lut(weights, index, output)`                                         | `Apply(transformer.Lut(weights), index, output)`                  |
+| `Identity(copy=...)`                                                                      | `Identity()`                                                      |
+| `utils.seed.get_torch_generator(seed)`                                                    | `coola.random.make_torch_generator(seed)`                         |
+| `utils.conversion.to_array`, `to_tensor`                                                  | `coola.utils.array.to_array`, `coola.utils.tensor.to_tensor`      |
+| `utils.conversion.to_tuple`, `utils.weight`, `mask_by_row`, `shapes_are_equal`            | removed                                                           |
+| `utils.tensor.circulant`                                                                  | `utils.mask.circulant`                                            |
+| `create_*_time_diff`, `create_uniform_time`                                               | `make_*_time_diff`, `make_uniform_time`                           |
+| `create_uniform_weights`, `create_linear_weights`, `create_exp_weights`                   | `make_uniform_weights`, `make_linear_weights`, `make_exp_weights` |
+| `create_uniform_centers`                                                                  | `make_uniform_centers`                                            |
+| `example.merge_by_time(batches)`                                                          | `example.Merge(generators)`                                       |
+| `sequence.make_markov_chain(...)`                                                         | `sequence.Markov(...).generate((batch, seq))`                     |
+| `startorch.base.is_config`                                                                | `coola.factory.is_object_config`                                  |
+| `generator=` in `startorch.random` and `make_*`                                           | `rng=`                                                            |
 
 ### Changes
 
@@ -92,3 +101,6 @@ there is one class for each behaviour.
 - `Cat` raises `ValueError` on a change point outside `[previous, seq_len]` instead of clipping it.
 - `Identity` has no `copy` argument. The tensor version returns a clone, and the example version a
   new dictionary with the same tensors.
+- `constants.DEFAULT_SEED` is lower than `2**63`, so the data of `make_uniform_centers`,
+  `make_uniform_weights` and the default plots changes once.
+- A seed given to `plot` has to be lower than `2**63`.

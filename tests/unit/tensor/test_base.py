@@ -6,6 +6,7 @@ from fractions import Fraction
 import numpy as np
 import pytest
 import torch
+from coola.random import make_torch_generator
 
 from startorch.tensor import Full, TensorGenerator, Uniform
 from startorch.tensor.base import (
@@ -14,7 +15,6 @@ from startorch.tensor.base import (
     validate_constant,
     validate_constant_bounds,
 )
-from startorch.utils.seed import get_torch_generator
 from startorch.utils.validation import validate_positive
 
 ##########################
@@ -36,7 +36,7 @@ def test_full_generate_dtype() -> None:
 
 
 def test_full_generate_draws_no_random_number() -> None:
-    rng = get_torch_generator(1)
+    rng = make_torch_generator(1)
     state = rng.get_state()
     Full(1.0).generate((3,), rng=rng)
     assert torch.equal(rng.get_state(), state)

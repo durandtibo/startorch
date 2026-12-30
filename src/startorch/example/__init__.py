@@ -25,7 +25,6 @@ __all__ = [
     "Union",
     "Vanilla",
     "VariableLength",
-    "merge_by_time",
 ]
 
 from startorch.example.base import ExampleGenerator, FlatExampleGenerator
@@ -36,7 +35,7 @@ from startorch.example.circles import CirclesClassification
 from startorch.example.fields import Fields
 from startorch.example.friedman import Friedman1Regression, Friedman2Regression, Friedman3Regression
 from startorch.example.hypercube import HypercubeClassification
-from startorch.example.merge import Merge, merge_by_time
+from startorch.example.merge import Merge
 from startorch.example.moons import MoonsClassification
 from startorch.example.periodic import Periodic
 from startorch.example.regression import LinearRegression

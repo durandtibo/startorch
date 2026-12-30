@@ -5,7 +5,8 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch import constants as ct
-from startorch.example import Merge, Vanilla, merge_by_time
+from startorch.example import Merge, Vanilla
+from startorch.example.merge import _merge_by_time
 
 ###########################
 #     Tests for Merge     #
@@ -27,13 +28,13 @@ def test_merge_generate_one_dimension() -> None:
 
 
 #############################################
-#    Tests for merge_by_time     #
+#    Tests for _merge_by_time     #
 #############################################
 
 
 def test_merge_by_time_batch_size_1() -> None:
     assert objects_are_equal(
-        merge_by_time(
+        _merge_by_time(
             [
                 {
                     ct.TIME: torch.tensor([[[5], [10], [15], [20], [25]]], dtype=torch.float),
@@ -56,7 +57,7 @@ def test_merge_by_time_batch_size_1() -> None:
 
 def test_merge_by_time_batch_size_2() -> None:
     assert objects_are_equal(
-        merge_by_time(
+        _merge_by_time(
             [
                 {
                     ct.TIME: torch.tensor(
@@ -99,7 +100,7 @@ def test_merge_by_time_batch_size_2() -> None:
 
 def test_merge_by_time_time_feature_0d() -> None:
     assert objects_are_equal(
-        merge_by_time(
+        _merge_by_time(
             [
                 {
                     ct.TIME: torch.tensor(
@@ -136,7 +137,7 @@ def test_merge_by_time_time_feature_0d() -> None:
 
 def test_merge_by_time_only_time_feature() -> None:
     assert objects_are_equal(
-        merge_by_time(
+        _merge_by_time(
             [
                 {
                     ct.TIME: torch.tensor([[[5], [10], [15], [20], [25]]], dtype=torch.float),
@@ -158,12 +159,12 @@ def test_merge_by_time_empty() -> None:
     with pytest.raises(
         ValueError, match=r"No time series is provided so it is not possible to merge time series"
     ):
-        merge_by_time([])
+        _merge_by_time([])
 
 
 def test_merge_by_time_missing_time_key() -> None:
     with pytest.raises(KeyError, match=r"The key time is not in batch. Available keys are:"):
-        merge_by_time(
+        _merge_by_time(
             [
                 {
                     "key": torch.tensor([[0, 1, 2, 3, 4], [5, 6, 7, 8, 9]]),

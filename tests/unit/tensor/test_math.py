@@ -4,9 +4,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 import torch
+from coola.random import make_torch_generator
 
 from startorch.tensor import Add, Div, Fmod, Full, Mul, Normal, Sub
-from startorch.utils.seed import get_torch_generator
 
 if TYPE_CHECKING:
     from startorch.tensor import TensorGenerator
@@ -101,6 +101,6 @@ def test_fmod_generate() -> None:
 )
 def test_combinator_generate_same_random_seed(generator: TensorGenerator) -> None:
     assert torch.equal(
-        generator.generate((2, 3), rng=get_torch_generator(1)),
-        generator.generate((2, 3), rng=get_torch_generator(1)),
+        generator.generate((2, 3), rng=make_torch_generator(1)),
+        generator.generate((2, 3), rng=make_torch_generator(1)),
     )

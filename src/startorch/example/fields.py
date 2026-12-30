@@ -5,8 +5,6 @@ from __future__ import annotations
 from coola.utils.selection import sort_items
 from coola.validation import validate_not_empty
 
-from startorch.utils.conversion import to_tuple
-
 __all__ = ["Fields"]
 
 from collections.abc import Mapping
@@ -76,7 +74,8 @@ class Fields(ExampleGenerator):
         out = {}
         for key, generator in self._generators.items():
             feature = sizes.get(key, ()) if isinstance(sizes, Mapping) else sizes
-            out[key] = generator.generate((*size, *to_tuple(feature)), rng=rng)
+            shape = (feature,) if isinstance(feature, int) else tuple(feature)
+            out[key] = generator.generate((*size, *shape), rng=rng)
         return out
 
 

@@ -7,7 +7,6 @@ __all__ = ["Shaped"]
 from typing import TYPE_CHECKING
 
 from startorch.tensor.base import TensorGenerator
-from startorch.utils.conversion import to_tuple
 
 if TYPE_CHECKING:
     import torch
@@ -42,7 +41,9 @@ class Shaped(TensorGenerator):
     ) -> None:
         super().__init__()
         self._generator = TensorGenerator.resolve(generator)
-        self._feature_size = to_tuple(feature_size)
+        self._feature_size = (
+            (feature_size,) if isinstance(feature_size, int) else tuple(feature_size)
+        )
 
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         return self._generator.generate((*size, *self._feature_size), rng=rng)

@@ -3,11 +3,11 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
+from coola.random import make_torch_generator
 
-from startorch.sequence import Markov, make_markov_chain
-from startorch.sequence.markov import _prepare_weights
+from startorch.sequence import Markov
+from startorch.sequence.markov import _make_markov_chain, _prepare_weights
 from startorch.tensor import Eye, Full, Permutation
-from startorch.utils.seed import get_torch_generator
 
 ############################
 #     Tests for Markov     #
@@ -15,12 +15,12 @@ from startorch.utils.seed import get_torch_generator
 
 
 def test_markov_generate_states() -> None:
-    values = Markov(torch.ones(3, 3)).generate((100, 10), rng=get_torch_generator(1))
+    values = Markov(torch.ones(3, 3)).generate((100, 10), rng=make_torch_generator(1))
     assert torch.equal(values.unique(), torch.tensor([0, 1, 2]))
 
 
 def test_markov_generate_identity_keeps_the_state() -> None:
-    values = Markov(Eye(), num_states=5).generate((4, 6), rng=get_torch_generator(1))
+    values = Markov(Eye(), num_states=5).generate((4, 6), rng=make_torch_generator(1))
     assert torch.equal(values, values[:, :1].expand(4, 6))
 
 
@@ -50,29 +50,29 @@ def test_markov_incorrect_num_states() -> None:
         Markov(Eye(), num_states=0)
 
 
-#######################################
-#     Tests for make_markov_chain     #
-#######################################
+########################################
+#     Tests for _make_markov_chain     #
+########################################
 
 
 def test_make_markov_chain_shape() -> None:
-    assert make_markov_chain(4, 6, torch.ones(3, 3)).shape == (4, 6)
+    assert _make_markov_chain(4, 6, torch.ones(3, 3)).shape == (4, 6)
 
 
 def test_make_markov_chain_1d_init() -> None:
-    values = make_markov_chain(3, 2, torch.eye(3), init=torch.tensor([0.0, 1.0, 0.0]))
+    values = _make_markov_chain(3, 2, torch.eye(3), init=torch.tensor([0.0, 1.0, 0.0]))
     assert torch.equal(values, torch.ones(3, 2, dtype=torch.long))
 
 
 @pytest.mark.parametrize("transition", [torch.ones(3), torch.ones(2, 3)])
 def test_make_markov_chain_incorrect_transition(transition: torch.Tensor) -> None:
     with pytest.raises(ValueError, match=r"transition has to be a square matrix"):
-        make_markov_chain(2, 2, transition)
+        _make_markov_chain(2, 2, transition)
 
 
 def test_make_markov_chain_incorrect_init() -> None:
     with pytest.raises(ValueError, match=r"init has to have shape"):
-        make_markov_chain(2, 2, torch.ones(3, 3), init=torch.ones(2))
+        _make_markov_chain(2, 2, torch.ones(3, 3), init=torch.ones(2))
 
 
 def test_markov_incorrect_num_states_type() -> None:
@@ -83,17 +83,17 @@ def test_markov_incorrect_num_states_type() -> None:
 def test_markov_transition_does_not_share_data() -> None:
     data = torch.eye(2)
     generator = Markov(data)
-    expected = generator.generate((2, 8), rng=get_torch_generator(1))
+    expected = generator.generate((2, 8), rng=make_torch_generator(1))
     data.fill_(1.0)
-    assert objects_are_equal(generator.generate((2, 8), rng=get_torch_generator(1)), expected)
+    assert objects_are_equal(generator.generate((2, 8), rng=make_torch_generator(1)), expected)
 
 
 def test_markov_init_does_not_share_data() -> None:
     data = torch.tensor([1.0, 0.0])
     generator = Markov(torch.eye(2), init=data)
-    expected = generator.generate((2, 8), rng=get_torch_generator(1))
+    expected = generator.generate((2, 8), rng=make_torch_generator(1))
     data.fill_(1.0)
-    assert objects_are_equal(generator.generate((2, 8), rng=get_torch_generator(1)), expected)
+    assert objects_are_equal(generator.generate((2, 8), rng=make_torch_generator(1)), expected)
 
 
 def test_markov_nested_lists() -> None:

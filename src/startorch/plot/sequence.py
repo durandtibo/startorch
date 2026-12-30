@@ -11,11 +11,11 @@ from typing import TYPE_CHECKING, Any
 
 import torch
 from batchtensor.tensor import cat_along_batch
+from coola.random import make_torch_generator
 from coola.utils.array import to_array
 from coola.utils.imports import check_package, module_available
 
 from startorch import constants as ct
-from startorch.utils.seed import get_torch_generator
 
 if module_available("matplotlib"):
     from matplotlib import pyplot as plt
@@ -283,4 +283,4 @@ def _resolve_torch_generator(generator_or_seed: int | torch.Generator) -> torch.
     """
     if isinstance(generator_or_seed, torch.Generator):
         return generator_or_seed
-    return get_torch_generator(generator_or_seed)
+    return make_torch_generator(generator_or_seed)

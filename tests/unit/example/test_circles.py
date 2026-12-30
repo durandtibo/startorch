@@ -3,10 +3,10 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
+from coola.random import make_torch_generator
 
 from startorch import constants as ct
 from startorch.example import CirclesClassification
-from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
 
@@ -58,8 +58,8 @@ def test_circles_classification_generate(batch_size: int) -> None:
 def test_circles_classification_generate_same_random_seed(noise_std: float, shuffle: bool) -> None:
     generator = CirclesClassification(noise_std=noise_std, shuffle=shuffle)
     assert objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
     )
 
 
@@ -67,8 +67,8 @@ def test_circles_classification_generate_same_random_seed(noise_std: float, shuf
 def test_circles_classification_generate_different_random_seeds(noise_std: float) -> None:
     generator = CirclesClassification(noise_std=noise_std)
     assert not objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(2)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(2)),
     )
 
 
@@ -138,16 +138,16 @@ def test_circles_classification_num_examples(num_examples: int) -> None:
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
 def test_circles_classification_same_random_seed(noise_std: float) -> None:
     assert objects_are_equal(
-        CirclesClassification(noise_std=noise_std).generate((64,), rng=get_torch_generator(1)),
-        CirclesClassification(noise_std=noise_std).generate((64,), rng=get_torch_generator(1)),
+        CirclesClassification(noise_std=noise_std).generate((64,), rng=make_torch_generator(1)),
+        CirclesClassification(noise_std=noise_std).generate((64,), rng=make_torch_generator(1)),
     )
 
 
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
 def test_circles_classification_different_random_seeds(noise_std: float) -> None:
     assert not objects_are_equal(
-        CirclesClassification(noise_std=noise_std).generate((64,), rng=get_torch_generator(1)),
-        CirclesClassification(noise_std=noise_std).generate((64,), rng=get_torch_generator(2)),
+        CirclesClassification(noise_std=noise_std).generate((64,), rng=make_torch_generator(1)),
+        CirclesClassification(noise_std=noise_std).generate((64,), rng=make_torch_generator(2)),
     )
 
 

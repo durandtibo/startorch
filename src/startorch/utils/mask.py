@@ -2,64 +2,62 @@ r"""Contain utility functions to mask values."""
 
 from __future__ import annotations
 
-__all__ = ["mask_by_row", "mask_square_matrix"]
+__all__ = ["circulant", "mask_square_matrix"]
 
 import torch
 
 from startorch.utils.seed import get_generator_device
-from startorch.utils.tensor import circulant
 
 
-def mask_by_row(
-    tensor: torch.Tensor, n: int, mask_value: float = 0.0, rng: torch.Generator | None = None
-) -> torch.Tensor:
-    r"""Set to 0 some values in each row.
+def circulant(vector: torch.Tensor) -> torch.Tensor:
+    r"""Return a circulant matrix of shape ``(n, n)``.
 
     Args:
-        tensor: The input tensor with the data to zero.
-            This input must be a 2D tensor.
-        n: The number of values to mask for each row.
-        mask_value: The value used to mask.
-        rng: An optional random number generator.
+        vector: The base vector of shape ``(n,)`` used to generate
+            the circulant matrix.
 
     Returns:
-        The tensor with the masked values.
+        A circulant matrix of shape ``(n, n)``.
 
     Raises:
-        ValueError: if the number of dimension is not 2.
-        ValueError: if number of values to mask is incorrect.
+        ValueError: if the input tensor is not a vector.
 
     Example usage:
 
     ```pycon
 
     >>> import torch
-    >>> from startorch.utils.mask import mask_by_row
-    >>> tensor = torch.arange(10).view(2, 5)
-    >>> mask_by_row(tensor, n=2)
-    tensor([[...]])
+    >>> from startorch.utils.mask import circulant
+    >>> c = circulant(torch.arange(5))
+    >>> c
+    tensor([[0, 1, 2, 3, 4],
+            [4, 0, 1, 2, 3],
+            [3, 4, 0, 1, 2],
+            [2, 3, 4, 0, 1],
+            [1, 2, 3, 4, 0]])
+    >>> c = circulant(torch.tensor([1, 2, 3, 0]))
+    >>> c
+    tensor([[1, 2, 3, 0],
+            [0, 1, 2, 3],
+            [3, 0, 1, 2],
+            [2, 3, 0, 1]])
 
     ```
     """
-    if tensor.ndim != 2:
-        msg = f"Expected a 2D tensor but received a tensor with {tensor.ndim} dimensions"
+    if vector.ndim != 1:
+        msg = f"Expected a vector but received a {vector.ndim}-d tensor"
         raise ValueError(msg)
-    n_rows, n_cols = tensor.shape
-    if n < 0 or n > n_cols:
-        msg = f"Incorrect number of values to mask: {n}"
-        raise ValueError(msg)
-    device = get_generator_device(rng)
-    index = torch.rand(n_rows, n_cols, generator=rng, device=device).argsort(dim=1)[:, :n]
-    index = index.to(tensor.device)
-    tensor = tensor.clone()
-    tensor.scatter_(
-        dim=1,
-        index=index,
-        src=torch.full(
-            size=(n_rows, n_cols), fill_value=mask_value, dtype=tensor.dtype, device=tensor.device
-        ),
+    n = vector.shape[0]
+    if n == 0:
+        return vector.new_empty((0, 0))
+    return (
+        torch.cat(
+            [vector.flip((0,)), torch.narrow(vector.flip((0,)), dim=0, start=0, length=n - 1)],
+            dim=0,
+        )
+        .unfold(0, n, 1)
+        .flip((1,))
     )
-    return tensor
 
 
 def mask_square_matrix(
@@ -89,9 +87,8 @@ def mask_square_matrix(
     ```pycon
 
     >>> import torch
-    >>> from startorch.utils.mask import mask_by_row
-    >>> tensor = torch.arange(10).view(2, 5)
-    >>> mask_by_row(tensor, n=2)
+    >>> from startorch.utils.mask import mask_square_matrix
+    >>> mask_square_matrix(torch.ones(4, 4), n=2)
     tensor([[...]])
 
     ```

@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 import torch
+from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch import example, random, sequence, tensor, transformer
-from startorch.utils.seed import get_torch_generator
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -71,21 +71,21 @@ def float64_default() -> Iterator[None]:
 @pytest.mark.parametrize("name", GENERATORS)
 def test_generator_device(name: str, device: str) -> None:
     factory, size = GENERATORS[name]
-    values = factory().generate(size, rng=get_torch_generator(1, device=device))
+    values = factory().generate(size, rng=make_torch_generator(1, device=device))
     assert values.device.type == device
 
 
 @pytest.mark.parametrize("device", DEVICES)
 @pytest.mark.parametrize("name", DATASETS)
 def test_dataset_device(name: str, device: str) -> None:
-    data = DATASETS[name]().generate((8,), rng=get_torch_generator(1, device=device))
+    data = DATASETS[name]().generate((8,), rng=make_torch_generator(1, device=device))
     assert {value.device.type for value in data.values()} == {device}
 
 
 @pytest.mark.parametrize("device", DEVICES)
 def test_mask_square_device(device: str) -> None:
     out = transformer.MaskSquare(1).transform(
-        torch.ones(3, 3), rng=get_torch_generator(1, device=device)
+        torch.ones(3, 3), rng=make_torch_generator(1, device=device)
     )
     assert out.device.type == "cpu"
 
@@ -93,14 +93,14 @@ def test_mask_square_device(device: str) -> None:
 @pytest.mark.parametrize("device", DEVICES)
 @pytest.mark.parametrize("law", [random.exponential, random.poisson])
 def test_law_parameters_on_cpu(law: Callable, device: str) -> None:
-    values = law(torch.ones(4), rng=get_torch_generator(1, device=device))
+    values = law(torch.ones(4), rng=make_torch_generator(1, device=device))
     assert values.device.type == device
 
 
 @pytest.mark.usefixtures("float64_default")
 @pytest.mark.parametrize("name", DATASETS)
 def test_dataset_default_dtype(name: str) -> None:
-    data = DATASETS[name]().generate((8,), rng=get_torch_generator(1))
+    data = DATASETS[name]().generate((8,), rng=make_torch_generator(1))
     assert data["feature"].dtype == torch.float64
 
 

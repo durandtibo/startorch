@@ -121,7 +121,7 @@ def _is_classmethod_factory(config: object, cls: type) -> bool:
     >>> from startorch.base import _is_classmethod_factory
     >>> from startorch.tensor import TensorGenerator
     >>> _is_classmethod_factory(
-    ...     {"_target_": "startorch.tensor.Multinomial.create_uniform_weights"},
+    ...     {"_target_": "startorch.tensor.Multinomial.make_uniform_weights"},
     ...     TensorGenerator,
     ... )
     True

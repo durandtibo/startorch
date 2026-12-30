@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 import torch
+from coola.random import make_torch_generator
 
 from startorch.sequence import (
     Arange,
@@ -19,7 +20,6 @@ from startorch.sequence import (
     Wiener,
 )
 from startorch.tensor import Normal, Uniform
-from startorch.utils.seed import get_torch_generator
 
 if TYPE_CHECKING:
     from startorch.tensor import TensorGenerator
@@ -48,16 +48,16 @@ def test_sequence_generate_shape(generator: TensorGenerator, size: tuple[int, ..
 @pytest.mark.parametrize("generator", GENERATORS, ids=lambda g: type(g).__name__)
 def test_sequence_generate_same_random_seed(generator: TensorGenerator) -> None:
     assert torch.equal(
-        generator.generate((4, 12), rng=get_torch_generator(1)),
-        generator.generate((4, 12), rng=get_torch_generator(1)),
+        generator.generate((4, 12), rng=make_torch_generator(1)),
+        generator.generate((4, 12), rng=make_torch_generator(1)),
     )
 
 
 @pytest.mark.parametrize("generator", GENERATORS, ids=lambda g: type(g).__name__)
 def test_sequence_generate_different_random_seeds(generator: TensorGenerator) -> None:
     assert not torch.equal(
-        generator.generate((4, 12), rng=get_torch_generator(1)),
-        generator.generate((4, 12), rng=get_torch_generator(2)),
+        generator.generate((4, 12), rng=make_torch_generator(1)),
+        generator.generate((4, 12), rng=make_torch_generator(2)),
     )
 
 

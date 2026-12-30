@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from coola.validation import validate_not_empty
 
-__all__ = ["Merge", "merge_by_time"]
+__all__ = ["Merge"]
 
 from typing import TYPE_CHECKING
 
@@ -44,8 +44,8 @@ class Merge(ExampleGenerator):
     ```pycon
 
     >>> from startorch.example import Fields, Merge
-    >>> from startorch.sequence import create_uniform_time
-    >>> series = Fields({"time": create_uniform_time()}, feature_size=(1,))
+    >>> from startorch.sequence import make_uniform_time
+    >>> series = Fields({"time": make_uniform_time()}, feature_size=(1,))
     >>> generator = Merge([series, series])
     >>> generator.generate((2, 4))
     {'time': tensor([[[...]]])}
@@ -69,11 +69,11 @@ class Merge(ExampleGenerator):
     ) -> dict[str, torch.Tensor]:
         validate_sequence_size(size)
         batches = [generator.generate(size, rng=rng) for generator in self._generators]
-        data = merge_by_time(batches, time_key=self._time_key)
+        data = _merge_by_time(batches, time_key=self._time_key)
         return slice_along_seq(data, stop=size[1])
 
 
-def merge_by_time(
+def _merge_by_time(
     timeseries: Sequence[dict[str, torch.Tensor]], time_key: str = ct.TIME
 ) -> dict[str, torch.Tensor]:
     r"""Merge multiple time series by using the time.
@@ -113,8 +113,8 @@ def merge_by_time(
 
     >>> import torch
     >>> from startorch import constants as ct
-    >>> from startorch.example import merge_by_time
-    >>> batch = merge_by_time(
+    >>> from startorch.example.merge import _merge_by_time
+    >>> batch = _merge_by_time(
     ...     [
     ...         {
     ...             ct.TIME: torch.tensor([[[5], [10], [15], [20], [25]]], dtype=torch.float),

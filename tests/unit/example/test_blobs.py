@@ -3,10 +3,10 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_allclose, objects_are_equal
+from coola.random import make_torch_generator
 
 from startorch import constants as ct
 from startorch.example import BlobsClassification
-from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
 
@@ -51,31 +51,31 @@ def test_blobs_classification_generate(centers: torch.Tensor, batch_size: int) -
 def test_blobs_classification_generate_same_random_seed(centers: torch.Tensor) -> None:
     generator = BlobsClassification(centers=centers)
     assert objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(1)),
     )
 
 
 def test_blobs_classification_generate_different_random_seeds(centers: torch.Tensor) -> None:
     generator = BlobsClassification(centers=centers)
     assert not objects_are_equal(
-        generator.generate((64,), rng=get_torch_generator(1)),
-        generator.generate((64,), rng=get_torch_generator(2)),
+        generator.generate((64,), rng=make_torch_generator(1)),
+        generator.generate((64,), rng=make_torch_generator(2)),
     )
 
 
 @pytest.mark.parametrize("num_clusters", SIZES)
 @pytest.mark.parametrize("feature_size", SIZES)
-def test_blobs_classification_create_uniform_weights(num_clusters: int, feature_size: int) -> None:
-    generator = BlobsClassification.create_uniform_centers(
+def test_blobs_classification_make_uniform_weights(num_clusters: int, feature_size: int) -> None:
+    generator = BlobsClassification.make_uniform_centers(
         num_clusters=num_clusters, feature_size=feature_size
     )
     assert generator._centers.shape == (num_clusters, feature_size)
     assert generator._cluster_std.equal(torch.ones(num_clusters, feature_size))
 
 
-def test_blobs_classification_create_uniform_weights_default() -> None:
-    generator = BlobsClassification.create_uniform_centers()
+def test_blobs_classification_make_uniform_weights_default() -> None:
+    generator = BlobsClassification.make_uniform_centers()
     assert generator._centers.shape == (3, 2)
     assert generator._cluster_std.equal(torch.ones(3, 2))
 
@@ -162,15 +162,15 @@ def test_blobs_classification_1_center() -> None:
 
 def test_blobs_classification_same_random_seed(centers: torch.Tensor) -> None:
     assert objects_are_equal(
-        BlobsClassification(centers=centers).generate((64,), rng=get_torch_generator(1)),
-        BlobsClassification(centers=centers).generate((64,), rng=get_torch_generator(1)),
+        BlobsClassification(centers=centers).generate((64,), rng=make_torch_generator(1)),
+        BlobsClassification(centers=centers).generate((64,), rng=make_torch_generator(1)),
     )
 
 
 def test_blobs_classification_different_random_seeds(centers: torch.Tensor) -> None:
     assert not objects_are_equal(
-        BlobsClassification(centers=centers).generate((64,), rng=get_torch_generator(1)),
-        BlobsClassification(centers=centers).generate((64,), rng=get_torch_generator(2)),
+        BlobsClassification(centers=centers).generate((64,), rng=make_torch_generator(1)),
+        BlobsClassification(centers=centers).generate((64,), rng=make_torch_generator(2)),
     )
 
 
@@ -183,17 +183,17 @@ def test_blobs_classification_generate_size(size: tuple[int, ...]) -> None:
 def test_blobs_classification_centers_does_not_share_data() -> None:
     data = torch.ones(2, 2)
     generator = BlobsClassification(data)
-    expected = generator.generate((4,), rng=get_torch_generator(1))
+    expected = generator.generate((4,), rng=make_torch_generator(1))
     data.fill_(3.0)
-    assert objects_are_equal(generator.generate((4,), rng=get_torch_generator(1)), expected)
+    assert objects_are_equal(generator.generate((4,), rng=make_torch_generator(1)), expected)
 
 
 def test_blobs_classification_cluster_std_does_not_share_data() -> None:
     data = torch.ones(2, 2)
     generator = BlobsClassification(torch.zeros(2, 2), cluster_std=data)
-    expected = generator.generate((4,), rng=get_torch_generator(1))
+    expected = generator.generate((4,), rng=make_torch_generator(1))
     data.fill_(3.0)
-    assert objects_are_equal(generator.generate((4,), rng=get_torch_generator(1)), expected)
+    assert objects_are_equal(generator.generate((4,), rng=make_torch_generator(1)), expected)
 
 
 def test_blobs_classification_list() -> None:
