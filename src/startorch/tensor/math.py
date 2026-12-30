@@ -1,542 +1,218 @@
-r"""Contain the implementation of tensor generators that computes
-arithmetic functions on tensors."""
+r"""Contain the tensor generators that combine tensor generators."""
 
 from __future__ import annotations
 
-__all__ = [
-    "AbsTensorGenerator",
-    "AddScalarTensorGenerator",
-    "AddTensorGenerator",
-    "ClampTensorGenerator",
-    "DivTensorGenerator",
-    "ExpTensorGenerator",
-    "FmodTensorGenerator",
-    "LogTensorGenerator",
-    "MulScalarTensorGenerator",
-    "MulTensorGenerator",
-    "NegTensorGenerator",
-    "SqrtTensorGenerator",
-    "SubTensorGenerator",
-]
+__all__ = ["Add", "Div", "Fmod", "Mul", "Sub"]
 
 from typing import TYPE_CHECKING
 
-from startorch.tensor.base import (
-    BaseTensorGenerator,
-)
-from startorch.tensor.wrapper import BaseWrapperTensorGenerator
+import torch
+
+from startorch.tensor.base import TensorGenerator
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    import torch
 
-
-class AbsTensorGenerator(BaseWrapperTensorGenerator):
-    r"""Implement a tensor generator that computes the absolute value of
-    a tensor.
-
-    This tensor generator is equivalent to: ``output = abs(tensor)``
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import Abs, RandNormal
-    >>> generator = Abs(RandNormal())
-    >>> generator
-    AbsTensorGenerator(
-      (generator): RandNormalTensorGenerator(mean=0.0, std=1.0)
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return self._generator.generate(size=size, rng=rng).abs()
-
-
-class AddScalarTensorGenerator(BaseWrapperTensorGenerator):
-    r"""Implement a tensor generator that adds a scalar value to a
-    generated batch of tensors.
-
-    This tensor generator is equivalent to:
-    ``output = tensor + scalar``
+class Add(TensorGenerator):
+    r"""Implement a tensor generator that adds the values of several
+    tensor generators.
 
     Args:
-        generator: The tensor generator or its configuration.
-        value: The scalar value to add.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import AddScalar, RandUniform
-    >>> generator = AddScalar(RandUniform(), 10.0)
-    >>> generator
-    AddScalarTensorGenerator(
-      (generator): RandUniformTensorGenerator(low=0.0, high=1.0)
-      (value): 10.0
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def __init__(
-        self,
-        generator: BaseTensorGenerator | dict,
-        value: float,
-    ) -> None:
-        super().__init__(generator=generator)
-        self._value = value
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return self._generator.generate(size=size, rng=rng) + self._value
-
-
-class AddTensorGenerator(BaseTensorGenerator):
-    r"""Implement a tensor generator that adds several tensor.
-
-    This tensor generator is equivalent to:
-    ``output = tensor_1 + tensor_2 + ... + tensor_n``
-
-    Args:
-        generators: The tensor generators.
+        terms: The terms. Each term is a number, a tensor generator or
+            the configuration of a tensor generator.
 
     Raises:
-        ValueError: if no sequence generator is provided.
+        ValueError: if ``terms`` is empty.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.tensor import Add, RandNormal, RandUniform
-    >>> generator = Add([RandUniform(), RandNormal()])
+    >>> from startorch.tensor import Add, Full
+    >>> generator = Add([Full(1.0), 2.0])
     >>> generator
-    AddTensorGenerator(
-      (generators): (
-          (0): RandUniformTensorGenerator(low=0.0, high=1.0)
-          (1): RandNormalTensorGenerator(mean=0.0, std=1.0)
+    Add(
+      (terms): (
+          (0): Full(value=1.0, dtype=None)
+          (1): Full(value=2.0, dtype=None)
         )
     )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
+    >>> generator.generate((2, 3))
+    tensor([[3., 3., 3.],
+            [3., 3., 3.]])
 
     ```
     """
 
-    def __init__(self, generators: Sequence[BaseTensorGenerator | dict]) -> None:
+    def __init__(self, terms: Sequence[TensorGenerator | dict | float]) -> None:
         super().__init__()
-        if not generators:
-            msg = "No tensor generator. You need to specify at least one tensor generator"
+        if not terms:
+            msg = "No tensor generator. You need to specify at least one term"
             raise ValueError(msg)
-        self._generators = tuple(BaseTensorGenerator.resolve(tensor) for tensor in generators)
+        self._terms = tuple(TensorGenerator.resolve(term) for term in terms)
 
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        output = self._generators[0].generate(size=size, rng=rng)
-        for generator in self._generators[1:]:
-            output = output + generator.generate(size=size, rng=rng)
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        output = self._terms[0].generate(size, rng=rng)
+        for term in self._terms[1:]:
+            output = output + term.generate(size, rng=rng)
         return output
 
 
-class ClampTensorGenerator(BaseWrapperTensorGenerator):
-    r"""Implement a tensor generator to generate tensors where the values
-    are clamped.
-
-    Note: ``min_value`` and ``max_value`` cannot be both ``None``.
+class Mul(TensorGenerator):
+    r"""Implement a tensor generator that multiplies the values of
+    several tensor generators.
 
     Args:
-        generator: The tensor generator or its configuration.
-        min_value: The lower bound. If ``min_value`` is
-            ``None``, there is no lower bound.
-        max_value: The upper bound. If ``max_value`` is
-            ``None``, there is no upper bound.
+        factors: The factors. Each factor is a number, a tensor
+            generator or the configuration of a tensor generator.
 
     Raises:
-        ValueError: if both ``min`` and ``max`` are ``None``
+        ValueError: if ``factors`` is empty.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.tensor import Clamp, RandUniform
-    >>> generator = Clamp(RandUniform(low=1.0, high=50.0), min_value=2.0, max_value=10.0)
-    >>> generator
-    ClampTensorGenerator(
-      (generator): RandUniformTensorGenerator(low=1.0, high=50.0)
-      (min_value): 2.0
-      (max_value): 10.0
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
+    >>> from startorch.tensor import Full, Mul
+    >>> generator = Mul([Full(3.0), 2.0])
+    >>> generator.generate((2, 3))
+    tensor([[6., 6., 6.],
+            [6., 6., 6.]])
 
     ```
     """
 
-    def __init__(
-        self,
-        generator: BaseTensorGenerator | dict,
-        min_value: float | None,
-        max_value: float | None,
-    ) -> None:
-        super().__init__(generator=generator)
-        if min_value is None and max_value is None:
-            msg = "`min_value` and `max_value` cannot be both None"
+    def __init__(self, factors: Sequence[TensorGenerator | dict | float]) -> None:
+        super().__init__()
+        if not factors:
+            msg = "No tensor generator. You need to specify at least one factor"
             raise ValueError(msg)
-        self._min_value = min_value
-        self._max_value = max_value
+        self._factors = tuple(TensorGenerator.resolve(factor) for factor in factors)
 
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return self._generator.generate(size=size, rng=rng).clamp(self._min_value, self._max_value)
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        output = self._factors[0].generate(size, rng=rng)
+        for factor in self._factors[1:]:
+            output = output * factor.generate(size, rng=rng)
+        return output
 
 
-class DivTensorGenerator(BaseTensorGenerator):
-    r"""Implement a tensor generator that divides one tensor by another
-    one.
-
-    This tensor generator is equivalent to:
-        - ``output = dividend / divisor`` (a.k.a. true division)
-        - ``output = dividend // divisor`` (a.k.a. floor division)
+class Sub(TensorGenerator):
+    r"""Implement a tensor generator that computes ``left - right``.
 
     Args:
-        dividend: The dividend tensor generator or its
-            configuration.
-        divisor: The divisor tensor generator or its
-            configuration.
-        rounding_mode: The
-            type of rounding applied to the result.
-            - ``None``: true division.
-            - ``"trunc"``: rounds the results of the division
-                towards zero.
-            - ``"floor"``: floor division.
+        left: A number, a tensor generator or its configuration.
+        right: A number, a tensor generator or its configuration.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.tensor import Div, RandUniform
-    >>> generator = Div(RandUniform(), RandUniform(low=1.0, high=10.0))
-    >>> generator
-    DivTensorGenerator(
-      (dividend): RandUniformTensorGenerator(low=0.0, high=1.0)
-      (divisor): RandUniformTensorGenerator(low=1.0, high=10.0)
-      (rounding_mode): None
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
+    >>> from startorch.tensor import Full, Sub
+    >>> Sub(Full(3.0), 2.0).generate((2, 3))
+    tensor([[1., 1., 1.],
+            [1., 1., 1.]])
 
     ```
     """
 
     def __init__(
         self,
-        dividend: BaseTensorGenerator | dict,
-        divisor: BaseTensorGenerator | dict,
+        left: TensorGenerator | dict | float,
+        right: TensorGenerator | dict | float,
+    ) -> None:
+        super().__init__()
+        self._left = TensorGenerator.resolve(left)
+        self._right = TensorGenerator.resolve(right)
+
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        left = self._left.generate(size, rng=rng)
+        return left - self._right.generate(size, rng=rng)
+
+
+class Div(TensorGenerator):
+    r"""Implement a tensor generator that computes ``left / right``.
+
+    Args:
+        left: A number, a tensor generator or its configuration.
+        right: A number, a tensor generator or its configuration.
+        rounding_mode: The rounding mode of ``torch.div``: ``None``,
+            ``"trunc"`` or ``"floor"``.
+
+    Raises:
+        ValueError: if ``rounding_mode`` is not valid.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor import Div, Full
+    >>> Div(Full(3.0), 2.0).generate((2, 3))
+    tensor([[1.5000, 1.5000, 1.5000],
+            [1.5000, 1.5000, 1.5000]])
+
+    ```
+    """
+
+    def __init__(
+        self,
+        left: TensorGenerator | dict | float,
+        right: TensorGenerator | dict | float,
         rounding_mode: str | None = None,
     ) -> None:
         super().__init__()
-        self._dividend = BaseTensorGenerator.resolve(dividend)
-        self._divisor = BaseTensorGenerator.resolve(divisor)
+        self._left = TensorGenerator.resolve(left)
+        self._right = TensorGenerator.resolve(right)
+        if rounding_mode not in (None, "trunc", "floor"):
+            msg = f"Incorrect rounding_mode: {rounding_mode}. Expected None, 'trunc' or 'floor'"
+            raise ValueError(msg)
         self._rounding_mode = rounding_mode
 
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return self._dividend.generate(size=size, rng=rng).div(
-            self._divisor.generate(size=size, rng=rng),
-            rounding_mode=self._rounding_mode,
-        )
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        left = self._left.generate(size, rng=rng)
+        right = self._right.generate(size, rng=rng)
+        return torch.div(left, right, rounding_mode=self._rounding_mode)
 
 
-class ExpTensorGenerator(BaseWrapperTensorGenerator):
-    r"""Implement a tensor generator that computes the exponential of a
-    tensor.
-
-    This tensor generator is equivalent to: ``output = exp(tensor)``
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import Exp, RandUniform
-    >>> generator = Exp(RandUniform(low=1.0, high=5.0))
-    >>> generator
-    ExpTensorGenerator(
-      (generator): RandUniformTensorGenerator(low=1.0, high=5.0)
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return self._generator.generate(size=size, rng=rng).exp()
-
-
-class FmodTensorGenerator(BaseTensorGenerator):
-    r"""Implement a tensor generator that computes the element-wise
-    remainder of division.
-
-    This tensor generator is equivalent to:
-    ``output = dividend % divisor``
+class Fmod(TensorGenerator):
+    r"""Implement a tensor generator that computes the remainder of
+    ``left / right`` with the sign of ``left`` (``torch.fmod``).
 
     Args:
-        dividend: The tensor generator (or its configuration)
-            that generates the dividend values.
-        divisor: The divisor.
+        left: A number, a tensor generator or its configuration.
+        right: A number, a tensor generator or its configuration.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.tensor import Fmod, RandUniform
-    >>> generator = Fmod(dividend=RandUniform(low=-100, high=100), divisor=10.0)
-    >>> generator
-    FmodTensorGenerator(
-      (dividend): RandUniformTensorGenerator(low=-100.0, high=100.0)
-      (divisor): 10.0
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-    >>> generator = Fmod(
-    ...     dividend=RandUniform(low=-100, high=100), divisor=RandUniform(low=1, high=10)
-    ... )
-    >>> generator
-    FmodTensorGenerator(
-      (dividend): RandUniformTensorGenerator(low=-100.0, high=100.0)
-      (divisor): RandUniformTensorGenerator(low=1.0, high=10.0)
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
+    >>> from startorch.tensor import Fmod, Full
+    >>> Fmod(Full(5.0), 2.0).generate((2, 3))
+    tensor([[1., 1., 1.],
+            [1., 1., 1.]])
 
     ```
     """
 
     def __init__(
         self,
-        dividend: BaseTensorGenerator | dict,
-        divisor: BaseTensorGenerator | dict | float,
+        left: TensorGenerator | dict | float,
+        right: TensorGenerator | dict | float,
     ) -> None:
         super().__init__()
-        self._dividend = BaseTensorGenerator.resolve(dividend)
-        self._divisor = (
-            BaseTensorGenerator.resolve(divisor) if isinstance(divisor, dict) else divisor
-        )
+        self._left = TensorGenerator.resolve(left)
+        self._right = TensorGenerator.resolve(right)
 
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        tensor = self._dividend.generate(size=size, rng=rng)
-        divisor = self._divisor
-        if isinstance(divisor, BaseTensorGenerator):
-            divisor = divisor.generate(size=size, rng=rng)
-        return tensor.fmod(divisor)
-
-
-class LogTensorGenerator(BaseWrapperTensorGenerator):
-    r"""Implement a tensor generator that computes the logarithm of a
-    tensor.
-
-    This tensor generator is equivalent to: ``output = log(tensor)``
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import Log, RandUniform
-    >>> generator = Log(RandUniform(low=1.0, high=100.0))
-    >>> generator
-    LogTensorGenerator(
-      (generator): RandUniformTensorGenerator(low=1.0, high=100.0)
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return self._generator.generate(size=size, rng=rng).log()
-
-
-class MulTensorGenerator(BaseTensorGenerator):
-    r"""Implement a tensor generator that multiplies multiple tensors.
-
-    This tensor generator is equivalent to:
-    ``output = tensor_1 * tensor_2 * ... * tensor_n``
-
-    Args:
-        generators: The tensor generators.
-
-    Raises:
-        ValueError: if no sequence generator is provided.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.tensor import Mul, RandUniform, RandNormal
-    >>> generator = Mul([RandUniform(), RandNormal()])
-    >>> generator
-    MulTensorGenerator(
-      (generators): (
-          (0): RandUniformTensorGenerator(low=0.0, high=1.0)
-          (1): RandNormalTensorGenerator(mean=0.0, std=1.0)
-        )
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def __init__(self, generators: Sequence[BaseTensorGenerator | dict]) -> None:
-        super().__init__()
-        if not generators:
-            msg = "No tensor generator. You need to specify at least one tensor generator"
-            raise ValueError(msg)
-        self._generators = tuple(BaseTensorGenerator.resolve(generator) for generator in generators)
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        output = self._generators[0].generate(size=size, rng=rng)
-        for generator in self._generators[1:]:
-            output = output * generator.generate(size=size, rng=rng)
-        return output
-
-
-class MulScalarTensorGenerator(BaseWrapperTensorGenerator):
-    r"""Implement a tensor generator that multiplies a scalar value to a
-    generated batch of tensors.
-
-    This tensor generator is equivalent to:
-    ``output = tensor * scalar``
-
-    Args:
-        generator: The tensor generator or its configuration.
-        value: The scalar value to multiply.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.tensor import MulScalar, RandUniform, RandNormal
-    >>> generator = MulScalar(RandUniform(), 42)
-    >>> generator
-    MulScalarTensorGenerator(
-      (generator): RandUniformTensorGenerator(low=0.0, high=1.0)
-      (value): 42
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def __init__(
-        self,
-        generator: BaseTensorGenerator | dict,
-        value: float,
-    ) -> None:
-        super().__init__(generator=generator)
-        self._value = value
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return self._generator.generate(size=size, rng=rng) * self._value
-
-
-class NegTensorGenerator(BaseWrapperTensorGenerator):
-    r"""Implement a tensor generator that computes the negation of a
-    generated tensor.
-
-    This tensor generator is equivalent to: ``output = -tensor``
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.tensor import Neg, RandNormal
-    >>> generator = Neg(RandNormal())
-    >>> generator
-    NegTensorGenerator(
-      (generator): RandNormalTensorGenerator(mean=0.0, std=1.0)
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return -self._generator.generate(size=size, rng=rng)
-
-
-class SqrtTensorGenerator(BaseWrapperTensorGenerator):
-    r"""Implement a tensor generator that computes the squared root of a
-    tensor.
-
-    This tensor generator is equivalent to: ``output = sqrt(tensor)``
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import RandUniform, Sqrt
-    >>> generator = Sqrt(RandUniform(low=1.0, high=100.0))
-    >>> generator
-    SqrtTensorGenerator(
-      (generator): RandUniformTensorGenerator(low=1.0, high=100.0)
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return self._generator.generate(size=size, rng=rng).sqrt()
-
-
-class SubTensorGenerator(BaseTensorGenerator):
-    r"""Implement a tensor generator that subtracts two tensors.
-
-    This tensor generator is equivalent to:
-    ``output = tensor_1 - tensor_2``
-
-    Args:
-        tensor1: The first tensor generator or its
-            configuration.
-        tensor2: The second tensor generator or its
-            configuration.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import RandNormal, RandUniform, Sub
-    >>> generator = Sub(RandUniform(), RandNormal())
-    >>> generator
-    SubTensorGenerator(
-      (tensor1): RandUniformTensorGenerator(low=0.0, high=1.0)
-      (tensor2): RandNormalTensorGenerator(mean=0.0, std=1.0)
-    )
-    >>> generator.generate((2, 6))
-    tensor([[...]])
-
-    ```
-    """
-
-    def __init__(
-        self, tensor1: BaseTensorGenerator | dict, tensor2: BaseTensorGenerator | dict
-    ) -> None:
-        super().__init__()
-        self._tensor1 = BaseTensorGenerator.resolve(tensor1)
-        self._tensor2 = BaseTensorGenerator.resolve(tensor2)
-
-    def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return self._tensor1.generate(size=size, rng=rng).sub(
-            self._tensor2.generate(size=size, rng=rng)
-        )
+    def generate(
+        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+    ) -> torch.Tensor:
+        left = self._left.generate(size, rng=rng)
+        return left.fmod(self._right.generate(size, rng=rng))

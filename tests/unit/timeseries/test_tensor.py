@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch import constants as ct
-from startorch.tensor import Full, RandUniform
+from startorch.tensor import Full, Uniform
 from startorch.timeseries import TensorTimeSeriesGenerator
 from startorch.utils.seed import get_torch_generator
 
@@ -20,7 +20,7 @@ SIZES = (1, 2, 4)
 def test_tensor_timeseries_generator_str() -> None:
     assert str(
         TensorTimeSeriesGenerator(
-            generators={"value": RandUniform(), "time": RandUniform()},
+            generators={"value": Uniform(), "time": Uniform()},
         )
     ).startswith("TensorTimeSeriesGenerator(")
 
@@ -29,7 +29,7 @@ def test_tensor_timeseries_generator_str() -> None:
 @pytest.mark.parametrize("seq_len", SIZES)
 def test_tensor_timeseries_generator_generate(batch_size: int, seq_len: int) -> None:
     batch = TensorTimeSeriesGenerator(
-        generators={"value": RandUniform(), "time": RandUniform()},
+        generators={"value": Uniform(), "time": Uniform()},
     ).generate(batch_size=batch_size, seq_len=seq_len)
     assert isinstance(batch, dict)
     assert len(batch) == 2
@@ -109,7 +109,7 @@ def test_tensor_timeseries_generator_generate_empty() -> None:
 
 def test_tensor_timeseries_generator_generate_same_random_seed() -> None:
     generator = TensorTimeSeriesGenerator(
-        generators={"value": RandUniform(), "time": RandUniform()},
+        generators={"value": Uniform(), "time": Uniform()},
         size=(10,),
     )
     assert objects_are_equal(
@@ -120,7 +120,7 @@ def test_tensor_timeseries_generator_generate_same_random_seed() -> None:
 
 def test_tensor_timeseries_generator_generate_different_random_seeds() -> None:
     generator = TensorTimeSeriesGenerator(
-        generators={"value": RandUniform(), "time": RandUniform()},
+        generators={"value": Uniform(), "time": Uniform()},
         size=(10,),
     )
     assert not objects_are_equal(

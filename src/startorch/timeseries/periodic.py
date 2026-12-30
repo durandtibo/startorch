@@ -12,7 +12,7 @@ from batchtensor.nested import repeat_along_seq, slice_along_seq
 
 from startorch.periodic.timeseries.base import BasePeriodicTimeSeriesGenerator
 from startorch.tensor.base import (
-    BaseTensorGenerator,
+    TensorGenerator,
 )
 from startorch.timeseries.base import (
     BaseTimeSeriesGenerator,
@@ -43,10 +43,10 @@ class PeriodicTimeSeriesGenerator(BaseTimeSeriesGenerator):
 
     >>> from startorch.timeseries import Periodic, SequenceTimeSeries
     >>> from startorch.sequence import RandUniform
-    >>> from startorch.tensor import RandInt
+    >>> from startorch.tensor import Integer
     >>> generator = Periodic(
     ...     SequenceTimeSeries({"value": RandUniform(), "time": RandUniform()}),
-    ...     period=RandInt(2, 5),
+    ...     period=Integer(2, 5),
     ... )
     >>> generator
     PeriodicTimeSeriesGenerator(
@@ -56,7 +56,7 @@ class PeriodicTimeSeriesGenerator(BaseTimeSeriesGenerator):
               (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
             }
         )
-      (period): RandIntTensorGenerator(low=2, high=5)
+      (period): Integer(low=2, high=5)
     )
     >>> generator.generate(seq_len=10, batch_size=2)
     {'value': tensor([[...]]), 'time': tensor([[...]])}
@@ -67,7 +67,7 @@ class PeriodicTimeSeriesGenerator(BaseTimeSeriesGenerator):
     def __init__(
         self,
         timeseries: BaseTimeSeriesGenerator | BasePeriodicTimeSeriesGenerator | dict,
-        period: BaseTensorGenerator | dict,
+        period: TensorGenerator | dict,
     ) -> None:
         super().__init__()
         self._timeseries = (
@@ -75,7 +75,7 @@ class PeriodicTimeSeriesGenerator(BaseTimeSeriesGenerator):
             if isinstance(timeseries, BasePeriodicTimeSeriesGenerator)
             else BaseTimeSeriesGenerator.resolve(timeseries)
         )
-        self._period = BaseTensorGenerator.resolve(period)
+        self._period = TensorGenerator.resolve(period)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

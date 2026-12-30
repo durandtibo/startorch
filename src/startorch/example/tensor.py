@@ -8,7 +8,7 @@ __all__ = ["TensorExampleGenerator"]
 from typing import TYPE_CHECKING
 
 from startorch.example.base import BaseExampleGenerator
-from startorch.tensor import BaseTensorGenerator
+from startorch.tensor import TensorGenerator
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Mapping, Sequence
@@ -29,16 +29,16 @@ class TensorExampleGenerator(BaseExampleGenerator):
     ```pycon
 
     >>> from startorch.example import TensorExampleGenerator
-    >>> from startorch.tensor import RandInt, RandUniform
+    >>> from startorch.tensor import Integer, Uniform
     >>> generator = TensorExampleGenerator(
-    ...     generators={"value": RandUniform(), "time": RandUniform()},
+    ...     generators={"value": Uniform(), "time": Uniform()},
     ...     size=(6,),
     ... )
     >>> generator
     TensorExampleGenerator(
       (generators): {
-          (value): RandUniformTensorGenerator(low=0.0, high=1.0)
-          (time): RandUniformTensorGenerator(low=0.0, high=1.0)
+          (value): Uniform(low=0.0, high=1.0)
+          (time): Uniform(low=0.0, high=1.0)
         }
       (size): (6,)
     )
@@ -50,12 +50,12 @@ class TensorExampleGenerator(BaseExampleGenerator):
 
     def __init__(
         self,
-        generators: Mapping[str, BaseTensorGenerator | dict],
+        generators: Mapping[str, TensorGenerator | dict],
         size: Sequence[int] = (),
     ) -> None:
         super().__init__()
         self._generators = {
-            key: BaseTensorGenerator.resolve(generator) for key, generator in generators.items()
+            key: TensorGenerator.resolve(generator) for key, generator in generators.items()
         }
         self._size = tuple(size)
 

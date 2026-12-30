@@ -42,5 +42,5 @@ def test_sequence_generator_resolve_dict() -> None:
 def test_sequence_generator_resolve_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"Received object is not a"):
         BaseSequenceGenerator.resolve(
-            {OBJECT_TARGET: "startorch.tensor.RandInt", "low": 0, "high": 10}
+            {OBJECT_TARGET: "startorch.tensor.Integer", "low": 0, "high": 10}
         )

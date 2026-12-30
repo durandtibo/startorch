@@ -6,12 +6,13 @@ import pytest
 import torch
 from torch import Tensor
 
-from startorch.tensor import RandNormal, RandUniform
+from startorch.tensor import Normal, Uniform
 from startorch.utils.weight import (
     GENERATOR,
     WEIGHT,
     prepare_probabilities,
     prepare_weighted_generators,
+    prepare_weights,
 )
 
 if TYPE_CHECKING:
@@ -70,30 +71,30 @@ def test_prepare_probabilities_incorrect_weights_sum_zero() -> None:
     "generators",
     [
         (
-            {WEIGHT: 2.0, GENERATOR: RandUniform()},
-            {WEIGHT: 1.0, GENERATOR: RandNormal()},
+            {WEIGHT: 2.0, GENERATOR: Uniform()},
+            {WEIGHT: 1.0, GENERATOR: Normal()},
         ),
         [
-            {WEIGHT: 2.0, GENERATOR: RandUniform()},
-            {WEIGHT: 1.0, GENERATOR: RandNormal()},
+            {WEIGHT: 2.0, GENERATOR: Uniform()},
+            {WEIGHT: 1.0, GENERATOR: Normal()},
         ],
         (
-            {WEIGHT: 2.0, GENERATOR: RandUniform()},
-            {GENERATOR: RandNormal()},
+            {WEIGHT: 2.0, GENERATOR: Uniform()},
+            {GENERATOR: Normal()},
         ),
     ],
 )
 def test_prepare_weighted_generators_2_generators(generators: Sequence[dict]) -> None:
     generators, weights = prepare_weighted_generators(generators)
     assert len(generators) == 2
-    assert isinstance(generators[0], RandUniform)
-    assert isinstance(generators[1], RandNormal)
+    assert isinstance(generators[0], Uniform)
+    assert isinstance(generators[1], Normal)
     assert weights == (2.0, 1.0)
 
 
 def test_prepare_weighted_generators_missing_weight() -> None:
     _generators, weights = prepare_weighted_generators(
-        ({GENERATOR: RandUniform()}, {GENERATOR: RandNormal()})
+        ({GENERATOR: Uniform()}, {GENERATOR: Normal()})
     )
     assert weights == (1.0, 1.0)
 
@@ -102,3 +103,29 @@ def test_prepare_weighted_generators_empty() -> None:
     generators, weights = prepare_weighted_generators([])
     assert generators == ()
     assert weights == ()
+
+
+#####################################
+#     Tests for prepare_weights     #
+#####################################
+
+
+def test_prepare_weights_none() -> None:
+    assert torch.equal(prepare_weights(None, 3), torch.tensor([1.0, 1.0, 1.0]))
+
+
+def test_prepare_weights_values() -> None:
+    assert torch.equal(prepare_weights([1, 0, 2], 3), torch.tensor([1.0, 0.0, 2.0]))
+
+
+def test_prepare_weights_incorrect_shape() -> None:
+    with pytest.raises(ValueError, match=r"Expected 2 weights"):
+        prepare_weights([1.0], 2)
+
+
+@pytest.mark.parametrize(
+    "weights", [[-1.0, 2.0], [float("nan"), 1.0], [float("inf"), 1.0], [0.0, 0.0]]
+)
+def test_prepare_weights_incorrect_values(weights: list[float]) -> None:
+    with pytest.raises(ValueError, match=r"The weights have to be finite"):
+        prepare_weights(weights, 2)

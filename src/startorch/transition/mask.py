@@ -38,7 +38,7 @@ class MaskTransitionGenerator(BaseTransitionGenerator):
     >>> generator
     MaskTransitionGenerator(
       (generator): TensorTransitionGenerator(
-          (generator): FullTensorGenerator(value=1.0, dtype=None)
+          (generator): Full(value=1.0, dtype=None)
         )
       (num_mask): 4
     )

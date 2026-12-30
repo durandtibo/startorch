@@ -32,7 +32,7 @@ class NormalizeTransitionGenerator(BaseTransitionGenerator):
     >>> generator
     NormalizeTransitionGenerator(
       (generator): TensorTransitionGenerator(
-          (generator): FullTensorGenerator(value=1.0, dtype=None)
+          (generator): Full(value=1.0, dtype=None)
         )
       (p): 2.0
     )

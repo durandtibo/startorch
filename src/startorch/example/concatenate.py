@@ -31,14 +31,14 @@ class ConcatenateExampleGenerator(BaseExampleGenerator):
     ```pycon
 
     >>> from startorch.example import TensorExampleGenerator, Concatenate
-    >>> from startorch.tensor import RandInt, RandUniform
+    >>> from startorch.tensor import Integer, Uniform
     >>> generator = Concatenate(
     ...     [
     ...         TensorExampleGenerator(
-    ...             generators={"value": RandUniform(), "time": RandUniform()},
+    ...             generators={"value": Uniform(), "time": Uniform()},
     ...             size=(6,),
     ...         ),
-    ...         TensorExampleGenerator(generators={"label": RandInt(0, 10)}),
+    ...         TensorExampleGenerator(generators={"label": Integer(0, 10)}),
     ...     ]
     ... )
     >>> generator
@@ -46,14 +46,14 @@ class ConcatenateExampleGenerator(BaseExampleGenerator):
       (generators): (
           (0): TensorExampleGenerator(
               (generators): {
-                  (value): RandUniformTensorGenerator(low=0.0, high=1.0)
-                  (time): RandUniformTensorGenerator(low=0.0, high=1.0)
+                  (value): Uniform(low=0.0, high=1.0)
+                  (time): Uniform(low=0.0, high=1.0)
                 }
               (size): (6,)
             )
           (1): TensorExampleGenerator(
               (generators): {
-                  (label): RandIntTensorGenerator(low=0, high=10)
+                  (label): Integer(low=0, high=10)
                 }
               (size): ()
             )

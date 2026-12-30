@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.sequence import AutoRegressive, Full, RandNormal, RandUniform
-from startorch.tensor import RandInt
+from startorch.tensor import Integer
 from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
@@ -22,7 +22,7 @@ def test_auto_regressive_str() -> None:
             value=RandNormal(),
             coefficient=RandUniform(low=-1.0, high=1.0),
             noise=Full(0.0),
-            order=RandInt(low=1, high=6),
+            order=Integer(low=1, high=6),
             max_abs_value=100.0,
         )
     ).startswith("AutoRegressiveSequenceGenerator(")
@@ -38,7 +38,7 @@ def test_auto_regressive_max_abs_value(max_abs_value: float) -> None:
                 high=1.0,
             ),
             noise=RandNormal(),
-            order=RandInt(low=1, high=6),
+            order=Integer(low=1, high=6),
             max_abs_value=max_abs_value,
         )._max_abs_value
         == max_abs_value
@@ -55,7 +55,7 @@ def test_auto_regressive_max_abs_value_incorrect(max_abs_value: float) -> None:
                 high=1.0,
             ),
             noise=RandNormal(),
-            order=RandInt(low=1, high=6),
+            order=Integer(low=1, high=6),
             max_abs_value=max_abs_value,
         )
 
@@ -70,7 +70,7 @@ def test_auto_regressive_warmup(warmup: int) -> None:
                 high=1.0,
             ),
             noise=RandNormal(),
-            order=RandInt(low=1, high=6),
+            order=Integer(low=1, high=6),
             max_abs_value=100.0,
             warmup=warmup,
         )._warmup
@@ -87,7 +87,7 @@ def test_auto_regressive_warmup_default() -> None:
                 high=1.0,
             ),
             noise=RandNormal(),
-            order=RandInt(low=1, high=6),
+            order=Integer(low=1, high=6),
             max_abs_value=100.0,
         )._warmup
         == 10
@@ -104,7 +104,7 @@ def test_auto_regressive_warmup_incorrect(warmup: int) -> None:
                 high=1.0,
             ),
             noise=RandNormal(),
-            order=RandInt(low=1, high=6),
+            order=Integer(low=1, high=6),
             max_abs_value=100.0,
             warmup=warmup,
         )
@@ -118,7 +118,7 @@ def test_auto_regressive_generate(batch_size: int, seq_len: int, feature_size: i
         value=RandNormal(feature_size=feature_size),
         coefficient=RandUniform(low=-1.0, high=1.0, feature_size=feature_size),
         noise=RandNormal(feature_size=feature_size),
-        order=RandInt(low=1, high=6),
+        order=Integer(low=1, high=6),
         max_abs_value=100.0,
     ).generate(batch_size=batch_size, seq_len=seq_len)
     assert isinstance(batch, torch.Tensor)
@@ -133,7 +133,7 @@ def test_auto_regressive_generate_incorrect_order() -> None:
         value=RandNormal(),
         coefficient=RandUniform(low=-1.0, high=1.0),
         noise=RandNormal(),
-        order=RandInt(low=-6, high=1),
+        order=Integer(low=-6, high=1),
         max_abs_value=100.0,
     )
     with pytest.raises(RuntimeError, match=r"Order must be a positive integer"):
@@ -145,7 +145,7 @@ def test_auto_regressive_generate_same_random_seed() -> None:
         value=RandNormal(),
         coefficient=RandUniform(low=-1.0, high=1.0),
         noise=Full(0.0),
-        order=RandInt(low=1, high=6),
+        order=Integer(low=1, high=6),
         max_abs_value=100.0,
     )
     assert objects_are_equal(
@@ -159,7 +159,7 @@ def test_auto_regressive_generate_different_random_seeds() -> None:
         value=RandNormal(),
         coefficient=RandUniform(low=-1.0, high=1.0),
         noise=Full(0.0),
-        order=RandInt(low=1, high=6),
+        order=Integer(low=1, high=6),
         max_abs_value=100.0,
     )
     assert not objects_are_equal(

@@ -40,7 +40,7 @@ from startorch import constants as ct
 from startorch.example import CirclesClassification
 from startorch.random import rand_uniform
 from startorch.sequence import RandUniform as SRandUniform
-from startorch.tensor import RandUniform as TRandUniform
+from startorch.tensor import Uniform as TUniform
 from startorch.timeseries import SequenceTimeSeries
 
 if TYPE_CHECKING:
@@ -195,7 +195,7 @@ def check_imports() -> None:
         "startorch.example.CirclesClassification",
         "startorch.random.rand_uniform",
         "startorch.sequence.RandUniform",
-        "startorch.tensor.RandUniform",
+        "startorch.tensor.Uniform",
         "startorch.timeseries.SequenceTimeSeries",
     ]
     for a in objects_to_import:
@@ -236,7 +236,7 @@ def check_sequence() -> None:
 
 def check_tensor() -> None:
     logger.info("Checking startorch.tensor package...")
-    tensor = TRandUniform().generate(size=(4, 12))
+    tensor = TUniform().generate(size=(4, 12))
     assert isinstance(tensor, Tensor)
     assert tensor.shape == (4, 12)
 

@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.factory import OBJECT_TARGET
 
-from startorch.tensor import Full, RandUniform
+from startorch.tensor import Full, Uniform
 from startorch.transition import (
     BaseTransitionGenerator,
     MaskTransitionGenerator,
@@ -46,9 +46,7 @@ def test_mask_transition_generator_generate(
 
 
 def test_mask_transition_generator_generate_same_random_seed() -> None:
-    generator = MaskTransitionGenerator(
-        generator=TensorTransitionGenerator(RandUniform()), num_mask=5
-    )
+    generator = MaskTransitionGenerator(generator=TensorTransitionGenerator(Uniform()), num_mask=5)
     assert objects_are_equal(
         generator.generate(n=9, rng=get_torch_generator(1)),
         generator.generate(n=9, rng=get_torch_generator(1)),
@@ -56,9 +54,7 @@ def test_mask_transition_generator_generate_same_random_seed() -> None:
 
 
 def test_mask_transition_generator_generate_different_random_seeds() -> None:
-    generator = MaskTransitionGenerator(
-        generator=TensorTransitionGenerator(RandUniform()), num_mask=5
-    )
+    generator = MaskTransitionGenerator(generator=TensorTransitionGenerator(Uniform()), num_mask=5)
     assert not objects_are_equal(
         generator.generate(n=9, rng=get_torch_generator(1)),
         generator.generate(n=9, rng=get_torch_generator(2)),

@@ -3,92 +3,57 @@ from __future__ import annotations
 import pytest
 import torch
 
-from startorch.tensor import MultinomialChoice, RandNormal, RandUniform
+from startorch.tensor import Choice, Full, Normal, Uniform
 from startorch.utils.seed import get_torch_generator
-from startorch.utils.weight import GENERATOR, WEIGHT
 
-SIZES = ((1,), (2, 3), (2, 3, 4))
-
-
-#######################################
-#     Tests for MultinomialChoice     #
-#######################################
+############################
+#     Tests for Choice     #
+############################
 
 
-def test_multinomial_choice_str() -> None:
-    assert str(
-        MultinomialChoice(
-            (
-                {WEIGHT: 2.0, GENERATOR: RandUniform()},
-                {WEIGHT: 1.0, GENERATOR: RandNormal()},
-            )
-        )
-    ).startswith("MultinomialChoiceTensorGenerator(")
+@pytest.mark.parametrize("size", [(8,), (8, 3), (8, 3, 2), (0, 3)])
+def test_choice_generate_shape(size: tuple[int, ...]) -> None:
+    assert Choice([Uniform(), Normal()]).generate(size).shape == size
 
 
-def test_multinomial_choice_get_repr_args() -> None:
-    first = RandUniform()
-    second = RandNormal()
-    generator = MultinomialChoice(
-        ({WEIGHT: 2.0, GENERATOR: first}, {WEIGHT: 1.0, GENERATOR: second})
-    )
-    assert generator._get_repr_args() == {
-        "generators": ({"weight": 2.0, "generator": first}, {"weight": 1.0, "generator": second})
-    }
+def test_choice_generate_per_example() -> None:
+    values = Choice([Full(0.0), Full(1.0)]).generate((100, 3), rng=get_torch_generator(1))
+    assert torch.equal(values.sum(dim=1).unique(), torch.tensor([0.0, 3.0]))
 
 
-def test_multinomial_choice_generators() -> None:
-    generator = MultinomialChoice(
-        (
-            {WEIGHT: 2.0, GENERATOR: RandUniform()},
-            {WEIGHT: 1.0, GENERATOR: RandNormal()},
-        )
-    )
-    assert len(generator._generators) == 2
-    assert isinstance(generator._generators[0], RandUniform)
-    assert isinstance(generator._generators[1], RandNormal)
+def test_choice_generate_single_generator() -> None:
+    assert torch.equal(Choice([Full(2.0)]).generate((3,)), torch.tensor([2.0, 2.0, 2.0]))
 
 
-def test_multinomial_choice_weights() -> None:
-    assert MultinomialChoice(
-        (
-            {WEIGHT: 2.0, GENERATOR: RandUniform()},
-            {WEIGHT: 1.0, GENERATOR: RandNormal()},
-            {WEIGHT: 3.0, GENERATOR: RandUniform()},
-        )
-    )._weights.equal(torch.tensor([2.0, 1.0, 3.0]))
+def test_choice_generate_generator_without_row() -> None:
+    generator = Choice([Full(0.0), Full(1.0)], weights=[1.0, 0.0])
+    assert torch.equal(generator.generate((3,)), torch.tensor([0.0, 0.0, 0.0]))
 
 
-@pytest.mark.parametrize("size", SIZES)
-def test_multinomial_choice_generate(size: tuple[int, ...]) -> None:
-    tensor = MultinomialChoice(
-        (
-            {WEIGHT: 2.0, GENERATOR: RandUniform()},
-            {WEIGHT: 1.0, GENERATOR: RandNormal()},
-        ),
-    ).generate(size)
-    assert tensor.shape == size
+def test_choice_generate_promotes_dtype() -> None:
+    generator = Choice([Full(1), Full(0.5)])
+    values = generator.generate((100,), rng=get_torch_generator(1))
+    assert torch.equal(values.unique(), torch.tensor([0.5, 1.0]))
 
 
-def test_multinomial_choice_generate_same_random_seed() -> None:
-    generator = MultinomialChoice(
-        (
-            {WEIGHT: 2.0, GENERATOR: RandUniform()},
-            {WEIGHT: 1.0, GENERATOR: RandNormal()},
-        ),
-    )
-    assert generator.generate(size=(4, 12), rng=get_torch_generator(1)).equal(
-        generator.generate(size=(4, 12), rng=get_torch_generator(1))
+def test_choice_generate_same_random_seed() -> None:
+    generator = Choice([Uniform(), Normal()])
+    assert torch.equal(
+        generator.generate((8, 3), rng=get_torch_generator(1)),
+        generator.generate((8, 3), rng=get_torch_generator(1)),
     )
 
 
-def test_multinomial_choice_generate_different_random_seeds() -> None:
-    generator = MultinomialChoice(
-        (
-            {WEIGHT: 2.0, GENERATOR: RandUniform()},
-            {WEIGHT: 1.0, GENERATOR: RandNormal()},
-        ),
-    )
-    assert not generator.generate(size=(4, 12), rng=get_torch_generator(1)).equal(
-        generator.generate(size=(4, 12), rng=get_torch_generator(2))
-    )
+def test_choice_generate_empty_size() -> None:
+    with pytest.raises(ValueError, match=r"size has to have at least one dimension"):
+        Choice([Uniform()]).generate(())
+
+
+def test_choice_empty() -> None:
+    with pytest.raises(ValueError, match=r"No tensor generator"):
+        Choice([])
+
+
+def test_choice_incorrect_weights() -> None:
+    with pytest.raises(ValueError, match=r"Expected 1 weights"):
+        Choice([Uniform()], weights=[1.0, 1.0])

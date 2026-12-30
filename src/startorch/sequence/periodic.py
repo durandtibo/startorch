@@ -15,7 +15,7 @@ from startorch.sequence.base import (
     BaseSequenceGenerator,
 )
 from startorch.tensor.base import (
-    BaseTensorGenerator,
+    TensorGenerator,
 )
 from startorch.utils.validation import check_integer_ge
 
@@ -39,12 +39,12 @@ class PeriodicSequenceGenerator(BaseSequenceGenerator):
     ```pycon
 
     >>> from startorch.sequence import Periodic, RandUniform
-    >>> from startorch.tensor import RandInt
-    >>> generator = Periodic(sequence=RandUniform(), period=RandInt(2, 5))
+    >>> from startorch.tensor import Integer
+    >>> generator = Periodic(sequence=RandUniform(), period=Integer(2, 5))
     >>> generator
     PeriodicSequenceGenerator(
       (sequence): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
-      (period): RandIntTensorGenerator(low=2, high=5)
+      (period): Integer(low=2, high=5)
     )
     >>> generator.generate(seq_len=10, batch_size=2)
     tensor([[...]])
@@ -55,7 +55,7 @@ class PeriodicSequenceGenerator(BaseSequenceGenerator):
     def __init__(
         self,
         sequence: BaseSequenceGenerator | BasePeriodicSequenceGenerator | dict,
-        period: BaseTensorGenerator | dict,
+        period: TensorGenerator | dict,
     ) -> None:
         super().__init__()
         self._sequence = (
@@ -63,7 +63,7 @@ class PeriodicSequenceGenerator(BaseSequenceGenerator):
             if isinstance(sequence, BasePeriodicSequenceGenerator)
             else BaseSequenceGenerator.resolve(sequence)
         )
-        self._period = BaseTensorGenerator.resolve(period)
+        self._period = TensorGenerator.resolve(period)
 
     def generate(
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None

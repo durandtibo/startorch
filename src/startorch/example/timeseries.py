@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from startorch.example.base import BaseExampleGenerator
 from startorch.tensor.base import (
-    BaseTensorGenerator,
+    TensorGenerator,
 )
 from startorch.timeseries.base import (
     BaseTimeSeriesGenerator,
@@ -39,12 +39,12 @@ class TimeSeriesExampleGenerator(BaseExampleGenerator):
     >>> from startorch.example import TimeSeriesExampleGenerator
     >>> from startorch.timeseries import SequenceTimeSeriesGenerator
     >>> from startorch.sequence import Periodic, RandUniform
-    >>> from startorch.tensor import RandInt
+    >>> from startorch.tensor import Integer
     >>> generator = TimeSeriesExampleGenerator(
     ...     generators=SequenceTimeSeriesGenerator(
     ...         {"value": RandUniform(), "time": RandUniform()}
     ...     ),
-    ...     seq_len=RandInt(2, 5),
+    ...     seq_len=Integer(2, 5),
     ... )
     >>> generator
     TimeSeriesExampleGenerator(
@@ -54,7 +54,7 @@ class TimeSeriesExampleGenerator(BaseExampleGenerator):
               (time): RandUniformSequenceGenerator(low=0.0, high=1.0, feature_size=(1,))
             }
         )
-      (seq_len): RandIntTensorGenerator(low=2, high=5)
+      (seq_len): Integer(low=2, high=5)
     )
     >>> generator.generate(batch_size=10)
     {'value': tensor([[...]]), 'time': tensor([[...]])}
@@ -65,11 +65,11 @@ class TimeSeriesExampleGenerator(BaseExampleGenerator):
     def __init__(
         self,
         generators: BaseTimeSeriesGenerator | dict,
-        seq_len: BaseTensorGenerator | dict,
+        seq_len: TensorGenerator | dict,
     ) -> None:
         super().__init__()
         self._generators = BaseTimeSeriesGenerator.resolve(generators)
-        self._seq_len = BaseTensorGenerator.resolve(seq_len)
+        self._seq_len = TensorGenerator.resolve(seq_len)
 
     def generate(
         self, batch_size: int = 1, rng: torch.Generator | None = None

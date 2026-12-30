@@ -9,7 +9,7 @@ __all__ = ["TensorTimeSeriesGenerator"]
 from typing import TYPE_CHECKING
 
 from startorch.tensor.base import (
-    BaseTensorGenerator,
+    TensorGenerator,
 )
 from startorch.timeseries.base import BaseTimeSeriesGenerator
 
@@ -31,14 +31,14 @@ class TensorTimeSeriesGenerator(BaseTimeSeriesGenerator):
     ```pycon
 
     >>> import torch
-    >>> from startorch.tensor import RandUniform
+    >>> from startorch.tensor import Uniform
     >>> from startorch.timeseries import TensorTimeSeriesGenerator
-    >>> generator = TensorTimeSeriesGenerator({"value": RandUniform(), "time": RandUniform()})
+    >>> generator = TensorTimeSeriesGenerator({"value": Uniform(), "time": Uniform()})
     >>> generator
     TensorTimeSeriesGenerator(
       (generators): {
-          (value): RandUniformTensorGenerator(low=0.0, high=1.0)
-          (time): RandUniformTensorGenerator(low=0.0, high=1.0)
+          (value): Uniform(low=0.0, high=1.0)
+          (time): Uniform(low=0.0, high=1.0)
         }
       (size): ()
     )
@@ -50,12 +50,12 @@ class TensorTimeSeriesGenerator(BaseTimeSeriesGenerator):
 
     def __init__(
         self,
-        generators: Mapping[str, BaseTensorGenerator | dict],
+        generators: Mapping[str, TensorGenerator | dict],
         size: Sequence[int] = (),
     ) -> None:
         super().__init__()
         self._generators = {
-            key: BaseTensorGenerator.resolve(generator) for key, generator in generators.items()
+            key: TensorGenerator.resolve(generator) for key, generator in generators.items()
         }
         self._size = tuple(size)
 

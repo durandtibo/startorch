@@ -13,6 +13,7 @@ from startorch.random.laws import (
     NORMAL,
     Law,
     _invert_uniform,
+    sample_between,
     sample_truncated,
 )
 from startorch.utils.seed import get_torch_generator
@@ -170,3 +171,37 @@ def test_invert_uniform_dtype() -> None:
         EXPONENTIAL, loc=0.0, scale=1.0, min_value=0.0, max_value=math.inf, size=(3,)
     )
     assert values.dtype == torch.float64
+
+
+####################################
+#     Tests for sample_between     #
+####################################
+
+
+@pytest.mark.parametrize(
+    ("min_value", "max_value"),
+    [(None, None), (torch.zeros(100), None), (None, torch.zeros(100))],
+)
+def test_sample_between_shape(
+    min_value: torch.Tensor | None, max_value: torch.Tensor | None
+) -> None:
+    values = sample_between(
+        NORMAL, torch.zeros(100), torch.ones(100), min_value=min_value, max_value=max_value
+    )
+    assert values.shape == (100,)
+
+
+def test_sample_between_incorrect_order() -> None:
+    with pytest.raises(ValueError, match=r"`min_value` that is higher than"):
+        sample_between(
+            NORMAL,
+            torch.zeros(2),
+            torch.ones(2),
+            min_value=torch.ones(2),
+            max_value=torch.zeros(2),
+        )
+
+
+def test_sample_between_incorrect_shape() -> None:
+    with pytest.raises(ValueError, match=r"Incorrect shapes"):
+        sample_between(NORMAL, torch.zeros(2), torch.ones(2), min_value=torch.ones(3))

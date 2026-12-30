@@ -13,7 +13,7 @@ from startorch.sequence.base import (
     BaseSequenceGenerator,
 )
 from startorch.tensor.base import (
-    BaseTensorGenerator,
+    TensorGenerator,
 )
 
 
@@ -49,12 +49,12 @@ class AutoRegressiveSequenceGenerator(BaseSequenceGenerator):
 
     >>> import torch
     >>> from startorch.sequence import AutoRegressive, RandUniform, RandNormal, Full
-    >>> from startorch.tensor import RandInt
+    >>> from startorch.tensor import Integer
     >>> generator = AutoRegressive(
     ...     value=RandNormal(),
     ...     coefficient=RandUniform(low=-1.0, high=1.0),
     ...     noise=Full(0.0),
-    ...     order=RandInt(low=1, high=6),
+    ...     order=Integer(low=1, high=6),
     ...     max_abs_value=100.0,
     ... )
     >>> generator
@@ -62,7 +62,7 @@ class AutoRegressiveSequenceGenerator(BaseSequenceGenerator):
       (value): RandNormalSequenceGenerator(mean=0.0, std=1.0, feature_size=(1,))
       (coefficient): RandUniformSequenceGenerator(low=-1.0, high=1.0, feature_size=(1,))
       (noise): FullSequenceGenerator(value=0.0, feature_size=(1,))
-      (order): RandIntTensorGenerator(low=1, high=6)
+      (order): Integer(low=1, high=6)
       (max_abs_value): 100.0
       (warmup): 10
     )
@@ -78,7 +78,7 @@ class AutoRegressiveSequenceGenerator(BaseSequenceGenerator):
         value: BaseSequenceGenerator | dict,
         coefficient: BaseSequenceGenerator | dict,
         noise: BaseSequenceGenerator | dict,
-        order: BaseTensorGenerator | dict,
+        order: TensorGenerator | dict,
         max_abs_value: float,
         warmup: int = 10,
     ) -> None:
@@ -86,7 +86,7 @@ class AutoRegressiveSequenceGenerator(BaseSequenceGenerator):
         self._value = BaseSequenceGenerator.resolve(value)
         self._coefficient = BaseSequenceGenerator.resolve(coefficient)
         self._noise = BaseSequenceGenerator.resolve(noise)
-        self._order = BaseTensorGenerator.resolve(order)
+        self._order = TensorGenerator.resolve(order)
 
         if max_abs_value <= 0.0:
             msg = f"`max_abs_value` has to be positive but received {max_abs_value}"
