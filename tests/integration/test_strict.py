@@ -136,6 +136,10 @@ CASES: dict[str, Callable[[], object]] = {
     "tensor.Weibull.scale": lambda: tensor.Weibull(scale=NAN),
     "tensor.Weibull.min_value": lambda: tensor.Weibull(min_value=NAN),
     "tensor.Weibull.max_value": lambda: tensor.Weibull(max_value=NAN),
+    "tensor.Pareto.concentration": lambda: tensor.Pareto(concentration=NAN),
+    "tensor.Pareto.scale": lambda: tensor.Pareto(scale=NAN),
+    "tensor.Pareto.min_value": lambda: tensor.Pareto(min_value=NAN),
+    "tensor.Pareto.max_value": lambda: tensor.Pareto(max_value=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

@@ -20,6 +20,7 @@ from startorch.random import (
     log_normal,
     negative_binomial,
     normal,
+    pareto,
     student_t,
     weibull,
 )
@@ -179,6 +180,23 @@ def test_weibull_law(min_value: float, max_value: float) -> None:
 
     def law(x: torch.Tensor) -> torch.Tensor:
         return -torch.expm1(-((x / 3.0) ** 2))
+
+    low, high = (law(torch.tensor(v, dtype=torch.float64)) for v in (min_value, max_value))
+    assert ks_statistic(values, lambda x: (law(x) - low) / (high - low)) < CRITICAL_VALUE
+
+
+@pytest.mark.parametrize(("min_value", "max_value"), [(3.0, math.inf), (4.0, 6.0)])
+def test_pareto_law(min_value: float, max_value: float) -> None:
+    values = pareto(
+        torch.full((NUM_SAMPLES,), 2.0),
+        torch.full((NUM_SAMPLES,), 3.0),
+        min_value=torch.full((NUM_SAMPLES,), min_value),
+        max_value=torch.full((NUM_SAMPLES,), max_value),
+        rng=make_torch_generator(1),
+    ).double()
+
+    def law(x: torch.Tensor) -> torch.Tensor:
+        return 1.0 - (3.0 / x) ** 2
 
     low, high = (law(torch.tensor(v, dtype=torch.float64)) for v in (min_value, max_value))
     assert ks_statistic(values, lambda x: (law(x) - low) / (high - low)) < CRITICAL_VALUE

@@ -40,6 +40,7 @@ def test_two_bound_law_dtype(law: Callable, dtype: torch.dtype) -> None:
         (random.exponential, 1),
         (random.half_cauchy, 1),
         (random.half_normal, 1),
+        (random.pareto, 2),
         (random.weibull, 2),
         (random.laplace, 2),
     ],

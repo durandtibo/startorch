@@ -98,6 +98,7 @@ TENSOR_GENERATORS = {
     "tensor.StudentT": {"df": 3.0},
     "tensor.Laplace": {},
     "tensor.Weibull": {},
+    "tensor.Pareto": {},
 }
 
 EXAMPLE_GENERATORS = {
@@ -543,6 +544,7 @@ POSITIONAL_PARAMETERS = {
     "tensor.StudentT": ["df", "loc", "scale"],
     "tensor.Laplace": ["loc", "scale"],
     "tensor.Weibull": ["concentration", "scale"],
+    "tensor.Pareto": ["concentration", "scale"],
 }
 
 
