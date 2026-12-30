@@ -31,7 +31,7 @@ a shared helper) instead of by the discipline of each class.
 | Pure                       | `generate` and `transform` never change the object, its arguments or their input. A generated tensor belongs to the caller. An object never shares data with the arguments it was built from. `Cache` is the only stateful class. | copy at construction, out-of-place operations     |
 | Correct                    | A distribution returns samples of the documented law and respects its bounds.                                                                                                                                         | the law table, statistical tests                  |
 | Strict                     | A wrong argument raises at construction (`TypeError` for a type, `ValueError` for a value) with a message that names it. Nothing is silently truncated, clamped or ignored. A non-finite parameter is rejected.        | `coola.validation`, `startorch.utils.validation`  |
-| Device and dtype aware     | Sampled values are on the device of `rng` (CPU if `None`), including MPS and CUDA. Floating values have `torch.get_default_dtype()`; integer generators return `int64`.                                              | the sampling helpers                              |
+| Device and dtype aware     | Sampled values are on the device of `rng` (CPU if `None`). Floating values have `torch.get_default_dtype()`; integer generators return `int64`. CPU and CUDA are supported; MPS works as far as `torch` supports it.        | device passed on every draw                       |
 | Stable output type         | The keys, dtype and trailing shape of an output depend on the recipe, never on the random draws.                                                                                                                      | the mixture helper                                |
 | Extensible with one method | A custom generator implements one method. The repr, the configuration, the argument resolution and (for a flat dataset) the reshaping come for free.                                                                  | the base classes                                  |
 | Small surface              | One public name per class, one class per behaviour, one way to create a given output.                                                                                                                                 | review rule, `__all__`                            |
@@ -42,6 +42,9 @@ Not guaranteed, and documented as such:
 
 - **Identical values across releases, torch versions or devices.** Golden tests make a change
   visible; they do not forbid it.
+- **Full MPS support.** MPS covers fewer operations and dtypes than CPU and CUDA. A feature that
+  needs one that is missing (truncated laws and `Integer` use `float64`) raises the `torch` error
+  until `torch` supports it. `startorch` adds no workaround.
 - **Per-element structure.** A _structural_ parameter (period, order, change point, sequence length)
   is drawn once per `generate` call and shared by the batch. A _value_ parameter is drawn per
   element. A mixture is per row.
@@ -65,7 +68,7 @@ Not guaranteed, and documented as such:
 
 | #   | Property            | Today                                                                                                                                                                                                                                                                                                                                                      | Evidence       |
 | --- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| F1  | Device              | With an MPS `rng`: truncated laws and `Integer` raise (`float64` is not supported); `Markov`, `MaskSquare` and `Blobs` raise a device error; `SwissRoll`, `Moons` and `Friedman1` raise `Expected a 'cpu' device type for generator`. The reproducibility guide says "the values are created on the device of `rng`".                                       | **[verified]** |
+| F1  | Device              | A generator does not pass the device of `rng` everywhere: with an MPS `rng`, `Markov` (with a CPU `transition`), `MaskSquare`, `Blobs`, `SwissRoll`, `Moons` and `Friedman1` raise a device error, although the reproducibility guide says "the values are created on the device of `rng`". The same code paths are expected to fail on CUDA **[reading]**. Truncated laws and `Integer` also raise, because MPS has no `float64`: that is a `torch` limitation, not counted here. | **[verified]** |
 | F2  | Dtype               | With a `float64` default, `BlobsClassification` still returns `float32` features. `LinearRegression` with `float64` or integer weights raises `RuntimeError: expected m1 and m2 to have the same dtype`.                                                                                                                                                    | **[verified]** |
 | F3  | Strict: non-finite  | `Normal(std=nan)`, `Exponential(rate=nan)`, `Wiener(nan)` and `AutoRegressive(max_abs_value=nan)` return `nan`; `Uniform(0.0, inf)` returns `inf`. `check_positive` tests `value <= 0`, which is false for `nan`.                                                                                                                                          | **[verified]** |
 | F4  | Strict: silent      | `Integer(0.5, 2.9)` returns values in `{0, 1}`; `Periodic(..., 2.7)` uses 2; `Sort(..., descending="no")` sorts descending; `Cat([1.0, 2.0], [-5])` clamps the change point; a typo in a `Fields.feature_size` key is ignored. `MaskSquare(-1)`, `Normalize(p=-1.0)` and `Round("a")` are accepted at construction.                                         | **[verified]** |
@@ -99,7 +102,7 @@ startorch/
   example/        ExampleGenerator, FlatExampleGenerator, combinators, datasets
   transformer/    tensor transformers; example/ for dict transformers
   plot/           __init__.py, feature.py, sequence.py   (matplotlib only)
-  utils/          validation, sampling, mixture, periodic, mask, seed, tensor, typing
+  utils/          validation, mixture, periodic, mask, seed, tensor, typing
 ```
 
 Dependencies point one way: `utils` <- `base` <- `random` <- `transformer` <- `tensor` <-
@@ -182,12 +185,10 @@ checks of `uniform.py` move next to them, so only `tensor/base.py` reads `Full._
 One rule: **every random draw and every tensor created by a generator passes
 `device=get_generator_device(rng)`**, and floating tensors use the default dtype.
 
-- `utils/sampling.py` holds `sample_uniform(size, rng)` (`float64`), used by the truncated sampler and
-  `Integer`.
-  MPS has no `float64`: the uniform draw is made in `float32` on the device, the inversion in
-  `float64` on the CPU, and the result is moved back. CPU and CUDA draws are unchanged.
 - `linspace`, `zeros`, `ones`, `randperm`, `randint` and `multinomial` in the datasets, `Markov` and
   `mask_square_matrix` receive the device; `dtype=torch.float` literals are removed.
+- MPS limitations of `torch` are left as they are: the truncated sampler and `Integer` keep
+  `float64`, and the user guide says that they do not run on MPS.
 - Data-backed values (`Vanilla`) stay on the device of their data; they take no random draw.
 - `random` keeps one function per law, all with keyword-only `rng`. `bounded.py`, `infinite.py`,
   `semi_infinite.py` and `discrete.py` become `functions.py` next to `laws.py`, which removes the
@@ -392,8 +393,7 @@ the data of `make_uniform_centers`, `make_uniform_weights` and the default plots
 | Prototype                                              | Result **[verified]**                                                                                                   |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | truncated `N(0,1)`, CPU, `[-1, 1]` and `[9, 10]`       | KS 0.0022 (1% critical value 0.0052), bounds respected                                                                   |
-| same on MPS (`float32` draw, `float64` inversion on CPU) | KS 0.0026, output on `mps:0`, `float32`, bounds respected                                                              |
-| `SwissRoll` on a `FlatExampleGenerator`-like base      | sizes `(8,)`, `(2, 5)`, `(0,)` on CPU and MPS; same values as `main` on CPU; `repr` from the constructor arguments       |
+| `SwissRoll` on a `FlatExampleGenerator`-like base      | sizes `(8,)`, `(2, 5)`, `(0,)` on CPU and MPS (so passing the device is enough there); same values as `main` on CPU; `repr` from the constructor arguments       |
 | `startorch.plot` with `lazy_exports`                   | section 3.10                                                                                                             |
 
 Not prototyped: the mixture helper, `Combine`, and CUDA (no GPU).
@@ -409,7 +409,7 @@ step updates its tests, docs, notebooks and `CHANGELOG.md`.
 | 2    | Reuse `coola` in `Configurable` (`resolve_object(strict=True)`, `is_object_config`, `MultilineDisplayMixin`); `cls.__qualname__`; delete the dead branch of the repr test. | F15, F18, F19 | yes (repr, `is_config`) |
 | 3    | Validation and names: `coola.validation`, the `validate_*` and `sample_*` renames, `resolve_optional`, `sample_int`, `numbers.Real`; `TypeError` / `ValueError` only.            | F3 to F6, F19 | yes (names, exceptions)      |
 | 4    | `FlatExampleGenerator`; delete the `make_*` functions; datasets accept 0 examples.                                                               | F7, F11      | yes                           |
-| 5    | Device and dtype: `sample_uniform`, device on every draw, `random/functions.py`.                                                                      | F1, F2, F13  | yes (`rng` keyword-only)      |
+| 5    | Device and dtype: device on every draw, `random/functions.py`.                                                                                   | F1, F2, F13  | yes (`rng` keyword-only)      |
 | 6    | Data arguments converted and copied at construction.                                                                                             | F9, F10      | yes (no sharing)              |
 | 7    | `utils/mixture.py` and `utils/periodic.py`; every child of `Choice` is called; `Cat` rejects a bad change point.                                 | F4, F8, F12  | yes (values for a seed)       |
 | 8    | `Combine`, tensor `Lut`, `Identity` without `copy`.                                                                                              | F10, F12     | yes                           |
@@ -429,9 +429,10 @@ for every bug, checked to fail without the fix). In addition:
 - **Contract tests**, parametrised over the same cases: `size` with a 0 dimension; the same seed
   twice; the output can be mutated without changing the next call; a mutation of the data given to
   the constructor changes nothing.
-- **Device tests**: the same cases with an MPS or CUDA `rng`, skipped without the hardware; a
-  `float64` default dtype on CPU. CI has no GPU, and whether the hosted macOS runners expose MPS is
-  not checked, so the PR of step 5 states where they were run.
+- **Device tests**: the same cases with a CUDA or MPS `rng`, skipped without the hardware; a
+  `float64` default dtype on CPU. On MPS, the cases that need an operation or a dtype that `torch`
+  does not support there are skipped with that reason. CI has no GPU, and whether the hosted macOS
+  runners expose MPS is not checked, so the PR of step 5 states where they were run.
 - **Mixtures**: keys and dtype identical over many seeds (an integration test, because it loops).
 - **Golden values** for examples (mixtures and datasets) in addition to tensors and sequences; they
   are re-baselined only in the PRs of steps 5, 7 and 9, as a reviewed diff.
@@ -450,7 +451,7 @@ The design assumes each recommendation.
 | D3  | A sampled change point outside the range raises            | **Yes** (strict). The user clamps in the recipe if needed.                                                        | Keep the clamp and document it; a negative constant should still raise.                                 |
 | D4  | `plot` names are exported lazily                           | **Yes.** It keeps the import of every subpackage free of optional libraries.                                      | Exporting nothing and using `startorch.plot.sequence.plot_sequence` is simpler but longer to write.     |
 | D5  | `to_config()` on `Configurable`                            | **Not now.** `repr` is enough to read a recipe. Add it if users need to save one; it needs tensors turned into lists. | A small method and one more contract to test for every class.                                       |
-| D6  | Support MPS for truncated laws and `Integer`               | **Yes**, with the `float32` draw.                                                                                 | Raising a clear error on MPS is smaller, but property _Device aware_ then has an exception.             |
+| D6  | MPS operations that `torch` does not support               | **Leave them** (decided). Document them; they work when `torch` adds the support.                                  | A `float32` draw with a `float64` inversion on the CPU works today, but is code to maintain for one backend. |
 | D7  | Use the `coola` multi-line repr                            | **Yes.** It deletes the custom formatting and matches the rest of the stack.                                      | Keeping the inline form for plain arguments is shorter to read and keeps two formatters.                |
 | D8  | A new `DEFAULT_SEED` below `2**63`                         | **Yes.** It is what lets `make_torch_generator` replace the local helper.                                          | Keeping the value keeps `get_torch_generator` only for it.                                              |
 | D9  | Rename the `create_*` factories to `make_*`                | **Yes.** `coola` builds objects with `make_*`.                                                                     | `create_*` reads well on a classmethod, and `coola` has one `create_default_registry`.                  |
