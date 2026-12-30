@@ -87,4 +87,6 @@ def merge_by_time(
         )
         raise KeyError(msg)
     indices = argsort_along_seq(batch_time, descending=False, stable=True)
+    # batchtensor only accepts 1-D or 2-D indices: remove the feature dimension of the time.
+    indices = indices.squeeze(dim=-1) if indices.ndim == 3 else indices
     return index_select_along_seq(ts, indices)

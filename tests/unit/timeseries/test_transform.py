@@ -71,7 +71,6 @@ def test_transform_generate() -> None:
                 ]
             ),
         },
-        show_difference=True,
     )
 
 

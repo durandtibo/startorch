@@ -165,5 +165,5 @@ def make_moons_classification(
 
     batch = {ct.TARGET: targets, ct.FEATURE: features}
     if shuffle:
-        batch = shuffle_along_batch(batch, generator)
+        batch = shuffle_along_batch(batch, generator=generator)
     return batch
