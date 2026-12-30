@@ -5,6 +5,7 @@ from __future__ import annotations
 __all__ = [
     "Add",
     "AsinhUniform",
+    "Bernoulli",
     "Cauchy",
     "Choice",
     "Div",
@@ -33,6 +34,7 @@ __all__ = [
 ]
 
 from startorch.tensor.base import Full, TensorGenerator
+from startorch.tensor.bernoulli import Bernoulli
 from startorch.tensor.categorical import Multinomial
 from startorch.tensor.cauchy import Cauchy, HalfCauchy
 from startorch.tensor.choice import Choice

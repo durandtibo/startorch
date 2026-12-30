@@ -11,6 +11,7 @@ from coola.random import make_torch_generator
 
 from startorch.random import (
     asinh_uniform,
+    bernoulli,
     cauchy,
     exponential,
     half_cauchy,
@@ -922,3 +923,30 @@ def test_move_bounds_keeps_dtype_and_infinite_values() -> None:
         _move_bounds(None, torch.tensor([-math.inf], dtype=torch.float64), None),
         [torch.tensor([-math.inf], dtype=torch.float64), None],
     )
+
+
+###############################
+#     Tests for bernoulli     #
+###############################
+
+
+@pytest.mark.parametrize("value", [0.0, 1.0])
+def test_bernoulli_certain(value: float) -> None:
+    assert objects_are_equal(bernoulli(torch.full((3,), value)), torch.full((3,), value))
+
+
+def test_bernoulli_same_seed() -> None:
+    prob = torch.full((10,), 0.5)
+    assert objects_are_equal(
+        bernoulli(prob, rng=make_torch_generator(1)), bernoulli(prob, rng=make_torch_generator(1))
+    )
+
+
+def test_bernoulli_empty() -> None:
+    assert bernoulli(torch.ones(0)).shape == (0,)
+
+
+@pytest.mark.parametrize("value", [-0.1, 1.1])
+def test_bernoulli_incorrect_prob(value: float) -> None:
+    with pytest.raises(ValueError, match=r"All the `prob` values have to be in \[0, 1\]"):
+        bernoulli(torch.tensor([value]))

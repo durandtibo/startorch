@@ -246,3 +246,9 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | D3 | Corruptions and the clean values       | **Return the mask or the clean label**, so a model can be evaluated.                   |
 | D4 | New dependencies                       | **None.** All of the above is written with `torch`.                                    |
 | D5 | Images, text corpora and graphs        | **Later.** The goal covers tabular data, time series and sequences.                    |
+
+
+## 7. Status
+
+| Item                 | PR  |
+| -------------------- | --- |

@@ -27,6 +27,7 @@ from startorch.tensor.base import (
     resolve_bounds,
     resolve_int,
     resolve_parameter,
+    resolve_probability,
     sample_float,
     sample_int,
 )
@@ -390,3 +391,29 @@ def test_bounded_generator_positive_law_incorrect_max_value(cls: type, max_value
 @pytest.mark.parametrize("cls", [Cauchy, Normal])
 def test_bounded_generator_negative_max_value(cls: type) -> None:
     assert cls(max_value=-1.0).generate((4,)).max() <= -1.0
+
+
+#########################################
+#     Tests for resolve_probability     #
+#########################################
+
+
+@pytest.mark.parametrize("value", [0.0, 0.5, 1])
+def test_resolve_probability_constant(value: float) -> None:
+    assert repr(resolve_probability(value, "prob")) == f"Full(value={value}, dtype=None)"
+
+
+@pytest.mark.parametrize("value", [-0.1, 1.1])
+def test_resolve_probability_out_of_range(value: float) -> None:
+    with pytest.raises(ValueError, match=r"All the `prob` values have to be in \[0, 1\]"):
+        resolve_probability(value, "prob")
+
+
+def test_resolve_probability_positive() -> None:
+    with pytest.raises(ValueError, match=r"All the `prob` values have to be greater than 0"):
+        resolve_probability(0.0, "prob", positive=True)
+
+
+def test_resolve_probability_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"TensorGenerator"):
+        resolve_probability(True, "prob")

@@ -90,6 +90,7 @@ TENSOR_GENERATORS = {
     "sequence.Periodic": {"generator": UNIFORM, "period": 2},
     "sequence.Sort": {"generator": UNIFORM},
     "sequence.Wiener": {},
+    "tensor.Bernoulli": {},
 }
 
 EXAMPLE_GENERATORS = {
@@ -527,6 +528,7 @@ POSITIONAL_PARAMETERS = {
     "transformer.example.Remove": ["keys"],
     "transformer.example.Select": ["keys"],
     "transformer.example.Sequential": ["transformers"],
+    "tensor.Bernoulli": ["prob"],
 }
 
 
