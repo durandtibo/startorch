@@ -18,7 +18,7 @@ True
 ## Rules
 
 - A generator never seeds, stores or replaces `rng`.
-- The values are created on the device of `rng`.
+- The values are created on the device of `rng`. The transformers keep the device of their input.
 - A composite generator draws its children in a fixed order, and uses the same `rng` for all of
   them. Changing the order, or adding a random child, changes the following draws.
 - The outputs are stable for a given release of `startorch` and of `torch`, not across releases.

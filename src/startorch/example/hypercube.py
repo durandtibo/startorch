@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from coola.validation import validate_finite, validate_ge, validate_int
 
+from startorch.utils.seed import get_generator_device
+
 __all__ = ["HypercubeClassification"]
 
 
@@ -74,10 +76,15 @@ class HypercubeClassification(FlatExampleGenerator):
     def _generate(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
+        device = get_generator_device(rng)
         # Generate the target of each example.
-        targets = torch.randint(0, self._num_classes, (num_examples,), generator=rng)
+        targets = torch.randint(0, self._num_classes, (num_examples,), generator=rng, device=device)
         # Generate the features. Each class should be a vertex of the hyper-cube
         # plus Gaussian noise.
-        features = torch.randn(num_examples, self._feature_size, generator=rng).mul(self._noise_std)
-        features.scatter_add_(1, targets.view(num_examples, 1), torch.ones(num_examples, 1))
+        features = torch.randn(num_examples, self._feature_size, generator=rng, device=device).mul(
+            self._noise_std
+        )
+        features.scatter_add_(
+            1, targets.view(num_examples, 1), torch.ones(num_examples, 1, device=device)
+        )
         return {ct.TARGET: targets, ct.FEATURE: features}

@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from coola.validation import validate_finite, validate_ge, validate_int
 
+from startorch.utils.seed import get_generator_device
+
 __all__ = [
     "Friedman1Regression",
     "Friedman2Regression",
@@ -67,7 +69,8 @@ class Friedman1Regression(FlatExampleGenerator):
     def _generate(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        features = torch.rand(num_examples, self._feature_size, generator=rng)
+        device = get_generator_device(rng)
+        features = torch.rand(num_examples, self._feature_size, generator=rng, device=device)
         targets = (
             10 * torch.sin(math.pi * features[:, 0] * features[:, 1])
             + 20 * (features[:, 2] - 0.5) ** 2
@@ -75,7 +78,7 @@ class Friedman1Regression(FlatExampleGenerator):
             + 5 * features[:, 4]
         )
         if self._noise_std > 0.0:
-            targets += self._noise_std * torch.randn(num_examples, generator=rng)
+            targets += self._noise_std * torch.randn(num_examples, generator=rng, device=device)
         return {ct.TARGET: targets, ct.FEATURE: features}
 
 
@@ -128,7 +131,8 @@ class Friedman2Regression(FlatExampleGenerator):
     def _generate(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        features = torch.rand(num_examples, self._feature_size, generator=rng)
+        device = get_generator_device(rng)
+        features = torch.rand(num_examples, self._feature_size, generator=rng, device=device)
         features[:, 0] *= 100
         features[:, 1] *= 520 * math.pi
         features[:, 1] += 40 * math.pi
@@ -140,7 +144,7 @@ class Friedman2Regression(FlatExampleGenerator):
             + (features[:, 1] * features[:, 2] - 1 / (features[:, 1] * features[:, 3])) ** 2
         ) ** 0.5
         if self._noise_std > 0.0:
-            targets += self._noise_std * torch.randn(num_examples, generator=rng)
+            targets += self._noise_std * torch.randn(num_examples, generator=rng, device=device)
         return {ct.TARGET: targets, ct.FEATURE: features}
 
 
@@ -193,7 +197,8 @@ class Friedman3Regression(FlatExampleGenerator):
     def _generate(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        features = torch.rand(num_examples, self._feature_size, generator=rng)
+        device = get_generator_device(rng)
+        features = torch.rand(num_examples, self._feature_size, generator=rng, device=device)
         features[:, 0] *= 100
         features[:, 1] *= 520 * math.pi
         features[:, 1] += 40 * math.pi
@@ -205,5 +210,5 @@ class Friedman3Regression(FlatExampleGenerator):
             / features[:, 0].clamp(min=torch.finfo(features.dtype).tiny)
         )
         if self._noise_std > 0.0:
-            targets += self._noise_std * torch.randn(num_examples, generator=rng)
+            targets += self._noise_std * torch.randn(num_examples, generator=rng, device=device)
         return {ct.TARGET: targets, ct.FEATURE: features}
