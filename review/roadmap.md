@@ -266,3 +266,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | LowRank              | #1083 |
 | MissingValues        | #1084 |
 | BlockMissing         | #1085 |
+| Outliers             | #1086 |
