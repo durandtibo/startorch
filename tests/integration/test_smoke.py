@@ -105,6 +105,7 @@ TENSOR_GENERATORS = {
     "tensor.Dirichlet": {},
     "tensor.LowRank": {"factor": UNIFORM, "rank": 2},
     "sequence.Arma": {"ar": [0.5], "ma": [0.5]},
+    "sequence.PoissonProcess": {},
 }
 
 NODE = config(
@@ -656,6 +657,7 @@ POSITIONAL_PARAMETERS = {
     "sequence.Arma": [],
     "example.Copy": [],
     "example.Survival": [],
+    "sequence.PoissonProcess": [],
 }
 
 
