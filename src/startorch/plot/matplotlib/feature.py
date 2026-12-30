@@ -6,22 +6,18 @@ __all__ = ["hist_feature"]
 
 import math
 from typing import TYPE_CHECKING, Any
-from unittest.mock import Mock
 
-import torch
-
+from startorch.plot.utils import prepare_features
 from startorch.utils.imports import check_matplotlib, is_matplotlib_available
 
 if is_matplotlib_available():
     from matplotlib import pyplot as plt
-else:  # pragma: no cover
-    plt = Mock()
-
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     import numpy as np
+    import torch
 
 
 def hist_feature(
@@ -67,20 +63,8 @@ def hist_feature(
     ```
     """
     check_matplotlib()
-    if torch.is_tensor(features):
-        features = features.numpy()
-    if features.ndim != 2:
-        msg = f"Expected a 2D array/tensor but received {features.ndim} dimensions"
-        raise RuntimeError(msg)
+    features, feature_names = prepare_features(features, feature_names)
     feature_size = features.shape[1]
-    if feature_names is None:
-        feature_names = [f"feature {i}" for i in range(feature_size)]
-    elif len(feature_names) != feature_size:
-        msg = (
-            f"The number of features ({feature_size:,}) does not match with the number of "
-            f"feature names ({len(feature_names):,})"
-        )
-        raise RuntimeError(msg)
 
     nrows = math.ceil(feature_size / ncols)
     fig, axes = plt.subplots(

@@ -12,9 +12,11 @@ if TYPE_CHECKING:
 
     import torch
 
+    from startorch.utils.typing import Size
+
 
 def make_examples(
-    make: Callable[[int], dict[str, torch.Tensor]], size: tuple[int, ...]
+    make: Callable[[int], dict[str, torch.Tensor]], size: Size
 ) -> dict[str, torch.Tensor]:
     r"""Create a batch of examples of a given size from a function that
     creates a flat batch.

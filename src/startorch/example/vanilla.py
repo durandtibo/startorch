@@ -11,6 +11,8 @@ from startorch.example.base import ExampleGenerator
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Vanilla(ExampleGenerator):
     r"""Implement an example generator that returns a copy of a slice of
@@ -45,7 +47,7 @@ class Vanilla(ExampleGenerator):
 
     def generate(
         self,
-        size: tuple[int, ...],
+        size: Size,
         *,
         rng: torch.Generator | None = None,  # noqa: ARG002
     ) -> dict[str, torch.Tensor]:

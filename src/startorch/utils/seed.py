@@ -4,7 +4,6 @@ from __future__ import annotations
 
 __all__ = [
     "get_generator_device",
-    "get_random_seed",
     "get_torch_generator",
     "setup_torch_generator",
 ]
@@ -35,32 +34,6 @@ def get_generator_device(rng: torch.Generator | None) -> torch.device | None:
     ```
     """
     return None if rng is None else rng.device
-
-
-def get_random_seed(seed: int) -> int:
-    r"""Get a random seed.
-
-    Args:
-        seed: A random seed to make the process
-            reproducible.
-
-    Returns:
-        int: A random seed. The value is between ``-2 ** 63`` and
-            ``2 ** 63 - 1``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.utils.seed import get_random_seed
-    >>> get_random_seed(44)
-    6176747449835261347
-
-    ```
-    """
-    return int(
-        torch.randint(-(2**63), 2**63 - 1, size=(1,), generator=get_torch_generator(seed)).item()
-    )
 
 
 def get_torch_generator(

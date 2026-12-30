@@ -13,6 +13,8 @@ from startorch.transformer.base import TensorTransformer
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Transform(TensorGenerator):
     r"""Implement a tensor generator that applies a tensor transformer
@@ -45,7 +47,5 @@ class Transform(TensorGenerator):
         self._generator = TensorGenerator.resolve(generator)
         self._transformer = TensorTransformer.resolve(transformer)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         return self._transformer.transform(self._generator.generate(size, rng=rng), rng=rng)

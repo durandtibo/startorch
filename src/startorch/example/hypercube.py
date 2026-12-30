@@ -3,6 +3,8 @@ data using the hypercube pattern."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["HypercubeClassification", "make_hypercube_classification"]
 
 
@@ -17,6 +19,9 @@ from startorch.utils.validation import (
     check_num_examples,
     check_std,
 )
+
+if TYPE_CHECKING:
+    from startorch.utils.typing import Size
 
 
 class HypercubeClassification(ExampleGenerator):
@@ -70,7 +75,7 @@ class HypercubeClassification(ExampleGenerator):
         self._noise_std = float(noise_std)
 
     def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+        self, size: Size, *, rng: torch.Generator | None = None
     ) -> dict[str, torch.Tensor]:
         return make_examples(
             lambda num_examples: make_hypercube_classification(

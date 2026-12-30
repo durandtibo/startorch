@@ -14,6 +14,8 @@ from startorch.utils.validation import check_positive
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Exponential(TensorGenerator):
     r"""Implement a tensor generator that samples values from an Exponential distribution.
@@ -55,9 +57,7 @@ class Exponential(TensorGenerator):
         check_constant(self._rate, check_positive, "rate")
         check_constant_bounds(self._min_value, self._max_value)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         rate = draw_float(self._rate, size, rng)
         return exponential(
             rate,

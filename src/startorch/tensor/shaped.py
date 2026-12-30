@@ -12,6 +12,8 @@ from startorch.utils.conversion import to_tuple
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Shaped(TensorGenerator):
     r"""Implement a tensor generator that appends a feature shape to the
@@ -36,13 +38,11 @@ class Shaped(TensorGenerator):
     def __init__(
         self,
         generator: TensorGenerator | dict | float,
-        feature_size: tuple[int, ...] | list[int] | int = (),
+        feature_size: Size | list[int] | int = (),
     ) -> None:
         super().__init__()
         self._generator = TensorGenerator.resolve(generator)
         self._feature_size = to_tuple(feature_size)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         return self._generator.generate((*size, *self._feature_size), rng=rng)

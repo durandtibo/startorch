@@ -15,6 +15,8 @@ from startorch.utils.weight import prepare_weights
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from startorch.utils.typing import Size
+
 
 class Choice(TensorGenerator):
     r"""Implement a tensor generator that selects one tensor generator
@@ -58,9 +60,7 @@ class Choice(TensorGenerator):
         self._weights = weights
         self._probabilities = prepare_weights(weights, len(self._generators))
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         if not size:
             msg = "size has to have at least one dimension (received an empty size)"
             raise ValueError(msg)

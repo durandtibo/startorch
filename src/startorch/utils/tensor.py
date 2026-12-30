@@ -86,6 +86,8 @@ def circulant(vector: torch.Tensor) -> torch.Tensor:
         msg = f"Expected a vector but received a {vector.ndim}-d tensor"
         raise ValueError(msg)
     n = vector.shape[0]
+    if n == 0:
+        return vector.new_empty((0, 0))
     return (
         torch.cat(
             [vector.flip((0,)), torch.narrow(vector.flip((0,)), dim=0, start=0, length=n - 1)],

@@ -6,20 +6,13 @@ from __future__ import annotations
 __all__ = ["hist_sequence", "plot_sequence"]
 
 from typing import TYPE_CHECKING, Any
-from unittest.mock import Mock
 
-from batchtensor.constants import BATCH_DIM
-from batchtensor.tensor import cat_along_batch, select_along_batch
-
-from startorch.utils.batch import scale_batch
+from startorch import constants as ct
+from startorch.plot.utils import prepare_lines, prepare_values
 from startorch.utils.imports import check_matplotlib, is_matplotlib_available
-from startorch.utils.seed import setup_torch_generator
 
 if is_matplotlib_available():
     from matplotlib import pyplot as plt
-else:  # pragma: no cover
-    plt = Mock()
-
 if TYPE_CHECKING:
     import torch
 
@@ -33,7 +26,8 @@ def hist_sequence(
     seq_len: int = 1000,
     batch_size: int = 10000,
     num_batches: int = 1,
-    rng: int | torch.Generator = 13683624337160779813,
+    feature_size: int = 1,
+    rng: int | torch.Generator = ct.DEFAULT_SEED,
     figsize: tuple[float, float] = (16, 5),
     scale: str = "identity",
     **kwargs: Any,
@@ -46,6 +40,7 @@ def hist_sequence(
         seq_len: The sequence length.
         batch_size: The batch size.
         num_batches: The number of batches to generate.
+        feature_size: The number of features.
         rng: A random number generator or a random seed.
         figsize: The figure size.
         scale: The transformation scale of the features.
@@ -65,14 +60,17 @@ def hist_sequence(
     ```
     """
     check_matplotlib()
-    rng = setup_torch_generator(rng)
-
-    batch = cat_along_batch(
-        [sequence.generate((batch_size, seq_len, 1), rng=rng) for _ in range(num_batches)]
+    values = prepare_values(
+        sequence,
+        seq_len=seq_len,
+        batch_size=batch_size,
+        num_batches=num_batches,
+        feature_size=feature_size,
+        rng=rng,
+        scale=scale,
     )
-    batch = scale_batch(batch, scale=scale)
     fig, ax = plt.subplots(figsize=figsize)
-    ax.hist(batch.flatten().numpy(), bins=bins, **kwargs)
+    ax.hist(values, bins=bins, **kwargs)
     return fig
 
 
@@ -82,7 +80,8 @@ def plot_sequence(
     seq_len: int = 128,
     batch_size: int = 1,
     num_batches: int = 1,
-    rng: int | torch.Generator = 13683624337160779813,
+    feature_size: int = 1,
+    rng: int | torch.Generator = ct.DEFAULT_SEED,
     figsize: tuple[float, float] = (16, 5),
     xscale: str = "linear",
     yscale: str = "linear",
@@ -95,6 +94,7 @@ def plot_sequence(
         seq_len: The sequence length.
         batch_size: The batch size.
         num_batches: The number of batches.
+        feature_size: The number of features.
         rng: A random number generator or a random seed.
         figsize: The figure size.
         xscale: The x-axis scale.
@@ -115,13 +115,17 @@ def plot_sequence(
     ```
     """
     check_matplotlib()
-    rng = setup_torch_generator(rng)
-
+    lines = prepare_lines(
+        sequence,
+        seq_len=seq_len,
+        batch_size=batch_size,
+        num_batches=num_batches,
+        feature_size=feature_size,
+        rng=rng,
+    )
     fig, ax = plt.subplots(figsize=figsize)
-    for _ in range(num_batches):
-        batch = sequence.generate((batch_size, seq_len, 1), rng=rng)
-        for i in range(batch.shape[BATCH_DIM]):
-            ax.plot(select_along_batch(batch, i).flatten().numpy(), marker="o", **kwargs)
+    for line in lines:
+        ax.plot(line, marker="o", **kwargs)
     ax.set_xscale(xscale)
     ax.set_yscale(yscale)
     return fig

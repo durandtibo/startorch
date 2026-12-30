@@ -2,6 +2,8 @@ r"""Contain the generator of Markov chains."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["Markov", "make_markov_chain"]
 
 import math
@@ -11,6 +13,9 @@ import torch
 from startorch.tensor.base import TensorGenerator
 from startorch.utils.seed import get_generator_device
 from startorch.utils.validation import check_integer_ge, check_sequence_size
+
+if TYPE_CHECKING:
+    from startorch.utils.typing import Size
 
 
 class Markov(TensorGenerator):
@@ -75,9 +80,7 @@ class Markov(TensorGenerator):
             else TensorGenerator.resolve(init)
         )
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         check_sequence_size(size)
         n = self._num_states
         transition = self._transition

@@ -12,6 +12,8 @@ from startorch.utils.validation import check_sequence_size
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Sort(TensorGenerator):
     r"""Implement a sequence generator that sorts over time the values of
@@ -40,9 +42,7 @@ class Sort(TensorGenerator):
         self._generator = TensorGenerator.resolve(generator)
         self._descending = bool(descending)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         check_sequence_size(size)
         values = self._generator.generate(size, rng=rng)
         return values.sort(dim=1, descending=self._descending).values

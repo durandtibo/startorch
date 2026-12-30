@@ -3,6 +3,8 @@ sparse uncorrelated features."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["SparseUncorrelated", "make_sparse_uncorrelated_regression"]
 
 
@@ -12,6 +14,9 @@ from startorch import constants as ct
 from startorch.example.base import ExampleGenerator
 from startorch.example.utils import make_examples
 from startorch.utils.validation import check_feature_size, check_num_examples, check_std
+
+if TYPE_CHECKING:
+    from startorch.utils.typing import Size
 
 
 class SparseUncorrelated(ExampleGenerator):
@@ -47,7 +52,7 @@ class SparseUncorrelated(ExampleGenerator):
         self._noise_std = float(noise_std)
 
     def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+        self, size: Size, *, rng: torch.Generator | None = None
     ) -> dict[str, torch.Tensor]:
         return make_examples(
             lambda num_examples: make_sparse_uncorrelated_regression(

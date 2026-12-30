@@ -14,6 +14,8 @@ from startorch.utils.validation import check_positive
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Normal(TensorGenerator):
     r"""Implement a tensor generator that samples values from a Normal distribution.
@@ -59,9 +61,7 @@ class Normal(TensorGenerator):
         check_constant(self._std, check_positive, "std")
         check_constant_bounds(self._min_value, self._max_value)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         mean = draw_float(self._mean, size, rng)
         std = draw_float(self._std, size, rng)
         return normal(
@@ -113,9 +113,7 @@ class HalfNormal(TensorGenerator):
         check_constant(self._std, check_positive, "std")
         check_constant_bounds(self._min_value, self._max_value)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         std = draw_float(self._std, size, rng)
         return half_normal(
             std,
@@ -169,9 +167,7 @@ class LogNormal(TensorGenerator):
         check_constant(self._std, check_positive, "std")
         check_constant_bounds(self._min_value, self._max_value)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         mean = draw_float(self._mean, size, rng)
         std = draw_float(self._std, size, rng)
         return log_normal(

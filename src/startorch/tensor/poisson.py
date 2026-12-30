@@ -13,6 +13,8 @@ from startorch.utils.validation import check_positive
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Poisson(TensorGenerator):
     r"""Implement a tensor generator that samples values from a Poisson
@@ -44,7 +46,5 @@ class Poisson(TensorGenerator):
         self._rate = TensorGenerator.resolve(rate)
         check_constant(self._rate, check_positive, "rate")
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         return poisson(draw_float(self._rate, size, rng), rng=rng)

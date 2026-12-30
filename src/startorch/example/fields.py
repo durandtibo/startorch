@@ -15,6 +15,8 @@ if TYPE_CHECKING:
 
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Fields(ExampleGenerator):
     r"""Implement an example generator that generates each value with a
@@ -54,7 +56,7 @@ class Fields(ExampleGenerator):
 
     def generate(
         self,
-        size: tuple[int, ...],
+        size: Size,
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:

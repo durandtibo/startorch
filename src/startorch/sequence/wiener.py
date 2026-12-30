@@ -2,6 +2,8 @@ r"""Contain the generator of Wiener processes."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["Wiener"]
 
 import math
@@ -11,6 +13,9 @@ import torch
 from startorch.tensor.base import TensorGenerator
 from startorch.utils.seed import get_generator_device
 from startorch.utils.validation import check_sequence_size
+
+if TYPE_CHECKING:
+    from startorch.utils.typing import Size
 
 
 class Wiener(TensorGenerator):
@@ -45,9 +50,7 @@ class Wiener(TensorGenerator):
             raise ValueError(msg)
         self._step_size = float(step_size)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         check_sequence_size(size)
         increments = torch.randn(size, generator=rng, device=get_generator_device(rng))
         increments = increments.mul(math.sqrt(self._step_size))

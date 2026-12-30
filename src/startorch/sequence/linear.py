@@ -12,6 +12,8 @@ from startorch.utils.tensor import linear
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Linear(TensorGenerator):
     r"""Implement a sequence generator that computes ``slope * value +
@@ -46,9 +48,7 @@ class Linear(TensorGenerator):
         self._slope = TensorGenerator.resolve(slope)
         self._intercept = TensorGenerator.resolve(intercept)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         value = self._value.generate(size, rng=rng)
         slope = self._slope.generate(size, rng=rng)
         return linear(value, slope, self._intercept.generate(size, rng=rng))

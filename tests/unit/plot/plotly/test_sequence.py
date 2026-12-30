@@ -128,3 +128,20 @@ def test_plot_sequence_rng(seed: int) -> None:
 def test_plot_sequence_no_plotly() -> None:
     with pytest.raises(RuntimeError, match=r"'plotly' package is required but not installed."):
         plot_sequence(Uniform())
+
+
+@plotly_available
+def test_plot_sequence_one_trace_per_feature() -> None:
+    assert len(plot_sequence(Uniform(), seq_len=4, feature_size=3).data) == 3
+
+
+@plotly_available
+def test_plot_sequence_scales() -> None:
+    layout = plot_sequence(Uniform(), seq_len=4, xscale="log", yscale="log").layout
+    assert (layout.xaxis.type, layout.yaxis.type) == ("log", "log")
+
+
+@plotly_available
+def test_plot_sequence_figsize() -> None:
+    layout = plot_sequence(Uniform(), seq_len=4, figsize=(300, 200)).layout
+    assert (layout.width, layout.height) == (300, 200)

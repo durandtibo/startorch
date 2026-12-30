@@ -13,6 +13,8 @@ if TYPE_CHECKING:
 
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Union(ExampleGenerator):
     r"""Implement an example generator that merges the examples of several
@@ -42,7 +44,7 @@ class Union(ExampleGenerator):
 
     def generate(
         self,
-        size: tuple[int, ...],
+        size: Size,
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:

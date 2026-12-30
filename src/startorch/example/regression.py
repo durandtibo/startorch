@@ -23,6 +23,8 @@ from startorch.utils.validation import check_num_examples, check_std
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from startorch.utils.typing import Size
+
 
 class LinearRegression(ExampleGenerator):
     r"""Implement a regression example generator where the data are
@@ -85,7 +87,7 @@ class LinearRegression(ExampleGenerator):
         self._noise_std = float(noise_std)
 
     def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+        self, size: Size, *, rng: torch.Generator | None = None
     ) -> dict[str, torch.Tensor]:
         return make_examples(
             lambda num_examples: make_linear_regression(

@@ -2,12 +2,17 @@ r"""Contain the tensor generators of square matrices."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["Eye", "Permutation"]
 
 import torch
 
 from startorch.tensor.base import TensorGenerator
 from startorch.utils.seed import get_generator_device
+
+if TYPE_CHECKING:
+    from startorch.utils.typing import Size
 
 
 class Eye(TensorGenerator):
@@ -28,9 +33,7 @@ class Eye(TensorGenerator):
     ```
     """
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         _check_square_size(size)
         eye = torch.eye(size[-1], device=get_generator_device(rng))
         return eye.expand(size).clone()
@@ -52,9 +55,7 @@ class Permutation(TensorGenerator):
     ```
     """
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         _check_square_size(size)
         device = get_generator_device(rng)
         noise = torch.rand(size[:-1], generator=rng, device=device)
@@ -62,7 +63,7 @@ class Permutation(TensorGenerator):
         return eye[noise.argsort(dim=-1)].clone()
 
 
-def _check_square_size(size: tuple[int, ...]) -> None:
+def _check_square_size(size: Size) -> None:
     r"""Check that a size is the size of square matrices.
 
     Args:

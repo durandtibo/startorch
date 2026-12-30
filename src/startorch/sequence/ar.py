@@ -2,12 +2,17 @@ r"""Contain the generator of auto-regressive sequences."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["AutoRegressive"]
 
 import torch
 
 from startorch.tensor.base import TensorGenerator, check_constant
 from startorch.utils.validation import check_positive, check_sequence_size
+
+if TYPE_CHECKING:
+    from startorch.utils.typing import Size
 
 
 class AutoRegressive(TensorGenerator):
@@ -79,9 +84,7 @@ class AutoRegressive(TensorGenerator):
             raise ValueError(msg)
         self._warmup = int(warmup)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         check_sequence_size(size)
         order = self._order.generate((1,), rng=rng).long()
         check_positive(order, "order")

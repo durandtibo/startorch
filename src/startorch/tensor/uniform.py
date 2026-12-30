@@ -2,6 +2,8 @@ r"""Contain the tensor generators of the uniform family."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["AsinhUniform", "Integer", "LogUniform", "Uniform"]
 
 import torch
@@ -10,6 +12,9 @@ from startorch.random import asinh_uniform, log_uniform, uniform
 from startorch.tensor.base import Full, TensorGenerator, check_constant, draw_float
 from startorch.utils.seed import get_generator_device
 from startorch.utils.validation import check_ordered, check_positive
+
+if TYPE_CHECKING:
+    from startorch.utils.typing import Size
 
 
 class Uniform(TensorGenerator):
@@ -48,9 +53,7 @@ class Uniform(TensorGenerator):
         self._high = TensorGenerator.resolve(high)
         _check_constant_range(self._low, self._high)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         low = draw_float(self._low, size, rng)
         high = draw_float(self._high, size, rng)
         return uniform(low, high, rng=rng)
@@ -95,9 +98,7 @@ class LogUniform(TensorGenerator):
         check_constant(self._low, check_positive, "low")
         _check_constant_range(self._low, self._high)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         low = draw_float(self._low, size, rng)
         high = draw_float(self._high, size, rng)
         return log_uniform(low, high, rng=rng)
@@ -139,9 +140,7 @@ class AsinhUniform(TensorGenerator):
         self._high = TensorGenerator.resolve(high)
         _check_constant_range(self._low, self._high)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         low = draw_float(self._low, size, rng)
         high = draw_float(self._high, size, rng)
         return asinh_uniform(low, high, rng=rng)
@@ -185,9 +184,7 @@ class Integer(TensorGenerator):
                 torch.as_tensor(self._low._value), torch.as_tensor(self._high._value)
             )
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         low = self._low.generate(size, rng=rng).long()
         high = self._high.generate(size, rng=rng).long()
         _check_integer_range(low, high)

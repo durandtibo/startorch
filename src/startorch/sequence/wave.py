@@ -12,6 +12,8 @@ from startorch.utils.tensor import sine_wave
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class SineWave(TensorGenerator):
     r"""Implement a sequence generator that computes ``amplitude *
@@ -49,9 +51,7 @@ class SineWave(TensorGenerator):
         self._phase = TensorGenerator.resolve(phase)
         self._amplitude = TensorGenerator.resolve(amplitude)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         value = self._value.generate(size, rng=rng)
         frequency = self._frequency.generate(size, rng=rng)
         phase = self._phase.generate(size, rng=rng)

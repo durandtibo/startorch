@@ -11,6 +11,8 @@ from startorch.tensor.base import TensorGenerator
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Vanilla(TensorGenerator):
     r"""Implement a generator that returns a copy of a slice of stored
@@ -43,7 +45,7 @@ class Vanilla(TensorGenerator):
 
     def generate(
         self,
-        size: tuple[int, ...],
+        size: Size,
         *,
         rng: torch.Generator | None = None,  # noqa: ARG002
     ) -> torch.Tensor:
