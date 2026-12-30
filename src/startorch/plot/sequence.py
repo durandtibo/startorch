@@ -1,0 +1,261 @@
+r"""Contain functions to plot the distribution of values in
+sequences."""
+
+from __future__ import annotations
+
+__all__ = ["hist_sequence", "plot_sequence"]
+
+from typing import TYPE_CHECKING, Any
+
+from batchtensor.tensor import cat_along_batch
+from coola.utils.array import to_array
+from coola.utils.imports import check_package, module_available
+
+from startorch import constants as ct
+from startorch.utils.seed import setup_torch_generator
+
+if module_available("matplotlib"):
+    from matplotlib import pyplot as plt
+if TYPE_CHECKING:
+    import numpy as np
+    import torch
+
+    from startorch.tensor.base import TensorGenerator
+
+
+def hist_sequence(
+    sequence: TensorGenerator,
+    *,
+    bins: int = 500,
+    seq_len: int = 1000,
+    batch_size: int = 10000,
+    num_batches: int = 1,
+    feature_size: int = 1,
+    rng: int | torch.Generator = ct.DEFAULT_SEED,
+    figsize: tuple[float, float] = (16, 5),
+    scale: str = "identity",
+    **kwargs: Any,
+) -> plt.Figure:
+    r"""Plot the distribution from a sequence generator.
+
+    Args:
+        sequence: The sequence generator.
+        bins: The number of histogram bins.
+        seq_len: The sequence length.
+        batch_size: The batch size.
+        num_batches: The number of batches to generate.
+        feature_size: The number of features.
+        rng: A random number generator or a random seed.
+        figsize: The figure size.
+        scale: The transformation scale of the features.
+        **kwargs: Additional keyword arguments for ``plt.hist``.
+
+    Returns:
+        The generated figure.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.plot import hist_sequence
+    >>> from startorch.tensor import Uniform
+    >>> fig = hist_sequence(Uniform(low=-5, high=5))
+
+    ```
+    """
+    check_package("matplotlib")
+    values = _prepare_values(
+        sequence,
+        seq_len=seq_len,
+        batch_size=batch_size,
+        num_batches=num_batches,
+        feature_size=feature_size,
+        rng=rng,
+        scale=scale,
+    )
+    fig, ax = plt.subplots(figsize=figsize)
+    ax.hist(values, bins=bins, **kwargs)
+    return fig
+
+
+def plot_sequence(
+    sequence: TensorGenerator,
+    *,
+    seq_len: int = 128,
+    batch_size: int = 1,
+    num_batches: int = 1,
+    feature_size: int = 1,
+    rng: int | torch.Generator = ct.DEFAULT_SEED,
+    figsize: tuple[float, float] = (16, 5),
+    xscale: str = "linear",
+    yscale: str = "linear",
+    **kwargs: Any,
+) -> plt.Figure:
+    r"""Plot some sequences generated from a sequence generator.
+
+    Args:
+        sequence: The sequence generator.
+        seq_len: The sequence length.
+        batch_size: The batch size.
+        num_batches: The number of batches.
+        feature_size: The number of features.
+        rng: A random number generator or a random seed.
+        figsize: The figure size.
+        xscale: The x-axis scale.
+        yscale: The y-axis scale.
+        **kwargs: Additional keyword arguments for ``plt.plot``.
+
+    Returns:
+        The generated figure.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.plot import plot_sequence
+    >>> from startorch.tensor import Uniform
+    >>> fig = plot_sequence(Uniform(low=-5, high=5), batch_size=4)
+
+    ```
+    """
+    check_package("matplotlib")
+    lines = _prepare_lines(
+        sequence,
+        seq_len=seq_len,
+        batch_size=batch_size,
+        num_batches=num_batches,
+        feature_size=feature_size,
+        rng=rng,
+    )
+    fig, ax = plt.subplots(figsize=figsize)
+    for line in lines:
+        ax.plot(line, marker="o", **kwargs)
+    ax.set_xscale(xscale)
+    ax.set_yscale(yscale)
+    return fig
+
+
+def _prepare_values(
+    sequence: TensorGenerator,
+    *,
+    seq_len: int,
+    batch_size: int,
+    num_batches: int,
+    feature_size: int,
+    rng: int | torch.Generator,
+    scale: str = "identity",
+) -> np.ndarray:
+    r"""Generate the values of the histogram of a sequence generator.
+
+    Args:
+        sequence: The sequence generator.
+        seq_len: The sequence length.
+        batch_size: The batch size.
+        num_batches: The number of batches to generate.
+        feature_size: The number of features.
+        rng: A random number generator or a random seed.
+        scale: The scaling transformation.
+
+    Returns:
+        A 1D array with all the values.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.plot.sequence import _prepare_values
+    >>> from startorch.tensor import Full
+    >>> _prepare_values(
+    ...     Full(1.0), seq_len=2, batch_size=1, num_batches=2, feature_size=1, rng=1
+    ... )
+    array([1., 1., 1., 1.], dtype=float32)
+
+    ```
+    """
+    rng = setup_torch_generator(rng)
+    batch = cat_along_batch(
+        [
+            sequence.generate((batch_size, seq_len, feature_size), rng=rng)
+            for _ in range(num_batches)
+        ]
+    )
+    return to_array(_scale_batch(batch, scale=scale).flatten())
+
+
+def _prepare_lines(
+    sequence: TensorGenerator,
+    *,
+    seq_len: int,
+    batch_size: int,
+    num_batches: int,
+    feature_size: int,
+    rng: int | torch.Generator,
+) -> list[np.ndarray]:
+    r"""Generate the lines to plot from a sequence generator.
+
+    Args:
+        sequence: The sequence generator.
+        seq_len: The sequence length.
+        batch_size: The batch size.
+        num_batches: The number of batches to generate.
+        feature_size: The number of features.
+        rng: A random number generator or a random seed.
+
+    Returns:
+        One 1D array of length ``seq_len`` for each feature of each
+            sequence of each batch.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.plot.sequence import _prepare_lines
+    >>> from startorch.tensor import Full
+    >>> _prepare_lines(
+    ...     Full(1.0), seq_len=2, batch_size=1, num_batches=1, feature_size=2, rng=1
+    ... )
+    [array([1., 1.], dtype=float32), array([1., 1.], dtype=float32)]
+
+    ```
+    """
+    rng = setup_torch_generator(rng)
+    lines = []
+    for _ in range(num_batches):
+        batch = to_array(sequence.generate((batch_size, seq_len, feature_size), rng=rng))
+        lines.extend(batch[i, :, j] for i in range(batch_size) for j in range(feature_size))
+    return lines
+
+
+def _scale_batch(batch: torch.Tensor, scale: str = "identity") -> torch.Tensor:
+    r"""Scale a batch.
+
+    Args:
+        batch: The batch to scale.
+        scale: The scaling transformation.
+
+    Returns:
+        The scaled batch.
+
+    Raises:
+        RuntimeError: if the scaling transformation is unknown.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.plot.sequence import _scale_batch
+    >>> batch = torch.arange(10).view(2, 5)
+    >>> _scale_batch(batch, scale="asinh")
+    tensor([[0.0000, 0.8814, 1.4436, 1.8184, 2.0947],
+            [2.3124, 2.4918, 2.6441, 2.7765, 2.8934]])
+
+    ```
+    """
+    valid = {"identity", "log", "log10", "log2", "log1p", "asinh"}
+    if scale not in valid:
+        msg = f"Incorrect scale: {scale}. Valid scales are: {valid}"
+        raise RuntimeError(msg)
+    if scale == "identity":
+        return batch
+    return getattr(batch, scale)()

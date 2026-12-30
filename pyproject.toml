@@ -51,7 +51,6 @@ dependencies = [
 
 [project.optional-dependencies]
 matplotlib = ["matplotlib >=3.7,<4.0"]
-plotly = ["plotly >=7.0,<8.0"]
 
 
 [dependency-groups]

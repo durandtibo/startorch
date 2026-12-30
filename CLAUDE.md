@@ -59,9 +59,9 @@
   `isinstance` or one comparison.
 - Keep new options keyword-only (`*`) when the surrounding API does so.
 - `torch`, `numpy`, `coola` and `batchtensor` are required dependencies and can be
-  imported at module level. Optional libraries (`matplotlib`, `plotly`) are imported
-  lazily or guarded with `startorch.utils.imports` (`check_*`, `is_*_available`); do not import
-  them at module level in `src`.
+  imported at module level. The optional library (`matplotlib`) is imported
+  lazily or guarded with `coola.utils.imports` (`check_package`, `module_available`); do not
+  import it at module level in `src`.
 - Every function, public or private (leading underscore), needs a docstring and its own unit
   tests. Private functions are not exempt. An override that adds nothing to the docstring of the
   method it overrides (same behaviour, arguments and exceptions) has no docstring: it inherits the
@@ -78,9 +78,9 @@
   fast and efficient; move big or slow tests to `tests/integration/` if needed.
 - Unit tests mirror the source tree (`tests/unit/<package>/test_<module>.py`). Slow tests and tests
   that exercise the real collaborators without patching go in `tests/integration/`.
-- Do not use local imports inside tests (for example `import plotly` in a test body). Import
+- Do not use local imports inside tests (for example `import matplotlib` in a test body). Import
   at the top of the module; use the `*_available` markers from `startorch.testing`
-  (`matplotlib_available`, `plotly_available`) for optional libraries.
+  (`matplotlib_available`) for optional libraries.
 - One behaviour per test: a test has one `assert` or one `pytest.raises`. Split a test that checks
   several things (equal, different, negative, ...) into several tests. Thread-safety tests may
   assert the count and the uniqueness together, as the existing ones do.
