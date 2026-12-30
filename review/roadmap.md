@@ -276,3 +276,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | DAG                  | #1093 |
 | MLP mechanism        | #1094 |
 | Argmax mechanism     | #1095 |
+| Threshold mechanism  | #1096 |
