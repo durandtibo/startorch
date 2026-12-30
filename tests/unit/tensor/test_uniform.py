@@ -105,7 +105,7 @@ def test_log_uniform_generate_value_1() -> None:
 
 
 def test_log_uniform_generate_incorrect_low() -> None:
-    with pytest.raises(ValueError, match=r"Found at least one value in `low` that is not greater"):
+    with pytest.raises(ValueError, match=r"All the `low` values have to be greater than 0"):
         LogUniform(low=Full(0.0), high=Full(1.0)).generate(size=(4, 12))
 
 

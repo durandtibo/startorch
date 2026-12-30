@@ -140,21 +140,21 @@ def make_swiss_roll(
         corner_index = torch.multinomial(
             torch.ones(8), num_examples, replacement=True, generator=generator
         )
-        parameters = rand_uniform(size=(num_examples, 2), generator=generator) * torch.tensor(
+        parameters = rand_uniform(size=(num_examples, 2), rng=generator) * torch.tensor(
             [[math.pi, 7.0]]
         )
         values = corners[corner_index] + parameters
         targets, y = values[:, 0:1], values[:, 1:2]
     else:
-        targets = rand_uniform(size=(num_examples, 1), low=1.0, high=3.0, generator=generator).mul(
+        targets = rand_uniform(size=(num_examples, 1), low=1.0, high=3.0, rng=generator).mul(
             spin * math.pi
         )
-        y = rand_uniform(size=(num_examples, 1), low=0.0, high=21.0, generator=generator)
+        y = rand_uniform(size=(num_examples, 1), low=0.0, high=21.0, rng=generator)
 
     x = targets.cos().mul(targets)
     z = targets.sin().mul(targets)
 
     features = torch.cat((x, y, z), dim=1)
     if noise_std > 0.0:
-        features += rand_normal(size=(num_examples, 3), std=noise_std, generator=generator)
+        features += rand_normal(size=(num_examples, 3), std=noise_std, rng=generator)
     return {ct.TARGET: targets.flatten(), ct.FEATURE: features}

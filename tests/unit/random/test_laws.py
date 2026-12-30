@@ -1,0 +1,172 @@
+from __future__ import annotations
+
+import math
+
+import pytest
+import torch
+
+from startorch.random.laws import (
+    CAUCHY,
+    EXPONENTIAL,
+    HALF_CAUCHY,
+    HALF_NORMAL,
+    NORMAL,
+    Law,
+    _invert_uniform,
+    sample_truncated,
+)
+from startorch.utils.seed import get_torch_generator
+
+LAWS = [NORMAL, HALF_NORMAL, CAUCHY, HALF_CAUCHY, EXPONENTIAL]
+
+#########################
+#     Tests for Law     #
+#########################
+
+
+@pytest.mark.parametrize(
+    ("law", "value"),
+    [
+        (NORMAL, 0.8413447460685429),
+        (HALF_NORMAL, 0.6826894921370859),
+        (CAUCHY, 0.75),
+        (HALF_CAUCHY, 0.5),
+        (EXPONENTIAL, 0.6321205588285577),
+    ],
+)
+def test_law_cdf(law: Law, value: float) -> None:
+    assert law.cdf(torch.tensor(1.0, dtype=torch.float64)).item() == pytest.approx(value)
+
+
+@pytest.mark.parametrize("law", LAWS)
+def test_law_sf_complements_cdf(law: Law) -> None:
+    z = torch.tensor([0.1, 1.0, 3.0], dtype=torch.float64)
+    assert torch.allclose(law.cdf(z) + law.sf(z), torch.ones(3, dtype=torch.float64))
+
+
+@pytest.mark.parametrize("law", LAWS)
+def test_law_icdf_inverts_cdf(law: Law) -> None:
+    z = torch.tensor([0.1, 1.0, 3.0], dtype=torch.float64)
+    assert torch.allclose(law.icdf(law.cdf(z)), z)
+
+
+@pytest.mark.parametrize("law", LAWS)
+def test_law_isf_inverts_sf(law: Law) -> None:
+    z = torch.tensor([0.1, 1.0, 9.0], dtype=torch.float64)
+    assert torch.allclose(law.isf(law.sf(z)), z)
+
+
+def test_law_normal_far_tail() -> None:
+    value = NORMAL.sf(torch.tensor(9.0, dtype=torch.float64)).item()
+    assert value == pytest.approx(1.128588405953841e-19, rel=1e-6, abs=0.0)
+
+
+def test_law_cauchy_far_tail() -> None:
+    value = CAUCHY.cdf(torch.tensor(-1e20, dtype=torch.float64)).item()
+    assert value == pytest.approx(3.183098861837907e-21, rel=1e-6, abs=0.0)
+
+
+######################################
+#     Tests for sample_truncated     #
+######################################
+
+
+def test_sample_truncated_shape_and_dtype() -> None:
+    values = sample_truncated(
+        NORMAL, loc=0.0, scale=1.0, min_value=-1.0, max_value=1.0, size=(2, 3)
+    )
+    assert (values.shape, values.dtype) == ((2, 3), torch.float32)
+
+
+def test_sample_truncated_default_dtype() -> None:
+    torch.set_default_dtype(torch.float64)
+    try:
+        values = sample_truncated(
+            NORMAL, loc=0.0, scale=1.0, min_value=-1.0, max_value=1.0, size=(2,)
+        )
+    finally:
+        torch.set_default_dtype(torch.float32)
+    assert values.dtype == torch.float64
+
+
+@pytest.mark.parametrize(
+    ("law", "min_value", "max_value"),
+    [
+        (NORMAL, 9.0, 10.0),
+        (NORMAL, -10.0, -9.0),
+        (HALF_NORMAL, 9.0, 10.0),
+        (CAUCHY, 1e12, 2e12),
+        (HALF_CAUCHY, 1e12, 2e12),
+        (EXPONENTIAL, 100.0, 101.0),
+    ],
+)
+def test_sample_truncated_far_tail(law: Law, min_value: float, max_value: float) -> None:
+    values = sample_truncated(
+        law,
+        loc=0.0,
+        scale=1.0,
+        min_value=min_value,
+        max_value=max_value,
+        size=(1000,),
+        rng=get_torch_generator(1),
+    )
+    assert values.unique().numel() > 100
+
+
+def test_sample_truncated_tensor_parameters() -> None:
+    values = sample_truncated(
+        NORMAL,
+        loc=torch.tensor([0.0, 100.0]),
+        scale=torch.ones(2),
+        min_value=torch.tensor([-1.0, 99.0]),
+        max_value=torch.tensor([1.0, 101.0]),
+        size=(2,),
+        rng=get_torch_generator(1),
+    )
+    assert torch.equal(values > 50.0, torch.tensor([False, True]))
+
+
+def test_sample_truncated_degenerate_interval() -> None:
+    values = sample_truncated(NORMAL, loc=0.0, scale=1.0, min_value=2.0, max_value=2.0, size=(3,))
+    assert torch.equal(values, torch.tensor([2.0, 2.0, 2.0]))
+
+
+def test_sample_truncated_same_random_seed() -> None:
+    kwargs = {"loc": 0.0, "scale": 1.0, "min_value": 0.0, "max_value": 1.0, "size": (10,)}
+    assert torch.equal(
+        sample_truncated(NORMAL, rng=get_torch_generator(1), **kwargs),
+        sample_truncated(NORMAL, rng=get_torch_generator(1), **kwargs),
+    )
+
+
+def test_sample_truncated_no_probability_mass() -> None:
+    with pytest.raises(ValueError, match=r"no representable probability mass"):
+        sample_truncated(NORMAL, loc=0.0, scale=1.0, min_value=50.0, max_value=51.0, size=(3,))
+
+
+#####################################
+#     Tests for _invert_uniform     #
+#####################################
+
+
+@pytest.mark.parametrize(("min_value", "max_value"), [(-1.0, 1.0), (9.0, 10.0), (0.5, 0.5001)])
+def test_invert_uniform_stays_in_bounds(min_value: float, max_value: float) -> None:
+    values = _invert_uniform(
+        NORMAL,
+        loc=0.0,
+        scale=1.0,
+        min_value=min_value,
+        max_value=max_value,
+        size=(10000,),
+        rng=get_torch_generator(1),
+    )
+    # the clamp of sample_truncated only absorbs rounding errors
+    tolerance = 1e-6 * (max_value - min_value)
+    assert torch.all((values >= min_value - tolerance) & (values <= max_value + tolerance))
+
+
+def test_invert_uniform_dtype() -> None:
+    values = _invert_uniform(
+        EXPONENTIAL, loc=0.0, scale=1.0, min_value=0.0, max_value=math.inf, size=(3,)
+    )
+    assert values.dtype == torch.float64

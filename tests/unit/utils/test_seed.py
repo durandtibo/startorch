@@ -4,6 +4,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.utils.seed import (
+    get_generator_device,
     get_random_seed,
     get_torch_generator,
     setup_torch_generator,
@@ -57,3 +58,16 @@ def test_setup_torch_generator_seed() -> None:
     assert objects_are_equal(
         setup_torch_generator(1).get_state(), get_torch_generator(1).get_state()
     )
+
+
+##########################################
+#     Tests for get_generator_device     #
+##########################################
+
+
+def test_get_generator_device() -> None:
+    assert get_generator_device(get_torch_generator(1)) == torch.device("cpu")
+
+
+def test_get_generator_device_none() -> None:
+    assert get_generator_device(None) is None

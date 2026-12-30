@@ -18,12 +18,14 @@ __all__ = [
 import torch
 
 from startorch.random import cauchy, normal, rand_cauchy, rand_normal
+from startorch.utils.seed import get_generator_device
+from startorch.utils.validation import check_positive
 
 
 def rand_exponential(
     size: list[int] | tuple[int, ...],
     rate: float = 1.0,
-    generator: torch.Generator | None = None,
+    rng: torch.Generator | None = None,
 ) -> torch.Tensor:
     r"""Create a tensor filled with values sampled from an Exponential
     distribution.
@@ -31,7 +33,7 @@ def rand_exponential(
     Args:
         size: The tensor shape.
         rate: The rate of the Exponential distribution.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A tensor filled with values sampled from an Exponential
@@ -54,12 +56,12 @@ def rand_exponential(
     if rate <= 0:
         msg = f"rate has to be greater than 0 (received: {rate})"
         raise ValueError(msg)
-    tensor = torch.zeros(*size, dtype=torch.float)
-    tensor.exponential_(rate, generator=generator)
-    return tensor
+    values = torch.empty(*size, device=get_generator_device(rng))
+    values.exponential_(rate, generator=rng)
+    return values
 
 
-def exponential(rate: torch.Tensor, generator: torch.Generator | None = None) -> torch.Tensor:
+def exponential(rate: torch.Tensor, rng: torch.Generator | None = None) -> torch.Tensor:
     r"""Create a tensor filled with values sampled from an Exponential
     distribution.
 
@@ -70,7 +72,7 @@ def exponential(rate: torch.Tensor, generator: torch.Generator | None = None) ->
     Args:
         rate: The rates of the Exponential distribution.
             It must be a float tensor of shape ``(d0, d1, ..., dn)``.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A tensor of shape ``(d0, d1, ..., dn)`` filled with values
@@ -90,17 +92,15 @@ def exponential(rate: torch.Tensor, generator: torch.Generator | None = None) ->
 
     ```
     """
-    rate = rate.float()
-    if torch.any(rate <= 0.0):
-        msg = "rate values have to be greater than 0 (>0)"
-        raise ValueError(msg)
-    return torch.zeros_like(rate).exponential_(generator=generator) / rate
+    check_positive(rate, "rate")
+    values = torch.empty_like(rate, dtype=torch.get_default_dtype())
+    return values.exponential_(generator=rng) / rate
 
 
 def rand_half_cauchy(
     size: list[int] | tuple[int, ...],
     scale: float = 1.0,
-    generator: torch.Generator | None = None,
+    rng: torch.Generator | None = None,
 ) -> torch.Tensor:
     r"""Create a tensor filled with values sampled from a half-Cauchy
     distribution.
@@ -109,7 +109,7 @@ def rand_half_cauchy(
         size: The tensor shape.
         scale: The scale of the half-Cauchy distribution.
             This value has to be greater than 0.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A tensor filled with values sampled from a half-Cauchy
@@ -129,10 +129,10 @@ def rand_half_cauchy(
 
     ```
     """
-    return rand_cauchy(size=size, loc=0.0, scale=scale, generator=generator).abs()
+    return rand_cauchy(size=size, loc=0.0, scale=scale, rng=rng).abs()
 
 
-def half_cauchy(scale: torch.Tensor, generator: torch.Generator | None = None) -> torch.Tensor:
+def half_cauchy(scale: torch.Tensor, rng: torch.Generator | None = None) -> torch.Tensor:
     r"""Create a tensor filled with values sampled from a half-Cauchy
     distribution.
 
@@ -144,7 +144,7 @@ def half_cauchy(scale: torch.Tensor, generator: torch.Generator | None = None) -
     Args:
         scale: The scale of the half-Cauchy distribution.
             It must be a float tensor of shape ``(d0, d1, ..., dn)``.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A tensor of shape ``(d0, d1, ..., dn)`` filled with values
@@ -164,13 +164,13 @@ def half_cauchy(scale: torch.Tensor, generator: torch.Generator | None = None) -
 
     ```
     """
-    return cauchy(loc=torch.zeros_like(scale), scale=scale, generator=generator).abs()
+    return cauchy(loc=torch.zeros_like(scale), scale=scale, rng=rng).abs()
 
 
 def rand_half_normal(
     size: list[int] | tuple[int, ...],
     std: float = 1.0,
-    generator: torch.Generator | None = None,
+    rng: torch.Generator | None = None,
 ) -> torch.Tensor:
     r"""Create a tensor filled with values sampled from a half-Normal
     distribution.
@@ -179,7 +179,7 @@ def rand_half_normal(
         size: The tensor shape.
         std: The standard deviation of the half-Normal
             distribution.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A tensor filled with values sampled from a half-Normal
@@ -202,10 +202,10 @@ def rand_half_normal(
     if std <= 0:
         msg = f"std has to be greater than 0 (received: {std})"
         raise ValueError(msg)
-    return rand_normal(size=size, mean=0.0, std=std, generator=generator).abs()
+    return rand_normal(size=size, mean=0.0, std=std, rng=rng).abs()
 
 
-def half_normal(std: torch.Tensor, generator: torch.Generator | None = None) -> torch.Tensor:
+def half_normal(std: torch.Tensor, rng: torch.Generator | None = None) -> torch.Tensor:
     r"""Create a tensor filled with values sampled from a half-Normal
     distribution.
 
@@ -218,7 +218,7 @@ def half_normal(std: torch.Tensor, generator: torch.Generator | None = None) -> 
         std: The standard deviation of the half-Normal
             distribution. It must be a float tensor of shape
             ``(d0, d1, ..., dn)``.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A tensor of shape ``(d0, d1, ..., dn)`` filled with values
@@ -238,14 +238,14 @@ def half_normal(std: torch.Tensor, generator: torch.Generator | None = None) -> 
 
     ```
     """
-    return normal(mean=torch.zeros_like(std), std=std, generator=generator).abs()
+    return normal(mean=torch.zeros_like(std), std=std, rng=rng).abs()
 
 
 def rand_log_normal(
     size: list[int] | tuple[int, ...],
     mean: float = 0.0,
     std: float = 1.0,
-    generator: torch.Generator | None = None,
+    rng: torch.Generator | None = None,
 ) -> torch.Tensor:
     r"""Create a tensor filled with values sampled from a log-Normal
     distribution.
@@ -255,7 +255,7 @@ def rand_log_normal(
         mean: The mean of the underlying Normal distribution.
         std: The standard deviation of the underlying
             Normal distribution.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A tensor of shape ``(d0, d1, ..., dn)`` filled with values
@@ -279,13 +279,13 @@ def rand_log_normal(
     if std <= 0:
         msg = f"std has to be greater than 0 (received: {std})"
         raise ValueError(msg)
-    tensor = torch.zeros(*size, dtype=torch.float)
-    tensor.log_normal_(mean=mean, std=std, generator=generator)
-    return tensor
+    values = torch.empty(*size, device=get_generator_device(rng))
+    values.log_normal_(mean=mean, std=std, generator=rng)
+    return values
 
 
 def log_normal(
-    mean: torch.Tensor, std: torch.Tensor, generator: torch.Generator | None = None
+    mean: torch.Tensor, std: torch.Tensor, rng: torch.Generator | None = None
 ) -> torch.Tensor:
     r"""Create a tensor filled with values sampled from a log-Normal
     distribution.
@@ -301,7 +301,7 @@ def log_normal(
         std: The standard deviation of the log-Normal
             distribution. It must be a float tensor of shape
             ``(d0, d1, ..., dn)``.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A tensor of shape ``(d0, d1, ..., dn)`` filled with values
@@ -322,4 +322,4 @@ def log_normal(
 
     ```
     """
-    return normal(mean=mean, std=std, generator=generator).exp()
+    return normal(mean=mean, std=std, rng=rng).exp()

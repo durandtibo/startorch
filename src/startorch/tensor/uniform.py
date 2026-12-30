@@ -66,7 +66,7 @@ class AsinhUniformTensorGenerator(BaseTensorGenerator):
         return asinh_uniform(
             low=self._low.generate(size=size, rng=rng),
             high=self._high.generate(size=size, rng=rng),
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -108,7 +108,7 @@ class LogUniformTensorGenerator(BaseTensorGenerator):
         return log_uniform(
             low=self._low.generate(size=size, rng=rng),
             high=self._high.generate(size=size, rng=rng),
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -147,7 +147,7 @@ class RandAsinhUniformTensorGenerator(BaseTensorGenerator):
             size=size,
             low=self._low,
             high=self._high,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -228,7 +228,7 @@ class RandLogUniformTensorGenerator(BaseTensorGenerator):
             size=size,
             low=self._low,
             high=self._high,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -263,7 +263,7 @@ class RandUniformTensorGenerator(BaseTensorGenerator):
         self._high = float(high)
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        return rand_uniform(size=size, low=self._low, high=self._high, generator=rng)
+        return rand_uniform(size=size, low=self._low, high=self._high, rng=rng)
 
 
 class UniformTensorGenerator(BaseTensorGenerator):
@@ -304,5 +304,5 @@ class UniformTensorGenerator(BaseTensorGenerator):
         return uniform(
             low=self._low.generate(size, rng=rng),
             high=self._high.generate(size, rng=rng),
-            generator=rng,
+            rng=rng,
         )

@@ -64,7 +64,7 @@ class NormalSequenceGenerator(BaseSequenceGenerator):
         return normal(
             mean=self._mean.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
             std=self._std.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -116,7 +116,7 @@ class RandNormalSequenceGenerator(BaseSequenceGenerator):
             size=(batch_size, seq_len, *self._feature_size),
             mean=self._mean,
             std=self._std,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -180,7 +180,7 @@ class RandTruncNormalSequenceGenerator(BaseSequenceGenerator):
             std=self._std,
             min_value=self._min_value,
             max_value=self._max_value,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -246,5 +246,5 @@ class TruncNormalSequenceGenerator(BaseSequenceGenerator):
             std=self._std.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
             min_value=self._min_value.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
             max_value=self._max_value.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
-            generator=rng,
+            rng=rng,
         )

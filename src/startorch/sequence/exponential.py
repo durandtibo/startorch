@@ -65,7 +65,7 @@ class ExponentialSequenceGenerator(BaseSequenceGenerator):
     ) -> torch.Tensor:
         return exponential(
             self._rate.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
-            generator=rng,
+            rng=rng,
         )
 
     @classmethod
@@ -196,7 +196,7 @@ class RandExponentialSequenceGenerator(BaseSequenceGenerator):
         return rand_exponential(
             size=(batch_size, seq_len, *self._feature_size),
             rate=self._rate,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -251,7 +251,7 @@ class RandTruncExponentialSequenceGenerator(BaseSequenceGenerator):
             size=(batch_size, seq_len, *self._feature_size),
             rate=self._rate,
             max_value=self._max_value,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -300,5 +300,5 @@ class TruncExponentialSequenceGenerator(BaseSequenceGenerator):
         return trunc_exponential(
             rate=self._rate.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
             max_value=self._max_value.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
-            generator=rng,
+            rng=rng,
         )

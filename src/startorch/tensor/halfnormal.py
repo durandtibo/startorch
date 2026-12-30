@@ -57,7 +57,7 @@ class HalfNormalTensorGenerator(BaseTensorGenerator):
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         return half_normal(
             std=self._std.generate(size=size, rng=rng),
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -96,7 +96,7 @@ class RandHalfNormalTensorGenerator(BaseTensorGenerator):
         return rand_half_normal(
             size=size,
             std=self._std,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -142,7 +142,7 @@ class RandTruncHalfNormalTensorGenerator(BaseTensorGenerator):
             size=size,
             std=self._std,
             max_value=self._max_value,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -187,5 +187,5 @@ class TruncHalfNormalTensorGenerator(BaseTensorGenerator):
         return trunc_half_normal(
             std=self._std.generate(size=size, rng=rng),
             max_value=self._max_value.generate(size=size, rng=rng),
-            generator=rng,
+            rng=rng,
         )

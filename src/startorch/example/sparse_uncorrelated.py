@@ -69,8 +69,8 @@ def make_sparse_uncorrelated_regression(
     check_feature_size(feature_size, low=4)
     check_std(noise_std, "noise_std")
 
-    features = rand_normal(size=(num_examples, feature_size), generator=generator)
+    features = rand_normal(size=(num_examples, feature_size), rng=generator)
     targets = features[:, 0] + 2 * features[:, 1] - 2 * features[:, 2] - 1.5 * features[:, 3]
     if noise_std > 0.0:
-        targets += rand_normal(size=(num_examples,), std=noise_std, generator=generator)
+        targets += rand_normal(size=(num_examples,), std=noise_std, rng=generator)
     return {ct.TARGET: targets, ct.FEATURE: features}

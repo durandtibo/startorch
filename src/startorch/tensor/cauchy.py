@@ -59,7 +59,7 @@ class CauchyTensorGenerator(BaseTensorGenerator):
         return cauchy(
             loc=self._loc.generate(size=size, rng=rng),
             scale=self._scale.generate(size=size, rng=rng),
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -101,7 +101,7 @@ class RandCauchyTensorGenerator(BaseTensorGenerator):
             size=size,
             loc=self._loc,
             scale=self._scale,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -159,7 +159,7 @@ class RandTruncCauchyTensorGenerator(BaseTensorGenerator):
             scale=self._scale,
             min_value=self._min_value,
             max_value=self._max_value,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -220,5 +220,5 @@ class TruncCauchyTensorGenerator(BaseTensorGenerator):
             scale=self._scale.generate(size=size, rng=rng),
             min_value=self._min_value.generate(size=size, rng=rng),
             max_value=self._max_value.generate(size=size, rng=rng),
-            generator=rng,
+            rng=rng,
         )

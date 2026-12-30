@@ -211,7 +211,7 @@ def make_blobs_classification(
         features[start_idx:end_idx] = normal(
             mean=centers[i].view(1, feature_size).expand(num_examples_per_center, feature_size),
             std=cluster_std[i].view(1, feature_size).expand(num_examples_per_center, feature_size),
-            generator=generator,
+            rng=generator,
         )
         targets[start_idx:end_idx] = i
 

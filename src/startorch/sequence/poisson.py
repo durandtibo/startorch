@@ -136,5 +136,5 @@ class RandPoissonSequenceGenerator(BaseSequenceGenerator):
         return rand_poisson(
             size=(batch_size, seq_len, *self._feature_size),
             rate=self._rate,
-            generator=rng,
+            rng=rng,
         )

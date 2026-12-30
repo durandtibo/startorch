@@ -260,7 +260,7 @@ def make_friedman1_regression(
     check_feature_size(feature_size, low=5)
     check_std(noise_std, "noise_std")
 
-    features = rand_uniform(size=(num_examples, feature_size), generator=generator)
+    features = rand_uniform(size=(num_examples, feature_size), rng=generator)
     targets = (
         10 * torch.sin(math.pi * features[:, 0] * features[:, 1])
         + 20 * (features[:, 2] - 0.5) ** 2
@@ -268,7 +268,7 @@ def make_friedman1_regression(
         + 5 * features[:, 4]
     )
     if noise_std > 0.0:
-        targets += rand_normal(size=(num_examples,), std=noise_std, generator=generator)
+        targets += rand_normal(size=(num_examples,), std=noise_std, rng=generator)
     return {ct.TARGET: targets, ct.FEATURE: features}
 
 
@@ -322,7 +322,7 @@ def make_friedman2_regression(
     check_feature_size(feature_size, low=4)
     check_std(noise_std, "noise_std")
 
-    features = rand_uniform(size=(num_examples, feature_size), generator=generator)
+    features = rand_uniform(size=(num_examples, feature_size), rng=generator)
     features[:, 0] *= 100
     features[:, 1] *= 520 * math.pi
     features[:, 1] += 40 * math.pi
@@ -334,7 +334,7 @@ def make_friedman2_regression(
         + (features[:, 1] * features[:, 2] - 1 / (features[:, 1] * features[:, 3])) ** 2
     ) ** 0.5
     if noise_std > 0.0:
-        targets += rand_normal(size=(num_examples,), std=noise_std, generator=generator)
+        targets += rand_normal(size=(num_examples,), std=noise_std, rng=generator)
     return {ct.TARGET: targets, ct.FEATURE: features}
 
 
@@ -388,7 +388,7 @@ def make_friedman3_regression(
     check_feature_size(feature_size, low=4)
     check_std(noise_std, "noise_std")
 
-    features = rand_uniform(size=(num_examples, feature_size), generator=generator)
+    features = rand_uniform(size=(num_examples, feature_size), rng=generator)
     features[:, 0] *= 100
     features[:, 1] *= 520 * math.pi
     features[:, 1] += 40 * math.pi
@@ -399,5 +399,5 @@ def make_friedman3_regression(
         (features[:, 1] * features[:, 2] - 1 / (features[:, 1] * features[:, 3])) / features[:, 0]
     )
     if noise_std > 0.0:
-        targets += rand_normal(size=(num_examples,), std=noise_std, generator=generator)
+        targets += rand_normal(size=(num_examples,), std=noise_std, rng=generator)
     return {ct.TARGET: targets, ct.FEATURE: features}

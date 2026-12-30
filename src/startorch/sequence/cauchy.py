@@ -67,7 +67,7 @@ class CauchySequenceGenerator(BaseSequenceGenerator):
         return cauchy(
             loc=self._loc.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
             scale=self._scale.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -118,7 +118,7 @@ class RandCauchySequenceGenerator(BaseSequenceGenerator):
             size=(batch_size, seq_len, *self._feature_size),
             loc=self._loc,
             scale=self._scale,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -182,7 +182,7 @@ class RandTruncCauchySequenceGenerator(BaseSequenceGenerator):
             scale=self._scale,
             min_value=self._min_value,
             max_value=self._max_value,
-            generator=rng,
+            rng=rng,
         )
 
 
@@ -245,5 +245,5 @@ class TruncCauchySequenceGenerator(BaseSequenceGenerator):
             scale=self._scale.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
             min_value=self._min_value.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
             max_value=self._max_value.generate(seq_len=seq_len, batch_size=batch_size, rng=rng),
-            generator=rng,
+            rng=rng,
         )

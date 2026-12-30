@@ -8,12 +8,15 @@ __all__ = ["cauchy", "normal", "rand_cauchy", "rand_normal"]
 
 import torch
 
+from startorch.utils.seed import get_generator_device
+from startorch.utils.validation import check_positive, check_same_shape
+
 
 def rand_cauchy(
     size: list[int] | tuple[int, ...],
     loc: float = 0.0,
     scale: float = 1.0,
-    generator: torch.Generator | None = None,
+    rng: torch.Generator | None = None,
 ) -> torch.Tensor:
     r"""Create a sequence of continuous variables sampled from a Cauchy
     distribution.
@@ -23,7 +26,7 @@ def rand_cauchy(
         loc: The location/median of the Cauchy distribution.
         scale: The scale of the Cauchy distribution.
             This value has to be greater than 0.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A tensor filled with values sampled from a Cauchy distribution.
@@ -45,13 +48,13 @@ def rand_cauchy(
     if scale <= 0:
         msg = f"scale has to be greater than 0 (received: {scale})"
         raise ValueError(msg)
-    sequence = torch.zeros(*size, dtype=torch.float)
-    sequence.cauchy_(median=loc, sigma=scale, generator=generator)
-    return sequence
+    values = torch.empty(*size, device=get_generator_device(rng))
+    values.cauchy_(median=loc, sigma=scale, generator=rng)
+    return values
 
 
 def cauchy(
-    loc: torch.Tensor, scale: torch.Tensor, generator: torch.Generator | None = None
+    loc: torch.Tensor, scale: torch.Tensor, rng: torch.Generator | None = None
 ) -> torch.Tensor:
     r"""Create a tensor filled with values sampled from a Cauchy
     distribution.
@@ -67,7 +70,7 @@ def cauchy(
         scale: The standard deviation of the Cauchy
             distribution. It must be a float tensor of shape
             ``(d0, d1, ..., dn)``.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A tensor of shape ``(d0, d1, ..., dn)`` filled with values
@@ -88,20 +91,16 @@ def cauchy(
 
     ```
     """
-    if loc.shape != scale.shape:
-        msg = f"The shapes of loc and scale do not match ({loc.shape} vs {scale.shape})"
-        raise ValueError(msg)
-    if torch.any(scale.le(0.0)):
-        msg = f"scale has to be greater than 0 (received: {scale})"
-        raise ValueError(msg)
-    return rand_cauchy(loc.shape, generator=generator).mul(scale).add(loc)
+    check_same_shape(loc=loc, scale=scale)
+    check_positive(scale, "scale")
+    return rand_cauchy(loc.shape, rng=rng).mul(scale).add(loc)
 
 
 def rand_normal(
     size: list[int] | tuple[int, ...],
     mean: float = 0.0,
     std: float = 1.0,
-    generator: torch.Generator | None = None,
+    rng: torch.Generator | None = None,
 ) -> torch.Tensor:
     r"""Create a tensor filled with values sampled from a Normal
     distribution.
@@ -111,7 +110,7 @@ def rand_normal(
         mean: The mean of the Normal distribution.
         std: The standard deviation of the Normal
             distribution.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A tensor filled with values sampled from a Normal distribution.
@@ -130,14 +129,14 @@ def rand_normal(
 
     ```
     """
-    if std <= 0.0:
+    if std <= 0:
         msg = f"std has to be greater than 0 (received: {std})"
         raise ValueError(msg)
-    return torch.randn(size, generator=generator).mul(std).add(mean)
+    return torch.randn(size, generator=rng, device=get_generator_device(rng)).mul(std).add(mean)
 
 
 def normal(
-    mean: torch.Tensor, std: torch.Tensor, generator: torch.Generator | None = None
+    mean: torch.Tensor, std: torch.Tensor, rng: torch.Generator | None = None
 ) -> torch.Tensor:
     r"""Create a tensor filled with values sampled from a Normal
     distribution.
@@ -147,7 +146,7 @@ def normal(
             ``(d0, d1, ..., dn)``.
         std: The standard deviation. It must be a float
             tensor of shape ``(d0, d1, ..., dn)``.
-        generator: An optional random generator.
+        rng: An optional random generator.
 
     Returns:
         A tensor of shape ``(d0, d1, ..., dn)`` filled with values
@@ -168,10 +167,6 @@ def normal(
 
     ```
     """
-    if mean.shape != std.shape:
-        msg = f"The shapes of mean and std do not match ({mean.shape} vs {std.shape})"
-        raise ValueError(msg)
-    if torch.any(std.le(0.0)):
-        msg = f"std has to be greater than 0 (received: {std})"
-        raise ValueError(msg)
-    return torch.randn(mean.shape, generator=generator).mul(std).add(mean)
+    check_same_shape(mean=mean, std=std)
+    check_positive(std, "std")
+    return rand_normal(mean.shape, rng=rng).mul(std).add(mean)
