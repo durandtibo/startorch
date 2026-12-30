@@ -6,8 +6,6 @@ __all__ = ["circulant", "mask_square_matrix"]
 
 import torch
 
-from startorch.utils.seed import get_generator_device
-
 
 def circulant(vector: torch.Tensor) -> torch.Tensor:
     r"""Return a circulant matrix of shape ``(n, n)``.
@@ -103,7 +101,7 @@ def mask_square_matrix(
     if n < 0 or n > n_cols:
         msg = f"Incorrect number of values to mask: {n}"
         raise ValueError(msg)
-    device = get_generator_device(rng)
+    device = matrix.device if rng is None else rng.device
     mask = circulant(torch.arange(n_rows, device=device)) < n
     # Shuffle rows and columns
     mask = mask[torch.randperm(n_rows, generator=rng, device=device)]

@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import torch
 
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 from startorch.utils.validation import validate_ordered, validate_same_shape
 
 if TYPE_CHECKING:
@@ -250,7 +250,7 @@ def _invert_uniform(
             value is not finite if the interval has no representable
             probability mass.
     """
-    device = get_generator_device(rng)
+    device = get_device(rng)
     u = torch.rand(size, generator=rng, dtype=torch.float64, device=device)
     # 0 would give an infinite value for an unbounded interval
     u = u.clamp(min=torch.finfo(torch.float64).eps / 2)

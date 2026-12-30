@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 import importlib
 import inspect
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 import torch
@@ -19,9 +19,12 @@ from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch.base import Configurable
-from startorch.example import ExampleGenerator
+from startorch.example import BlobsClassification, ExampleGenerator, LinearRegression
 from startorch.tensor import TensorGenerator
 from startorch.transformer import ExampleTransformer, TensorTransformer
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
 
 DEVICES = [
     pytest.param("cuda", marks=pytest.mark.skipif(not is_cuda_available(), reason="Requires CUDA")),
@@ -85,7 +88,6 @@ TENSOR_GENERATORS = {
 
 EXAMPLE_GENERATORS = {
     "example.BlobsClassification": {"centers": [[0.0, 0.0], [1.0, 1.0]]},
-    "example.Cache": {"generator": FIELDS},
     "example.Choice": {"generators": [FIELDS, FIELDS]},
     "example.CirclesClassification": {"noise_std": 0.1},
     "example.Fields": {"generators": {"value": UNIFORM}},
@@ -311,8 +313,7 @@ def test_tensor_generator_device(name: str, device: str) -> None:
     values = make(TENSOR_GENERATORS, name).generate(
         (4, 4), rng=make_torch_generator(1, device=device)
     )
-    # ``Vanilla`` takes no random draw: the values stay on the device of the data.
-    assert values.device.type == ("cpu" if name == "sequence.Vanilla" else device)
+    assert values.device.type == device
 
 
 @pytest.mark.parametrize("device", DEVICES)
@@ -321,5 +322,70 @@ def test_example_generator_device(name: str, device: str) -> None:
     data = make(EXAMPLE_GENERATORS, name).generate(
         (4, 8), rng=make_torch_generator(1, device=device)
     )
-    expected = "cpu" if name == "example.Vanilla" else device
-    assert {value.device.type for value in data.values()} == {expected}
+    assert {value.device.type for value in data.values()} == {device}
+
+
+@pytest.fixture(params=DEVICES)
+def default_device(request: pytest.FixtureRequest) -> Iterator[str]:
+    torch.set_default_device(request.param)
+    yield request.param
+    torch.set_default_device(None)
+
+
+@pytest.mark.parametrize("name", TENSOR_GENERATORS)
+def test_tensor_generator_default_device(name: str, default_device: str) -> None:
+    if default_device == "mps" and name in MPS_UNSUPPORTED:
+        pytest.skip("torch does not support float64 on MPS")
+    values = make(TENSOR_GENERATORS, name).generate((4, 4))
+    assert values.device.type == default_device
+
+
+@pytest.mark.parametrize("name", TENSOR_GENERATORS)
+def test_tensor_generator_cpu_rng_default_device(name: str, default_device: str) -> None:
+    if default_device == "mps" and name in MPS_UNSUPPORTED:
+        pytest.skip("torch does not support float64 on MPS")
+    values = make(TENSOR_GENERATORS, name).generate(
+        (4, 4), rng=make_torch_generator(1, device="cpu")
+    )
+    assert values.device.type == "cpu"
+
+
+@pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
+def test_example_generator_default_device(name: str, default_device: str) -> None:
+    data = make(EXAMPLE_GENERATORS, name).generate((4, 8))
+    assert {value.device.type for value in data.values()} == {default_device}
+
+
+@pytest.mark.usefixtures("default_device")
+@pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
+def test_example_generator_cpu_rng_default_device(name: str) -> None:
+    data = make(EXAMPLE_GENERATORS, name).generate(
+        (4, 8), rng=make_torch_generator(1, device="cpu")
+    )
+    assert {value.device.type for value in data.values()} == {"cpu"}
+
+
+@pytest.mark.usefixtures("default_device")
+@pytest.mark.parametrize(
+    "factory",
+    [BlobsClassification.make_uniform_centers, LinearRegression.make_uniform_weights],
+)
+def test_seeded_factory_default_device(factory: Callable) -> None:
+    assert factory().generate((8,))["feature"].shape[0] == 8
+
+
+@pytest.mark.parametrize("device", DEVICES)
+@pytest.mark.parametrize("rng_device", [None, "cpu"])
+@pytest.mark.parametrize("name", TENSOR_TRANSFORMERS)
+def test_tensor_transformer_input_on_device(name: str, device: str, rng_device: str | None) -> None:
+    rng = None if rng_device is None else make_torch_generator(1, device=rng_device)
+    out = make(TENSOR_TRANSFORMERS, name).transform(tensor_input(name).to(device), rng=rng)
+    assert out.device.type == device
+
+
+@pytest.mark.parametrize("device", DEVICES)
+@pytest.mark.parametrize("name", TENSOR_TRANSFORMERS)
+def test_tensor_transformer_rng_on_device(name: str, device: str) -> None:
+    rng = make_torch_generator(1, device=device)
+    out = make(TENSOR_TRANSFORMERS, name).transform(tensor_input(name), rng=rng)
+    assert out.device.type == "cpu"

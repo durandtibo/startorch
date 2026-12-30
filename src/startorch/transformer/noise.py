@@ -6,16 +6,22 @@ __all__ = ["Exponential", "Poisson"]
 
 from typing import TYPE_CHECKING
 
+import torch
+
 from startorch import random
 from startorch.transformer.base import TensorTransformer
 
 if TYPE_CHECKING:
-    import torch
+    from collections.abc import Callable
 
 
 class Exponential(TensorTransformer):
     r"""Implement a tensor transformer that samples values from
     exponential distributions whose rates are the input values.
+
+    The values are drawn on the device of ``rng`` (the device of the
+    input if ``rng`` is ``None``) and returned on the device of the
+    input.
 
     Example usage:
 
@@ -35,12 +41,16 @@ class Exponential(TensorTransformer):
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
-        return random.exponential(tensor, rng=rng)
+        return _sample(random.exponential, tensor, rng)
 
 
 class Poisson(TensorTransformer):
     r"""Implement a tensor transformer that samples values from Poisson
     distributions whose rates are the input values.
+
+    The values are drawn on the device of ``rng`` (the device of the
+    input if ``rng`` is ``None``) and returned on the device of the
+    input.
 
     Example usage:
 
@@ -60,4 +70,25 @@ class Poisson(TensorTransformer):
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
-        return random.poisson(tensor, rng=rng)
+        return _sample(random.poisson, tensor, rng)
+
+
+def _sample(
+    law: Callable[..., torch.Tensor], rate: torch.Tensor, rng: torch.Generator | None
+) -> torch.Tensor:
+    r"""Sample from a law on the device of ``rng`` and return the values
+    on the device of the rates.
+
+    Args:
+        law: The function that samples the law. It takes the rates and
+            the keyword argument ``rng``.
+        rate: The rates.
+        rng: An optional random number generator. ``None`` means the
+            global generator of the device of ``rate``.
+
+    Returns:
+        The values, on the device of ``rate``.
+    """
+    # The laws create their values on the default device when ``rng`` is ``None``.
+    with torch.device(rate.device if rng is None else rng.device):
+        return law(rate.to(torch.get_default_device()), rng=rng).to(rate.device)

@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Self, overload
 import torch
 
 from startorch.base import Configurable
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -192,7 +192,7 @@ class Full(TensorGenerator):
         return {"value": self._value, "dtype": self._dtype}
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        return torch.full(size, self._value, dtype=self._dtype, device=get_generator_device(rng))
+        return torch.full(size, self._value, dtype=self._dtype, device=get_device(rng))
 
 
 def validate_constant(

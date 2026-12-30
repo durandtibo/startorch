@@ -9,7 +9,7 @@ __all__ = ["Arange"]
 import torch
 
 from startorch.sequence.base import SequenceGenerator
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -37,5 +37,5 @@ class Arange(SequenceGenerator):
     """
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        values = torch.arange(size[1], device=get_generator_device(rng))
+        values = torch.arange(size[1], device=get_device(rng))
         return values.view(1, size[1], *(1,) * (len(size) - 2)).expand(size).clone()

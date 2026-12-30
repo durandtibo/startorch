@@ -9,6 +9,7 @@ __all__ = ["Vanilla"]
 from typing import TYPE_CHECKING
 
 from startorch.tensor.base import TensorGenerator
+from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     import torch
@@ -19,6 +20,9 @@ if TYPE_CHECKING:
 class Vanilla(TensorGenerator):
     r"""Implement a generator that returns a copy of a slice of stored
     data.
+
+    The values are returned on the device of ``rng`` (the default
+    device of torch if ``rng`` is ``None``).
 
     Args:
         data: The data.
@@ -49,7 +53,7 @@ class Vanilla(TensorGenerator):
         self,
         size: Size,
         *,
-        rng: torch.Generator | None,  # noqa: ARG002
+        rng: torch.Generator | None,
     ) -> torch.Tensor:
         shape = tuple(self._data.shape)
         if len(size) != len(shape) or any(
@@ -57,4 +61,5 @@ class Vanilla(TensorGenerator):
         ):
             msg = f"Incorrect size: {tuple(size)}. It has to fit in the data of shape {shape}"
             raise ValueError(msg)
-        return self._data[tuple(slice(length) for length in size)].clone()
+        data = self._data[tuple(slice(length) for length in size)]
+        return data.to(get_device(rng), copy=True)

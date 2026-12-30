@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import pytest
 import torch
 from coola.equality import objects_are_equal
@@ -43,3 +45,9 @@ def test_vanilla_does_not_share_data() -> None:
 
 def test_vanilla_list() -> None:
     assert objects_are_equal(Vanilla({"a": [1, 2]}).generate((2,)), {"a": torch.tensor([1, 2])})
+
+
+def test_vanilla_generate_device() -> None:
+    with patch("startorch.example.vanilla.get_device", return_value=torch.device("meta")):
+        values = Vanilla({"a": torch.zeros(2, 3)}).generate((2, 3))["a"]
+    assert values.device.type == "meta"

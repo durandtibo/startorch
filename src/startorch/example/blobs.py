@@ -18,7 +18,7 @@ from coola.random import make_torch_generator
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
 from startorch.random import normal
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 from startorch.utils.tensor import shuffle_batch
 
 if TYPE_CHECKING:
@@ -90,7 +90,7 @@ class BlobsClassification(FlatExampleGenerator):
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        device = get_generator_device(rng)
+        device = get_device(rng)
         dtype = torch.get_default_dtype()
         centers = self._centers.to(device=device, dtype=dtype)
         cluster_std = self._cluster_std.to(device=device, dtype=dtype)
@@ -162,6 +162,7 @@ class BlobsClassification(FlatExampleGenerator):
                 num_clusters,
                 feature_size,
                 generator=make_torch_generator(random_seed),
+                device="cpu",
             )
             .mul(20.0)
             .sub(10.0)

@@ -17,7 +17,7 @@ from coola.random import make_torch_generator
 
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -91,7 +91,7 @@ class LinearRegression(FlatExampleGenerator):
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        device = get_generator_device(rng)
+        device = get_device(rng)
         feature_size = self._weights.shape[0]
         features = torch.randn(num_examples, feature_size, generator=rng, device=device)
         weights = self._weights.to(device=device, dtype=features.dtype)
@@ -183,7 +183,7 @@ def _get_uniform_weights(
     ```
     """
     informative_feature_size = min(feature_size, informative_feature_size)
-    device = get_generator_device(rng)
+    device = get_device(rng)
     weights = torch.zeros(feature_size, device=device)
     weights[:informative_feature_size] = 100 * torch.rand(
         informative_feature_size, generator=rng, device=device

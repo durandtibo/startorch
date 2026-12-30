@@ -29,7 +29,7 @@ from startorch.random.laws import (
     sample_between,
     sample_truncated,
 )
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 from startorch.utils.validation import (
     validate_all_finite,
     validate_ordered,
@@ -82,7 +82,7 @@ def uniform(
     validate_all_finite(low, "low")
     validate_all_finite(high, "high")
     validate_ordered(low, high, "low", "high")
-    values = torch.rand(size=high.shape, generator=rng, device=get_generator_device(rng))
+    values = torch.rand(size=high.shape, generator=rng, device=get_device(rng))
     return values.mul(high - low).add(low).clamp(min=low, max=high)
 
 
@@ -126,7 +126,7 @@ def log_uniform(
     validate_all_finite(high, "high")
     validate_positive(low, "low")
     validate_ordered(low, high, "low", "high")
-    values = torch.rand(size=high.shape, generator=rng, device=get_generator_device(rng))
+    values = torch.rand(size=high.shape, generator=rng, device=get_device(rng))
     log_low = low.log()
     return values.mul(high.log() - log_low).add(log_low).exp().clamp(min=low, max=high)
 
@@ -171,7 +171,7 @@ def asinh_uniform(
     validate_all_finite(low, "low")
     validate_all_finite(high, "high")
     validate_ordered(low, high, "low", "high")
-    values = torch.rand(size=high.shape, generator=rng, device=get_generator_device(rng))
+    values = torch.rand(size=high.shape, generator=rng, device=get_device(rng))
     asinh_low = low.asinh()
     return values.mul(high.asinh() - asinh_low).add(asinh_low).sinh().clamp(min=low, max=high)
 
@@ -219,7 +219,7 @@ def cauchy(
     validate_all_finite(loc, "loc")
     validate_all_finite(scale, "scale")
     if min_value is None and max_value is None:
-        values = torch.empty(loc.shape, device=get_generator_device(rng))
+        values = torch.empty(loc.shape, device=get_device(rng))
         return values.cauchy_(generator=rng).mul(scale).add(loc)
     return sample_between(CAUCHY, loc, scale, min_value=min_value, max_value=max_value, rng=rng)
 
@@ -267,7 +267,7 @@ def normal(
     validate_all_finite(mean, "mean")
     validate_all_finite(std, "std")
     if min_value is None and max_value is None:
-        values = torch.randn(mean.shape, generator=rng, device=get_generator_device(rng))
+        values = torch.randn(mean.shape, generator=rng, device=get_device(rng))
         return values.mul(std).add(mean)
     return sample_between(NORMAL, mean, std, min_value=min_value, max_value=max_value, rng=rng)
 
@@ -310,7 +310,7 @@ def exponential(
     validate_positive(rate, "rate")
     validate_all_finite(rate, "rate")
     if min_value is None and max_value is None:
-        device = get_generator_device(rng)
+        device = get_device(rng)
         values = torch.empty(rate.shape, device=device)
         return values.exponential_(generator=rng) / rate.to(device)
     if max_value is not None:
@@ -501,7 +501,7 @@ def poisson(rate: torch.Tensor, *, rng: torch.Generator | None = None) -> torch.
     validate_positive(rate, "rate")
     validate_all_finite(rate, "rate")
     return torch.poisson(
-        rate.to(device=get_generator_device(rng), dtype=torch.get_default_dtype()), generator=rng
+        rate.to(device=get_device(rng), dtype=torch.get_default_dtype()), generator=rng
     )
 
 

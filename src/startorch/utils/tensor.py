@@ -8,7 +8,7 @@ import math
 
 import torch
 
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 
 
 def linear(value: torch.Tensor, slope: torch.Tensor, intercept: torch.Tensor) -> torch.Tensor:
@@ -96,5 +96,5 @@ def shuffle_batch(
     ```
     """
     num_examples = next(iter(batch.values())).shape[0]
-    permutation = torch.randperm(num_examples, generator=rng, device=get_generator_device(rng))
+    permutation = torch.randperm(num_examples, generator=rng, device=get_device(rng))
     return {key: value[permutation.to(value.device)] for key, value in batch.items()}

@@ -9,6 +9,7 @@ __all__ = ["Vanilla"]
 from typing import TYPE_CHECKING
 
 from startorch.example.base import ExampleGenerator
+from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     import torch
@@ -19,6 +20,9 @@ if TYPE_CHECKING:
 class Vanilla(ExampleGenerator):
     r"""Implement an example generator that returns a copy of a slice of
     stored data.
+
+    The values are returned on the device of ``rng`` (the default
+    device of torch if ``rng`` is ``None``).
 
     Args:
         data: The data.
@@ -51,9 +55,10 @@ class Vanilla(ExampleGenerator):
         self,
         size: Size,
         *,
-        rng: torch.Generator | None,  # noqa: ARG002
+        rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
         slices = tuple(slice(length) for length in size)
+        device = get_device(rng)
         out = {}
         for key, value in self._data.items():
             if value.ndim < len(size) or any(
@@ -64,5 +69,5 @@ class Vanilla(ExampleGenerator):
                     f"of shape {tuple(value.shape)}"
                 )
                 raise ValueError(msg)
-            out[key] = value[slices].clone()
+            out[key] = value[slices].to(device, copy=True)
         return out

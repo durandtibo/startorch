@@ -16,7 +16,7 @@ import torch
 
 from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import TensorGenerator
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -164,7 +164,7 @@ def _make_markov_chain(
         msg = f"transition has to be a square matrix (received shape: {tuple(transition.shape)})"
         raise ValueError(msg)
     num_states = transition.shape[0]
-    device = get_generator_device(rng)
+    device = get_device(rng)
     transition = transition.to(device=device)
     init = None if init is None else init.to(device=device)
     out = torch.zeros(batch_size, seq_len, dtype=torch.long, device=device)

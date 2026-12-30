@@ -13,7 +13,7 @@ import math
 import torch
 
 from startorch.sequence.base import SequenceGenerator
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -51,7 +51,7 @@ class Wiener(SequenceGenerator):
         self._step_size = float(step_size)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        increments = torch.randn(size, generator=rng, device=get_generator_device(rng))
+        increments = torch.randn(size, generator=rng, device=get_device(rng))
         increments = increments.mul(math.sqrt(self._step_size))
         increments[:, :1] = 0
         return increments.cumsum(dim=1)
