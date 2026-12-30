@@ -4,7 +4,7 @@ uncorrelated features."""
 from __future__ import annotations
 
 from coola.utils.tensor import to_tensor
-from coola.validation import validate_finite, validate_ge
+from coola.validation import validate_finite
 
 __all__ = ["LinearRegression", "make_uniform_linear_regression"]
 
@@ -16,7 +16,8 @@ from coola.random import make_torch_generator
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
-from startorch.utils.validation import validate_all_finite, validate_ndim
+from startorch.utils.tensor import add_gaussian_noise
+from startorch.utils.validation import validate_all_finite, validate_ndim, validate_noise_std
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -86,9 +87,7 @@ class LinearRegression(FlatExampleGenerator):
         validate_finite(bias, name="bias")
         self._bias = bias
 
-        validate_finite(noise_std, name="noise_std")
-        validate_ge(noise_std, 0, name="noise_std")
-        self._noise_std = float(noise_std)
+        self._noise_std = validate_noise_std(noise_std)
 
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
@@ -99,8 +98,7 @@ class LinearRegression(FlatExampleGenerator):
         weights = self._weights.to(device=device, dtype=features.dtype)
         targets = torch.mm(features, weights.view(feature_size, 1)) + self._bias
         targets = targets.flatten()
-        if self._noise_std > 0.0:
-            targets += self._noise_std * torch.randn(num_examples, generator=rng, device=device)
+        targets = add_gaussian_noise(targets, self._noise_std, rng=rng)
         return {ct.TARGET: targets, ct.FEATURE: features}
 
 

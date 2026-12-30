@@ -11,6 +11,7 @@ from startorch.utils.validation import (
     validate_all_finite,
     validate_integer,
     validate_ndim,
+    validate_noise_std,
     validate_ordered,
     validate_positive,
     validate_same_shape,
@@ -207,3 +208,25 @@ def test_validate_ndim_valid() -> None:
 def test_validate_ndim_invalid(value: torch.Tensor) -> None:
     with pytest.raises(ValueError, match=r"`centers` has to be a 2D tensor"):
         validate_ndim(value, 2, "centers")
+
+
+########################################
+#     Tests for validate_noise_std     #
+########################################
+
+
+@pytest.mark.parametrize("noise_std", [0, 1.5, np.float32(2.0)])
+def test_validate_noise_std(noise_std: float) -> None:
+    out = validate_noise_std(noise_std)
+    assert type(out) is float
+
+
+@pytest.mark.parametrize("noise_std", [-1.0, float("nan"), float("inf")])
+def test_validate_noise_std_incorrect_value(noise_std: float) -> None:
+    with pytest.raises(ValueError, match=r"noise_std must be"):
+        validate_noise_std(noise_std)
+
+
+def test_validate_noise_std_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"noise_std"):
+        validate_noise_std("a")

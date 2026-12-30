@@ -12,6 +12,7 @@ import torch
 
 from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import TensorGenerator, resolve_int, sample_int
+from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -27,7 +28,8 @@ class AutoRegressive(SequenceGenerator):
 
     Args:
         value: A tensor generator, or its configuration, of the initial
-            values.
+            values. It is called with the size
+            ``(batch_size, order, *)``.
         coefficient: A tensor generator, or its configuration, of the
             coefficients. It is called with the size
             ``(batch_size, order, *)``.
@@ -87,7 +89,9 @@ class AutoRegressive(SequenceGenerator):
         order = sample_int(self._order, rng, name="order", low=1)
         total = size[1] + order * self._warmup
         full_size = (size[0], total, *size[2:])
-        x = self._value.generate(full_size, rng=rng).to(torch.get_default_dtype()).clone()
+        x = torch.empty(full_size, device=get_device(rng))
+        # Only the first ``order`` values are used (fewer if the output is shorter).
+        x[:, :order] = self._value.generate((size[0], order, *size[2:]), rng=rng)[:, :total]
         noise = self._noise.generate(full_size, rng=rng)
         coefficients = self._coefficient.generate((size[0], order, *size[2:]), rng=rng)
         for i in range(order, total):

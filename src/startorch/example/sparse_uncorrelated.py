@@ -3,9 +3,10 @@ sparse uncorrelated features."""
 
 from __future__ import annotations
 
-from coola.validation import validate_finite, validate_ge, validate_int
+from coola.validation import validate_ge, validate_int
 
 from startorch.utils.device import get_device
+from startorch.utils.tensor import add_gaussian_noise
 
 __all__ = ["SparseUncorrelated"]
 
@@ -14,6 +15,7 @@ import torch
 
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
+from startorch.utils.validation import validate_noise_std
 
 
 class SparseUncorrelated(FlatExampleGenerator):
@@ -46,9 +48,7 @@ class SparseUncorrelated(FlatExampleGenerator):
         validate_int(feature_size, name="feature_size")
         validate_ge(feature_size, 4, name="feature_size")
         self._feature_size = int(feature_size)
-        validate_finite(noise_std, name="noise_std")
-        validate_ge(noise_std, 0, name="noise_std")
-        self._noise_std = float(noise_std)
+        self._noise_std = validate_noise_std(noise_std)
 
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
@@ -56,6 +56,5 @@ class SparseUncorrelated(FlatExampleGenerator):
         device = get_device(rng)
         features = torch.randn(num_examples, self._feature_size, generator=rng, device=device)
         targets = features[:, 0] + 2 * features[:, 1] - 2 * features[:, 2] - 1.5 * features[:, 3]
-        if self._noise_std > 0.0:
-            targets += self._noise_std * torch.randn(num_examples, generator=rng, device=device)
+        targets = add_gaussian_noise(targets, self._noise_std, rng=rng)
         return {ct.TARGET: targets, ct.FEATURE: features}

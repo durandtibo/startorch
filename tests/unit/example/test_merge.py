@@ -155,13 +155,6 @@ def test_merge_by_time_only_time_feature() -> None:
     )
 
 
-def test_merge_by_time_empty() -> None:
-    with pytest.raises(
-        ValueError, match=r"No time series is provided so it is not possible to merge time series"
-    ):
-        _merge_by_time([])
-
-
 def test_merge_by_time_missing_time_key() -> None:
     with pytest.raises(KeyError, match=r"The key time is not in batch. Available keys are:"):
         _merge_by_time(

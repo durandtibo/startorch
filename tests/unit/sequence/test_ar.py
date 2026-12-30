@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 import torch
@@ -75,3 +76,20 @@ def test_auto_regressive_not_finite_max_abs_value(value: float) -> None:
 def test_auto_regressive_incorrect_warmup_type() -> None:
     with pytest.raises(TypeError, match=r"warmup must be an int"):
         make(warmup=1.5)
+
+
+def test_auto_regressive_value_size() -> None:
+    value = Uniform()
+    with patch.object(value, "generate", wraps=value.generate) as generate:
+        AutoRegressive(
+            value=value, coefficient=0.0, noise=0.0, order=3, max_abs_value=1.0
+        ).generate((2, 5, 4))
+    generate.assert_called_once_with((2, 3, 4), rng=None)
+
+
+@pytest.mark.parametrize("warmup", [0, 1])
+def test_auto_regressive_sequence_shorter_than_order(warmup: int) -> None:
+    generator = AutoRegressive(
+        value=1.0, coefficient=0.0, noise=0.0, order=3, max_abs_value=5.0, warmup=warmup
+    )
+    assert generator.generate((2, 1)).shape == (2, 1)

@@ -2,13 +2,45 @@ r"""Contain utility functions for PyTorch tensors."""
 
 from __future__ import annotations
 
-__all__ = ["linear", "shuffle_batch", "sine_wave"]
+__all__ = ["add_gaussian_noise", "linear", "shuffle_batch", "sine_wave"]
 
 import math
 
 import torch
 
 from startorch.utils.device import get_device
+
+
+def add_gaussian_noise(
+    values: torch.Tensor, std: float, *, rng: torch.Generator | None = None
+) -> torch.Tensor:
+    r"""Add Gaussian noise of mean 0 to a tensor.
+
+    No random number is drawn if ``std`` is 0.
+
+    Args:
+        values: The values.
+        std: The standard deviation of the noise, greater or equal to 0.
+        rng: An optional random number generator. The noise is drawn on
+            its device, or on the default device of ``torch``.
+
+    Returns:
+        The noisy values. It is ``values`` itself if ``std`` is 0.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.tensor import add_gaussian_noise
+    >>> add_gaussian_noise(torch.ones(3), 0.0)
+    tensor([1., 1., 1.])
+
+    ```
+    """
+    if std == 0:
+        return values
+    return values + std * torch.randn(values.shape, generator=rng, device=get_device(rng))
 
 
 def linear(value: torch.Tensor, slope: torch.Tensor, intercept: torch.Tensor) -> torch.Tensor:
