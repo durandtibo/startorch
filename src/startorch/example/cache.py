@@ -5,7 +5,6 @@ from __future__ import annotations
 
 __all__ = ["CacheExampleGenerator"]
 
-import copy
 from typing import TYPE_CHECKING
 
 from startorch.example.base import (
@@ -22,13 +21,13 @@ class CacheExampleGenerator(BaseExampleGenerator):
     r"""Implement an example generator that caches the last batch and
     returns it every time a batch is generated.
 
-    A new batch is generated only if the batch size changes.
+    A new batch is generated only if the batch size changes. Each call
+    returns a copy of the cached batch, so the returned tensors can be
+    modified in place. It is the only stateful generator.
 
     Args:
         generator: The example generator or its
             configuration.
-        deepcopy: If ``True``, the cached batch is deepcopied before to
-            be return.
 
     Example usage:
 
@@ -39,7 +38,6 @@ class CacheExampleGenerator(BaseExampleGenerator):
     >>> generator
     CacheExampleGenerator(
       (generator): SwissRollExampleGenerator(noise_std=0.0, spin=1.5, hole=False)
-      (deepcopy): False
     )
     >>> batch = generator.generate(batch_size=10)
     >>> batch
@@ -48,10 +46,9 @@ class CacheExampleGenerator(BaseExampleGenerator):
     ```
     """
 
-    def __init__(self, generator: BaseExampleGenerator | dict, deepcopy: bool = False) -> None:
+    def __init__(self, generator: BaseExampleGenerator | dict) -> None:
         super().__init__()
         self._generator = BaseExampleGenerator.resolve(generator)
-        self._deepcopy = bool(deepcopy)
 
         # This variable is used to store the cached value.
         self._cache = None
@@ -64,6 +61,4 @@ class CacheExampleGenerator(BaseExampleGenerator):
             self._cache = self._generator.generate(batch_size=batch_size, rng=rng)
         tensors = self._cache
         self._cache_batch_size = next(iter(tensors.values())).shape[0]
-        if self._deepcopy:
-            tensors = copy.deepcopy(tensors)
-        return tensors
+        return {key: value.clone() for key, value in tensors.items()}

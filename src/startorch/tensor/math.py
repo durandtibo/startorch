@@ -95,9 +95,7 @@ class AddScalarTensorGenerator(BaseWrapperTensorGenerator):
         self._value = value
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        tensor = self._generator.generate(size=size, rng=rng)
-        tensor.add_(self._value)
-        return tensor
+        return self._generator.generate(size=size, rng=rng) + self._value
 
 
 class AddTensorGenerator(BaseTensorGenerator):
@@ -141,7 +139,7 @@ class AddTensorGenerator(BaseTensorGenerator):
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         output = self._generators[0].generate(size=size, rng=rng)
         for generator in self._generators[1:]:
-            output.add_(generator.generate(size=size, rng=rng))
+            output = output + generator.generate(size=size, rng=rng)
         return output
 
 
@@ -333,8 +331,7 @@ class FmodTensorGenerator(BaseTensorGenerator):
         divisor = self._divisor
         if isinstance(divisor, BaseTensorGenerator):
             divisor = divisor.generate(size=size, rng=rng)
-        tensor.fmod_(divisor)
-        return tensor
+        return tensor.fmod(divisor)
 
 
 class LogTensorGenerator(BaseWrapperTensorGenerator):
@@ -405,7 +402,7 @@ class MulTensorGenerator(BaseTensorGenerator):
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
         output = self._generators[0].generate(size=size, rng=rng)
         for generator in self._generators[1:]:
-            output.mul_(generator.generate(size=size, rng=rng))
+            output = output * generator.generate(size=size, rng=rng)
         return output
 
 
@@ -447,9 +444,7 @@ class MulScalarTensorGenerator(BaseWrapperTensorGenerator):
         self._value = value
 
     def generate(self, size: tuple[int, ...], rng: torch.Generator | None = None) -> torch.Tensor:
-        tensor = self._generator.generate(size=size, rng=rng)
-        tensor.mul_(self._value)
-        return tensor
+        return self._generator.generate(size=size, rng=rng) * self._value
 
 
 class NegTensorGenerator(BaseWrapperTensorGenerator):
