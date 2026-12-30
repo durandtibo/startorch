@@ -252,3 +252,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 
 | Item                 | PR  |
 | -------------------- | --- |
+| Bernoulli            | #1071 |
