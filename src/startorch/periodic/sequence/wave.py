@@ -14,6 +14,7 @@ from startorch.periodic.sequence import (
     BasePeriodicSequenceGenerator,
     setup_periodic_sequence_generator,
 )
+from startorch.utils.validation import check_integer_ge
 
 if TYPE_CHECKING:
     import torch
@@ -85,6 +86,21 @@ class SineWavePeriodicSequenceGenerator(BasePeriodicSequenceGenerator):
     def generate(
         self, seq_len: int, period: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
+        r"""Generate a batch of periodic sequences.
+
+        Args:
+            seq_len: The sequence length.
+            period: The period.
+            batch_size: The batch size.
+            rng: An optional random number generator.
+
+        Returns:
+            A batch of sequences of shape ``(batch_size, seq_len, *)``.
+
+        Raises:
+            RuntimeError: if the period is lower than 1.
+        """
+        check_integer_ge(period, low=1, name="period")
         return (
             self._value.generate(seq_len=seq_len, period=period, batch_size=batch_size, rng=rng)
             .mul(2.0 * math.pi / period)

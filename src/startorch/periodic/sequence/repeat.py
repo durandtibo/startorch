@@ -14,6 +14,7 @@ from coola.formatting.structure import str_indent, str_mapping
 
 from startorch.periodic.sequence import BasePeriodicSequenceGenerator
 from startorch.sequence import BaseSequenceGenerator, setup_sequence_generator
+from startorch.utils.validation import check_integer_ge
 
 if TYPE_CHECKING:
     import torch
@@ -56,6 +57,21 @@ class RepeatPeriodicSequenceGenerator(BasePeriodicSequenceGenerator):
     def generate(
         self, seq_len: int, period: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
+        r"""Generate a batch of periodic sequences.
+
+        Args:
+            seq_len: The sequence length.
+            period: The period.
+            batch_size: The batch size.
+            rng: An optional random number generator.
+
+        Returns:
+            A batch of sequences of shape ``(batch_size, seq_len, *)``.
+
+        Raises:
+            RuntimeError: if the period is lower than 1.
+        """
+        check_integer_ge(period, low=1, name="period")
         seq = self._generator.generate(seq_len=period, batch_size=batch_size, rng=rng)
         seq = repeat_along_seq(seq, math.ceil(seq_len / period))
         return slice_along_seq(seq, stop=seq_len)

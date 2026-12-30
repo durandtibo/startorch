@@ -26,6 +26,18 @@ def test_sine_wave_str() -> None:
     ).startswith("SineWavePeriodicSequenceGenerator(")
 
 
+@pytest.mark.parametrize("period", [0, -1])
+def test_sine_wave_generate_incorrect_period(period: int) -> None:
+    # Regression test: a period equal to 0 raised a bare ZeroDivisionError.
+    generator = SineWave(
+        value=Repeat(Arange()), phase=Repeat(Full(0.0)), amplitude=Repeat(Full(1.0))
+    )
+    with pytest.raises(
+        RuntimeError, match=r"Incorrect value for period. Expected a value greater or equal to 1"
+    ):
+        generator.generate(batch_size=2, seq_len=6, period=period)
+
+
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("seq_len", SIZES)
 @pytest.mark.parametrize("period", SIZES)
