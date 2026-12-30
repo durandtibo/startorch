@@ -35,6 +35,8 @@ there is one class for each behaviour.
 | `utils.seed.setup_torch_generator`                                                        | removed                                                         |
 | `example.make_<name>(num_examples=n, ...)`                                                | `example.<Name>(...).generate((n,), rng=rng)`                   |
 | `example.regression.get_uniform_weights`                                                  | `LinearRegression.create_uniform_weights`                       |
+| `startorch.random.bounded`, `discrete`, `infinite`, `semi_infinite`                       | `startorch.random` (or `startorch.random.functions`)            |
+| `uniform(low, high, rng)`, `poisson(rate, rng)`                                           | `uniform(low, high, rng=rng)`, `poisson(rate, rng=rng)`         |
 | `startorch.base.is_config`                                                                | `coola.factory.is_object_config`                                |
 | `generator=` in `startorch.random` and `make_*`                                           | `rng=`                                                          |
 
@@ -56,6 +58,7 @@ there is one class for each behaviour.
 - Resolve configurations and build representations with `coola` (#1030).
 - Validate the arguments with `coola.validation`, reject wrong values and follow the `coola` names (#1031).
 - Add `example.FlatExampleGenerator`, remove the `make_*` dataset functions and accept 0 examples (#1032).
+- Draw on the device of `rng` with the default data type and merge the `random` modules (#1033).
 
 ### Other behaviour changes
 
@@ -74,3 +77,5 @@ there is one class for each behaviour.
 - Every real number (NumPy scalars included) is accepted as a generator argument.
 - The datasets accept any size, including 0 examples.
 - The outputs for a given seed differ from the previous release.
+- The datasets use the default floating data type, and the datasets, `Markov` and the masks draw on
+  the device of `rng`.

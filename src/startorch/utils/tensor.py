@@ -2,12 +2,14 @@ r"""Contain utility functions for PyTorch tensors."""
 
 from __future__ import annotations
 
-__all__ = ["circulant", "linear", "shapes_are_equal", "sine_wave"]
+__all__ = ["circulant", "linear", "shapes_are_equal", "shuffle_batch", "sine_wave"]
 
 import math
 from typing import TYPE_CHECKING
 
 import torch
+
+from startorch.utils.seed import get_generator_device
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -152,3 +154,36 @@ def sine_wave(
     ```
     """
     return torch.sin(2.0 * math.pi * frequency * value + phase) * amplitude
+
+
+def shuffle_batch(
+    batch: dict[str, torch.Tensor], *, rng: torch.Generator | None = None
+) -> dict[str, torch.Tensor]:
+    r"""Shuffle the examples of a batch with the same permutation for all
+    the values.
+
+    Unlike ``batchtensor.nested.shuffle_along_batch``, the permutation
+    is created on the device of ``rng``, so any generator can be used.
+
+    Args:
+        batch: The values, whose dimension 0 is the batch dimension. It
+            cannot be empty.
+        rng: An optional random number generator.
+
+    Returns:
+        A new dictionary with the shuffled values.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.tensor import shuffle_batch
+    >>> shuffle_batch({"a": torch.arange(4)})
+    {'a': tensor([...])}
+
+    ```
+    """
+    num_examples = next(iter(batch.values())).shape[0]
+    permutation = torch.randperm(num_examples, generator=rng, device=get_generator_device(rng))
+    return {key: value[permutation.to(value.device)] for key, value in batch.items()}
