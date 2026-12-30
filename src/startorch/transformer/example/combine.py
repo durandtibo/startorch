@@ -9,9 +9,10 @@ __all__ = ["COMBINE_OPS", "Combine"]
 from typing import TYPE_CHECKING
 
 import torch
+from typing_extensions import override
 
 from startorch.transformer.base import ExampleTransformer
-from startorch.transformer.utils import add_item, validate_keys
+from startorch.utils.keys import add_item, validate_keys
 from startorch.utils.tensor import linear, sine_wave
 
 if TYPE_CHECKING:
@@ -46,15 +47,15 @@ class Combine(ExampleTransformer):
 
     Args:
         op: The name of the operation, a key of ``COMBINE_OPS``.
-        inputs: The keys of the inputs of the operation.
-        output: The key of the output tensor.
+        input_keys: The keys of the inputs of the operation.
+        output_key: The key of the output tensor.
         exist_ok: If ``False``, an exception is raised if the output key
             already exists.
 
     Raises:
         ValueError: if ``op`` is not a key of ``COMBINE_OPS`` or the
             number of inputs is not the one of the operation.
-        TypeError: if ``inputs`` is not a list or a tuple.
+        TypeError: if ``input_keys`` is not a list or a tuple.
         KeyError: at transformation, if an input key is missing, or if
             the output key exists and ``exist_ok`` is ``False``.
 
@@ -64,7 +65,7 @@ class Combine(ExampleTransformer):
 
     >>> import torch
     >>> from startorch.transformer.example import Combine
-    >>> transformer = Combine("linear", inputs=["x", "a", "b"], output="y")
+    >>> transformer = Combine("linear", input_keys=["x", "a", "b"], output_key="y")
     >>> transformer.transform(
     ...     {"x": torch.tensor([2.0]), "a": torch.tensor([3.0]), "b": torch.tensor([1.0])}
     ... )
@@ -73,32 +74,35 @@ class Combine(ExampleTransformer):
     ```
     """
 
-    def __init__(self, op: str, inputs: Sequence[str], output: str, exist_ok: bool = False) -> None:
+    def __init__(
+        self, op: str, input_keys: Sequence[str], output_key: str, exist_ok: bool = False
+    ) -> None:
         super().__init__()
         validate_in(op, tuple(sorted(COMBINE_OPS)), name="op")
         self._op = op
-        validate_isinstance(inputs, (list, tuple), name="inputs")
+        validate_isinstance(input_keys, (list, tuple), name="input_keys")
         num_inputs = COMBINE_OPS[op][1]
-        if len(inputs) != num_inputs:
-            msg = f"The operation {op!r} has {num_inputs} inputs but received {list(inputs)}"
+        if len(input_keys) != num_inputs:
+            msg = f"The operation {op!r} has {num_inputs} inputs but received {list(input_keys)}"
             raise ValueError(msg)
-        self._inputs = tuple(inputs)
-        self._output = output
+        self._input_keys = tuple(input_keys)
+        self._output_key = output_key
         validate_isinstance(exist_ok, bool, name="exist_ok")
         self._exist_ok = exist_ok
 
+    @override
     def transform(
         self,
         data: dict[str, torch.Tensor],
         *,
-        rng: torch.Generator | None = None,  # noqa: ARG002
+        rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:
-        validate_keys(data=data, keys=self._inputs)
+        validate_keys(data=data, keys=self._input_keys)
         data = data.copy()
         add_item(
             data=data,
-            key=self._output,
-            value=COMBINE_OPS[self._op][0](*(data[key] for key in self._inputs)),
+            key=self._output_key,
+            value=COMBINE_OPS[self._op][0](*(data[key] for key in self._input_keys)),
             exist_ok=self._exist_ok,
         )
         return data

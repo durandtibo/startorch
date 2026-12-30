@@ -7,6 +7,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.factory.config import OBJECT_TARGET
 from coola.random import make_torch_generator
+from typing_extensions import override
 
 from startorch.example import ExampleGenerator, FlatExampleGenerator, SwissRoll
 
@@ -23,11 +24,12 @@ def test_example_generator_resolve_dict() -> None:
 class Echo(ExampleGenerator):
     _min_ndim = 1
 
+    @override
     def _generate(
         self,
         size: tuple[int, ...],
         *,
-        rng: torch.Generator | None,  # noqa: ARG002
+        rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
         return {"a": torch.zeros(size)}
 
@@ -64,11 +66,12 @@ def test_example_generator_abstract() -> None:
 
 
 class Count(FlatExampleGenerator):
+    @override
     def _generate_flat(
         self,
         num_examples: int,
         *,
-        rng: torch.Generator | None,  # noqa: ARG002
+        rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
         return {"a": torch.arange(num_examples), "b": torch.zeros(num_examples, 2)}
 

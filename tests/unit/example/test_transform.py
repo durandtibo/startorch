@@ -13,7 +13,7 @@ from startorch.transformer.example import Apply
 
 
 def test_transform_generate() -> None:
-    generator = Transform(Fields({"a": -1.0}), Apply(Unary("abs"), input="a", output="b"))
+    generator = Transform(Fields({"a": -1.0}), Apply(Unary("abs"), input_key="a", output_key="b"))
     assert objects_are_equal(
         generator.generate((2,)), {"a": torch.full((2,), -1.0), "b": torch.ones(2)}
     )

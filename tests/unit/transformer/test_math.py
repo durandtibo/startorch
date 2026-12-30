@@ -19,9 +19,9 @@ if TYPE_CHECKING:
 @pytest.mark.parametrize(
     ("transformer", "expected"),
     [
-        (Clamp(min=0.0, max=1.0), [0.0, 0.5, 1.0]),
-        (Clamp(min=0.0), [0.0, 0.5, 2.0]),
-        (Clamp(max=1.0), [-1.0, 0.5, 1.0]),
+        (Clamp(min_value=0.0, max_value=1.0), [0.0, 0.5, 1.0]),
+        (Clamp(min_value=0.0), [0.0, 0.5, 2.0]),
+        (Clamp(max_value=1.0), [-1.0, 0.5, 1.0]),
         (Pow(2), [1.0, 0.25, 4.0]),
         (Round(), [-1.0, 0.0, 2.0]),
     ],
@@ -32,7 +32,7 @@ def test_transform(transformer: TensorTransformer, expected: list[float]) -> Non
 
 
 def test_clamp_without_bounds() -> None:
-    with pytest.raises(ValueError, match=r"`min` and `max` cannot be both None"):
+    with pytest.raises(ValueError, match=r"`min_value` and `max_value` cannot be both None"):
         Clamp()
 
 
@@ -74,7 +74,7 @@ def test_cast_incorrect_dtype(dtype: object) -> None:
 )
 def test_clamp_incorrect_bounds(min_value: float | None, max_value: float | None) -> None:
     with pytest.raises(ValueError, match=r"must be greater than or equal to"):
-        Clamp(min=min_value, max=max_value)
+        Clamp(min_value=min_value, max_value=max_value)
 
 
 @pytest.mark.parametrize("exponent", [math.nan, math.inf])

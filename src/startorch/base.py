@@ -5,14 +5,13 @@ from __future__ import annotations
 __all__ = ["Configurable"]
 
 import inspect
-from abc import ABC
 from typing import Any, Self
 
 from coola.factory import resolve_object
 from coola.formatting.structure import str_indent
 
 
-class Configurable(ABC):  # noqa: B024
+class Configurable:
     r"""Define the base class of the objects that can be built from a
     configuration.
 

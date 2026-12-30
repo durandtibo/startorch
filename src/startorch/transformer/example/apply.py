@@ -10,7 +10,7 @@ __all__ = ["Apply"]
 from typing import TYPE_CHECKING
 
 from startorch.transformer.base import ExampleTransformer, TensorTransformer
-from startorch.transformer.utils import add_item, validate_keys
+from startorch.utils.keys import add_item, validate_keys
 
 if TYPE_CHECKING:
     import torch
@@ -22,8 +22,8 @@ class Apply(ExampleTransformer):
 
     Args:
         transformer: A tensor transformer or its configuration.
-        input: The key of the input tensor.
-        output: The key of the output tensor.
+        input_key: The key of the input tensor.
+        output_key: The key of the output tensor.
         exist_ok: If ``False``, an exception is raised if the output key
             already exists.
 
@@ -38,7 +38,7 @@ class Apply(ExampleTransformer):
     >>> import torch
     >>> from startorch.transformer.example import Apply
     >>> from startorch.transformer import Unary
-    >>> transformer = Apply(Unary("abs"), input="a", output="b")
+    >>> transformer = Apply(Unary("abs"), input_key="a", output_key="b")
     >>> transformer.transform({"a": torch.tensor([-1.0, 2.0])})
     {'a': tensor([-1.,  2.]), 'b': tensor([1., 2.])}
 
@@ -48,14 +48,14 @@ class Apply(ExampleTransformer):
     def __init__(
         self,
         transformer: TensorTransformer | dict,
-        input: str,  # noqa: A002
-        output: str,
+        input_key: str,
+        output_key: str,
         exist_ok: bool = False,
     ) -> None:
         super().__init__()
         self._transformer = TensorTransformer.resolve(transformer)
-        self._input = input
-        self._output = output
+        self._input_key = input_key
+        self._output_key = output_key
         validate_isinstance(exist_ok, bool, name="exist_ok")
         self._exist_ok = exist_ok
 
@@ -65,12 +65,12 @@ class Apply(ExampleTransformer):
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:
-        validate_keys(data=data, keys=[self._input])
+        validate_keys(data=data, keys=[self._input_key])
         data = data.copy()
         add_item(
             data=data,
-            key=self._output,
-            value=self._transformer.transform(data[self._input], rng=rng),
+            key=self._output_key,
+            value=self._transformer.transform(data[self._input_key], rng=rng),
             exist_ok=self._exist_ok,
         )
         return data

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["ExampleTransformer", "TensorTransformer"]
 
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 from startorch.base import Configurable
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     import torch
 
 
-class TensorTransformer(Configurable):
+class TensorTransformer(Configurable, ABC):
     r"""Define the base class to transform a tensor.
 
     A child class has to implement the ``transform`` method. The input
@@ -57,7 +57,7 @@ class TensorTransformer(Configurable):
         """
 
 
-class ExampleTransformer(Configurable):
+class ExampleTransformer(Configurable, ABC):
     r"""Define the base class to transform a batch of examples.
 
     A child class has to implement the ``transform`` method. The input

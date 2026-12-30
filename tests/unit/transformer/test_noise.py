@@ -7,7 +7,7 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
-from startorch.transformer import Exponential, Poisson
+from startorch.transformer import SampleExponential, SamplePoisson
 from startorch.transformer.noise import _sample
 
 if TYPE_CHECKING:
@@ -18,12 +18,12 @@ if TYPE_CHECKING:
 ############################################
 
 
-@pytest.mark.parametrize("transformer", [Exponential(), Poisson()])
+@pytest.mark.parametrize("transformer", [SampleExponential(), SamplePoisson()])
 def test_noise_transform_shape(transformer: TensorTransformer) -> None:
     assert transformer.transform(torch.ones(2, 3)).shape == (2, 3)
 
 
-@pytest.mark.parametrize("transformer", [Exponential(), Poisson()])
+@pytest.mark.parametrize("transformer", [SampleExponential(), SamplePoisson()])
 def test_noise_transform_same_random_seed(transformer: TensorTransformer) -> None:
     rate = torch.full((4, 5), 3.0)
     assert torch.equal(
@@ -32,7 +32,7 @@ def test_noise_transform_same_random_seed(transformer: TensorTransformer) -> Non
     )
 
 
-@pytest.mark.parametrize("transformer", [Exponential(), Poisson()])
+@pytest.mark.parametrize("transformer", [SampleExponential(), SamplePoisson()])
 def test_noise_transform_different_random_seeds(transformer: TensorTransformer) -> None:
     rate = torch.full((4, 5), 3.0)
     assert not torch.equal(

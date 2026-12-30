@@ -25,7 +25,7 @@ __all__ = [
     "sample_int",
 ]
 
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar, Self, overload
 
 import torch
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class TensorGenerator(Configurable):
+class TensorGenerator(Configurable, ABC):
     r"""Define the base class of the tensor generators.
 
     A child class implements ``_generate``. ``generate`` checks the

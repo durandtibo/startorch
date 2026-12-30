@@ -11,14 +11,14 @@ __all__ = [
     "Cast",
     "Clamp",
     "ExampleTransformer",
-    "Exponential",
     "Logit",
     "Lut",
     "MaskSquare",
     "Normalize",
-    "Poisson",
     "Pow",
     "Round",
+    "SampleExponential",
+    "SamplePoisson",
     "Sequential",
     "TensorTransformer",
     "Unary",
@@ -28,6 +28,6 @@ from startorch.transformer.base import ExampleTransformer, TensorTransformer
 from startorch.transformer.lut import Lut
 from startorch.transformer.math import Cast, Clamp, Logit, Pow, Round
 from startorch.transformer.matrix import MaskSquare, Normalize
-from startorch.transformer.noise import Exponential, Poisson
+from startorch.transformer.noise import SampleExponential, SamplePoisson
 from startorch.transformer.sequential import Sequential
 from startorch.transformer.unary import UNARY_OPS, Unary

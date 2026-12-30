@@ -116,13 +116,13 @@ EXAMPLE_GENERATORS = {
 
 TENSOR_TRANSFORMERS = {
     "transformer.Cast": {"dtype": "float32"},
-    "transformer.Clamp": {"min": 0.0},
-    "transformer.Exponential": {},
+    "transformer.Clamp": {"min_value": 0.0},
+    "transformer.SampleExponential": {},
     "transformer.Logit": {},
     "transformer.Lut": {"weights": [1.0, 2.0]},
     "transformer.MaskSquare": {"num_mask": 1},
     "transformer.Normalize": {},
-    "transformer.Poisson": {},
+    "transformer.SamplePoisson": {},
     "transformer.Pow": {"exponent": 2.0},
     "transformer.Round": {},
     "transformer.Sequential": {"transformers": [config("transformer.Round")]},
@@ -132,10 +132,10 @@ TENSOR_TRANSFORMERS = {
 EXAMPLE_TRANSFORMERS = {
     "transformer.example.Apply": {
         "transformer": config("transformer.Round"),
-        "input": "a",
-        "output": "c",
+        "input_key": "a",
+        "output_key": "c",
     },
-    "transformer.example.Combine": {"op": "add", "inputs": ["a", "b"], "output": "c"},
+    "transformer.example.Combine": {"op": "add", "input_keys": ["a", "b"], "output_key": "c"},
     "transformer.example.Remove": {"keys": ["a"]},
     "transformer.example.Select": {"keys": ["a"]},
     "transformer.example.Sequential": {

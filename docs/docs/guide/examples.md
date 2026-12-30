@@ -42,15 +42,15 @@ The transformers of `startorch.transformer.example` work on the keys of a batch.
 >>> from startorch.example import Fields, Transform
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Eye
->>> from startorch.transformer import Exponential
+>>> from startorch.transformer import SampleExponential
 >>> from startorch.transformer import Lut
 >>> from startorch.transformer.example import Apply, Sequential
 >>> events = Transform(
 ...     Fields({"action": Markov(Eye(), num_states=3)}),
 ...     Sequential(
 ...         [
-...             Apply(Lut([1.0, 2.0, 3.0]), input="action", output="rate"),
-...             Apply(Exponential(), input="rate", output="time"),
+...             Apply(Lut([1.0, 2.0, 3.0]), input_key="action", output_key="rate"),
+...             Apply(SampleExponential(), input_key="rate", output_key="time"),
 ...         ]
 ...     ),
 ... )

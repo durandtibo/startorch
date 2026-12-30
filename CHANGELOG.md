@@ -60,6 +60,12 @@ there is one class for each behaviour.
 | `utils.validation.validate_sequence_size(size)`                                           | `utils.validation.validate_size(size, min_ndim=2)`                |
 | `example.Cache(generator)`                                                                | keep the batch: `batch = generator.generate(size, rng=rng)`       |
 | `utils.seed.get_generator_device(rng)`                                                    | `utils.device.get_device(rng)` (always returns a device)          |
+| `transformer.Exponential`, `Poisson`                                                      | `transformer.SampleExponential`, `SamplePoisson`                  |
+| `transformer.Clamp(min, max)`                                                             | `transformer.Clamp(min_value, max_value)`                         |
+| `transformer.example.Apply(..., input, output)`                                                       | `Apply(..., input_key, output_key)`                               |
+| `transformer.example.Combine(..., inputs, output)`                                                    | `Combine(..., input_keys, output_key)`                            |
+| `utils.mask`                                                                              | removed, private helpers of `MaskSquare`                          |
+| `transformer.utils`                                                                       | `utils.keys`                                                      |
 | `tensor.base.validate_constant`, `validate_constant_bounds`                               | `resolve_parameter`, `resolve_int`, `resolve_bounds`              |
 
 ### Changes
@@ -90,6 +96,7 @@ there is one class for each behaviour.
 - Resolve and check the arguments once, at construction (#1042).
 - Move `Linear`, `SineWave` and `Vanilla` to `tensor` and remove the one-line factories and
   `Identity` (#1044).
+- Rename the transformers and their arguments, and remove the suppressed warnings (#1045).
 
 ### Other behaviour changes
 
@@ -110,6 +117,9 @@ there is one class for each behaviour.
   weights that are not a finite vector, `BlobsClassification` centers that are not a finite matrix
   with at least one row or a `cluster_std` not greater than 0, a scalar `Lut` table, an empty
   `Sequential` and a string as the keys of `Select` or `Remove`.
+- `typing-extensions` is declared as a dependency (it was already installed with `torch`).
+- `Configurable` does not inherit `ABC`: a custom subclass that declares abstract methods has to
+  inherit `ABC`.
 - `Full` accepts the name of a data type, and `cluster_std` any real number.
 - The `Binary` transformer takes exactly two keys and has no `rounding_mode` (now `Combine`).
 - The sampled period of `SineWavePeriodic` has no direct replacement.

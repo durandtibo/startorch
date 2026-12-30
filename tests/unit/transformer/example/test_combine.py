@@ -16,13 +16,13 @@ from startorch.transformer.example import Combine
 )
 def test_combine_transform_two_inputs(op: str, expected: float) -> None:
     data = {"a": torch.tensor([7.0]), "b": torch.tensor([2.0])}
-    out = Combine(op, inputs=["a", "b"], output="c").transform(data)
+    out = Combine(op, input_keys=["a", "b"], output_key="c").transform(data)
     assert objects_are_equal(out, {**data, "c": torch.tensor([expected])})
 
 
 def test_combine_transform_linear() -> None:
     data = {"x": torch.tensor([2.0]), "a": torch.tensor([3.0]), "b": torch.tensor([1.0])}
-    out = Combine("linear", inputs=["x", "a", "b"], output="y").transform(data)
+    out = Combine("linear", input_keys=["x", "a", "b"], output_key="y").transform(data)
     assert objects_are_equal(out["y"], torch.tensor([7.0]))
 
 
@@ -33,37 +33,37 @@ def test_combine_transform_sine_wave() -> None:
         "p": torch.zeros(2),
         "a": torch.tensor([2.0, 2.0]),
     }
-    out = Combine("sine_wave", inputs=["t", "f", "p", "a"], output="y").transform(data)
+    out = Combine("sine_wave", input_keys=["t", "f", "p", "a"], output_key="y").transform(data)
     assert torch.allclose(out["y"], torch.tensor([0.0, 2.0]))
 
 
 def test_combine_transform_does_not_change_data() -> None:
     data = {"a": torch.tensor([7.0]), "b": torch.tensor([2.0])}
-    Combine("add", inputs=["a", "b"], output="a", exist_ok=True).transform(data)
+    Combine("add", input_keys=["a", "b"], output_key="a", exist_ok=True).transform(data)
     assert objects_are_equal(data["a"], torch.tensor([7.0]))
 
 
 def test_combine_incorrect_op() -> None:
     with pytest.raises(ValueError, match=r"op must be one of .* got 'nope'"):
-        Combine("nope", inputs=["a", "b"], output="c")
+        Combine("nope", input_keys=["a", "b"], output_key="c")
 
 
 @pytest.mark.parametrize(("op", "inputs"), [("add", ["a"]), ("linear", ["a", "b"])])
 def test_combine_incorrect_number_of_inputs(op: str, inputs: list[str]) -> None:
     with pytest.raises(ValueError, match=r"inputs but received"):
-        Combine(op, inputs=inputs, output="c")
+        Combine(op, input_keys=inputs, output_key="c")
 
 
 def test_combine_inputs_string() -> None:
-    with pytest.raises(TypeError, match=r"inputs must be"):
-        Combine("add", inputs="ab", output="c")
+    with pytest.raises(TypeError, match=r"input_keys must be"):
+        Combine("add", input_keys="ab", output_key="c")
 
 
 def test_combine_transform_missing_key() -> None:
     with pytest.raises(KeyError, match=r"Missing key: b"):
-        Combine("add", inputs=["a", "b"], output="c").transform({"a": torch.ones(1)})
+        Combine("add", input_keys=["a", "b"], output_key="c").transform({"a": torch.ones(1)})
 
 
 def test_combine_incorrect_exist_ok() -> None:
     with pytest.raises(TypeError, match=r"exist_ok must be"):
-        Combine("add", inputs=["a", "b"], output="c", exist_ok="no")
+        Combine("add", input_keys=["a", "b"], output_key="c", exist_ok="no")

@@ -5,7 +5,7 @@ from __future__ import annotations
 __all__ = ["ExampleGenerator", "FlatExampleGenerator"]
 
 import math
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, ClassVar
 
 from startorch.base import Configurable
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class ExampleGenerator(Configurable):
+class ExampleGenerator(Configurable, ABC):
     r"""Define the base class to generate examples.
 
     A child class implements ``_generate``. ``generate`` checks the

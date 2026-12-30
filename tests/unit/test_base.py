@@ -224,13 +224,11 @@ def _make_argument(parameter: inspect.Parameter) -> Any:
         "divisor": 2.0,
         "exponent": 2.0,
         "high": 2,
-        "inputs": ["a", "b"],
+        "input_keys": ["a", "b"],
         "keys": ["a"],
         "low": 1,
-        "max": 1.0,
         "max_abs_value": 1.0,
         "max_value": 1.0,
-        "min": 0.0,
         "min_value": 0.0,
         "num_categories": 3,
         "op": "abs",
@@ -269,10 +267,10 @@ def _make_object(cls: type[Configurable]) -> Configurable:
         and parameter.kind not in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD)
     }
     if cls.__name__ == "Clamp":
-        kwargs["min"] = 0.0
+        kwargs["min_value"] = 0.0
     if cls.__name__ == "Combine":
         kwargs["op"] = "add"
-        kwargs["inputs"] = ["a", "b"]
+        kwargs["input_keys"] = ["a", "b"]
     if cls.__name__ == "Cat":
         kwargs["generators"] = [tensor.Uniform(), tensor.Uniform()]
         kwargs["changepoints"] = [1]

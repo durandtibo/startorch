@@ -2,7 +2,7 @@ r"""Contain the transformers that sample values from rates."""
 
 from __future__ import annotations
 
-__all__ = ["Exponential", "Poisson"]
+__all__ = ["SampleExponential", "SamplePoisson"]
 
 from typing import TYPE_CHECKING
 
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 
-class Exponential(TensorTransformer):
+class SampleExponential(TensorTransformer):
     r"""Implement a tensor transformer that samples values from
     exponential distributions whose rates are the input values.
 
@@ -28,8 +28,8 @@ class Exponential(TensorTransformer):
     ```pycon
 
     >>> import torch
-    >>> from startorch.transformer import Exponential
-    >>> Exponential().transform(torch.tensor([1.0, 2.0]))
+    >>> from startorch.transformer import SampleExponential
+    >>> SampleExponential().transform(torch.tensor([1.0, 2.0]))
     tensor([...])
 
     ```
@@ -44,7 +44,7 @@ class Exponential(TensorTransformer):
         return _sample(random.exponential, tensor, rng)
 
 
-class Poisson(TensorTransformer):
+class SamplePoisson(TensorTransformer):
     r"""Implement a tensor transformer that samples values from Poisson
     distributions whose rates are the input values.
 
@@ -57,8 +57,8 @@ class Poisson(TensorTransformer):
     ```pycon
 
     >>> import torch
-    >>> from startorch.transformer import Poisson
-    >>> Poisson().transform(torch.tensor([1.0, 2.0]))
+    >>> from startorch.transformer import SamplePoisson
+    >>> SamplePoisson().transform(torch.tensor([1.0, 2.0]))
     tensor([...])
 
     ```
