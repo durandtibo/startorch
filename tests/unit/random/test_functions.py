@@ -12,6 +12,7 @@ from coola.random import make_torch_generator
 from startorch.random import (
     asinh_uniform,
     bernoulli,
+    binomial,
     cauchy,
     exponential,
     half_cauchy,
@@ -950,3 +951,39 @@ def test_bernoulli_empty() -> None:
 def test_bernoulli_incorrect_prob(value: float) -> None:
     with pytest.raises(ValueError, match=r"All the `prob` values have to be in \[0, 1\]"):
         bernoulli(torch.tensor([value]))
+
+
+##############################
+#     Tests for binomial     #
+##############################
+
+
+def test_binomial_certain() -> None:
+    values = binomial(torch.tensor([5.0, 3.0]), torch.tensor([1.0, 0.0]))
+    assert objects_are_equal(values, torch.tensor([5.0, 0.0]))
+
+
+def test_binomial_same_seed() -> None:
+    num_trials, prob = torch.full((10,), 8.0), torch.full((10,), 0.5)
+    assert objects_are_equal(
+        binomial(num_trials, prob, rng=make_torch_generator(1)),
+        binomial(num_trials, prob, rng=make_torch_generator(1)),
+    )
+
+
+@pytest.mark.parametrize(
+    ("num_trials", "prob", "match"),
+    [
+        (-1.0, 0.5, r"All the `num_trials` values have to be greater or equal to 0"),
+        (1.5, 0.5, r"All the `num_trials` values have to be integers"),
+        (1.0, 1.5, r"All the `prob` values have to be in \[0, 1\]"),
+    ],
+)
+def test_binomial_incorrect_parameter(num_trials: float, prob: float, match: str) -> None:
+    with pytest.raises(ValueError, match=match):
+        binomial(torch.tensor([num_trials]), torch.tensor([prob]))
+
+
+def test_binomial_incorrect_shapes() -> None:
+    with pytest.raises(ValueError, match=r"Incorrect shapes"):
+        binomial(torch.ones(2), torch.ones(3))

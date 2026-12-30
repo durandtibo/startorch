@@ -6,6 +6,7 @@ __all__ = [
     "Add",
     "AsinhUniform",
     "Bernoulli",
+    "Binomial",
     "Cauchy",
     "Choice",
     "Div",
@@ -34,7 +35,7 @@ __all__ = [
 ]
 
 from startorch.tensor.base import Full, TensorGenerator
-from startorch.tensor.bernoulli import Bernoulli
+from startorch.tensor.bernoulli import Bernoulli, Binomial
 from startorch.tensor.categorical import Multinomial
 from startorch.tensor.cauchy import Cauchy, HalfCauchy
 from startorch.tensor.choice import Choice

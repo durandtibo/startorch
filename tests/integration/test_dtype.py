@@ -61,6 +61,11 @@ def test_bernoulli_dtype() -> None:
     assert random.bernoulli(torch.ones(3, dtype=torch.float64)).dtype == torch.float32
 
 
+def test_binomial_dtype() -> None:
+    values = random.binomial(torch.ones(3, dtype=torch.int64), torch.ones(3, dtype=torch.float64))
+    assert values.dtype == torch.float32
+
+
 def test_normal_same_values_for_float32_and_float64_parameters() -> None:
     values = [
         random.normal(

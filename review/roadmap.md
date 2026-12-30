@@ -250,6 +250,7 @@ In phase 3, alternate the three data types so that all of them progress. A first
 
 ## 7. Status
 
-| Item                 | PR  |
-| -------------------- | --- |
+| Item                 | PR    |
+| -------------------- | ----- |
 | Bernoulli            | #1071 |
+| Binomial             | #1072 |

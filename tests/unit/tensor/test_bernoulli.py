@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
-from startorch.tensor import Bernoulli, Uniform
+from startorch.tensor import Bernoulli, Binomial, Uniform
 
 ###############################
 #     Tests for Bernoulli     #
@@ -39,4 +39,50 @@ def test_bernoulli_incorrect_prob(prob: float) -> None:
 def test_bernoulli_incorrect_sampled_prob() -> None:
     generator = Bernoulli(Uniform(2.0, 3.0))
     with pytest.raises(ValueError, match=r"All the `prob` values have to be in \[0, 1\]"):
+        generator.generate((4,))
+
+
+##############################
+#     Tests for Binomial     #
+##############################
+
+
+def test_binomial_repr() -> None:
+    assert repr(Binomial(10, 0.2)) == "Binomial(num_trials=10, prob=0.2)"
+
+
+@pytest.mark.parametrize(("prob", "value"), [(0.0, 0.0), (1.0, 7.0)])
+def test_binomial_generate_certain(prob: float, value: float) -> None:
+    assert torch.equal(Binomial(7, prob).generate((4, 3)), torch.full((4, 3), value))
+
+
+def test_binomial_generate_zero_trial() -> None:
+    assert torch.equal(Binomial(0, 0.5).generate((4,)), torch.zeros(4))
+
+
+def test_binomial_generate_values() -> None:
+    values = Binomial(3, 0.5).generate((1000,), rng=make_torch_generator(1))
+    assert values.unique().tolist() == [0.0, 1.0, 2.0, 3.0]
+
+
+def test_binomial_generate_parameter_generators() -> None:
+    values = Binomial(Uniform(4.0, 4.0), Uniform(1.0, 1.0)).generate((3,))
+    assert torch.equal(values, torch.full((3,), 4.0))
+
+
+@pytest.mark.parametrize("num_trials", [-1, 1.5])
+def test_binomial_incorrect_num_trials(num_trials: float) -> None:
+    with pytest.raises(ValueError, match=r"All the `num_trials` values have to be"):
+        Binomial(num_trials)
+
+
+@pytest.mark.parametrize("prob", [-0.1, 1.1])
+def test_binomial_incorrect_prob(prob: float) -> None:
+    with pytest.raises(ValueError, match=r"All the `prob` values have to be in \[0, 1\]"):
+        Binomial(prob=prob)
+
+
+def test_binomial_incorrect_sampled_num_trials() -> None:
+    generator = Binomial(Uniform(0.2, 0.8))
+    with pytest.raises(ValueError, match=r"All the `num_trials` values have to be integers"):
         generator.generate((4,))
