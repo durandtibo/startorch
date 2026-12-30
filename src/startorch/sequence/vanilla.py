@@ -45,11 +45,11 @@ class Vanilla(TensorGenerator):
         super().__init__()
         self._data = to_tensor(data).clone()
 
-    def generate(
+    def _generate(
         self,
         size: Size,
         *,
-        rng: torch.Generator | None = None,  # noqa: ARG002
+        rng: torch.Generator | None,  # noqa: ARG002
     ) -> torch.Tensor:
         shape = tuple(self._data.shape)
         if len(size) != len(shape) or any(

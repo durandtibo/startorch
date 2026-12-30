@@ -87,7 +87,7 @@ class BlobsClassification(FlatExampleGenerator):
             )
             raise ValueError(msg)
 
-    def _generate(
+    def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
         device = get_generator_device(rng)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pytest
 import torch
 
@@ -11,7 +12,7 @@ from startorch.utils.validation import (
     validate_ordered,
     validate_positive,
     validate_same_shape,
-    validate_sequence_size,
+    validate_size,
 )
 
 #########################################
@@ -118,17 +119,58 @@ def test_validate_same_shape_invalid() -> None:
         validate_same_shape(a=torch.zeros(2), b=torch.ones(3))
 
 
-############################################
-#     Tests for validate_sequence_size     #
-############################################
+###################################
+#     Tests for validate_size     #
+###################################
+
+
+@pytest.mark.parametrize(
+    ("size", "expected"),
+    [
+        ((), ()),
+        ((2, 3), (2, 3)),
+        ([2, 3], (2, 3)),
+        (torch.Size([0, 3]), (0, 3)),
+        ((np.int64(2),), (2,)),
+    ],
+)
+def test_validate_size_valid(size: object, expected: tuple[int, ...]) -> None:
+    assert validate_size(size) == expected
+
+
+def test_validate_size_returns_python_integers() -> None:
+    assert type(validate_size((np.int64(2),))[0]) is int
+
+
+@pytest.mark.parametrize("size", [4, "ab", None, np.array([2, 3]), torch.tensor([2, 3])])
+def test_validate_size_not_a_tuple(size: object) -> None:
+    with pytest.raises(TypeError, match=r"`size` has to be a tuple or a list"):
+        validate_size(size)
+
+
+@pytest.mark.parametrize("size", [(2.0,), (True,), (np.bool_(True),), ("2",), (torch.tensor(2),)])
+def test_validate_size_not_integer(size: tuple[object, ...]) -> None:
+    with pytest.raises(TypeError, match=r"All the `size` dimensions have to be integers"):
+        validate_size(size)
+
+
+@pytest.mark.parametrize("size", [(-1,), (2, -1), (0, -3)])
+def test_validate_size_negative(size: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"All the `size` dimensions have to be non-negative"):
+        validate_size(size)
 
 
 @pytest.mark.parametrize("size", [(4, 12), (4, 12, 3), (0, 0)])
-def test_validate_sequence_size_valid(size: tuple[int, ...]) -> None:
-    validate_sequence_size(size)
+def test_validate_size_min_ndim_valid(size: tuple[int, ...]) -> None:
+    assert validate_size(size, min_ndim=2) == size
 
 
 @pytest.mark.parametrize("size", [(), (4,)])
-def test_validate_sequence_size_invalid(size: tuple[int, ...]) -> None:
-    with pytest.raises(ValueError, match=r"at least 2 dimensions"):
-        validate_sequence_size(size)
+def test_validate_size_min_ndim_invalid(size: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"`size` has to have at least 2 dimension"):
+        validate_size(size, min_ndim=2)
+
+
+def test_validate_size_name() -> None:
+    with pytest.raises(ValueError, match=r"`feature_size`"):
+        validate_size((-1,), name="feature_size")

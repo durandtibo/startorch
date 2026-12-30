@@ -8,9 +8,10 @@ __all__ = ["Periodic"]
 
 from typing import TYPE_CHECKING
 
+from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import TensorGenerator, sample_int, validate_constant
 from startorch.utils.periodic import repeat_to_length
-from startorch.utils.validation import validate_integer, validate_sequence_size
+from startorch.utils.validation import validate_integer
 
 if TYPE_CHECKING:
     import torch
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Periodic(TensorGenerator):
+class Periodic(SequenceGenerator):
     r"""Implement a sequence generator that repeats over time one period
     of a generator.
 
@@ -57,8 +58,7 @@ class Periodic(TensorGenerator):
         self._period = TensorGenerator.resolve(period)
         validate_constant(self._period, partial(validate_integer, low=1), "period")
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        validate_sequence_size(size)
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         period = sample_int(self._period, rng, name="period", low=1)
         values = self._generator.generate((size[0], period, *size[2:]), rng=rng)
         return repeat_to_length(values, size[1])

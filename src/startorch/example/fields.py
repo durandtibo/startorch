@@ -2,6 +2,8 @@ r"""Contain the example generator that generates one tensor per key."""
 
 from __future__ import annotations
 
+import numbers
+
 from coola.utils.selection import sort_items
 from coola.validation import validate_not_empty
 
@@ -12,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from startorch.example.base import ExampleGenerator
 from startorch.tensor.base import TensorGenerator
+from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -34,8 +37,11 @@ class Fields(ExampleGenerator):
             be an integer.
 
     Raises:
-        ValueError: if there is no generator, or if a key of
-            ``feature_size`` is not a key of ``generators``.
+        TypeError: if a shape of ``feature_size`` has a dimension that
+            is not an integer.
+        ValueError: if there is no generator, if a key of
+            ``feature_size`` is not a key of ``generators``, or if a
+            shape has a negative dimension.
 
     Example usage:
 
@@ -64,18 +70,17 @@ class Fields(ExampleGenerator):
         _validate_feature_size(feature_size, self._generators)
         self._feature_size = feature_size
 
-    def generate(
+    def _generate(
         self,
         size: Size,
         *,
-        rng: torch.Generator | None = None,
+        rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
         sizes = self._feature_size
         out = {}
         for key, generator in self._generators.items():
             feature = sizes.get(key, ()) if isinstance(sizes, Mapping) else sizes
-            shape = (feature,) if isinstance(feature, int) else tuple(feature)
-            out[key] = generator.generate((*size, *shape), rng=rng)
+            out[key] = generator.generate((*size, *_to_shape(feature)), rng=rng)
         return out
 
 
@@ -87,12 +92,34 @@ def _validate_feature_size(feature_size: object, generators: Mapping[str, object
         generators: The generators, by key.
 
     Raises:
+        TypeError: if a shape has a dimension that is not an integer.
         ValueError: if a key of ``feature_size`` is not a key of
-            ``generators``.
+            ``generators``, or if a shape has a negative dimension.
     """
     if not isinstance(feature_size, Mapping):
+        _to_shape(feature_size)
         return
     unknown = feature_size.keys() - generators.keys()
     if unknown:
         msg = f"Unknown keys in feature_size: {sort_items(unknown)}"
         raise ValueError(msg)
+    for feature in feature_size.values():
+        _to_shape(feature)
+
+
+def _to_shape(feature_size: object) -> tuple[int, ...]:
+    r"""Convert the feature size of one key to a shape.
+
+    Args:
+        feature_size: A shape, or an integer for one dimension.
+
+    Returns:
+        The shape.
+
+    Raises:
+        TypeError: if a dimension is not an integer.
+        ValueError: if a dimension is negative.
+    """
+    if isinstance(feature_size, numbers.Integral):
+        feature_size = (feature_size,)
+    return validate_size(feature_size, name="feature_size")

@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 import numbers
 
-from startorch.utils.validation import validate_integer, validate_ordered
+from startorch.utils.validation import validate_integer, validate_ordered, validate_size
 
 __all__ = [
     "Full",
@@ -18,7 +18,7 @@ __all__ = [
 ]
 
 from abc import abstractmethod
-from typing import TYPE_CHECKING, Any, Self, overload
+from typing import TYPE_CHECKING, Any, ClassVar, Self, overload
 
 import torch
 
@@ -34,8 +34,9 @@ if TYPE_CHECKING:
 class TensorGenerator(Configurable):
     r"""Define the base class of the tensor generators.
 
-    A child class has to implement the ``generate`` method. A sequence
-    is a tensor of shape ``(batch_size, seq_len, *)``.
+    A child class implements ``_generate``. ``generate`` checks the
+    size first, so a child receives a tuple of non-negative integers
+    with at least ``_min_ndim`` dimensions.
 
     Example usage:
 
@@ -51,13 +52,15 @@ class TensorGenerator(Configurable):
     ```
     """
 
+    _min_ndim: ClassVar[int] = 0
+    r"""The minimum number of dimensions of ``size``."""
+
     def _get_repr_args(self) -> dict[str, Any]:
         return {
             key: value._value if type(value) is Full and value._dtype is None else value
             for key, value in super()._get_repr_args().items()
         }
 
-    @abstractmethod
     def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         r"""Generate a tensor.
 
@@ -68,6 +71,12 @@ class TensorGenerator(Configurable):
         Returns:
             A tensor of shape ``size`` that belongs to the caller.
 
+        Raises:
+            TypeError: if ``size`` is not a tuple or a list of
+                integers.
+            ValueError: if a dimension is negative or ``size`` has not
+                enough dimensions.
+
         Example usage:
 
         ```pycon
@@ -77,6 +86,19 @@ class TensorGenerator(Configurable):
         tensor([[...]])
 
         ```
+        """
+        return self._generate(validate_size(size, min_ndim=self._min_ndim), rng=rng)
+
+    @abstractmethod
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+        r"""Generate a tensor of a checked size.
+
+        Args:
+            size: The shape of the tensor to generate.
+            rng: An optional random number generator.
+
+        Returns:
+            A tensor of shape ``size`` that belongs to the caller.
         """
 
     @classmethod
@@ -169,7 +191,7 @@ class Full(TensorGenerator):
     def _get_repr_args(self) -> dict[str, Any]:
         return {"value": self._value, "dtype": self._dtype}
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         return torch.full(size, self._value, dtype=self._dtype, device=get_generator_device(rng))
 
 

@@ -60,7 +60,7 @@ def test_choice_generate_same_random_seed() -> None:
 
 
 def test_choice_generate_empty_size() -> None:
-    with pytest.raises(ValueError, match=r"size has to have at least one dimension"):
+    with pytest.raises(ValueError, match=r"`size` has to have at least 1 dimension"):
         Choice([Uniform()]).generate(())
 
 

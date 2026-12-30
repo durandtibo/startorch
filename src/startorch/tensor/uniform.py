@@ -62,7 +62,7 @@ class Uniform(TensorGenerator):
         validate_constant(self._low, validate_all_finite, "low")
         validate_constant(self._high, validate_all_finite, "high")
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         low = sample_float(self._low, size, rng)
         high = sample_float(self._high, size, rng)
         return uniform(low, high, rng=rng)
@@ -110,7 +110,7 @@ class LogUniform(TensorGenerator):
         validate_constant(self._low, validate_all_finite, "low")
         validate_constant(self._high, validate_all_finite, "high")
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         low = sample_float(self._low, size, rng)
         high = sample_float(self._high, size, rng)
         return log_uniform(low, high, rng=rng)
@@ -155,7 +155,7 @@ class AsinhUniform(TensorGenerator):
         validate_constant(self._low, validate_all_finite, "low")
         validate_constant(self._high, validate_all_finite, "high")
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         low = sample_float(self._low, size, rng)
         high = sample_float(self._high, size, rng)
         return asinh_uniform(low, high, rng=rng)
@@ -199,7 +199,7 @@ class Integer(TensorGenerator):
             # A constant generator draws no random number.
             _validate_integer_range(self._low.generate((1,)), self._high.generate((1,)))
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         low = self._low.generate(size, rng=rng)
         high = self._high.generate(size, rng=rng)
         _validate_integer_range(low, high)

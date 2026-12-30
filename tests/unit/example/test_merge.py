@@ -23,7 +23,7 @@ def test_merge_generate() -> None:
 
 
 def test_merge_generate_one_dimension() -> None:
-    with pytest.raises(ValueError, match=r"at least 2 dimensions"):
+    with pytest.raises(ValueError, match=r"at least 2 dimension"):
         Merge([Vanilla({"time": torch.tensor([[1]])})]).generate((2,))
 
 

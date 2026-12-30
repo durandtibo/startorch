@@ -6,7 +6,7 @@ from coola.validation import validate_not_empty
 
 __all__ = ["Merge"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from batchtensor.nested import (
     argsort_along_seq,
@@ -17,7 +17,6 @@ from batchtensor.nested import (
 
 from startorch import constants as ct
 from startorch.example.base import ExampleGenerator
-from startorch.utils.validation import validate_sequence_size
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -31,6 +30,8 @@ class Merge(ExampleGenerator):
     r"""Implement an example generator that merges several time series along
     the sequence dimension, sorted by time, and keeps the first
     ``seq_len`` steps.
+
+    ``generate`` needs a ``size`` with at least 2 dimensions.
 
     Args:
         generators: The time series generators or their configurations.
@@ -53,6 +54,8 @@ class Merge(ExampleGenerator):
     ```
     """
 
+    _min_ndim: ClassVar[int] = 2
+
     def __init__(
         self, generators: Sequence[ExampleGenerator | dict], time_key: str = ct.TIME
     ) -> None:
@@ -61,13 +64,12 @@ class Merge(ExampleGenerator):
         self._generators = tuple(ExampleGenerator.resolve(generator) for generator in generators)
         self._time_key = time_key
 
-    def generate(
+    def _generate(
         self,
         size: Size,
         *,
-        rng: torch.Generator | None = None,
+        rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
-        validate_sequence_size(size)
         batches = [generator.generate(size, rng=rng) for generator in self._generators]
         data = _merge_by_time(batches, time_key=self._time_key)
         return slice_along_seq(data, stop=size[1])

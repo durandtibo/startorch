@@ -6,12 +6,12 @@ from functools import partial
 
 __all__ = ["Periodic"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from startorch.example.base import ExampleGenerator
 from startorch.tensor.base import TensorGenerator, sample_int, validate_constant
 from startorch.utils.periodic import repeat_to_length
-from startorch.utils.validation import validate_integer, validate_sequence_size
+from startorch.utils.validation import validate_integer
 
 if TYPE_CHECKING:
     import torch
@@ -24,6 +24,8 @@ class Periodic(ExampleGenerator):
     a time series.
 
     The period is drawn once per call and shared by the whole batch.
+
+    ``generate`` needs a ``size`` with at least 2 dimensions.
 
     Args:
         generator: A time series generator or its configuration.
@@ -46,6 +48,8 @@ class Periodic(ExampleGenerator):
     ```
     """
 
+    _min_ndim: ClassVar[int] = 2
+
     def __init__(
         self, generator: ExampleGenerator | dict, period: TensorGenerator | dict | int
     ) -> None:
@@ -54,13 +58,12 @@ class Periodic(ExampleGenerator):
         self._period = TensorGenerator.resolve(period)
         validate_constant(self._period, partial(validate_integer, low=1), "period")
 
-    def generate(
+    def _generate(
         self,
         size: Size,
         *,
-        rng: torch.Generator | None = None,
+        rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
-        validate_sequence_size(size)
         period = sample_int(self._period, rng, name="period", low=1)
         data = self._generator.generate((size[0], period, *size[2:]), rng=rng)
         return {key: repeat_to_length(value, size[1]) for key, value in data.items()}

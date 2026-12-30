@@ -1,6 +1,8 @@
 # Shapes and the size contract
 
 Every generator is called with a `size` and fills it. A generator does not own a feature size.
+`size` is a tuple or a list of non-negative integers. A dimension of length 0 is valid, and a
+negative or non-integer dimension raises.
 
 | Kind               | Call                          | Returns                                      |
 | ------------------ | ----------------------------- | -------------------------------------------- |
@@ -28,7 +30,7 @@ tensor([[1., 2., 3., 4.],
 >>> Cumsum(1.0).generate((4,))
 Traceback (most recent call last):
 ...
-ValueError: The size of a batch of sequences has to have at least 2 dimensions ...
+ValueError: `size` has to have at least 2 dimension(s) ...
 
 ```
 

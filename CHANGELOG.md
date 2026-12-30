@@ -52,6 +52,8 @@ there is one class for each behaviour.
 | `sequence.make_markov_chain(...)`                                                         | `sequence.Markov(...).generate((batch, seq))`                     |
 | `startorch.base.is_config`                                                                | `coola.factory.is_object_config`                                  |
 | `generator=` in `startorch.random` and `make_*`                                           | `rng=`                                                            |
+| override `generate` in a custom generator                                                 | override `_generate` (`_generate_flat` for a flat dataset)        |
+| `utils.validation.validate_sequence_size(size)`                                           | `utils.validation.validate_size(size, min_ndim=2)`                |
 
 ### Changes
 
@@ -76,11 +78,16 @@ there is one class for each behaviour.
 - Call every generator of a `Choice`, reject wrong change points and share the mixture and periodic helpers (#1035).
 - Add `Combine` and the tensor `Lut`, and remove the `copy` argument of `Identity` (#1036).
 - Use `coola` for seeds and conversions, rename the `create_*` factories to `make_*` and clean `utils` (#1037).
+- Check the size in the base classes of the generators, add `sequence.SequenceGenerator` (#1040).
 
 ### Other behaviour changes
 
 - `AutoRegressive` clamps to `max_abs_value` instead of using `fmod`.
 - `Vanilla` raises `ValueError` when the size does not fit in the data.
+- Every generator checks `size`: it has to be a tuple or a list of non-negative integers, so a
+  negative dimension raises `ValueError` instead of returning data of another shape, and a float,
+  a `bool` or a number raises `TypeError`. The messages of the size errors changed.
+- `Shaped` and `Fields` check `feature_size` at construction.
 - The `Binary` transformer takes exactly two keys and has no `rounding_mode` (now `Combine`).
 - The sampled period of `SineWavePeriodic` has no direct replacement.
 - `repr` of an object uses several lines when an argument has a representation of several lines, such

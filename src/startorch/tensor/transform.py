@@ -47,5 +47,5 @@ class Transform(TensorGenerator):
         self._generator = TensorGenerator.resolve(generator)
         self._transformer = TensorTransformer.resolve(transformer)
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         return self._transformer.transform(self._generator.generate(size, rng=rng), rng=rng)

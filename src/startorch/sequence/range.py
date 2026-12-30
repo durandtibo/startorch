@@ -8,15 +8,14 @@ __all__ = ["Arange"]
 
 import torch
 
-from startorch.tensor.base import TensorGenerator
+from startorch.sequence.base import SequenceGenerator
 from startorch.utils.seed import get_generator_device
-from startorch.utils.validation import validate_sequence_size
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Arange(TensorGenerator):
+class Arange(SequenceGenerator):
     r"""Implement a sequence generator whose values are the time steps
     ``0, 1, ..., seq_len - 1``.
 
@@ -37,7 +36,6 @@ class Arange(TensorGenerator):
     ```
     """
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        validate_sequence_size(size)
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         values = torch.arange(size[1], device=get_generator_device(rng))
         return values.view(1, size[1], *(1,) * (len(size) - 2)).expand(size).clone()

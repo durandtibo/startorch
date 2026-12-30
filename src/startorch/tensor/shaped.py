@@ -2,11 +2,14 @@ r"""Contain the tensor generator that adds a feature shape."""
 
 from __future__ import annotations
 
+import numbers
+
 __all__ = ["Shaped"]
 
 from typing import TYPE_CHECKING
 
 from startorch.tensor.base import TensorGenerator
+from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
     import torch
@@ -20,7 +23,13 @@ class Shaped(TensorGenerator):
 
     Args:
         generator: A tensor generator or its configuration.
-        feature_size: The shape appended to ``size``.
+        feature_size: The shape appended to ``size``, or an integer
+            for one dimension.
+
+    Raises:
+        TypeError: if ``feature_size`` has a dimension that is not an
+            integer.
+        ValueError: if ``feature_size`` has a negative dimension.
 
     Example usage:
 
@@ -41,9 +50,10 @@ class Shaped(TensorGenerator):
     ) -> None:
         super().__init__()
         self._generator = TensorGenerator.resolve(generator)
-        self._feature_size = (
-            (feature_size,) if isinstance(feature_size, int) else tuple(feature_size)
+        self._feature_size = validate_size(
+            (feature_size,) if isinstance(feature_size, numbers.Integral) else feature_size,
+            name="feature_size",
         )
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         return self._generator.generate((*size, *self._feature_size), rng=rng)

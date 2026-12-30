@@ -68,7 +68,7 @@ class Cauchy(TensorGenerator):
         validate_constant(self._scale, validate_all_finite, "scale")
         validate_constant_bounds(self._min_value, self._max_value)
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         loc = sample_float(self._loc, size, rng)
         scale = sample_float(self._scale, size, rng)
         return cauchy(
@@ -122,7 +122,7 @@ class HalfCauchy(TensorGenerator):
         validate_constant(self._scale, validate_all_finite, "scale")
         validate_constant_bounds(self._min_value, self._max_value)
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         scale = sample_float(self._scale, size, rng)
         return half_cauchy(
             scale,

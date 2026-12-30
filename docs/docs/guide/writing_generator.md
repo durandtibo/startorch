@@ -1,6 +1,7 @@
 # Writing a generator
 
-A tensor generator subclasses `TensorGenerator` and implements `generate`.
+A tensor generator subclasses `TensorGenerator` and implements `_generate`.
+`generate` checks the size first, so `_generate` receives a tuple of non-negative integers.
 Store each constructor argument `x` in `self._x`: the representation is built from them.
 
 The method has to follow these rules:
@@ -18,7 +19,7 @@ The method has to follow these rules:
 ...         super().__init__()
 ...         self._generator = TensorGenerator.resolve(generator)
 ...
-...     def generate(self, size, *, rng=None):
+...     def _generate(self, size, *, rng):
 ...         return self._generator.generate(size, rng=rng) ** 2
 >>> generator = Square(3.0)
 >>> generator
@@ -28,20 +29,20 @@ tensor([9., 9.])
 
 ```
 
-A generator that needs a time axis calls
-`startorch.utils.validation.validate_sequence_size(size)` first.
+A generator that needs a time axis subclasses `startorch.sequence.SequenceGenerator`: its size
+has at least 2 dimensions.
 
 A generator of independent examples subclasses `FlatExampleGenerator` and implements
-`_generate(num_examples, *, rng)`, which creates a flat batch: any `size` then works.
+`_generate_flat(num_examples, *, rng)`, which creates a flat batch: any `size` then works.
 
-An example generator subclasses `ExampleGenerator` and returns a dictionary whose values start
+An example generator subclasses `ExampleGenerator`, implements `_generate` and returns a dictionary whose values start
 with `size`.
 
 ```pycon
 >>> import torch
 >>> from startorch.example import ExampleGenerator
 >>> class Zeros(ExampleGenerator):
-...     def generate(self, size, *, rng=None):
+...     def _generate(self, size, *, rng):
 ...         return {"value": torch.zeros(size)}
 >>> Zeros().generate((2,))
 {'value': tensor([0., 0.])}

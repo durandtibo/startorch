@@ -6,8 +6,8 @@ __all__ = ["Cumsum"]
 
 from typing import TYPE_CHECKING
 
+from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import TensorGenerator
-from startorch.utils.validation import validate_sequence_size
 
 if TYPE_CHECKING:
     import torch
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Cumsum(TensorGenerator):
+class Cumsum(SequenceGenerator):
     r"""Implement a sequence generator that computes the cumulative sum
     over time of the values of a generator.
 
@@ -39,6 +39,5 @@ class Cumsum(TensorGenerator):
         super().__init__()
         self._generator = TensorGenerator.resolve(generator)
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        validate_sequence_size(size)
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         return self._generator.generate(size, rng=rng).cumsum(dim=1)

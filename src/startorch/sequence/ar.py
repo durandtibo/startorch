@@ -11,14 +11,15 @@ __all__ = ["AutoRegressive"]
 
 import torch
 
+from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import TensorGenerator, sample_int, validate_constant
-from startorch.utils.validation import validate_integer, validate_sequence_size
+from startorch.utils.validation import validate_integer
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class AutoRegressive(TensorGenerator):
+class AutoRegressive(SequenceGenerator):
     r"""Implement a sequence generator of auto-regressive processes.
 
     ``x[t] = clamp(sum(coefficient * x[t-order:t]) + noise[t])`` where
@@ -85,8 +86,7 @@ class AutoRegressive(TensorGenerator):
         validate_ge(warmup, 0, name="warmup")
         self._warmup = warmup
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        validate_sequence_size(size)
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         order = sample_int(self._order, rng, name="order", low=1)
         total = size[1] + order * self._warmup
         full_size = (size[0], total, *size[2:])

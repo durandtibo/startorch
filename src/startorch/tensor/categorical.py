@@ -57,7 +57,7 @@ class Multinomial(TensorGenerator):
         self._weights = to_tensor(weights).clone()
         self._probabilities = _prepare_probabilities(self._weights)
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         if math.prod(size) == 0:
             return torch.empty(size, dtype=torch.long, device=get_generator_device(rng))
         probabilities = self._probabilities.to(get_generator_device(rng) or "cpu")

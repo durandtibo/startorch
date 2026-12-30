@@ -65,7 +65,7 @@ class SwissRoll(FlatExampleGenerator):
         validate_isinstance(hole, bool, name="hole")
         self._hole = hole
 
-    def _generate(
+    def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
         device = get_generator_device(rng)

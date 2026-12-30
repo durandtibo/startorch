@@ -33,7 +33,7 @@ class Eye(TensorGenerator):
     ```
     """
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         _validate_square_size(size)
         eye = torch.eye(size[-1], device=get_generator_device(rng))
         return eye.expand(size).clone()
@@ -55,7 +55,7 @@ class Permutation(TensorGenerator):
     ```
     """
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         _validate_square_size(size)
         device = get_generator_device(rng)
         noise = torch.rand(size[:-1], generator=rng, device=device)

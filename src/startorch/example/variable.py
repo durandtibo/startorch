@@ -52,11 +52,11 @@ class VariableLength(ExampleGenerator):
         self._seq_len = TensorGenerator.resolve(seq_len)
         validate_constant(self._seq_len, partial(validate_integer, low=0), "seq_len")
 
-    def generate(
+    def _generate(
         self,
         size: Size,
         *,
-        rng: torch.Generator | None = None,
+        rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
         seq_len = sample_int(self._seq_len, rng, name="seq_len", low=0)
         return self._generator.generate((*size, seq_len), rng=rng)

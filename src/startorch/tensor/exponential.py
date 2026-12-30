@@ -63,7 +63,7 @@ class Exponential(TensorGenerator):
         validate_constant(self._rate, validate_all_finite, "rate")
         validate_constant_bounds(self._min_value, self._max_value)
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         rate = sample_float(self._rate, size, rng)
         return exponential(
             rate,
