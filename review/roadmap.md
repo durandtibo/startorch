@@ -261,3 +261,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Laplace              | #1077 |
 | Weibull              | #1078 |
 | Pareto               | #1079 |
+| MultivariateNormal   | #1081 |
