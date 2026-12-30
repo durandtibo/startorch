@@ -11,7 +11,7 @@ from coola.factory import OBJECT_TARGET
 
 import startorch
 from startorch import example, tensor, transformer
-from startorch.base import Configurable, _is_classmethod_factory
+from startorch.base import Configurable, _format_value, _has_configurable, _is_classmethod_factory
 from startorch.transformer import example as example_transformer
 
 CALLS: list[str] = []
@@ -63,29 +63,43 @@ class Variadic(Configurable):
 
 
 def test_configurable_repr() -> None:
-    assert repr(Point(1, 2.5)) == "Point(\n  (x): 1\n  (y): 2.5\n)"
+    assert repr(Point(1, 2.5)) == "Point(x=1, y=2.5)"
 
 
 def test_configurable_str() -> None:
-    assert str(Point(1, 2.5)) == "Point(\n  (x): 1\n  (y): 2.5\n)"
+    assert str(Point("abc")) == "Point(x='abc', y=0.0)"
 
 
 def test_configurable_repr_no_argument() -> None:
-    assert repr(NoArgument()) == "NoArgument(\n  \n)"
+    assert repr(NoArgument()) == "NoArgument()"
 
 
 def test_configurable_repr_variadic() -> None:
-    assert repr(Variadic(1, a=2)) == "Variadic(\n  \n)"
+    assert repr(Variadic(1, a=2)) == "Variadic()"
 
 
 def test_configurable_repr_nested() -> None:
-    assert repr(Point(Point(1), 2.0)) == (
-        "Point(\n  (x): Point(\n      (x): 1\n      (y): 0.0\n    )\n  (y): 2.0\n)"
+    assert repr(Point(Point(1), 2.0)) == "Point(\n  (x): Point(x=1, y=0.0)\n  (y): 2.0\n)"
+
+
+def test_configurable_repr_nested_sequence() -> None:
+    assert repr(Point([Point(1)])) == (
+        "Point(\n  (x): (\n      (0): Point(x=1, y=0.0)\n    )\n  (y): 0.0\n)"
     )
 
 
-def test_configurable_display_fields() -> None:
-    assert Point(1, 2.5)._display_fields() == {"x": 1, "y": 2.5}
+def test_configurable_str_nested() -> None:
+    assert str(Point(Point(1), 2.0)) == "Point(\n  (x): Point(x=1, y=0.0)\n  (y): 2.0\n)"
+
+
+def test_configurable_repr_multiline_value() -> None:
+    assert repr(Point(torch.eye(2))) == (
+        "Point(\n  (x): tensor([[1., 0.],\n            [0., 1.]])\n  (y): 0.0\n)"
+    )
+
+
+def test_configurable_get_repr_args() -> None:
+    assert Point(1, 2.5)._get_repr_args() == {"x": 1, "y": 2.5}
 
 
 def test_configurable_resolve_object() -> None:
@@ -100,7 +114,7 @@ def test_configurable_resolve_child_object() -> None:
 
 def test_configurable_resolve_config() -> None:
     point = Point.resolve({OBJECT_TARGET: f"{__name__}.Point", "x": 3})
-    assert point._display_fields() == {"x": 3, "y": 0.0}
+    assert point._get_repr_args() == {"x": 3, "y": 0.0}
 
 
 def test_configurable_resolve_function_with_return_annotation() -> None:
@@ -167,6 +181,40 @@ def test_is_classmethod_factory_other_class() -> None:
 @pytest.mark.parametrize("value", [1, None, {}, {"x": 1}, NoArgument()])
 def test_is_classmethod_factory_not_a_config(value: Any) -> None:
     assert not _is_classmethod_factory(value, Point)
+
+
+#######################################
+#     Tests for _has_configurable     #
+#######################################
+
+
+@pytest.mark.parametrize(
+    "value", [Point(1), [Point(1)], (1, Point(1)), {"a": Point(1)}, [{"a": (Point(1),)}]]
+)
+def test_has_configurable_true(value: Any) -> None:
+    assert _has_configurable(value)
+
+
+@pytest.mark.parametrize("value", [1, "abc", None, [], {}, [1, 2], {"a": 1}])
+def test_has_configurable_false(value: Any) -> None:
+    assert not _has_configurable(value)
+
+
+###################################
+#     Tests for _format_value     #
+###################################
+
+
+def test_format_value_scalar() -> None:
+    assert _format_value("abc") == "'abc'"
+
+
+def test_format_value_configurable() -> None:
+    assert _format_value(Point(1)) == "Point(x=1, y=0.0)"
+
+
+def test_format_value_dict() -> None:
+    assert _format_value({"a": Point(1)}) == "{\n    (a): Point(x=1, y=0.0)\n  }"
 
 
 ##############################################

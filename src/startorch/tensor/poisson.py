@@ -34,9 +34,7 @@ class Poisson(TensorGenerator):
     >>> from startorch.tensor import Poisson
     >>> generator = Poisson(rate=2.0)
     >>> generator
-    Poisson(
-      (rate): 2.0
-    )
+    Poisson(rate=2.0)
     >>> generator.generate((2, 6))
     tensor([[...]])
 
