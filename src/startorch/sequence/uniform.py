@@ -248,12 +248,14 @@ class RandLogUniformSequenceGenerator(BaseSequenceGenerator):
     values from a log-uniform distribution.
 
     Args:
-        low: The minimum value (inclusive).
+        low: The minimum value (inclusive). It has to be greater
+            than 0.
         high: The maximum value (exclusive).
         feature_size: The feature size.
 
     Raises:
-        ValueError: if ``high`` is lower than ``low``.
+        ValueError: if ``low`` is not greater than 0 or if ``high``
+            is lower than ``low``.
 
     Example usage:
 
@@ -277,6 +279,9 @@ class RandLogUniformSequenceGenerator(BaseSequenceGenerator):
         feature_size: tuple[int, ...] | list[int] | int = 1,
     ) -> None:
         super().__init__()
+        if low <= 0:
+            msg = f"low ({low}) has to be greater than 0"
+            raise ValueError(msg)
         self._low = float(low)
         if high < low:
             msg = f"high ({high}) has to be greater or equal to low ({low})"

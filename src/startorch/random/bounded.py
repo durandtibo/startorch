@@ -852,8 +852,8 @@ def rand_log_uniform(
             in the log space.
 
     Raises:
-        ValueError: if the ``low`` and  ``high`` parameters  are not
-            valid.
+        ValueError: if ``low`` is not greater than 0 or if ``high``
+            is lower than ``low``.
 
     Example usage:
 
@@ -865,6 +865,9 @@ def rand_log_uniform(
 
     ```
     """
+    if low <= 0:
+        msg = f"`low` ({low}) has to be greater than 0"
+        raise ValueError(msg)
     if high < low:
         msg = f"`high` ({high}) has to be greater or equal to `low` ({low})"
         raise ValueError(msg)
@@ -886,7 +889,8 @@ def log_uniform(
 
     Args:
         low: The minimum values (inclusive). It must be a
-            float tensor of shape ``(d0, d1, ..., dn)``.
+            float tensor of shape ``(d0, d1, ..., dn)`` with
+            positive values.
         high: The maximum values (exclusive). It must be a
             float tensor of shape ``(d0, d1, ..., dn)``.
         generator: An optional random generator.
@@ -897,8 +901,10 @@ def log_uniform(
             the minimum and maximum values are given as input.
 
     Raises:
-        ValueError: if the ``low`` and  ``high`` parameters  are not
-            valid.
+        ValueError: if the shapes of ``low`` and ``high`` are
+            different, if a value of ``low`` is not greater than 0 or
+            if a value of ``high`` is lower than the associated value
+            of ``low``.
 
     Example usage:
 
@@ -916,6 +922,9 @@ def log_uniform(
             f"low={low.shape}  high={high.shape}"
         )
         raise ValueError(msg)
+    if torch.any(low.le(0)):
+        msg = "Found at least one value in `low` that is not greater than 0 (received: {low})"
+        raise ValueError(msg.format(low=low))
     if torch.any(high.lt(low)):
         msg = (
             "Found at least one value in `low` that is higher than its associated "
