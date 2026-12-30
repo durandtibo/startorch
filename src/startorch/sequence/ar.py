@@ -11,7 +11,12 @@ __all__ = ["AutoRegressive"]
 import torch
 
 from startorch.sequence.base import SequenceGenerator
-from startorch.tensor.base import TensorGenerator, resolve_int, sample_int
+from startorch.tensor.base import (
+    TensorGenerator,
+    resolve_int,
+    resolve_parameter,
+    sample_int,
+)
 from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
@@ -42,8 +47,10 @@ class AutoRegressive(SequenceGenerator):
             discarded before the output.
 
     Raises:
-        ValueError: if ``order`` is lower than 1, ``max_abs_value`` is
-            not greater than 0 or ``warmup`` is negative.
+        ValueError: if a constant ``value``, ``coefficient`` or
+            ``noise`` is not finite, ``order`` is lower than 1,
+            ``max_abs_value`` is not greater than 0 or ``warmup`` is
+            negative.
 
     Example usage:
 
@@ -75,9 +82,9 @@ class AutoRegressive(SequenceGenerator):
         warmup: int = 10,
     ) -> None:
         super().__init__()
-        self._value = TensorGenerator.resolve(value)
-        self._coefficient = TensorGenerator.resolve(coefficient)
-        self._noise = TensorGenerator.resolve(noise)
+        self._value = resolve_parameter(value, "value")
+        self._coefficient = resolve_parameter(coefficient, "coefficient")
+        self._noise = resolve_parameter(noise, "noise")
         self._order = resolve_int(order, "order", low=1)
         validate_finite(max_abs_value, name="max_abs_value")
         validate_gt(max_abs_value, 0, name="max_abs_value")

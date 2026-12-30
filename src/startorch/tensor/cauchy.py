@@ -2,6 +2,8 @@ r"""Contain the tensor generators of the Cauchy family."""
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 __all__ = ["Cauchy", "HalfCauchy"]
 
 
@@ -79,6 +81,8 @@ class HalfCauchy(BoundedGenerator):
 
     ```
     """
+
+    _positive: ClassVar[bool] = True
 
     def __init__(
         self,

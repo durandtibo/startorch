@@ -33,9 +33,22 @@ def test_cat_generate_sampled_changepoint() -> None:
     assert torch.equal(generator.generate((1, 4)), torch.tensor([[0.0, 0.0, 1.0, 1.0]]))
 
 
-@pytest.mark.parametrize("changepoints", [[0, 10], [5, 5], [3, 1]])
+@pytest.mark.parametrize("changepoints", [[0, 10], [5, 5]])
 def test_cat_changepoint_outside_range(changepoints: list[int]) -> None:
     generator = Cat([0.0, 1.0, 2.0], changepoints=changepoints)
+    with pytest.raises(ValueError, match=r"A change point has to be in"):
+        generator.generate((1, 4))
+
+
+@pytest.mark.parametrize("changepoints", [[5, 2], [5, Integer(0, 3), 2]])
+def test_cat_decreasing_constant_changepoints(changepoints: list) -> None:
+    generators = [float(i) for i in range(len(changepoints) + 1)]
+    with pytest.raises(ValueError, match=r"The change points cannot decrease"):
+        Cat(generators, changepoints=changepoints)
+
+
+def test_cat_decreasing_sampled_changepoints() -> None:
+    generator = Cat([0.0, 1.0, 2.0], changepoints=[3, Integer(1, 2)])
     with pytest.raises(ValueError, match=r"A change point has to be in"):
         generator.generate((1, 4))
 

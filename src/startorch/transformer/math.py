@@ -5,7 +5,13 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
-from coola.validation import validate_finite, validate_ge, validate_int, validate_range
+from coola.validation import (
+    validate_finite,
+    validate_ge,
+    validate_int,
+    validate_number,
+    validate_range,
+)
 
 __all__ = ["Cast", "Clamp", "Logit", "Pow", "Round"]
 
@@ -26,6 +32,7 @@ class Clamp(TensorTransformer):
         max_value: The upper bound, or ``None``.
 
     Raises:
+        TypeError: if a bound is not a number (a ``bool`` is not).
         ValueError: if ``min_value`` and ``max_value`` are both
             ``None``, if one is ``nan`` or if ``min_value`` is higher
             than ``max_value``.
@@ -49,8 +56,10 @@ class Clamp(TensorTransformer):
             msg = "`min_value` and `max_value` cannot be both None"
             raise ValueError(msg)
         if min_value is not None:
+            validate_number(min_value, name="min_value")
             validate_ge(min_value, -math.inf, name="min_value")
         if max_value is not None:
+            validate_number(max_value, name="max_value")
             validate_ge(max_value, -math.inf if min_value is None else min_value, name="max_value")
         self._min_value = min_value
         self._max_value = max_value
@@ -165,6 +174,7 @@ class Logit(TensorTransformer):
     def __init__(self, *, eps: float | None = None) -> None:
         super().__init__()
         if eps is not None:
+            validate_number(eps, name="eps")
             validate_range(eps, 0.0, 0.5, name="eps")
         self._eps = eps
 

@@ -38,3 +38,8 @@ def test_fields_generate_same_random_seed(seed: int) -> None:
 def test_fields_no_generator() -> None:
     with pytest.raises(ValueError, match=r"generators must not be empty"):
         Fields({})
+
+
+def test_fields_not_a_mapping() -> None:
+    with pytest.raises(TypeError, match=r"generators must be"):
+        Fields([1, 2])

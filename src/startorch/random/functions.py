@@ -465,6 +465,8 @@ def log_normal(
     validate_all_finite(std, "std")
     if min_value is None and max_value is None:
         return normal(mean, std, rng=rng).exp()
+    if max_value is not None:
+        validate_positive(max_value, "max_value")
     low = torch.zeros_like(mean) if min_value is None else min_value
     high = torch.full_like(mean, math.inf) if max_value is None else max_value
     validate_same_shape(mean=mean, min_value=low, max_value=high)

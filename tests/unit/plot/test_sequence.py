@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
 from unittest.mock import Mock, patch
 
 import numpy as np
@@ -14,12 +15,16 @@ from startorch.plot.sequence import (
     _prepare_lines,
     _prepare_values,
     _scale_batch,
+    _validate_sizes,
 )
 from startorch.tensor import Full, Normal, TensorGenerator, Uniform
 from startorch.testing import matplotlib_available
 
 if module_available("matplotlib"):
     from matplotlib import pyplot as plt
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 ###################################
 #     Tests for hist_sequence     #
@@ -339,3 +344,30 @@ def test_scale_batch_asinh() -> None:
 def test_scale_batch_incorrect_scale() -> None:
     with pytest.raises(ValueError, match=r"scale must be one of"):
         _scale_batch(torch.arange(10).view(2, 5), scale="incorrect")
+
+
+@pytest.mark.parametrize("plot", [hist_sequence, plot_sequence])
+@pytest.mark.parametrize("name", ["seq_len", "batch_size", "num_batches", "feature_size"])
+@matplotlib_available
+def test_sequence_plot_incorrect_size(plot: Callable, name: str) -> None:
+    with pytest.raises(ValueError, match=rf"{name} must be greater than or equal to 1"):
+        plot(Full(1.0), **{name: 0})
+
+
+#####################################
+#     Tests for _validate_sizes     #
+#####################################
+
+
+def test_validate_sizes() -> None:
+    _validate_sizes(seq_len=1, batch_size=2)
+
+
+def test_validate_sizes_too_low() -> None:
+    with pytest.raises(ValueError, match=r"batch_size must be greater than or equal to 1"):
+        _validate_sizes(seq_len=1, batch_size=0)
+
+
+def test_validate_sizes_not_integer() -> None:
+    with pytest.raises(TypeError, match=r"seq_len must be"):
+        _validate_sizes(seq_len=1.0)

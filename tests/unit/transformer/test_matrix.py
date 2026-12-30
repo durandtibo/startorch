@@ -119,3 +119,25 @@ def test_mask_square_matrices_different_random_seeds() -> None:
         _mask_square_matrices(torch.ones(5, 5), 2, rng=make_torch_generator(1)),
         _mask_square_matrices(torch.ones(5, 5), 2, rng=make_torch_generator(2)),
     )
+
+
+@pytest.mark.parametrize("dtype", [torch.long, torch.bool])
+def test_normalize_transform_not_floating(dtype: torch.dtype) -> None:
+    with pytest.raises(TypeError, match=r"Expected a floating tensor"):
+        Normalize().transform(torch.ones(2, 3, dtype=dtype))
+
+
+@pytest.mark.parametrize(("shape", "dim"), [((2, 3), 2), ((2, 3), -3), ((), -1)])
+def test_normalize_transform_incorrect_dim(shape: tuple[int, ...], dim: int) -> None:
+    with pytest.raises(ValueError, match=r"dim.*range"):
+        Normalize(dim=dim).transform(torch.ones(shape))
+
+
+@pytest.mark.parametrize("dim", [0, -2])
+def test_normalize_transform_boundary_dim(dim: int) -> None:
+    assert Normalize(dim=dim).transform(torch.ones(2, 3)).equal(torch.full((2, 3), 0.5))
+
+
+def test_normalize_incorrect_p_type() -> None:
+    with pytest.raises(TypeError, match=r"p must be a real number"):
+        Normalize(p=True)

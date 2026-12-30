@@ -392,3 +392,14 @@ def test_moons_make_curves() -> None:
     assert objects_are_equal(
         (first, second), (torch.tensor([[1.0, 0.0]]), torch.tensor([[0.0, 0.5]]))
     )
+
+
+@pytest.mark.parametrize("cls", [CirclesClassification, MoonsClassification])
+def test_two_curves_classification_bool_ratio(cls: type) -> None:
+    with pytest.raises(TypeError, match=r"ratio must be a real number"):
+        cls(ratio=False)
+
+
+def test_circles_classification_bool_factor() -> None:
+    with pytest.raises(TypeError, match=r"factor must be a real number"):
+        CirclesClassification(factor=False)

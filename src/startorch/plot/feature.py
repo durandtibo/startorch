@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from coola.utils.array import to_array
 from coola.utils.imports import check_package, module_available
+from coola.validation import validate_ge, validate_int
 
 if module_available("matplotlib"):
     from matplotlib import pyplot as plt
@@ -48,6 +49,8 @@ def hist_feature(
         ``matplotlib.pyplot.Figure``: The generated figure.
 
     Raises:
+        TypeError: if ``ncols`` is not an integer.
+        ValueError: if ``ncols`` is lower than 1
         ValueError: if the ``features`` shape is invalid
         ValueError: if ``features`` and ``feature_names`` are not
             consistent
@@ -63,6 +66,8 @@ def hist_feature(
     ```
     """
     check_package("matplotlib")
+    validate_int(ncols, name="ncols")
+    validate_ge(ncols, 1, name="ncols")
     features, feature_names = _prepare_features(features, feature_names)
     feature_size = features.shape[1]
 

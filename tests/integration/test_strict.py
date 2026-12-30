@@ -1,0 +1,144 @@
+r"""Check that a constant parameter that is not finite is rejected at
+construction, for every generator."""
+
+from __future__ import annotations
+
+import math
+from typing import TYPE_CHECKING
+
+import pytest
+
+from startorch import example, sequence, tensor
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+NAN = math.nan
+UNIFORM = tensor.Uniform()
+FIELDS = example.Fields({"a": UNIFORM})
+AR = {"value": 1.0, "coefficient": 1.0, "noise": 0.0, "order": 1, "max_abs_value": 1.0}
+
+# Each entry builds a generator with ``nan`` for one constant numeric argument.
+CASES: dict[str, Callable[[], object]] = {
+    "tensor.AsinhUniform.low": lambda: tensor.AsinhUniform(NAN, 1.0),
+    "tensor.AsinhUniform.high": lambda: tensor.AsinhUniform(0.0, NAN),
+    "tensor.Cauchy.loc": lambda: tensor.Cauchy(loc=NAN),
+    "tensor.Cauchy.scale": lambda: tensor.Cauchy(scale=NAN),
+    "tensor.Cauchy.min_value": lambda: tensor.Cauchy(min_value=NAN),
+    "tensor.Cauchy.max_value": lambda: tensor.Cauchy(max_value=NAN),
+    "tensor.Choice.weights": lambda: tensor.Choice([1.0], weights=[NAN]),
+    "tensor.Exponential.rate": lambda: tensor.Exponential(rate=NAN),
+    "tensor.Exponential.min_value": lambda: tensor.Exponential(min_value=NAN),
+    "tensor.Exponential.max_value": lambda: tensor.Exponential(max_value=NAN),
+    "tensor.HalfCauchy.scale": lambda: tensor.HalfCauchy(scale=NAN),
+    "tensor.HalfCauchy.min_value": lambda: tensor.HalfCauchy(min_value=NAN),
+    "tensor.HalfCauchy.max_value": lambda: tensor.HalfCauchy(max_value=NAN),
+    "tensor.HalfNormal.std": lambda: tensor.HalfNormal(std=NAN),
+    "tensor.HalfNormal.min_value": lambda: tensor.HalfNormal(min_value=NAN),
+    "tensor.HalfNormal.max_value": lambda: tensor.HalfNormal(max_value=NAN),
+    "tensor.Integer.low": lambda: tensor.Integer(NAN, 1),
+    "tensor.Integer.high": lambda: tensor.Integer(0, NAN),
+    "tensor.Linear.slope": lambda: tensor.Linear(1.0, NAN, 0.0),
+    "tensor.Linear.intercept": lambda: tensor.Linear(1.0, 1.0, NAN),
+    "tensor.LogNormal.mean": lambda: tensor.LogNormal(mean=NAN),
+    "tensor.LogNormal.std": lambda: tensor.LogNormal(std=NAN),
+    "tensor.LogNormal.min_value": lambda: tensor.LogNormal(min_value=NAN),
+    "tensor.LogNormal.max_value": lambda: tensor.LogNormal(max_value=NAN),
+    "tensor.LogUniform.low": lambda: tensor.LogUniform(NAN, 1.0),
+    "tensor.LogUniform.high": lambda: tensor.LogUniform(1.0, NAN),
+    "tensor.Multinomial.weights": lambda: tensor.Multinomial([NAN]),
+    "tensor.Normal.mean": lambda: tensor.Normal(mean=NAN),
+    "tensor.Normal.std": lambda: tensor.Normal(std=NAN),
+    "tensor.Normal.min_value": lambda: tensor.Normal(min_value=NAN),
+    "tensor.Normal.max_value": lambda: tensor.Normal(max_value=NAN),
+    "tensor.Poisson.rate": lambda: tensor.Poisson(rate=NAN),
+    "tensor.Shaped.feature_size": lambda: tensor.Shaped(UNIFORM, NAN),
+    "tensor.SineWave.frequency": lambda: tensor.SineWave(1.0, NAN, 0.0, 1.0),
+    "tensor.SineWave.phase": lambda: tensor.SineWave(1.0, 1.0, NAN, 1.0),
+    "tensor.SineWave.amplitude": lambda: tensor.SineWave(1.0, 1.0, 0.0, NAN),
+    "tensor.Uniform.low": lambda: tensor.Uniform(low=NAN),
+    "tensor.Uniform.high": lambda: tensor.Uniform(high=NAN),
+    "sequence.AutoRegressive.value": lambda: sequence.AutoRegressive(**AR | {"value": NAN}),
+    "sequence.AutoRegressive.coefficient": lambda: sequence.AutoRegressive(
+        **AR | {"coefficient": NAN}
+    ),
+    "sequence.AutoRegressive.noise": lambda: sequence.AutoRegressive(**AR | {"noise": NAN}),
+    "sequence.AutoRegressive.order": lambda: sequence.AutoRegressive(**AR | {"order": NAN}),
+    "sequence.AutoRegressive.max_abs_value": lambda: sequence.AutoRegressive(
+        **AR | {"max_abs_value": NAN}
+    ),
+    "sequence.AutoRegressive.warmup": lambda: sequence.AutoRegressive(**AR, warmup=NAN),
+    "sequence.Cat.changepoints": lambda: sequence.Cat([1.0, 2.0], changepoints=[NAN]),
+    "sequence.Markov.transition": lambda: sequence.Markov([[NAN]]),
+    "sequence.Markov.init": lambda: sequence.Markov([[1.0]], init=[NAN]),
+    "sequence.Markov.num_states": lambda: sequence.Markov(UNIFORM, num_states=NAN),
+    "sequence.Periodic.period": lambda: sequence.Periodic(UNIFORM, period=NAN),
+    "sequence.Wiener.std": lambda: sequence.Wiener(std=NAN),
+    "example.BlobsClassification.centers": lambda: example.BlobsClassification([[NAN]]),
+    "example.BlobsClassification.cluster_std": lambda: example.BlobsClassification(
+        [[0.0]], cluster_std=NAN
+    ),
+    "example.Choice.weights": lambda: example.Choice([FIELDS], weights=[NAN]),
+    "example.CirclesClassification.noise_std": lambda: example.CirclesClassification(noise_std=NAN),
+    "example.CirclesClassification.factor": lambda: example.CirclesClassification(factor=NAN),
+    "example.CirclesClassification.ratio": lambda: example.CirclesClassification(ratio=NAN),
+    "example.Friedman1Regression.feature_size": lambda: example.Friedman1Regression(
+        feature_size=NAN
+    ),
+    "example.Friedman1Regression.noise_std": lambda: example.Friedman1Regression(noise_std=NAN),
+    "example.Friedman2Regression.feature_size": lambda: example.Friedman2Regression(
+        feature_size=NAN
+    ),
+    "example.Friedman2Regression.noise_std": lambda: example.Friedman2Regression(noise_std=NAN),
+    "example.Friedman3Regression.feature_size": lambda: example.Friedman3Regression(
+        feature_size=NAN
+    ),
+    "example.Friedman3Regression.noise_std": lambda: example.Friedman3Regression(noise_std=NAN),
+    "example.HypercubeClassification.num_classes": lambda: example.HypercubeClassification(
+        num_classes=NAN
+    ),
+    "example.HypercubeClassification.feature_size": lambda: example.HypercubeClassification(
+        feature_size=NAN
+    ),
+    "example.HypercubeClassification.noise_std": lambda: example.HypercubeClassification(
+        noise_std=NAN
+    ),
+    "example.LinearRegression.weights": lambda: example.LinearRegression(weights=[NAN]),
+    "example.LinearRegression.bias": lambda: example.LinearRegression(weights=[1.0], bias=NAN),
+    "example.LinearRegression.noise_std": lambda: example.LinearRegression(
+        weights=[1.0], noise_std=NAN
+    ),
+    "example.MoonsClassification.noise_std": lambda: example.MoonsClassification(noise_std=NAN),
+    "example.MoonsClassification.ratio": lambda: example.MoonsClassification(ratio=NAN),
+    "example.Periodic.period": lambda: example.Periodic(FIELDS, period=NAN),
+    "example.SparseUncorrelated.feature_size": lambda: example.SparseUncorrelated(feature_size=NAN),
+    "example.SparseUncorrelated.noise_std": lambda: example.SparseUncorrelated(noise_std=NAN),
+    "example.SwissRoll.noise_std": lambda: example.SwissRoll(noise_std=NAN),
+    "example.SwissRoll.spin": lambda: example.SwissRoll(spin=NAN),
+    "example.VariableLength.seq_len": lambda: example.VariableLength(FIELDS, seq_len=NAN),
+}
+
+# The classes without a numeric parameter: their arguments are data, children or flags.
+WITHOUT_PARAMETER = {
+    "tensor": {"Add", "Div", "Eye", "Fmod", "Full", "Mul", "Permutation", "Sub", "Transform"}
+    | {"TensorGenerator", "Vanilla"},
+    "sequence": {"Arange", "Constant", "Cumsum", "SequenceGenerator", "Sort"},
+    "example": {"ExampleGenerator", "Fields", "FlatExampleGenerator", "Merge", "Transform"}
+    | {"Union", "Vanilla"},
+}
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_nan_parameter_raises_at_construction(name: str) -> None:
+    with pytest.raises(
+        (TypeError, ValueError), match=r"nan|finite|integer|must be an int|weights|greater"
+    ):
+        CASES[name]()
+
+
+@pytest.mark.parametrize("module", [tensor, sequence, example])
+def test_every_generator_is_checked(module: object) -> None:
+    package = module.__name__.rsplit(".", maxsplit=1)[-1]
+    checked = {name.split(".")[1] for name in CASES if name.startswith(f"{package}.")}
+    classes = {name for name in module.__all__ if isinstance(getattr(module, name), type)}
+    assert classes == checked | WITHOUT_PARAMETER[package]

@@ -5,8 +5,9 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch import constants as ct
-from startorch.example import Merge, Vanilla
+from startorch.example import Fields, Merge, Vanilla
 from startorch.example.merge import _merge_by_time
+from startorch.tensor import Shaped, Uniform
 
 ###########################
 #     Tests for Merge     #
@@ -187,3 +188,15 @@ def test_merge_by_time_different_keys() -> None:
         _merge_by_time(
             [{ct.TIME: torch.zeros(1, 2)}, {ct.TIME: torch.zeros(1, 2), "a": torch.zeros(1, 2)}]
         )
+
+
+@pytest.mark.parametrize("feature_size", [(2,), (3, 1), ()])
+def test_merge_different_feature_shapes(feature_size: tuple[int, ...]) -> None:
+    generator = Merge(
+        [
+            Fields({"time": Shaped(Uniform(), 1), "value": Shaped(Uniform(), 3)}),
+            Fields({"time": Shaped(Uniform(), 1), "value": Shaped(Uniform(), feature_size)}),
+        ]
+    )
+    with pytest.raises(ValueError, match=r"different feature shapes for 'value'"):
+        generator.generate((2, 4))

@@ -10,7 +10,17 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.tensor import Full, TensorGenerator, Uniform
+from startorch.tensor import (
+    Cauchy,
+    Exponential,
+    Full,
+    HalfCauchy,
+    HalfNormal,
+    LogNormal,
+    Normal,
+    TensorGenerator,
+    Uniform,
+)
 from startorch.tensor.base import (
     BoundedGenerator,
     _validate_fill_value,
@@ -368,3 +378,15 @@ def test_bounded_generator_draw_order() -> None:
 def test_bounded_generator_incorrect_bounds() -> None:
     with pytest.raises(ValueError, match=r"`min_value` that is higher"):
         BoundedGenerator(Mock(), [], min_value=2.0, max_value=1.0)
+
+
+@pytest.mark.parametrize("cls", [Exponential, HalfCauchy, HalfNormal, LogNormal])
+@pytest.mark.parametrize("max_value", [0.0, -1.0])
+def test_bounded_generator_positive_law_incorrect_max_value(cls: type, max_value: float) -> None:
+    with pytest.raises(ValueError, match=r"`max_value` values have to be greater than 0"):
+        cls(max_value=max_value)
+
+
+@pytest.mark.parametrize("cls", [Cauchy, Normal])
+def test_bounded_generator_negative_max_value(cls: type) -> None:
+    assert cls(max_value=-1.0).generate((4,)).max() <= -1.0

@@ -9,7 +9,7 @@ import math
 from abc import ABC, abstractmethod
 
 import torch
-from coola.validation import validate_isinstance, validate_range
+from coola.validation import validate_isinstance, validate_number, validate_range
 
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
@@ -42,6 +42,7 @@ class _TwoCurvesClassification(FlatExampleGenerator, ABC):
         validate_isinstance(shuffle, bool, name="shuffle")
         self._shuffle = shuffle
         self._noise_std = validate_noise_std(noise_std)
+        validate_number(ratio, name="ratio")
         validate_range(ratio, 0.0, 1.0, high_inclusive=False, name="ratio")
         self._ratio = float(ratio)
 
@@ -127,6 +128,7 @@ class CirclesClassification(_TwoCurvesClassification):
         ratio: float = 0.5,
     ) -> None:
         super().__init__(shuffle=shuffle, noise_std=noise_std, ratio=ratio)
+        validate_number(factor, name="factor")
         validate_range(factor, 0.0, 1.0, high_inclusive=False, name="factor")
         self._factor = float(factor)
 

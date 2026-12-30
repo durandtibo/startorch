@@ -875,3 +875,9 @@ def test_poisson_same_random_seed() -> None:
 def test_poisson_incorrect_rate(rate: float) -> None:
     with pytest.raises(ValueError, match=r"All the `rate` values have to be greater than 0"):
         poisson(torch.tensor([1.0, rate]))
+
+
+@pytest.mark.parametrize("max_value", [0.0, -1.0])
+def test_log_normal_not_positive_max_value(max_value: float) -> None:
+    with pytest.raises(ValueError, match=r"`max_value` values have to be greater than 0"):
+        log_normal(torch.zeros(3), torch.ones(3), max_value=torch.full((3,), max_value))

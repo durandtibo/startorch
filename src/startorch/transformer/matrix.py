@@ -2,7 +2,13 @@ r"""Contain the transformers of matrices."""
 
 from __future__ import annotations
 
-from coola.validation import validate_ge, validate_gt, validate_int
+from coola.validation import (
+    validate_ge,
+    validate_gt,
+    validate_int,
+    validate_number,
+    validate_range,
+)
 
 __all__ = ["MaskSquare", "Normalize"]
 
@@ -26,7 +32,11 @@ class Normalize(TensorTransformer):
         dim: The dimension to normalize.
 
     Raises:
-        ValueError: if ``p`` is not greater than 0.
+        TypeError: if ``p`` is not a number or ``dim`` is not an
+            integer, or at transformation if the tensor is not a
+            floating tensor.
+        ValueError: if ``p`` is not greater than 0, or at
+            transformation if the tensor has no dimension ``dim``.
 
     Example usage:
 
@@ -44,6 +54,7 @@ class Normalize(TensorTransformer):
 
     def __init__(self, *, p: float = 1.0, dim: int = -1) -> None:
         super().__init__()
+        validate_number(p, name="p")
         validate_gt(p, 0, name="p")
         validate_int(dim, name="dim")
         self._p = p
@@ -56,6 +67,10 @@ class Normalize(TensorTransformer):
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
+        if not (tensor.is_floating_point() or tensor.is_complex()):
+            msg = f"Expected a floating tensor but received {tensor.dtype}"
+            raise TypeError(msg)
+        validate_range(self._dim, -tensor.ndim, tensor.ndim - 1, name="dim")
         return functional.normalize(tensor, p=self._p, dim=self._dim)
 
 

@@ -2,18 +2,17 @@ r"""Contain the example generator that generates one tensor per key."""
 
 from __future__ import annotations
 
-from coola.validation import validate_not_empty
+from coola.validation import validate_isinstance, validate_not_empty
 
 __all__ = ["Fields"]
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from startorch.example.base import ExampleGenerator
 from startorch.tensor.base import TensorGenerator
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     import torch
 
     from startorch.utils.typing import Size
@@ -29,6 +28,7 @@ class Fields(ExampleGenerator):
             ``startorch.tensor.Shaped`` to add feature dimensions.
 
     Raises:
+        TypeError: if ``generators`` is not a mapping.
         ValueError: if there is no generator.
 
     Example usage:
@@ -47,6 +47,7 @@ class Fields(ExampleGenerator):
 
     def __init__(self, generators: Mapping[str, TensorGenerator | dict | float]) -> None:
         super().__init__()
+        validate_isinstance(generators, Mapping, name="generators")
         validate_not_empty(generators, name="generators")
         self._generators = {
             key: TensorGenerator.resolve(generator) for key, generator in generators.items()
