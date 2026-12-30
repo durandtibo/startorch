@@ -158,6 +158,7 @@ EXAMPLE_GENERATORS = {
     "example.MultiLabel": {},
     "example.Arithmetic": {},
     "example.Ranking": {},
+    "example.Lorenz": {},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -688,6 +689,7 @@ POSITIONAL_PARAMETERS = {
     "example.Arithmetic": [],
     "sequence.HawkesProcess": [],
     "example.Ranking": [],
+    "example.Lorenz": [],
 }
 
 
