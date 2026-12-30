@@ -33,6 +33,9 @@ tensor([9., 9.])
 A generator that needs a time axis calls
 `startorch.utils.validation.validate_sequence_size(size)` first.
 
+A generator of independent examples subclasses `FlatExampleGenerator` and implements
+`_generate(num_examples, *, rng)`, which creates a flat batch: any `size` then works.
+
 An example generator subclasses `ExampleGenerator` and returns a dictionary whose values start
 with `size`.
 

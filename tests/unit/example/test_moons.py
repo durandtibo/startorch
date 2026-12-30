@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-from unittest.mock import patch
-
 import pytest
 import torch
 from coola.equality import objects_are_equal
 
 from startorch import constants as ct
-from startorch.example import MoonsClassification, make_moons_classification
+from startorch.example import MoonsClassification
 from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
@@ -75,66 +73,8 @@ def test_moons_classification_generate_different_random_seeds(noise_std: float) 
     )
 
 
-@pytest.mark.parametrize(
-    ("batch_size", "noise_std", "ratio", "shuffle", "rng"),
-    [
-        (2, 0.0, 0.5, True, None),
-        (4, 0.5, 0.2, False, get_torch_generator(1)),
-    ],
-)
-def test_moons_classification_generate_mock(
-    batch_size: int,
-    noise_std: float,
-    ratio: float,
-    shuffle: bool,
-    rng: torch.Generator | None,
-) -> None:
-    generator = MoonsClassification(noise_std=noise_std, shuffle=shuffle, ratio=ratio)
-    with patch("startorch.example.moons.make_moons_classification") as make_mock:
-        generator.generate((batch_size,), rng=rng)
-        make_mock.assert_called_once_with(
-            num_examples=batch_size,
-            shuffle=shuffle,
-            noise_std=noise_std,
-            ratio=ratio,
-            rng=rng,
-        )
-
-
-###############################################
-#     Tests for make_moons_classification     #
-###############################################
-
-
-@pytest.mark.parametrize("num_examples", [0, -1])
-def test_make_moons_classification_incorrect_num_examples(num_examples: int) -> None:
-    with pytest.raises(
-        ValueError,
-        match=r"num_examples must be greater than or equal to 1",
-    ):
-        make_moons_classification(num_examples=num_examples)
-
-
-@pytest.mark.parametrize("noise_std", [-1, -4.2])
-def test_make_moons_classification_incorrect_noise_std(noise_std: float) -> None:
-    with pytest.raises(
-        ValueError,
-        match=r"noise_std must be greater than or equal to 0",
-    ):
-        make_moons_classification(noise_std=noise_std)
-
-
-@pytest.mark.parametrize("ratio", [-0.1, 1.0, 2.0])
-def test_make_moons_classification_incorrect_ratio(ratio: float) -> None:
-    with pytest.raises(
-        ValueError,
-        match=r"ratio must be in the range \[0\.0, 1\.0\)",
-    ):
-        make_moons_classification(ratio=ratio)
-
-
-def test_make_moons_classification() -> None:
-    data = make_moons_classification(num_examples=100)
+def test_moons_classification() -> None:
+    data = MoonsClassification().generate((100,))
     assert isinstance(data, dict)
     assert len(data) == 2
     targets = data[ct.TARGET]
@@ -153,8 +93,8 @@ def test_make_moons_classification() -> None:
     assert features.max() <= 2.0
 
 
-def test_make_moons_classification_shuffle_false() -> None:
-    data = make_moons_classification(num_examples=10, shuffle=False)
+def test_moons_classification_shuffle_false() -> None:
+    data = MoonsClassification(shuffle=False).generate((10,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert objects_are_equal(
@@ -169,8 +109,8 @@ def test_make_moons_classification_shuffle_false() -> None:
     assert features.max() <= 2.0
 
 
-def test_make_moons_classification_ratio_0_2() -> None:
-    data = make_moons_classification(num_examples=10, shuffle=False, ratio=0.2)
+def test_moons_classification_ratio_0_2() -> None:
+    data = MoonsClassification(shuffle=False, ratio=0.2).generate((10,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert objects_are_equal(data[ct.TARGET], torch.tensor([0, 0, 1, 1, 1, 1, 1, 1, 1, 1]))
@@ -184,8 +124,8 @@ def test_make_moons_classification_ratio_0_2() -> None:
 
 
 @pytest.mark.parametrize("num_examples", SIZES)
-def test_make_moons_classification_num_examples(num_examples: int) -> None:
-    data = make_moons_classification(num_examples=num_examples)
+def test_moons_classification_num_examples(num_examples: int) -> None:
+    data = MoonsClassification().generate((num_examples,))
     assert len(data) == 2
     assert data[ct.TARGET].shape[0] == num_examples
     assert data[ct.FEATURE].shape[0] == num_examples
@@ -193,37 +133,25 @@ def test_make_moons_classification_num_examples(num_examples: int) -> None:
 
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
 @pytest.mark.parametrize("shuffle", [True, False])
-def test_make_moons_classification_same_random_seed(noise_std: float, shuffle: bool) -> None:
+def test_moons_classification_same_random_seed(noise_std: float, shuffle: bool) -> None:
     assert objects_are_equal(
-        make_moons_classification(
-            num_examples=64,
-            noise_std=noise_std,
-            shuffle=shuffle,
-            rng=get_torch_generator(1),
+        MoonsClassification(noise_std=noise_std, shuffle=shuffle).generate(
+            (64,), rng=get_torch_generator(1)
         ),
-        make_moons_classification(
-            num_examples=64,
-            noise_std=noise_std,
-            shuffle=shuffle,
-            rng=get_torch_generator(1),
+        MoonsClassification(noise_std=noise_std, shuffle=shuffle).generate(
+            (64,), rng=get_torch_generator(1)
         ),
     )
 
 
 @pytest.mark.parametrize(("shuffle", "noise_std"), [(True, 0.0), (True, 1.0), (False, 1.0)])
-def test_make_moons_classification_different_random_seeds(shuffle: bool, noise_std: float) -> None:
+def test_moons_classification_different_random_seeds(shuffle: bool, noise_std: float) -> None:
     assert not objects_are_equal(
-        make_moons_classification(
-            num_examples=64,
-            noise_std=noise_std,
-            shuffle=shuffle,
-            rng=get_torch_generator(1),
+        MoonsClassification(noise_std=noise_std, shuffle=shuffle).generate(
+            (64,), rng=get_torch_generator(1)
         ),
-        make_moons_classification(
-            num_examples=64,
-            noise_std=noise_std,
-            shuffle=shuffle,
-            rng=get_torch_generator(2),
+        MoonsClassification(noise_std=noise_std, shuffle=shuffle).generate(
+            (64,), rng=get_torch_generator(2)
         ),
     )
 
@@ -231,3 +159,9 @@ def test_make_moons_classification_different_random_seeds(shuffle: bool, noise_s
 def test_moons_incorrect_shuffle() -> None:
     with pytest.raises(TypeError, match=r"shuffle must be"):
         MoonsClassification(shuffle="no")
+
+
+@pytest.mark.parametrize("size", [(0,), (2, 0), (4,), (2, 3)])
+def test_moons_classification_generate_size(size: tuple[int, ...]) -> None:
+    data = MoonsClassification(noise_std=0.1).generate(size)
+    assert all(value.shape[: len(size)] == size for value in data.values())

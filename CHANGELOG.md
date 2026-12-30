@@ -33,6 +33,8 @@ there is one class for each behaviour.
 | `tensor.base.check_constant`, `draw_float`, `tensor.utils.check_constant_bounds`          | `validate_constant`, `sample_float`, `validate_constant_bounds` |
 | `transformer.utils.check_input_keys`                                                      | `validate_keys`                                                 |
 | `utils.seed.setup_torch_generator`                                                        | removed                                                         |
+| `example.make_<name>(num_examples=n, ...)`                                                | `example.<Name>(...).generate((n,), rng=rng)`                   |
+| `example.regression.get_uniform_weights`                                                  | `LinearRegression.create_uniform_weights`                       |
 | `startorch.base.is_config`                                                                | `coola.factory.is_object_config`                                |
 | `generator=` in `startorch.random` and `make_*`                                           | `rng=`                                                          |
 
@@ -68,4 +70,5 @@ there is one class for each behaviour.
 - Non-finite parameters, fractional integers, negative change points, unknown `Fields` keys, empty
   collections and non-`bool` options raise instead of being accepted.
 - Every real number (NumPy scalars included) is accepted as a generator argument.
+- The datasets accept any size, including 0 examples.
 - The outputs for a given seed differ from the previous release.

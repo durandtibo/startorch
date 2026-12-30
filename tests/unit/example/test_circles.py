@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-from unittest.mock import patch
-
 import pytest
 import torch
 from coola.equality import objects_are_equal
 
 from startorch import constants as ct
-from startorch.example import CirclesClassification, make_circles_classification
+from startorch.example import CirclesClassification
 from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
@@ -74,80 +72,8 @@ def test_circles_classification_generate_different_random_seeds(noise_std: float
     )
 
 
-@pytest.mark.parametrize(
-    ("batch_size", "noise_std", "ratio", "factor", "shuffle", "rng"),
-    [
-        (2, 0.0, 0.5, 0.8, True, None),
-        (4, 0.5, 0.2, 0.5, False, get_torch_generator(1)),
-    ],
-)
-def test_circles_classification_generate_mock(
-    *,
-    batch_size: int,
-    noise_std: float,
-    factor: float,
-    ratio: float,
-    shuffle: bool,
-    rng: torch.Generator | None,
-) -> None:
-    generator = CirclesClassification(
-        noise_std=noise_std, shuffle=shuffle, ratio=ratio, factor=factor
-    )
-    with patch("startorch.example.circles.make_circles_classification") as make_mock:
-        generator.generate((batch_size,), rng=rng)
-        make_mock.assert_called_once_with(
-            num_examples=batch_size,
-            shuffle=shuffle,
-            noise_std=noise_std,
-            factor=factor,
-            ratio=ratio,
-            rng=rng,
-        )
-
-
-#################################################
-#     Tests for make_circles_classification     #
-#################################################
-
-
-@pytest.mark.parametrize("num_examples", [0, -1])
-def test_make_circles_classification_incorrect_num_examples(num_examples: int) -> None:
-    with pytest.raises(
-        ValueError,
-        match=r"num_examples must be greater than or equal to 1",
-    ):
-        make_circles_classification(num_examples=num_examples)
-
-
-@pytest.mark.parametrize("noise_std", [-1, -4.2])
-def test_make_circles_classification_incorrect_noise_std(noise_std: float) -> None:
-    with pytest.raises(
-        ValueError,
-        match=r"noise_std must be greater than or equal to 0",
-    ):
-        make_circles_classification(noise_std=noise_std)
-
-
-@pytest.mark.parametrize("factor", [-0.1, 1.0, 2.0])
-def test_make_circles_classification_incorrect_factor(factor: float) -> None:
-    with pytest.raises(
-        ValueError,
-        match=r"factor must be in the range \[0\.0, 1\.0\)",
-    ):
-        make_circles_classification(factor=factor)
-
-
-@pytest.mark.parametrize("ratio", [-0.1, 1.0, 2.0])
-def test_make_circles_classification_incorrect_ratio(ratio: float) -> None:
-    with pytest.raises(
-        ValueError,
-        match=r"ratio must be in the range \[0\.0, 1\.0\)",
-    ):
-        make_circles_classification(ratio=ratio)
-
-
-def test_make_circles_classification() -> None:
-    data = make_circles_classification(num_examples=100)
+def test_circles_classification() -> None:
+    data = CirclesClassification().generate((100,))
     assert isinstance(data, dict)
     assert len(data) == 2
     targets = data[ct.TARGET]
@@ -166,8 +92,8 @@ def test_make_circles_classification() -> None:
     assert features.max() <= 1.0
 
 
-def test_make_circles_classification_shuffle_false() -> None:
-    data = make_circles_classification(num_examples=10, shuffle=False)
+def test_circles_classification_shuffle_false() -> None:
+    data = CirclesClassification(shuffle=False).generate((10,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert objects_are_equal(data[ct.TARGET], torch.tensor([0, 0, 0, 0, 0, 1, 1, 1, 1, 1]))
@@ -181,8 +107,8 @@ def test_make_circles_classification_shuffle_false() -> None:
 
 
 @pytest.mark.parametrize("factor", [0.2, 0.5, 0.8])
-def test_make_circles_classification_factor(factor: float) -> None:
-    data = make_circles_classification(num_examples=100, factor=factor)
+def test_circles_classification_factor(factor: float) -> None:
+    data = CirclesClassification(factor=factor).generate((100,))
     assert isinstance(data, dict)
     assert len(data) == 2
     targets = data[ct.TARGET]
@@ -202,45 +128,35 @@ def test_make_circles_classification_factor(factor: float) -> None:
 
 
 @pytest.mark.parametrize("num_examples", SIZES)
-def test_make_circles_classification_num_examples(num_examples: int) -> None:
-    data = make_circles_classification(num_examples=num_examples)
+def test_circles_classification_num_examples(num_examples: int) -> None:
+    data = CirclesClassification().generate((num_examples,))
     assert len(data) == 2
     assert data[ct.TARGET].shape[0] == num_examples
     assert data[ct.FEATURE].shape[0] == num_examples
 
 
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
-def test_make_circles_classification_same_random_seed(noise_std: float) -> None:
+def test_circles_classification_same_random_seed(noise_std: float) -> None:
     assert objects_are_equal(
-        make_circles_classification(
-            num_examples=64,
-            noise_std=noise_std,
-            rng=get_torch_generator(1),
-        ),
-        make_circles_classification(
-            num_examples=64,
-            noise_std=noise_std,
-            rng=get_torch_generator(1),
-        ),
+        CirclesClassification(noise_std=noise_std).generate((64,), rng=get_torch_generator(1)),
+        CirclesClassification(noise_std=noise_std).generate((64,), rng=get_torch_generator(1)),
     )
 
 
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
-def test_make_circles_classification_different_random_seeds(noise_std: float) -> None:
+def test_circles_classification_different_random_seeds(noise_std: float) -> None:
     assert not objects_are_equal(
-        make_circles_classification(
-            num_examples=64,
-            noise_std=noise_std,
-            rng=get_torch_generator(1),
-        ),
-        make_circles_classification(
-            num_examples=64,
-            noise_std=noise_std,
-            rng=get_torch_generator(2),
-        ),
+        CirclesClassification(noise_std=noise_std).generate((64,), rng=get_torch_generator(1)),
+        CirclesClassification(noise_std=noise_std).generate((64,), rng=get_torch_generator(2)),
     )
 
 
 def test_circles_incorrect_shuffle() -> None:
     with pytest.raises(TypeError, match=r"shuffle must be"):
         CirclesClassification(shuffle="no")
+
+
+@pytest.mark.parametrize("size", [(0,), (2, 0), (4,), (2, 3)])
+def test_circles_classification_generate_size(size: tuple[int, ...]) -> None:
+    data = CirclesClassification(noise_std=0.1).generate(size)
+    assert all(value.shape[: len(size)] == size for value in data.values())
