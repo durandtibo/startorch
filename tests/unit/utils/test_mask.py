@@ -35,7 +35,7 @@ def test_mask_by_row_mock() -> None:
     mock = Mock(return_value=torch.tensor([[1, 2, 4, 0, 3]]).expand(4, 5))
     with patch("startorch.utils.mask.torch.rand", mock):
         tensor = mask_by_row(tensor=torch.arange(20).view(4, 5).add(1), n=2)
-        mock.assert_called_with(4, 5, generator=None)
+        mock.assert_called_with(4, 5, generator=None, device=None)
         assert objects_are_equal(
             tensor,
             torch.tensor(

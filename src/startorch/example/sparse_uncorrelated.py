@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from coola.validation import validate_finite, validate_ge, validate_int
 
+from startorch.utils.seed import get_generator_device
+
 __all__ = ["SparseUncorrelated"]
 
 
@@ -51,8 +53,9 @@ class SparseUncorrelated(FlatExampleGenerator):
     def _generate(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        features = torch.randn(num_examples, self._feature_size, generator=rng)
+        device = get_generator_device(rng)
+        features = torch.randn(num_examples, self._feature_size, generator=rng, device=device)
         targets = features[:, 0] + 2 * features[:, 1] - 2 * features[:, 2] - 1.5 * features[:, 3]
         if self._noise_std > 0.0:
-            targets += self._noise_std * torch.randn(num_examples, generator=rng)
+            targets += self._noise_std * torch.randn(num_examples, generator=rng, device=device)
         return {ct.TARGET: targets, ct.FEATURE: features}

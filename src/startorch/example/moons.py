@@ -11,12 +11,14 @@ from coola.validation import (
     validate_range,
 )
 
+from startorch.utils.seed import get_generator_device
+from startorch.utils.tensor import shuffle_batch
+
 __all__ = ["MoonsClassification"]
 
 import math
 
 import torch
-from batchtensor.nested import shuffle_along_batch
 
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
@@ -70,27 +72,28 @@ class MoonsClassification(FlatExampleGenerator):
     def _generate(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
+        device = get_generator_device(rng)
         num_examples_out = math.ceil(num_examples * self._ratio)
         num_examples_in = num_examples - num_examples_out
 
-        linspace_out = torch.linspace(0, math.pi, num_examples_out)
-        linspace_in = torch.linspace(0, math.pi, num_examples_in)
+        linspace_out = torch.linspace(0, math.pi, num_examples_out, device=device)
+        linspace_in = torch.linspace(0, math.pi, num_examples_in, device=device)
         outer_circ = torch.stack([linspace_out.cos(), linspace_out.sin()], dim=1)
         inner_circ = torch.stack([1.0 - linspace_in.cos(), 0.5 - linspace_in.sin()], dim=1)
 
         features = torch.cat([outer_circ, inner_circ], dim=0)
         targets = torch.cat(
             [
-                torch.zeros(num_examples_out, dtype=torch.long),
-                torch.ones(num_examples_in, dtype=torch.long),
+                torch.zeros(num_examples_out, dtype=torch.long, device=device),
+                torch.ones(num_examples_in, dtype=torch.long, device=device),
             ],
             dim=0,
         )
 
         if self._noise_std > 0.0:
-            features += self._noise_std * torch.randn(num_examples, 2, generator=rng)
+            features += self._noise_std * torch.randn(num_examples, 2, generator=rng, device=device)
 
         batch = {ct.TARGET: targets, ct.FEATURE: features}
         if self._shuffle:
-            batch = shuffle_along_batch(batch, generator=rng)
+            batch = shuffle_batch(batch, rng=rng)
         return batch

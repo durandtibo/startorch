@@ -147,6 +147,8 @@ def make_markov_chain(
         raise ValueError(msg)
     num_states = transition.shape[0]
     device = get_generator_device(rng)
+    transition = transition.to(device=device)
+    init = None if init is None else init.to(device=device)
     out = torch.zeros(batch_size, seq_len, dtype=torch.long, device=device)
     if init is None:
         init = torch.ones(batch_size, num_states, device=device)

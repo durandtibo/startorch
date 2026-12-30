@@ -16,7 +16,7 @@ import torch
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.conversion import to_tensor
-from startorch.utils.seed import get_torch_generator
+from startorch.utils.seed import get_generator_device, get_torch_generator
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -90,12 +90,14 @@ class LinearRegression(FlatExampleGenerator):
     def _generate(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
+        device = get_generator_device(rng)
         feature_size = self._weights.shape[0]
-        features = torch.randn(num_examples, feature_size, generator=rng)
-        targets = torch.mm(features, self._weights.view(feature_size, 1)) + self._bias
+        features = torch.randn(num_examples, feature_size, generator=rng, device=device)
+        weights = self._weights.to(device=device, dtype=features.dtype)
+        targets = torch.mm(features, weights.view(feature_size, 1)) + self._bias
         targets = targets.flatten()
         if self._noise_std > 0.0:
-            targets += self._noise_std * torch.randn(num_examples, generator=rng)
+            targets += self._noise_std * torch.randn(num_examples, generator=rng, device=device)
         return {ct.TARGET: targets, ct.FEATURE: features}
 
     @classmethod
@@ -180,7 +182,10 @@ def _get_uniform_weights(
     ```
     """
     informative_feature_size = min(feature_size, informative_feature_size)
-    weights = torch.zeros(feature_size)
-    weights[:informative_feature_size] = 100 * torch.rand(informative_feature_size, generator=rng)
-    permutation = torch.randperm(feature_size, generator=rng)
+    device = get_generator_device(rng)
+    weights = torch.zeros(feature_size, device=device)
+    weights[:informative_feature_size] = 100 * torch.rand(
+        informative_feature_size, generator=rng, device=device
+    )
+    permutation = torch.randperm(feature_size, generator=rng, device=device)
     return weights[permutation]
