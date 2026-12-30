@@ -25,6 +25,7 @@ from startorch.example import (
     make_uniform_blobs,
     make_uniform_linear_regression,
 )
+from startorch.mechanism import Mechanism
 from startorch.tensor import TensorGenerator
 from startorch.transformer import TensorTransformer
 from startorch.transformer.example import ExampleTransformer
@@ -38,7 +39,7 @@ DEVICES = [
 ]
 # The cases that need an operation or a data type that torch does not support on MPS.
 MPS_UNSUPPORTED = {"tensor.Integer", "tensor.Normal"}  # float64: integers and truncation
-PACKAGES = ["tensor", "sequence", "example", "transformer", "transformer.example"]
+PACKAGES = ["mechanism", "tensor", "sequence", "example", "transformer", "transformer.example"]
 
 
 def config(name: str, **kwargs: Any) -> dict:
@@ -164,12 +165,17 @@ EXAMPLE_TRANSFORMERS = {
     "transformer.example.Drift": {"key": "a", "generator": UNIFORM},
 }
 
+MECHANISMS = {
+    "mechanism.Linear": {"in_size": 3, "out_size": 2},
+}
+
 # The generators whose values are not of the default floating data type.
 LONG_VALUES = {"tensor.Integer", "tensor.Multinomial", "sequence.Markov", "sequence.Arange"}
 
 
 def make(cases: dict, name: str) -> Any:
     base = {
+        id(MECHANISMS): Mechanism,
         id(TENSOR_GENERATORS): TensorGenerator,
         id(EXAMPLE_GENERATORS): ExampleGenerator,
         id(TENSOR_TRANSFORMERS): TensorTransformer,
@@ -213,6 +219,7 @@ def test_every_class_has_a_case() -> None:
             and not inspect.isabstract(obj)
         )
     assert public == {
+        *MECHANISMS,
         *TENSOR_GENERATORS,
         *EXAMPLE_GENERATORS,
         *TENSOR_TRANSFORMERS,
@@ -340,6 +347,44 @@ def test_example_transformer_does_not_change_input(name: str) -> None:
     data = example_input(name)
     make(EXAMPLE_TRANSFORMERS, name).transform(data, rng=make_torch_generator(1))
     assert objects_are_equal(data, example_input(name))
+
+
+################################
+#     Mechanisms               #
+################################
+
+
+def mechanism_input() -> torch.Tensor:
+    return torch.full((4, 3), 0.5)
+
+
+@pytest.mark.parametrize("name", MECHANISMS)
+def test_mechanism_values(name: str) -> None:
+    out = make(MECHANISMS, name).apply(mechanism_input(), rng=make_torch_generator(1))
+    assert (out.ndim, out.shape[0], bool(out.isfinite().all())) == (2, 4, True)
+
+
+@pytest.mark.parametrize("name", MECHANISMS)
+def test_mechanism_does_not_change_input(name: str) -> None:
+    inputs = mechanism_input()
+    make(MECHANISMS, name).apply(inputs).fill_(7)
+    assert objects_are_equal(inputs, mechanism_input())
+
+
+@pytest.mark.parametrize("name", MECHANISMS)
+def test_mechanism_pickle(name: str) -> None:
+    mechanism = make(MECHANISMS, name)
+    assert objects_are_equal(
+        send_to_process(mechanism).apply(mechanism_input()),
+        mechanism.apply(mechanism_input()),
+    )
+
+
+@pytest.mark.parametrize("device", DEVICES)
+@pytest.mark.parametrize("name", MECHANISMS)
+def test_mechanism_input_on_device(name: str, device: str) -> None:
+    out = make(MECHANISMS, name).apply(mechanism_input().to(device))
+    assert out.device.type == device
 
 
 ################################
@@ -574,6 +619,7 @@ POSITIONAL_PARAMETERS = {
     "transformer.example.AdditiveNoise": ["key", "generator"],
     "transformer.example.Quantize": ["key", "step"],
     "transformer.example.Drift": ["key", "generator"],
+    "mechanism.Linear": ["in_size", "out_size"],
 }
 
 
@@ -590,5 +636,11 @@ def test_options_are_keyword_only(name: str) -> None:
 
 
 def test_every_class_has_positional_parameters() -> None:
-    cases = {*TENSOR_GENERATORS, *EXAMPLE_GENERATORS, *TENSOR_TRANSFORMERS, *EXAMPLE_TRANSFORMERS}
+    cases = {
+        *MECHANISMS,
+        *TENSOR_GENERATORS,
+        *EXAMPLE_GENERATORS,
+        *TENSOR_TRANSFORMERS,
+        *EXAMPLE_TRANSFORMERS,
+    }
     assert cases <= set(POSITIONAL_PARAMETERS)

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from startorch import example, sequence, tensor
+from startorch import example, mechanism, sequence, tensor
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -147,12 +147,16 @@ CASES: dict[str, Callable[[], object]] = {
     "tensor.LowRank.mean": lambda: tensor.LowRank([[1.0]], mean=NAN),
     "tensor.LowRank.noise_std": lambda: tensor.LowRank([[1.0]], noise_std=NAN),
     "tensor.LowRank.rank": lambda: tensor.LowRank(UNIFORM, rank=NAN),
+    "mechanism.Linear.in_size": lambda: mechanism.Linear(NAN, 1),
+    "mechanism.Linear.out_size": lambda: mechanism.Linear(1, NAN),
+    "mechanism.Linear.seed": lambda: mechanism.Linear(1, 1, seed=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
 WITHOUT_PARAMETER = {
     "tensor": {"Add", "Div", "Eye", "Fmod", "Full", "Mul", "Permutation", "Sub", "Transform"}
     | {"TensorGenerator", "Vanilla"},
+    "mechanism": {"Mechanism"},
     "sequence": {"Arange", "Constant", "Cumsum", "SequenceGenerator", "Sort"},
     "example": {"ExampleGenerator", "Fields", "FlatExampleGenerator", "Merge", "Transform"}
     | {"Union", "Vanilla"},
@@ -167,7 +171,7 @@ def test_nan_parameter_raises_at_construction(name: str) -> None:
         CASES[name]()
 
 
-@pytest.mark.parametrize("module", [tensor, sequence, example])
+@pytest.mark.parametrize("module", [mechanism, tensor, sequence, example])
 def test_every_generator_is_checked(module: object) -> None:
     package = module.__name__.rsplit(".", maxsplit=1)[-1]
     checked = {name.split(".")[1] for name in CASES if name.startswith(f"{package}.")}
