@@ -104,3 +104,10 @@ def test_validate_feature_size_valid(feature_size: object) -> None:
 def test_validate_feature_size_unknown_keys() -> None:
     with pytest.raises(ValueError, match=r"Unknown keys in feature_size: \['b', 'c'\]"):
         _validate_feature_size({"c": 1, "b": 2}, {"a": None})
+
+
+def test_fields_feature_size_does_not_share_data() -> None:
+    feature_size = {"a": [2]}
+    generator = Fields({"a": 1.0}, feature_size=feature_size)
+    feature_size["a"].append(3)
+    assert generator.generate((1,))["a"].shape == (1, 2)
