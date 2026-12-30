@@ -133,8 +133,9 @@ class CirclesClassification(_TwoCurvesClassification):
     def _make_curves(
         self, num_first: int, num_second: int, *, device: torch.device
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        outer = torch.linspace(0, 2 * math.pi, num_first, device=device)
-        inner = torch.linspace(0, 2 * math.pi, num_second, device=device)
+        # 2 * pi is excluded because it is the same point as 0.
+        outer = torch.arange(num_first, device=device) * (2 * math.pi / max(num_first, 1))
+        inner = torch.arange(num_second, device=device) * (2 * math.pi / max(num_second, 1))
         return (
             torch.stack([outer.cos(), outer.sin()], dim=1),
             torch.stack([inner.cos() * self._factor, inner.sin() * self._factor], dim=1),

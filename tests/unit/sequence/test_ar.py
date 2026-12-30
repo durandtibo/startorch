@@ -8,7 +8,7 @@ import pytest
 import torch
 
 from startorch.sequence import AutoRegressive
-from startorch.tensor import Uniform
+from startorch.tensor import Uniform, Vanilla
 
 ####################################
 #     Tests for AutoRegressive     #
@@ -41,6 +41,18 @@ def test_auto_regressive_generate_clamps() -> None:
 def test_auto_regressive_generate_warmup() -> None:
     values = make(warmup=1).generate((1, 3))
     assert torch.equal(values, torch.tensor([[2.0, 3.0, 5.0]]))
+
+
+@pytest.mark.parametrize(("value", "expected"), [(100.0, 1.0), (-100.0, -1.0)])
+def test_auto_regressive_generate_clamps_initial_values(value: float, expected: float) -> None:
+    values = make(value=value, coefficient=0.0, max_abs_value=1.0).generate((1, 2))
+    assert torch.equal(values, torch.full((1, 2), expected))
+
+
+def test_auto_regressive_generate_does_not_modify_initial_values() -> None:
+    data = torch.full((1, 2), 100.0)
+    make(value=Vanilla(data), max_abs_value=1.0).generate((1, 4))
+    assert torch.equal(data, torch.full((1, 2), 100.0))
 
 
 @pytest.mark.parametrize("order", [0, -1])

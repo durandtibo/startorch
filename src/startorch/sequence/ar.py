@@ -23,7 +23,8 @@ class AutoRegressive(SequenceGenerator):
 
     ``x[t] = clamp(sum(coefficient * x[t-order:t]) + noise[t])`` where
     the values are clamped to ``[-max_abs_value, max_abs_value]``. The
-    order is drawn once per call. The time steps are computed one by one
+    order is drawn once per call. The initial values are clamped too.
+    The time steps are computed one by one
     in a Python loop, so it is the slowest generator.
 
     Args:
@@ -91,7 +92,8 @@ class AutoRegressive(SequenceGenerator):
         full_size = (size[0], total, *size[2:])
         x = torch.empty(full_size, device=get_device(rng))
         # Only the first ``order`` values are used (fewer if the output is shorter).
-        x[:, :order] = self._value.generate((size[0], order, *size[2:]), rng=rng)[:, :total]
+        value = self._value.generate((size[0], order, *size[2:]), rng=rng)[:, :total]
+        x[:, :order] = value.to(x.dtype).clamp(min=-self._max_abs_value, max=self._max_abs_value)
         noise = self._noise.generate(full_size, rng=rng)
         coefficients = self._coefficient.generate((size[0], order, *size[2:]), rng=rng)
         for i in range(order, total):

@@ -32,6 +32,7 @@ from startorch.random.laws import (
 from startorch.utils.device import get_device
 from startorch.utils.validation import (
     validate_all_finite,
+    validate_finite_width,
     validate_ordered,
     validate_positive,
     validate_same_shape,
@@ -63,9 +64,10 @@ def uniform(
 
     Raises:
         ValueError: if the input tensor shapes do not match, if a
-            value is not finite or if at
+            value is not finite, if at
             least one value in ``low`` tensor is higher than its
-            associated high value in ``high``
+            associated high value in ``high``, or if ``high - low``
+            overflows the data type.
 
     Example usage:
 
@@ -82,6 +84,7 @@ def uniform(
     validate_all_finite(low, "low")
     validate_all_finite(high, "high")
     validate_ordered(low, high, "low", "high")
+    validate_finite_width(low, high, "low", "high")
     values = torch.rand(size=high.shape, generator=rng, device=get_device(rng))
     return values.mul(high - low).add(low).clamp(min=low, max=high)
 
