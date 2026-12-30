@@ -13,6 +13,7 @@ from coola.random import make_torch_generator
 from startorch.tensor import Full, TensorGenerator, Uniform
 from startorch.tensor.base import (
     BoundedGenerator,
+    _validate_fill_value,
     resolve_bounds,
     resolve_int,
     resolve_parameter,
@@ -95,6 +96,59 @@ def test_full_generate_draws_no_random_number() -> None:
     state = rng.get_state()
     Full(1.0).generate((3,), rng=rng)
     assert torch.equal(rng.get_state(), state)
+
+
+@pytest.mark.parametrize(
+    ("value", "dtype"), [(-1, "uint8"), (1.7, "int64"), (300, "int8"), (2, "bool")]
+)
+def test_full_value_not_representable(value: float, dtype: str) -> None:
+    with pytest.raises(ValueError, match=r"cannot be represented by the data type"):
+        Full(value, dtype=dtype)
+
+
+##########################################
+#     Tests for _validate_fill_value     #
+##########################################
+
+
+@pytest.mark.parametrize(
+    ("value", "dtype"),
+    [
+        (True, torch.bool),
+        (0, torch.bool),
+        (255, torch.uint8),
+        (-128, torch.int8),
+        (2.0, torch.int64),
+        (True, torch.float32),
+        (0.1, torch.float32),
+        (math.nan, torch.float32),
+        (-math.inf, torch.float16),
+        (1e39, torch.float64),
+        (1.5, torch.complex64),
+    ],
+)
+def test_validate_fill_value(value: float, dtype: torch.dtype) -> None:
+    _validate_fill_value(value, dtype)
+
+
+@pytest.mark.parametrize(
+    ("value", "dtype"),
+    [
+        (-1, torch.uint8),
+        (256, torch.uint8),
+        (300, torch.int8),
+        (1.7, torch.int64),
+        (math.nan, torch.int64),
+        (math.inf, torch.int64),
+        (2**70, torch.int64),
+        (2, torch.bool),
+        (1e39, torch.float32),
+        (1e5, torch.float16),
+    ],
+)
+def test_validate_fill_value_incorrect(value: float, dtype: torch.dtype) -> None:
+    with pytest.raises(ValueError, match=r"cannot be represented by the data type"):
+        _validate_fill_value(value, dtype)
 
 
 #######################################

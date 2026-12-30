@@ -4,7 +4,7 @@ uncorrelated features."""
 from __future__ import annotations
 
 from coola.utils.tensor import to_tensor
-from coola.validation import validate_finite, validate_ge, validate_int
+from coola.validation import validate_finite, validate_ge, validate_int, validate_range
 
 __all__ = ["LinearRegression", "make_uniform_linear_regression"]
 
@@ -105,7 +105,7 @@ class LinearRegression(FlatExampleGenerator):
 def make_uniform_linear_regression(
     *,
     feature_size: int = 100,
-    informative_feature_size: int = 10,
+    informative_feature_size: int | None = None,
     bias: float = 0.0,
     noise_std: float = 0.0,
     random_seed: int = ct.DEFAULT_SEED,
@@ -115,7 +115,8 @@ def make_uniform_linear_regression(
     Args:
         feature_size: The number of features.
         informative_feature_size: The number of features with a
-            non-zero weight.
+            non-zero weight, at most ``feature_size``. ``None`` means
+            ``min(10, feature_size)``.
         bias: The bias of the linear model.
         noise_std: The standard deviation of the noise of the
             targets.
@@ -126,7 +127,9 @@ def make_uniform_linear_regression(
 
     Raises:
         TypeError: if a size is not an integer.
-        ValueError: if a size is negative.
+        ValueError: if a size is negative or
+            ``informative_feature_size`` is greater than
+            ``feature_size``.
 
     Example usage:
 
@@ -139,12 +142,12 @@ def make_uniform_linear_regression(
 
     ```
     """
-    for value, name in (
-        (feature_size, "feature_size"),
-        (informative_feature_size, "informative_feature_size"),
-    ):
-        validate_int(value, name=name)
-        validate_ge(value, 0, name=name)
+    validate_int(feature_size, name="feature_size")
+    validate_ge(feature_size, 0, name="feature_size")
+    if informative_feature_size is None:
+        informative_feature_size = min(10, feature_size)
+    validate_int(informative_feature_size, name="informative_feature_size")
+    validate_range(informative_feature_size, 0, feature_size, name="informative_feature_size")
     return LinearRegression(
         weights=_get_uniform_weights(
             feature_size=feature_size,
@@ -173,7 +176,7 @@ def _get_uniform_weights(
         feature_size: The feature size i.e. the number of
             features.
         informative_feature_size: The number of informative
-            features.
+            features, at most ``feature_size``.
         rng: An optional random generator.
 
     Returns:
@@ -191,7 +194,6 @@ def _get_uniform_weights(
 
     ```
     """
-    informative_feature_size = min(feature_size, informative_feature_size)
     device = get_device(rng)
     weights = torch.zeros(feature_size, device=device)
     weights[:informative_feature_size] = 100 * torch.rand(

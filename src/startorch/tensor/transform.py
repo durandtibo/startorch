@@ -24,6 +24,10 @@ class Transform(TensorGenerator):
         generator: A tensor generator or its configuration.
         transformer: A tensor transformer or its configuration.
 
+    Raises:
+        ValueError: at generation, if the transformer changes the
+            shape of the tensor.
+
     Example usage:
 
     ```pycon
@@ -48,4 +52,11 @@ class Transform(TensorGenerator):
         self._transformer = TensorTransformer.resolve(transformer)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        return self._transformer.transform(self._generator.generate(size, rng=rng), rng=rng)
+        output = self._transformer.transform(self._generator.generate(size, rng=rng), rng=rng)
+        if output.shape != size:
+            msg = (
+                f"The transformer changed the shape: expected {size} but received "
+                f"{tuple(output.shape)}"
+            )
+            raise ValueError(msg)
+        return output

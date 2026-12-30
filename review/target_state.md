@@ -258,7 +258,7 @@ one. Each step updates its tests, docs and notebooks.
 | Step | Branch                            | Change                                                                                              | Fixes    | Breaking     | PR |
 | ---- | --------------------------------- | --------------------------------------------------------------------------------------------------- | -------- | ------------ | -- |
 | 1    | `bugfix/correct-datasets`         | Circles angles, `AutoRegressive` initial values, ranges of `Uniform` and `Integer`.                 | F1 - F4  | yes (values) | #1063 |
-| 2    | `bugfix/keep-shapes-and-values`   | Shape check of both `Transform`, `Full` with a `dtype`, `Combine` dimensions, informative features. | F5 - F8  | yes (errors) |    |
+| 2    | `bugfix/keep-shapes-and-values`   | Shape check of both `Transform`, `Full` with a `dtype`, `Combine` dimensions, informative features. | F5 - F8  | yes (errors) | #1064 |
 | 3    | `bugfix/early-errors`             | Section 2.2: bounds, change points, finite parameters, error types, plot arguments.                 | F9 - F13 | yes (errors) |    |
 | 4    | `refactor/prepare-law-parameters` | The helper of section 3.2.                                                                          | F14, F15 | yes (dtype)  |    |
 | 5    | `refactor/simplify-generators`    | `_BinaryGenerator`, `BlobsClassification`, `SwissRoll` corners.                                     | F18      | yes (values) |    |
