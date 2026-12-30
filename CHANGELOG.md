@@ -52,6 +52,7 @@ there is one class for each behaviour.
 - Rewrite the documentation and execute the notebooks in CI (#1026).
 - Remove the `plotly` backend and move `startorch.plot.matplotlib` to `startorch.plot` (#1029).
 - Resolve configurations and build representations with `coola` (#1030).
+- Validate the arguments with `coola.validation`, reject wrong values and follow the `coola` names (#1031).
 
 ### Other behaviour changes
 
