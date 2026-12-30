@@ -265,6 +265,8 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "Cat": {"generators": [tensor.Uniform(), tensor.Uniform()], "changepoints": [1]},
     "Clamp": {"min_value": 0.0},
     "Combine": {"op": "add", "input_keys": ["a", "b"]},
+    "DAG": {"nodes": {"a": tensor.Uniform()}},
+    "Node": {"parents": ["a"], "mechanism": mechanism.Linear(1, 1)},
     "Drift": {"generator": 1.0},
     "mechanism.linear.Linear": {"in_size": 2, "out_size": 2},
     "LabelNoise": {"num_classes": 3, "rate": 0.5},

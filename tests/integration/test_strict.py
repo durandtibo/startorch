@@ -158,7 +158,15 @@ WITHOUT_PARAMETER = {
     | {"TensorGenerator", "Vanilla"},
     "mechanism": {"Mechanism"},
     "sequence": {"Arange", "Constant", "Cumsum", "SequenceGenerator", "Sort"},
-    "example": {"ExampleGenerator", "Fields", "FlatExampleGenerator", "Merge", "Transform"}
+    "example": {
+        "ExampleGenerator",
+        "Fields",
+        "FlatExampleGenerator",
+        "Merge",
+        "Transform",
+        "DAG",
+        "Node",
+    }
     | {"Union", "Vanilla"},
 }
 
