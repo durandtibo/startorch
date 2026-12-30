@@ -11,7 +11,6 @@ __all__ = ["Markov"]
 
 import math
 
-import numpy as np
 import torch
 
 from startorch.sequence.base import SequenceGenerator
@@ -69,9 +68,9 @@ class Markov(SequenceGenerator):
 
     def __init__(
         self,
-        transition: torch.Tensor | np.ndarray | Sequence | TensorGenerator | dict,
+        transition: torch.Tensor | Sequence | TensorGenerator | dict,
         *,
-        init: torch.Tensor | np.ndarray | Sequence | TensorGenerator | dict | None = None,
+        init: torch.Tensor | Sequence | TensorGenerator | dict | None = None,
         num_states: int | None = None,
     ) -> None:
         super().__init__()
@@ -143,7 +142,7 @@ def _validate_transition(transition: torch.Tensor, num_states: int) -> None:
 
 
 def _prepare_weights(
-    value: torch.Tensor | np.ndarray | Sequence | TensorGenerator | dict,
+    value: torch.Tensor | Sequence | TensorGenerator | dict,
 ) -> torch.Tensor | TensorGenerator:
     r"""Prepare the transition or initial weights of a Markov chain.
 
@@ -155,7 +154,7 @@ def _prepare_weights(
         A floating point copy of the weights if ``value`` is data,
             otherwise the tensor generator.
     """
-    if isinstance(value, (torch.Tensor, np.ndarray, list, tuple)):
+    if isinstance(value, (torch.Tensor, list, tuple)):
         weights = to_tensor(value)
         if not weights.is_floating_point():
             weights = weights.to(torch.get_default_dtype())

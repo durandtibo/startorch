@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import numpy as np
 import pytest
 import torch
 from coola.equality import objects_are_equal
@@ -173,3 +174,12 @@ def test_validate_transition_incorrect_shape() -> None:
 def test_validate_transition_incorrect_values() -> None:
     with pytest.raises(ValueError, match=r"The transition weights have to be finite"):
         _validate_transition(torch.zeros(2, 2), 2)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [{"transition": np.ones((2, 2))}, {"transition": torch.ones(2, 2), "init": np.ones(2)}],
+)
+def test_markov_numpy_array_is_not_supported(kwargs: dict) -> None:
+    with pytest.raises(TypeError, match=r"is not a TensorGenerator instance"):
+        Markov(**kwargs)

@@ -59,10 +59,11 @@
   `startorch.utils.validation`, when a suitable check exists, and do not add a validator that is one
   `isinstance` or one comparison.
 - Keep new options keyword-only (`*`) when the surrounding API does so.
-- `torch`, `numpy`, `coola` and `batchtensor` are required dependencies and can be
-  imported at module level. The optional library (`matplotlib`) is imported
-  lazily or guarded with `coola.utils.imports` (`check_package`, `module_available`); do not
-  import it at module level in `src`.
+- `torch`, `coola` and `batchtensor` are required dependencies and can be
+  imported at module level. The optional libraries (`matplotlib` and `numpy`) are only used by
+  `startorch.plot`. They are imported lazily or guarded with `coola.utils.imports`
+  (`check_package`, `module_available`); do not import them at module level in `src`. PyTorch is
+  the first class citizen: the other packages do not accept NumPy arrays by design.
 - Every function, public or private (leading underscore), needs a docstring and its own unit
   tests. Private functions are not exempt. An override that adds nothing to the docstring of the
   method it overrides (same behaviour, arguments and exceptions) has no docstring: it inherits the

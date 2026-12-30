@@ -67,9 +67,11 @@ there is one class for each behaviour.
 | `utils.mask`                                                                              | removed, private helpers of `MaskSquare`                          |
 | `transformer.utils`                                                                       | `utils.keys`                                                      |
 | `tensor.base.validate_constant`, `validate_constant_bounds`                               | `resolve_parameter`, `resolve_int`, `resolve_bounds`              |
+| NumPy arrays as `transition` or `init` of `sequence.Markov`                               | a tensor: `torch.from_numpy(array)`                               |
 
 ### Changes
 
+- Make `numpy` an optional dependency, installed by the `matplotlib` extra (#PR).
 - Add the `Configurable` base class: representation, configuration with `_target_` (#1017).
 - Remove the `objectory` dependency (#1016).
 - Fix the sampling of the truncated distributions (#1018).

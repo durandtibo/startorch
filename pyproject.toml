@@ -45,13 +45,12 @@ requires-python = ">=3.11"
 dependencies = [
   "batchtensor >=0.2.0,<1.0",
   "coola >=2.0,<3.0",
-  "numpy>=2.0,<3.0",
   "torch>=2.10,<3.0",
   "typing-extensions>=4.5,<5.0",
 ]
 
 [project.optional-dependencies]
-matplotlib = ["matplotlib >=3.7,<4.0"]
+matplotlib = ["matplotlib >=3.7,<4.0", "numpy>=2.0,<3.0"]
 
 
 [dependency-groups]
@@ -65,6 +64,8 @@ dev = [
   "import-linter>=2.0,<3.0; python_version >= '3.14'",
   "invoke-tasklib>=0.1.1,<1.0",
   "invoke>=3.0,<4.0",
+  # The tests use NumPy, which is an optional dependency of the package.
+  "numpy>=2.0,<3.0",
   "pre-commit>=4.7,<5.0",
   "pygments>=2.21,<3.0",
   "pyright>=1.1.414,<2.0",

@@ -4227,8 +4227,6 @@ source = { editable = "." }
 dependencies = [
     { name = "batchtensor" },
     { name = "coola" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "numpy", version = "2.6.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "torch" },
     { name = "typing-extensions" },
 ]
@@ -4236,6 +4234,8 @@ dependencies = [
 [package.optional-dependencies]
 matplotlib = [
     { name = "matplotlib" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.6.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 
 [package.dev-dependencies]
@@ -4247,6 +4247,8 @@ dev = [
     { name = "import-linter", marker = "python_full_version >= '3.14'" },
     { name = "invoke" },
     { name = "invoke-tasklib" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.6.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pre-commit" },
     { name = "pygments" },
     { name = "pyright" },
@@ -4281,7 +4283,7 @@ requires-dist = [
     { name = "batchtensor", specifier = ">=0.2.0,<1.0" },
     { name = "coola", specifier = ">=2.0,<3.0" },
     { name = "matplotlib", marker = "extra == 'matplotlib'", specifier = ">=3.7,<4.0" },
-    { name = "numpy", specifier = ">=2.0,<3.0" },
+    { name = "numpy", marker = "extra == 'matplotlib'", specifier = ">=2.0,<3.0" },
     { name = "torch", specifier = ">=2.10,<3.0" },
     { name = "typing-extensions", specifier = ">=4.5,<5.0" },
 ]
@@ -4296,6 +4298,7 @@ dev = [
     { name = "import-linter", marker = "python_full_version >= '3.14'", specifier = ">=2.0,<3.0" },
     { name = "invoke", specifier = ">=3.0,<4.0" },
     { name = "invoke-tasklib", specifier = ">=0.1.1,<1.0" },
+    { name = "numpy", specifier = ">=2.0,<3.0" },
     { name = "pre-commit", specifier = ">=4.7,<5.0" },
     { name = "pygments", specifier = ">=2.21,<3.0" },
     { name = "pyright", specifier = ">=1.1.414,<2.0" },
