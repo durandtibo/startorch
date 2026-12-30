@@ -6,16 +6,23 @@ parameters of a law are drawn once per call and shared by the batch.
 
 from __future__ import annotations
 
-__all__ = ["Dirichlet", "MultivariateNormal"]
+__all__ = ["Dirichlet", "LowRank", "MultivariateNormal"]
 
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
+from coola.validation import validate_ge, validate_int
 
 from startorch.random import dirichlet, multivariate_normal
 from startorch.tensor.base import TensorGenerator, resolve_data, resolve_parameter
-from startorch.utils.tensor import compute_cholesky
-from startorch.utils.validation import validate_all_finite, validate_ndim, validate_positive
+from startorch.utils.device import get_device
+from startorch.utils.tensor import add_gaussian_noise, compute_cholesky
+from startorch.utils.validation import (
+    validate_all_finite,
+    validate_ndim,
+    validate_noise_std,
+    validate_positive,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -83,6 +90,101 @@ class Dirichlet(TensorGenerator):
             )
             raise ValueError(msg)
         return dirichlet(concentration.expand(size), rng=rng)
+
+
+class LowRank(TensorGenerator):
+    r"""Implement a tensor generator of vectors that lie close to a
+    subspace of low dimension.
+
+    A vector is ``factor @ z + mean + noise``, where ``z`` has ``rank``
+    independent standard Normal values and ``noise`` independent Normal
+    values of standard deviation ``noise_std``. Its law is a
+    multivariate Normal of covariance
+    ``factor @ factor.T + noise_std ** 2 * I``. The last dimension of
+    ``size`` is the dimension ``d`` of the vectors. The factor and the
+    mean are drawn once per call and shared by all the vectors.
+
+    Args:
+        factor: The factor loadings: a tensor of shape ``(d, rank)``
+            (or nested lists), a tensor generator or its
+            configuration, which is called with the size
+            ``(d, rank)``.
+        mean: The mean: a number, a tensor of shape ``(d,)`` (or a
+            list), a tensor generator or its configuration, which is
+            called with the size ``(d,)``.
+        noise_std: The standard deviation of the noise, greater or
+            equal to 0.
+        rank: The number of latent values, at least 1. It can be
+            omitted if ``factor`` is data.
+
+    Raises:
+        TypeError: if ``rank`` or ``noise_std`` has not the right type.
+        ValueError: if ``rank`` is missing, lower than 1 or contradicts
+            the factor, if the data of ``factor`` are not a finite
+            matrix or those of ``mean`` not a finite vector, or if
+            ``noise_std`` is negative or not finite. At generation, if
+            the size of the data does not match ``d``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor import LowRank, Normal
+    >>> generator = LowRank(Normal(), rank=2, noise_std=0.1)
+    >>> generator.generate((8, 5))
+    tensor([[...]])
+
+    ```
+    """
+
+    _min_ndim: ClassVar[int] = 1
+
+    def __init__(
+        self,
+        factor: torch.Tensor | Sequence | TensorGenerator | dict | float,
+        *,
+        mean: torch.Tensor | Sequence | TensorGenerator | dict | float = 0.0,
+        noise_std: float = 0.0,
+        rank: int | None = None,
+    ) -> None:
+        super().__init__()
+        self._factor = resolve_data(factor)
+        self._mean = _resolve_mean(mean)
+        self._noise_std = validate_noise_std(noise_std)
+        if isinstance(self._factor, TensorGenerator):
+            resolve_parameter(self._factor, "factor")
+            if rank is None:
+                msg = "`rank` is required if `factor` is not a tensor"
+                raise ValueError(msg)
+        else:
+            validate_ndim(self._factor, 2, "factor")
+            validate_all_finite(self._factor, "factor")
+            if rank is None:
+                rank = self._factor.shape[1]
+        validate_int(rank, name="rank")
+        validate_ge(rank, 1, name="rank")
+        if isinstance(self._factor, torch.Tensor) and self._factor.shape[1] != rank:
+            msg = (
+                f"`factor` (shape: {tuple(self._factor.shape)}) does not have `rank`={rank} columns"
+            )
+            raise ValueError(msg)
+        self._rank = int(rank)
+
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+        num_features = size[-1]
+        factor = self._factor
+        if isinstance(factor, TensorGenerator):
+            factor = factor.generate((num_features, self._rank), rng=rng)
+        elif factor.shape[0] != num_features:
+            msg = f"`factor` has {factor.shape[0]} rows but `size` asks for {num_features} features"
+            raise ValueError(msg)
+        mean = _sample_mean(self._mean, num_features, rng)
+        device, dtype = get_device(rng), torch.get_default_dtype()
+        latent = torch.randn((*size[:-1], factor.shape[1]), generator=rng, device=device)
+        values = latent @ factor.to(device=device, dtype=dtype).T + mean.to(
+            device=device, dtype=dtype
+        )
+        return add_gaussian_noise(values, self._noise_std, rng=rng)
 
 
 class MultivariateNormal(TensorGenerator):

@@ -143,6 +143,10 @@ CASES: dict[str, Callable[[], object]] = {
     "tensor.MultivariateNormal.mean": lambda: tensor.MultivariateNormal(mean=NAN),
     "tensor.MultivariateNormal.covariance": lambda: tensor.MultivariateNormal(covariance=NAN),
     "tensor.Dirichlet.concentration": lambda: tensor.Dirichlet(concentration=NAN),
+    "tensor.LowRank.factor": lambda: tensor.LowRank(NAN, rank=1),
+    "tensor.LowRank.mean": lambda: tensor.LowRank([[1.0]], mean=NAN),
+    "tensor.LowRank.noise_std": lambda: tensor.LowRank([[1.0]], noise_std=NAN),
+    "tensor.LowRank.rank": lambda: tensor.LowRank(UNIFORM, rank=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
