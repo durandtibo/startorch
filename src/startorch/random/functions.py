@@ -11,6 +11,7 @@ from __future__ import annotations
 __all__ = [
     "asinh_uniform",
     "bernoulli",
+    "beta",
     "binomial",
     "cauchy",
     "exponential",
@@ -215,6 +216,44 @@ def bernoulli(prob: torch.Tensor, *, rng: torch.Generator | None = None) -> torc
     (prob,) = _prepare(rng, prob=prob)
     validate_probability(prob, "prob")
     return torch.bernoulli(prob, generator=rng)
+
+
+def beta(
+    alpha: torch.Tensor, beta: torch.Tensor, *, rng: torch.Generator | None = None
+) -> torch.Tensor:
+    r"""Create a tensor filled with values sampled from a Beta
+    distribution.
+
+    Args:
+        alpha: The first concentration, greater than 0.
+        beta: The second concentration, greater than 0, with the same
+            shape as ``alpha``.
+        rng: An optional random number generator.
+
+    Returns:
+        A tensor of the default floating data type in ``[0, 1]``, with
+            the shape of the parameters, on the device of ``rng``.
+
+    Raises:
+        ValueError: if the shapes differ or if a parameter is not
+            greater than 0.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.random import beta
+    >>> beta(torch.ones(3), torch.ones(3))
+    tensor([...])
+
+    ```
+    """
+    alpha, beta = _prepare(rng, alpha=alpha, beta=beta)
+    validate_positive(alpha, "alpha")
+    validate_positive(beta, "beta")
+    concentration = torch.stack([alpha, beta], dim=-1)
+    return torch._sample_dirichlet(concentration, generator=rng)[..., 0]
 
 
 def binomial(

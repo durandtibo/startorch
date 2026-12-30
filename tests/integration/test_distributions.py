@@ -10,6 +10,7 @@ import torch
 from coola.random import make_torch_generator
 
 from startorch.random import (
+    beta,
     cauchy,
     exponential,
     half_cauchy,
@@ -117,4 +118,14 @@ def test_negative_binomial_mean_and_variance() -> None:
     # mean = r (1 - p) / p = 9, variance = mean / p = 36
     assert torch.allclose(
         torch.stack([values.mean(), values.var()]), torch.tensor([9.0, 36.0]), rtol=0.03
+    )
+
+
+def test_beta_mean_and_variance() -> None:
+    values = beta(
+        torch.full((100000,), 2.0), torch.full((100000,), 3.0), rng=make_torch_generator(1)
+    )
+    # mean = a / (a + b), variance = a b / ((a + b)^2 (a + b + 1))
+    assert torch.allclose(
+        torch.stack([values.mean(), values.var()]), torch.tensor([0.4, 0.04]), rtol=0.03
     )

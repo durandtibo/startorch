@@ -52,6 +52,7 @@ if TYPE_CHECKING:
         (t.Bernoulli(0.5), [[0.0, 0.0], [1.0, 0.0]]),
         (t.Binomial(10, 0.5), [[2.0, 5.0], [5.0, 5.0]]),
         (t.NegativeBinomial(3.0, 0.5), [[1.0, 2.0], [2.0, 0.0]]),
+        (t.Beta(2.0, 3.0), [[0.42609936, 0.200879127], [0.427619547, 0.825665832]]),
     ],
     ids=lambda value: type(value).__name__ if not isinstance(value, list) else "",
 )

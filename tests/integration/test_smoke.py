@@ -93,6 +93,7 @@ TENSOR_GENERATORS = {
     "tensor.Bernoulli": {},
     "tensor.Binomial": {"num_trials": 5},
     "tensor.NegativeBinomial": {},
+    "tensor.Beta": {},
 }
 
 EXAMPLE_GENERATORS = {
@@ -533,6 +534,7 @@ POSITIONAL_PARAMETERS = {
     "tensor.Bernoulli": ["prob"],
     "tensor.Binomial": ["num_trials", "prob"],
     "tensor.NegativeBinomial": ["num_successes", "prob"],
+    "tensor.Beta": ["alpha", "beta"],
 }
 
 
