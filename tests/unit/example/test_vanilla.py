@@ -51,3 +51,9 @@ def test_vanilla_generate_device() -> None:
     with patch("startorch.example.vanilla.get_device", return_value=torch.device("meta")):
         values = Vanilla({"a": torch.zeros(2, 3)}).generate((2, 3))["a"]
     assert values.device.type == "meta"
+
+
+@pytest.mark.parametrize("data", [[1, 2], torch.ones(2)])
+def test_vanilla_not_a_mapping(data: object) -> None:
+    with pytest.raises(TypeError, match=r"data must be"):
+        Vanilla(data)

@@ -92,3 +92,14 @@ def test_round_incorrect_decimals() -> None:
 def test_logit_incorrect_eps(eps: float) -> None:
     with pytest.raises(ValueError, match=r"eps must be in the range"):
         Logit(eps=eps)
+
+
+@pytest.mark.parametrize("name", ["min_value", "max_value"])
+def test_clamp_bool_bound(name: str) -> None:
+    with pytest.raises(TypeError, match=rf"{name} must be a real number"):
+        Clamp(**{name: True})
+
+
+def test_logit_bool_eps() -> None:
+    with pytest.raises(TypeError, match=r"eps must be a real number"):
+        Logit(eps=False)

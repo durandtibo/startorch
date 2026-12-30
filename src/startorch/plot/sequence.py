@@ -3,7 +3,7 @@ sequences."""
 
 from __future__ import annotations
 
-from coola.validation import validate_in
+from coola.validation import validate_ge, validate_in, validate_int
 
 __all__ = ["hist_sequence", "plot_sequence"]
 
@@ -51,6 +51,10 @@ def hist_sequence(
 
     Returns:
         The generated figure.
+
+    Raises:
+        TypeError: if a size is not an integer.
+        ValueError: if a size is lower than 1 or ``scale`` is unknown.
 
     Example usage:
 
@@ -107,6 +111,10 @@ def plot_sequence(
     Returns:
         The generated figure.
 
+    Raises:
+        TypeError: if a size is not an integer.
+        ValueError: if a size is lower than 1.
+
     Example usage:
 
     ```pycon
@@ -158,6 +166,10 @@ def _prepare_values(
     Returns:
         A 1D array with all the values.
 
+    Raises:
+        TypeError: if a size is not an integer.
+        ValueError: if a size is lower than 1 or ``scale`` is unknown.
+
     Example usage:
 
     ```pycon
@@ -171,6 +183,12 @@ def _prepare_values(
 
     ```
     """
+    _validate_sizes(
+        seq_len=seq_len,
+        batch_size=batch_size,
+        num_batches=num_batches,
+        feature_size=feature_size,
+    )
     batch = cat_along_batch(
         [
             sequence.generate((batch_size, seq_len, feature_size), rng=rng)
@@ -203,6 +221,10 @@ def _prepare_lines(
         One 1D array of length ``seq_len`` for each feature of each
             sequence of each batch.
 
+    Raises:
+        TypeError: if a size is not an integer.
+        ValueError: if a size is lower than 1.
+
     Example usage:
 
     ```pycon
@@ -216,11 +238,41 @@ def _prepare_lines(
 
     ```
     """
+    _validate_sizes(
+        seq_len=seq_len,
+        batch_size=batch_size,
+        num_batches=num_batches,
+        feature_size=feature_size,
+    )
     lines = []
     for _ in range(num_batches):
         batch = to_array(sequence.generate((batch_size, seq_len, feature_size), rng=rng))
         lines.extend(batch[i, :, j] for i in range(batch_size) for j in range(feature_size))
     return lines
+
+
+def _validate_sizes(**sizes: int) -> None:
+    r"""Check that sizes are positive integers.
+
+    Args:
+        **sizes: The sizes, by variable name.
+
+    Raises:
+        TypeError: if a size is not an integer.
+        ValueError: if a size is lower than 1.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.plot.sequence import _validate_sizes
+    >>> _validate_sizes(seq_len=4, batch_size=1)
+
+    ```
+    """
+    for name, size in sizes.items():
+        validate_int(size, name=name)
+        validate_ge(size, 1, name=name)
 
 
 def _scale_batch(batch: torch.Tensor, scale: str = "identity") -> torch.Tensor:

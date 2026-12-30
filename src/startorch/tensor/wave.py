@@ -6,7 +6,7 @@ __all__ = ["SineWave"]
 
 from typing import TYPE_CHECKING
 
-from startorch.tensor.base import TensorGenerator
+from startorch.tensor.base import TensorGenerator, resolve_parameter
 from startorch.utils.tensor import sine_wave
 
 if TYPE_CHECKING:
@@ -25,6 +25,10 @@ class SineWave(TensorGenerator):
         frequency: A tensor generator or its configuration.
         phase: A tensor generator or its configuration.
         amplitude: A tensor generator or its configuration.
+
+    Raises:
+        ValueError: if a constant ``frequency``, ``phase`` or
+            ``amplitude`` is not finite.
 
     Example usage:
 
@@ -48,9 +52,9 @@ class SineWave(TensorGenerator):
     ) -> None:
         super().__init__()
         self._value = TensorGenerator.resolve(value)
-        self._frequency = TensorGenerator.resolve(frequency)
-        self._phase = TensorGenerator.resolve(phase)
-        self._amplitude = TensorGenerator.resolve(amplitude)
+        self._frequency = resolve_parameter(frequency, "frequency")
+        self._phase = resolve_parameter(phase, "phase")
+        self._amplitude = resolve_parameter(amplitude, "amplitude")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         value = self._value.generate(size, rng=rng)

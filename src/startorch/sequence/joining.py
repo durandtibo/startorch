@@ -4,12 +4,13 @@ from __future__ import annotations
 
 __all__ = ["Cat"]
 
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 import torch
 
 from startorch.sequence.base import SequenceGenerator
-from startorch.tensor.base import TensorGenerator, resolve_int, sample_int
+from startorch.tensor.base import Full, TensorGenerator, resolve_int, sample_int
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -33,7 +34,8 @@ class Cat(SequenceGenerator):
     Raises:
         ValueError: if the number of change points is not the number of
             generators minus 1, or if a change point is not an integer
-            or is negative, or at generation if it is greater than
+            or is negative, if the constant change points decrease, or
+            at generation if a change point is greater than
             ``seq_len`` or lower than the previous one.
 
     Example usage:
@@ -65,6 +67,10 @@ class Cat(SequenceGenerator):
         self._changepoints = tuple(
             resolve_int(point, "changepoints", low=0) for point in changepoints
         )
+        constants = [point._value for point in self._changepoints if isinstance(point, Full)]
+        if any(start > end for start, end in pairwise(constants)):
+            msg = f"The change points cannot decrease (received constant values {constants})"
+            raise ValueError(msg)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         ends = []

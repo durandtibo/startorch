@@ -253,7 +253,9 @@ class BoundedGenerator(TensorGenerator):
     At each call, the parameters are sampled in the order of
     ``parameters``, then the bounds, then the values of the law. A child
     class stores its parameters in the attributes of the same names as
-    the arguments of its constructor, as ``repr`` needs them.
+    the arguments of its constructor, as ``repr`` needs them. A child
+    class of a law that only has positive values sets ``_positive`` to
+    ``True``, so a constant ``max_value`` has to be greater than 0.
 
     Args:
         law: The function that samples the law. It takes the parameters
@@ -266,8 +268,9 @@ class BoundedGenerator(TensorGenerator):
 
     Raises:
         TypeError: if a bound does not give a tensor generator.
-        ValueError: if a constant bound is ``nan``, or if the constant
-            minimum is higher than the constant maximum.
+        ValueError: if a constant bound is ``nan``, if the constant
+            minimum is higher than the constant maximum, or if the law
+            is positive and the constant maximum is not greater than 0.
 
     Example usage:
 
@@ -282,6 +285,9 @@ class BoundedGenerator(TensorGenerator):
     ```
     """
 
+    _positive: ClassVar[bool] = False
+    r"""``True`` if the law only has positive values."""
+
     def __init__(
         self,
         law: Callable[..., torch.Tensor],
@@ -294,6 +300,8 @@ class BoundedGenerator(TensorGenerator):
         self._law = law
         self._parameters = tuple(parameters)
         self._min_value, self._max_value = resolve_bounds(min_value, max_value)
+        if self._positive and isinstance(self._max_value, Full):
+            validate_positive(torch.as_tensor(self._max_value._value), "max_value")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         parameters = [sample_float(parameter, size, rng) for parameter in self._parameters]

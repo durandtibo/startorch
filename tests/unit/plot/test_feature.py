@@ -103,3 +103,16 @@ def test_prepare_features_incorrect_names() -> None:
         match=r"The number of features \(2\) does not match with the number of feature names \(1\)",
     ):
         _prepare_features(torch.zeros(1, 2), ["a"])
+
+
+@pytest.mark.parametrize("ncols", [0, -1])
+@matplotlib_available
+def test_hist_feature_incorrect_ncols(ncols: int) -> None:
+    with pytest.raises(ValueError, match=r"ncols must be greater than or equal to 1"):
+        hist_feature(torch.ones(4, 2), ncols=ncols)
+
+
+@matplotlib_available
+def test_hist_feature_incorrect_ncols_type() -> None:
+    with pytest.raises(TypeError, match=r"ncols must be"):
+        hist_feature(torch.ones(4, 2), ncols=1.5)

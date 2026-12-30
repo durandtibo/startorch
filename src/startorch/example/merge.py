@@ -39,7 +39,8 @@ class Merge(ExampleGenerator):
 
     Raises:
         ValueError: if there is no generator, or at generation if the
-            time does not have shape ``(batch_size, seq_len)`` or
+            generators create different feature shapes or the time does
+            not have shape ``(batch_size, seq_len)`` or
             ``(batch_size, seq_len, 1)``.
         KeyError: at generation, if the generators create different
             keys or no time.
@@ -143,6 +144,11 @@ def _merge_by_time(
     if any(other != keys[0] for other in keys):
         msg = f"The generators have different keys: {keys}"
         raise KeyError(msg)
+    for key in keys[0]:
+        shapes = [tuple(data[key].shape[2:]) for data in timeseries]
+        if len(set(shapes)) > 1:
+            msg = f"The generators create different feature shapes for {key!r}: {shapes}"
+            raise ValueError(msg)
     ts = cat_along_seq(timeseries)
     batch_time = ts.get(time_key, None)
     if batch_time is None:

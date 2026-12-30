@@ -2,6 +2,8 @@ r"""Contain the tensor generator of the Exponential distribution."""
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 __all__ = ["Exponential"]
 
 
@@ -36,6 +38,8 @@ class Exponential(BoundedGenerator):
 
     ```
     """
+
+    _positive: ClassVar[bool] = True
 
     def __init__(
         self,

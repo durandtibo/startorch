@@ -3,9 +3,11 @@ r"""Contain the example generator that returns stored data."""
 from __future__ import annotations
 
 from coola.utils.tensor import to_tensor
+from coola.validation import validate_isinstance
 
 __all__ = ["Vanilla"]
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from startorch.example.base import ExampleGenerator
@@ -28,6 +30,7 @@ class Vanilla(ExampleGenerator):
         data: The data.
 
     Raises:
+        TypeError: if ``data`` is not a mapping.
         ValueError: if the data are empty or, at generation, if ``size``
             does not fit in the data.
 
@@ -46,6 +49,7 @@ class Vanilla(ExampleGenerator):
 
     def __init__(self, data: dict[str, torch.Tensor]) -> None:
         super().__init__()
+        validate_isinstance(data, Mapping, name="data")
         if not data:
             msg = "data cannot be empty"
             raise ValueError(msg)

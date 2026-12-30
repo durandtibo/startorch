@@ -105,3 +105,10 @@ def test_auto_regressive_sequence_shorter_than_order(warmup: int) -> None:
         value=1.0, coefficient=0.0, noise=0.0, order=3, max_abs_value=5.0, warmup=warmup
     )
     assert generator.generate((2, 1)).shape == (2, 1)
+
+
+@pytest.mark.parametrize("name", ["value", "coefficient", "noise"])
+@pytest.mark.parametrize("value", [math.nan, math.inf])
+def test_auto_regressive_not_finite_parameter(name: str, value: float) -> None:
+    with pytest.raises(ValueError, match=rf"`{name}` values have to be finite"):
+        make(**{name: value})

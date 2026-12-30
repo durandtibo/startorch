@@ -6,7 +6,7 @@ __all__ = ["Linear"]
 
 from typing import TYPE_CHECKING
 
-from startorch.tensor.base import TensorGenerator
+from startorch.tensor.base import TensorGenerator, resolve_parameter
 from startorch.utils.tensor import linear
 
 if TYPE_CHECKING:
@@ -23,6 +23,10 @@ class Linear(TensorGenerator):
         value: A tensor generator or its configuration.
         slope: A tensor generator or its configuration.
         intercept: A tensor generator or its configuration.
+
+    Raises:
+        ValueError: if a constant ``slope`` or ``intercept`` is not
+            finite.
 
     Example usage:
 
@@ -46,8 +50,8 @@ class Linear(TensorGenerator):
     ) -> None:
         super().__init__()
         self._value = TensorGenerator.resolve(value)
-        self._slope = TensorGenerator.resolve(slope)
-        self._intercept = TensorGenerator.resolve(intercept)
+        self._slope = resolve_parameter(slope, "slope")
+        self._intercept = resolve_parameter(intercept, "intercept")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         value = self._value.generate(size, rng=rng)

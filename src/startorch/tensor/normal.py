@@ -2,6 +2,8 @@ r"""Contain the tensor generators of the Normal family."""
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 __all__ = ["HalfNormal", "LogNormal", "Normal"]
 
 
@@ -79,6 +81,8 @@ class HalfNormal(BoundedGenerator):
     ```
     """
 
+    _positive: ClassVar[bool] = True
+
     def __init__(
         self,
         std: TensorGenerator | dict | float = 1.0,
@@ -119,6 +123,8 @@ class LogNormal(BoundedGenerator):
 
     ```
     """
+
+    _positive: ClassVar[bool] = True
 
     def __init__(
         self,
