@@ -279,3 +279,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Threshold mechanism  | #1096 |
 | Lookup mechanism     | #1098 |
 | Mask convention      | #1099 |
+| Classification       | #1100 |
