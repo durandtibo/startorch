@@ -302,3 +302,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Lorenz               | #1121 |
 | NGram                | #1122 |
 | Interactions         | #1123 |
+| VectorAutoRegressive | #1124 |
