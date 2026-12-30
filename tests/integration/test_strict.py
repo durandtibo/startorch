@@ -224,6 +224,11 @@ CASES: dict[str, Callable[[], object]] = {
     "example.NGram.order": lambda: example.NGram(order=NAN),
     "example.NGram.concentration": lambda: example.NGram(concentration=NAN),
     "example.NGram.seed": lambda: example.NGram(seed=NAN),
+    "example.Interactions.num_users": lambda: example.Interactions(num_users=NAN),
+    "example.Interactions.num_items": lambda: example.Interactions(num_items=NAN),
+    "example.Interactions.num_factors": lambda: example.Interactions(num_factors=NAN),
+    "example.Interactions.noise_std": lambda: example.Interactions(noise_std=NAN),
+    "example.Interactions.seed": lambda: example.Interactions(seed=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

@@ -160,6 +160,7 @@ EXAMPLE_GENERATORS = {
     "example.Ranking": {},
     "example.Lorenz": {},
     "example.NGram": {},
+    "example.Interactions": {},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -692,6 +693,7 @@ POSITIONAL_PARAMETERS = {
     "example.Ranking": [],
     "example.Lorenz": [],
     "example.NGram": [],
+    "example.Interactions": [],
 }
 
 

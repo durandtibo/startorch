@@ -7,9 +7,11 @@ __all__ = [
     "EVENT",
     "FEATURE",
     "INPUT",
+    "ITEM",
     "MASK",
     "TARGET",
     "TIME",
+    "USER",
     "VALUE",
 ]
 
@@ -17,7 +19,9 @@ DEFAULT_SEED = 1753204283166118942
 EVENT = "event"
 FEATURE = "feature"
 INPUT = "input"
+ITEM = "item"
 MASK = "mask"
 TARGET = "target"
 TIME = "time"
+USER = "user"
 VALUE = "value"
