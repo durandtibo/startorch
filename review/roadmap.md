@@ -289,3 +289,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Garch                | #1108 |
 | Reverse task         | #1109 |
 | Checkerboard         | #1110 |
+| OrnsteinUhlenbeck    | #1111 |
