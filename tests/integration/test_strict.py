@@ -239,6 +239,11 @@ CASES: dict[str, Callable[[], object]] = {
     "example.KeyValueRecall.num_pairs": lambda: example.KeyValueRecall(num_pairs=NAN),
     "example.KeyValueRecall.num_keys": lambda: example.KeyValueRecall(num_keys=NAN),
     "example.KeyValueRecall.num_values": lambda: example.KeyValueRecall(num_values=NAN),
+    "example.Anomaly.feature_size": lambda: example.Anomaly(feature_size=NAN),
+    "example.Anomaly.latent_size": lambda: example.Anomaly(latent_size=NAN),
+    "example.Anomaly.rate": lambda: example.Anomaly(rate=NAN),
+    "example.Anomaly.scale": lambda: example.Anomaly(scale=NAN),
+    "example.Anomaly.seed": lambda: example.Anomaly(seed=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
