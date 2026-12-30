@@ -23,6 +23,7 @@ __all__ = [
     "negative_binomial",
     "normal",
     "poisson",
+    "student_t",
     "uniform",
 ]
 
@@ -49,6 +50,51 @@ from startorch.utils.validation import (
     validate_probability,
     validate_same_shape,
 )
+
+
+def student_t(
+    df: torch.Tensor,
+    loc: torch.Tensor,
+    scale: torch.Tensor,
+    *,
+    rng: torch.Generator | None = None,
+) -> torch.Tensor:
+    r"""Create a tensor filled with values sampled from a Student's t
+    distribution.
+
+    Args:
+        df: The degrees of freedom, greater than 0.
+        loc: The location, with the same shape as ``df``.
+        scale: The scale, greater than 0, with the same shape as
+            ``df``.
+        rng: An optional random number generator.
+
+    Returns:
+        A tensor of the default floating data type, with the shape of
+            the parameters, on the device of ``rng``.
+
+    Raises:
+        ValueError: if the shapes differ, if a parameter is not finite
+            or if ``df`` or ``scale`` is not greater than 0.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.random import student_t
+    >>> student_t(torch.full((3,), 5.0), torch.zeros(3), torch.ones(3))
+    tensor([...])
+
+    ```
+    """
+    df, loc, scale = _prepare(rng, df=df, loc=loc, scale=scale)
+    validate_positive(df, "df")
+    validate_positive(scale, "scale")
+    values = torch.randn(df.shape, generator=rng, device=get_device(rng))
+    # a chi-squared value with ``df`` degrees of freedom is 2 * Gamma(df / 2)
+    chi2 = 2.0 * torch._standard_gamma(df / 2.0, generator=rng)
+    return values.mul((df / chi2).sqrt()).mul(scale).add(loc)
 
 
 def uniform(

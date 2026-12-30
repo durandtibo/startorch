@@ -27,6 +27,7 @@ from startorch.tensor import (
     NegativeBinomial,
     Normal,
     Poisson,
+    StudentT,
     Uniform,
 )
 
@@ -56,6 +57,7 @@ GENERATORS = [
     NegativeBinomial(3.0, 0.5),
     Beta(),
     Gamma(),
+    StudentT(3.0),
 ]
 
 ##########################################

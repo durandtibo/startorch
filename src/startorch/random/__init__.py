@@ -17,6 +17,7 @@ __all__ = [
     "negative_binomial",
     "normal",
     "poisson",
+    "student_t",
     "uniform",
 ]
 
@@ -35,5 +36,6 @@ from startorch.random.functions import (
     negative_binomial,
     normal,
     poisson,
+    student_t,
     uniform,
 )

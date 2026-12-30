@@ -30,6 +30,7 @@ __all__ = [
     "Poisson",
     "Shaped",
     "SineWave",
+    "StudentT",
     "Sub",
     "TensorGenerator",
     "Transform",
@@ -51,6 +52,7 @@ from startorch.tensor.matrix import Eye, Permutation
 from startorch.tensor.normal import HalfNormal, LogNormal, Normal
 from startorch.tensor.poisson import Poisson
 from startorch.tensor.shaped import Shaped
+from startorch.tensor.student_t import StudentT
 from startorch.tensor.transform import Transform
 from startorch.tensor.uniform import AsinhUniform, Integer, LogUniform, Uniform
 from startorch.tensor.vanilla import Vanilla
