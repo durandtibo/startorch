@@ -47,11 +47,11 @@ class Vanilla(ExampleGenerator):
             raise ValueError(msg)
         self._data = {key: to_tensor(value).clone() for key, value in data.items()}
 
-    def generate(
+    def _generate(
         self,
         size: Size,
         *,
-        rng: torch.Generator | None = None,  # noqa: ARG002
+        rng: torch.Generator | None,  # noqa: ARG002
     ) -> dict[str, torch.Tensor]:
         slices = tuple(slice(length) for length in size)
         out = {}

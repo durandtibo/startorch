@@ -7,7 +7,7 @@ from coola.validation import validate_not_empty
 
 __all__ = ["Choice"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from startorch.tensor.base import TensorGenerator
 from startorch.utils.mixture import combine_rows, sample_rows, to_probabilities
@@ -28,6 +28,8 @@ class Choice(TensorGenerator):
     examples it was chosen for, in the order of ``generators``. Every
     generator is called, with 0 rows if it was not selected, so the data
     type of the output does not depend on the draws.
+
+    ``generate`` needs a ``size`` with at least 1 dimension.
 
     Args:
         generators: The tensor generators or their configurations.
@@ -50,6 +52,8 @@ class Choice(TensorGenerator):
     ```
     """
 
+    _min_ndim: ClassVar[int] = 1
+
     def __init__(
         self,
         generators: Sequence[TensorGenerator | dict | float],
@@ -61,10 +65,7 @@ class Choice(TensorGenerator):
         self._weights = None if weights is None else to_tensor(weights).clone()
         self._probabilities = to_probabilities(self._weights, len(self._generators))
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        if not size:
-            msg = "size has to have at least one dimension (received an empty size)"
-            raise ValueError(msg)
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         rows = sample_rows(self._probabilities, size[0], rng=rng)
         pieces = [
             generator.generate((index.numel(), *size[1:]), rng=rng)

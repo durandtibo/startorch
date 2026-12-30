@@ -14,9 +14,9 @@ import math
 import numpy as np
 import torch
 
+from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import TensorGenerator
 from startorch.utils.seed import get_generator_device
-from startorch.utils.validation import validate_sequence_size
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Markov(TensorGenerator):
+class Markov(SequenceGenerator):
     r"""Implement a sequence generator of Markov chains.
 
     The values are the states (integers in ``[0, num_states)``). Each
@@ -81,8 +81,7 @@ class Markov(TensorGenerator):
         self._transition = transition
         self._init = init
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        validate_sequence_size(size)
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         n = self._num_states
         transition = self._transition
         if isinstance(transition, TensorGenerator):

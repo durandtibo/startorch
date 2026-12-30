@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import numpy as np
 import pytest
 import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.example import Fields
-from startorch.example.fields import _validate_feature_size
+from startorch.example.fields import _to_shape, _validate_feature_size
 from startorch.tensor import Uniform
 
 ############################
@@ -54,6 +55,40 @@ def test_fields_generate_integer_feature_size() -> None:
 
 def test_fields_generate_integer_feature_size_mapping() -> None:
     assert Fields({"a": 1.0}, feature_size={"a": 3}).generate((2,))["a"].shape == (2, 3)
+
+
+@pytest.mark.parametrize("feature_size", [-1, (2, -1), {"a": -1}])
+def test_fields_negative_feature_size(feature_size: object) -> None:
+    with pytest.raises(ValueError, match=r"`feature_size` dimensions have to be non-negative"):
+        Fields({"a": 1.0}, feature_size=feature_size)
+
+
+@pytest.mark.parametrize("feature_size", [True, (True,), {"a": (2.0,)}])
+def test_fields_feature_size_not_integer(feature_size: object) -> None:
+    with pytest.raises(TypeError, match=r"`feature_size`"):
+        Fields({"a": 1.0}, feature_size=feature_size)
+
+
+###############################
+#     Tests for _to_shape     #
+###############################
+
+
+@pytest.mark.parametrize(
+    ("feature_size", "shape"), [((), ()), (3, (3,)), (np.int64(3), (3,)), ([3, 5], (3, 5))]
+)
+def test_to_shape(feature_size: object, shape: tuple[int, ...]) -> None:
+    assert _to_shape(feature_size) == shape
+
+
+def test_to_shape_negative() -> None:
+    with pytest.raises(ValueError, match=r"non-negative"):
+        _to_shape(-1)
+
+
+def test_to_shape_not_integer() -> None:
+    with pytest.raises(TypeError, match=r"have to be integers"):
+        _to_shape((2.0,))
 
 
 ############################################

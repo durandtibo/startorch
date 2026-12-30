@@ -69,7 +69,7 @@ class MoonsClassification(FlatExampleGenerator):
         validate_range(ratio, 0.0, 1.0, high_inclusive=False, name="ratio")
         self._ratio = float(ratio)
 
-    def _generate(
+    def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
         device = get_generator_device(rng)

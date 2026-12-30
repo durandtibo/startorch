@@ -215,6 +215,13 @@ def test_tensor_generator_output_is_owned_by_caller(name: str) -> None:
     assert objects_are_equal(generator.generate((4, 4), rng=make_torch_generator(1)), expected)
 
 
+@pytest.mark.parametrize("size", [(-1, 8), (4, -1)])
+@pytest.mark.parametrize("name", TENSOR_GENERATORS)
+def test_tensor_generator_negative_size(name: str, size: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"non-negative"):
+        make(TENSOR_GENERATORS, name).generate(size)
+
+
 ################################
 #     Example generators       #
 ################################
@@ -255,6 +262,13 @@ def test_example_generator_output_is_owned_by_caller(name: str) -> None:
     for value in data.values():
         value.fill_(7)
     assert objects_are_equal(generator.generate((4, 8), rng=make_torch_generator(1)), expected)
+
+
+@pytest.mark.parametrize("size", [(-1, 8), (4, -1)])
+@pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
+def test_example_generator_negative_size(name: str, size: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"non-negative"):
+        make(EXAMPLE_GENERATORS, name).generate(size)
 
 
 ################################

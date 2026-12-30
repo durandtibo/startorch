@@ -39,11 +39,11 @@ class Cache(ExampleGenerator):
         self._cache: dict[str, torch.Tensor] | None = None
         self._cache_size: Size | None = None
 
-    def generate(
+    def _generate(
         self,
         size: Size,
         *,
-        rng: torch.Generator | None = None,
+        rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
         if self._cache is None or self._cache_size != tuple(size):
             self._cache = self._generator.generate(size, rng=rng)

@@ -47,5 +47,5 @@ class Poisson(TensorGenerator):
         validate_constant(self._rate, validate_positive, "rate")
         validate_constant(self._rate, validate_all_finite, "rate")
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         return poisson(sample_float(self._rate, size, rng), rng=rng)

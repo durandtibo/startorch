@@ -47,11 +47,11 @@ class Union(ExampleGenerator):
         validate_not_empty(generators, name="generators")
         self._generators = tuple(ExampleGenerator.resolve(generator) for generator in generators)
 
-    def generate(
+    def _generate(
         self,
         size: Size,
         *,
-        rng: torch.Generator | None = None,
+        rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
         out: dict[str, torch.Tensor] = {}
         for generator in self._generators:

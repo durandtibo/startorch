@@ -10,8 +10,9 @@ from typing import TYPE_CHECKING
 
 import torch
 
+from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import TensorGenerator, sample_int, validate_constant
-from startorch.utils.validation import validate_integer, validate_sequence_size
+from startorch.utils.validation import validate_integer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Cat(TensorGenerator):
+class Cat(SequenceGenerator):
     r"""Implement a sequence generator that concatenates over time the
     segments of several generators.
 
@@ -68,8 +69,7 @@ class Cat(TensorGenerator):
         for point in self._changepoints:
             validate_constant(point, partial(validate_integer, low=0), "changepoints")
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        validate_sequence_size(size)
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         ends = []
         start = 0
         for changepoint in self._changepoints:

@@ -15,6 +15,7 @@ __all__ = [
     "Linear",
     "Markov",
     "Periodic",
+    "SequenceGenerator",
     "SineWave",
     "Sort",
     "Vanilla",
@@ -29,6 +30,7 @@ __all__ = [
 ]
 
 from startorch.sequence.ar import AutoRegressive
+from startorch.sequence.base import SequenceGenerator
 from startorch.sequence.constant import Constant
 from startorch.sequence.cumsum import Cumsum
 from startorch.sequence.joining import Cat

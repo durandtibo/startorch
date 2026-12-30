@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 from fractions import Fraction
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -16,6 +17,33 @@ from startorch.tensor.base import (
     validate_constant_bounds,
 )
 from startorch.utils.validation import validate_positive
+
+#####################################
+#     Tests for TensorGenerator     #
+#####################################
+
+
+def test_tensor_generator_generate_passes_checked_size_and_rng() -> None:
+    rng = make_torch_generator(1)
+    with patch.object(Full, "_generate", return_value=torch.ones(2)) as generate:
+        Full(1.0).generate([np.int64(2)], rng=rng)
+    generate.assert_called_once_with((2,), rng=rng)
+
+
+def test_tensor_generator_generate_negative_size() -> None:
+    with pytest.raises(ValueError, match=r"non-negative"):
+        Full(1.0).generate((2, -1))
+
+
+def test_tensor_generator_generate_size_not_a_tuple() -> None:
+    with pytest.raises(TypeError, match=r"has to be a tuple or a list"):
+        Full(1.0).generate(4)
+
+
+def test_tensor_generator_abstract() -> None:
+    with pytest.raises(TypeError, match=r"abstract"):
+        TensorGenerator()
+
 
 ##########################
 #     Tests for Full     #

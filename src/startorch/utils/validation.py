@@ -5,7 +5,7 @@ The checks of scalar values are in ``coola.validation``.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import numbers
 
 __all__ = [
     "validate_all_finite",
@@ -13,13 +13,10 @@ __all__ = [
     "validate_ordered",
     "validate_positive",
     "validate_same_shape",
-    "validate_sequence_size",
+    "validate_size",
 ]
 
 import torch
-
-if TYPE_CHECKING:
-    from startorch.utils.typing import Size
 
 
 def validate_all_finite(value: torch.Tensor, name: str) -> None:
@@ -169,28 +166,47 @@ def validate_same_shape(**tensors: torch.Tensor) -> None:
         raise ValueError(msg)
 
 
-def validate_sequence_size(size: Size) -> None:
-    r"""Check if a size has a batch and a sequence dimension.
+def validate_size(size: object, *, min_ndim: int = 0, name: str = "size") -> tuple[int, ...]:
+    r"""Check the shape of a tensor and return it as a tuple.
+
+    A dimension of length 0 is valid.
 
     Args:
-        size: The shape ``(batch_size, seq_len, *)`` of a batch of
-            sequences.
+        size: The shape: a ``tuple``, a ``list`` or a ``torch.Size`` of
+            non-negative integers (Python or NumPy).
+        min_ndim: The minimum number of dimensions.
+        name: The variable name.
+
+    Returns:
+        The shape as a tuple of Python integers.
 
     Raises:
-        ValueError: if ``size`` has less than 2 dimensions.
+        TypeError: if ``size`` is not a tuple or a list, or if a
+            dimension is not an integer (a ``bool`` is not).
+        ValueError: if a dimension is negative or ``size`` has less
+            than ``min_ndim`` dimensions.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.utils.validation import validate_sequence_size
-    >>> validate_sequence_size((4, 12))
+    >>> from startorch.utils.validation import validate_size
+    >>> validate_size([4, 12], min_ndim=2)
+    (4, 12)
 
     ```
     """
-    if len(size) < 2:
-        msg = (
-            "The size of a batch of sequences has to have at least 2 dimensions "
-            f"(batch_size, seq_len, *) but received {tuple(size)}"
-        )
+    if not isinstance(size, (tuple, list)):
+        msg = f"`{name}` has to be a tuple or a list (received {size!r})"
+        raise TypeError(msg)
+    for dim in size:
+        if isinstance(dim, bool) or not isinstance(dim, numbers.Integral):
+            msg = f"All the `{name}` dimensions have to be integers (received {tuple(size)})"
+            raise TypeError(msg)
+        if dim < 0:
+            msg = f"All the `{name}` dimensions have to be non-negative (received {tuple(size)})"
+            raise ValueError(msg)
+    if len(size) < min_ndim:
+        msg = f"`{name}` has to have at least {min_ndim} dimension(s) (received {tuple(size)})"
         raise ValueError(msg)
+    return tuple(int(dim) for dim in size)

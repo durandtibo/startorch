@@ -46,11 +46,11 @@ class Transform(ExampleGenerator):
         self._generator = ExampleGenerator.resolve(generator)
         self._transformer = ExampleTransformer.resolve(transformer)
 
-    def generate(
+    def _generate(
         self,
         size: Size,
         *,
-        rng: torch.Generator | None = None,
+        rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
         data = self._generator.generate(size, rng=rng)
         return self._transformer.transform(data, rng=rng)

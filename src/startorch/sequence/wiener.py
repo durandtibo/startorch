@@ -12,15 +12,14 @@ import math
 
 import torch
 
-from startorch.tensor.base import TensorGenerator
+from startorch.sequence.base import SequenceGenerator
 from startorch.utils.seed import get_generator_device
-from startorch.utils.validation import validate_sequence_size
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Wiener(TensorGenerator):
+class Wiener(SequenceGenerator):
     r"""Implement a sequence generator of Wiener processes.
 
     Each feature is an independent process that starts at 0.
@@ -51,8 +50,7 @@ class Wiener(TensorGenerator):
         validate_ge(step_size, 0, name="step_size")
         self._step_size = float(step_size)
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        validate_sequence_size(size)
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         increments = torch.randn(size, generator=rng, device=get_generator_device(rng))
         increments = increments.mul(math.sqrt(self._step_size))
         increments[:, :1] = 0

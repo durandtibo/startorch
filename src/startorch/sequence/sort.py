@@ -8,8 +8,8 @@ __all__ = ["Sort"]
 
 from typing import TYPE_CHECKING
 
+from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import TensorGenerator
-from startorch.utils.validation import validate_sequence_size
 
 if TYPE_CHECKING:
     import torch
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Sort(TensorGenerator):
+class Sort(SequenceGenerator):
     r"""Implement a sequence generator that sorts over time the values of
     a generator.
 
@@ -48,7 +48,6 @@ class Sort(TensorGenerator):
         validate_isinstance(descending, bool, name="descending")
         self._descending = descending
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        validate_sequence_size(size)
+    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         values = self._generator.generate(size, rng=rng)
         return values.sort(dim=1, descending=self._descending).values

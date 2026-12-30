@@ -63,5 +63,5 @@ def test_sequence_generate_different_random_seeds(generator: TensorGenerator) ->
 
 @pytest.mark.parametrize("generator", [Arange(), *GENERATORS], ids=lambda g: type(g).__name__)
 def test_sequence_generate_one_dimension(generator: TensorGenerator) -> None:
-    with pytest.raises(ValueError, match=r"at least 2 dimensions"):
+    with pytest.raises(ValueError, match=r"at least 2 dimension"):
         generator.generate((4,))
