@@ -39,6 +39,7 @@ True
 | `LowRank`              | the factor, the mean, the latent values, the noise            |
 | `Classification`       | the classes, the informative features, the useless features |
 | `Copy`                 | the symbols, then the lengths                                 |
+| `Survival`             | the features, the event times, the censoring times            |
 | `DAG`                  | the nodes in topological order: the mechanism, then the noise |
 | `MultivariateNormal`   | the mean, the covariance, the values                          |
 | `Add`, `Sub`, ...      | the operands from left to right                               |
