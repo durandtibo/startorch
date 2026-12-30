@@ -27,6 +27,7 @@ nav:
       - Reproducibility: guide/reproducibility.md
       - Writing a generator: guide/writing_generator.md
       - Examples and time series: guide/examples.md
+      - Recipes of datasets: guide/recipes.md
       - Naming rules: guide/naming.md
       - List of generators: guide/generators.md
   - Reference:
