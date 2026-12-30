@@ -50,12 +50,7 @@ class CirclesClassification(ExampleGenerator):
     >>> from startorch.example import CirclesClassification
     >>> generator = CirclesClassification()
     >>> generator
-    CirclesClassification(
-      (shuffle): True
-      (noise_std): 0.0
-      (factor): 0.8
-      (ratio): 0.5
-    )
+    CirclesClassification(shuffle=True, noise_std=0.0, factor=0.8, ratio=0.5)
     >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}

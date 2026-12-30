@@ -86,7 +86,7 @@ Not guaranteed, and documented as such:
 | F16 | Tests              | `tests/integration/test_smoke.py` covers one class (`CirclesClassification`), not every class as planned. Golden values cover tensor and sequence generators, not examples. The repr test has a branch for a class that no longer exists (`BlobsClassificationExampleGenerator`). No test uses a non-default device.                                                                                                                                                               | **[reading]**  |
 | F17 | Documentation      | The README dependency table has an `objectory` column; `docs/docs/index.md` shows a badge for a `Nightly Tests` workflow that does not exist. `notebooks/loss.ipynb` does not use `startorch`.                                                                                                                                                                                                                                                                                     | **[reading]**  |
 | F18 | Strict: targets    | `Configurable.resolve` calls a `_target_` that is a function before it checks the kind: `TensorGenerator.resolve({"_target_": "builtins.print"})` runs `print`, then raises `TypeError`. `coola.factory.resolve_object(..., strict=True)` does not call it.                                                                                                                                                                                                                        | **[verified]** |
-| F19 | Consistent         | `startorch` re-implements helpers of `coola` (scalar validation, seeded generators, `to_array`, `to_tensor`, the multi-line `repr`, `is_config`) and names its checks `check_*` where `coola` uses `validate_*`.                                                                                                                                                                                                                                                                   | **[reading]**  |
+| F19 | Consistent         | `startorch` re-implements helpers of `coola` (scalar validation, seeded generators, `to_array`, `to_tensor`, `is_config`) and names its checks `check_*` where `coola` uses `validate_*`.                                                                                                                                                                                                                                                                                          | **[reading]**  |
 
 ## 3. Architecture
 
@@ -128,10 +128,9 @@ The contract does not change:
 - **`cls.__qualname__` replaces `cls.__name__`** wherever a class is named (F15): delegating does it
   in `resolve`, and `tests/unit/test_base.py` is updated.
 - **`is_config` is deleted**: it only forwards to `coola.factory.is_object_config`.
-- **The repr comes from `coola.display.MultilineDisplayMixin`**: `_display_fields` returns the
-  constructor arguments, which `_get_repr_args` already computes. `_has_configurable`,
-  `_format_value` and their tests are deleted, and `str` comes for free. The format changes: it is
-  always multi-line, one `(name): value` per line (decision D7).
+- **The repr is on one line**, except when an argument is configurable or has a multi-line
+  representation: then it is one `(name): value` per line, and a container of configurable objects
+  shows one item per line (decision D7).
 - **Data arguments are converted at construction** (F9, F10): `self._x = to_tensor(x).clone()`, with
   `coola.utils.tensor.to_tensor`, for `Vanilla.data` (tensor and each value of the example version),
   `Lut.weights`, `BlobsClassification.centers` / `cluster_std`, `LinearRegression.weights`,
@@ -320,7 +319,7 @@ Reviewed: the public names of `coola` 2.0.1.
 | `check_integer_ge`, `check_interval`, `check_std`, ... | `coola.validation.validate_*`                                                       | messages change                                                    |
 | `Configurable.resolve` body                            | `coola.factory.resolve_object(..., strict=True)`                                    | fixes F18; see section 3.2                                         |
 | `is_config`                                            | `coola.factory.is_object_config`                                                    |                                                                    |
-| `_has_configurable`, `_format_value`                   | `coola.display.MultilineDisplayMixin`                                               | repr format changes                                                |
+| `_has_configurable`, `_format_value`                   | kept                                                                                | see decision D7                                                    |
 | `get_torch_generator(seed)`                            | `coola.random.make_torch_generator(seed)`                                           | the seed has no default and must be lower than `2**63` (see below) |
 | `to_array`, `to_tensor`                                | `coola.utils.array.to_array`, `coola.utils.tensor.to_tensor`                        |                                                                    |
 | `is_matplotlib_available`, `check_matplotlib`          | `coola.utils.imports.module_available("matplotlib")`, `check_package("matplotlib")` | `coola` has no helper named after `matplotlib`                     |
@@ -407,7 +406,7 @@ step updates its tests, docs, notebooks and `CHANGELOG.md`.
 | Step | Change                                                                                                                                                                            | Fixes              | Breaking                  | PR    |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------- | ----- |
 | 1    | Remove `plotly`; move `startorch.plot.matplotlib` to `startorch.plot` with lazy exports (section 3.10).                                                                           | F14                | yes                       | #1029 |
-| 2    | Reuse `coola` in `Configurable` (`resolve_object(strict=True)`, `is_object_config`, `MultilineDisplayMixin`); `cls.__qualname__`; delete the dead branch of the repr test.        | F15, F18, F19      | yes (repr, `is_config`)   | #1030 |
+| 2    | Reuse `coola` in `Configurable` (`resolve_object(strict=True)`, `is_object_config`); `cls.__qualname__`; delete the dead branch of the repr test.                                 | F15, F18, F19      | yes (repr, `is_config`)   | #1030 |
 | 3    | Validation and names: `coola.validation`, the `validate_*` and `sample_*` renames, `resolve_optional`, `sample_int`, `numbers.Real`; `TypeError` / `ValueError` only.             | F3 to F6, F19      | yes (names, exceptions)   |       |
 | 4    | `FlatExampleGenerator`; delete the `make_*` functions; datasets accept 0 examples.                                                                                                | F7, F11            | yes                       |       |
 | 5    | Device and dtype: device on every draw, `random/functions.py`.                                                                                                                    | F1, F2, F13        | yes (`rng` keyword-only)  |       |
@@ -453,7 +452,7 @@ The design assumes each recommendation.
 | D4  | `plot` names are exported lazily                | **Yes.** It keeps the import of every subpackage free of optional libraries.                                          | Exporting nothing and using `startorch.plot.sequence.plot_sequence` is simpler but longer to write.          |
 | D5  | `to_config()` on `Configurable`                 | **Not now.** `repr` is enough to read a recipe. Add it if users need to save one; it needs tensors turned into lists. | A small method and one more contract to test for every class.                                                |
 | D6  | MPS operations that `torch` does not support    | **Leave them** (decided). Document them; they work when `torch` adds the support.                                     | A `float32` draw with a `float64` inversion on the CPU works today, but is code to maintain for one backend. |
-| D7  | Use the `coola` multi-line repr                 | **Yes.** It deletes the custom formatting and matches the rest of the stack.                                          | Keeping the inline form for plain arguments is shorter to read and keeps two formatters.                     |
+| D7  | Use the `coola` multi-line repr                 | **No.** A few plain arguments stay on one line, and a container of generators shows one per line.                     | `coola.display.MultilineDisplayMixin` deletes code, but puts a list of generators on one line.               |
 | D8  | A new `DEFAULT_SEED` below `2**63`              | **Yes.** It is what lets `make_torch_generator` replace the local helper.                                             | Keeping the value keeps `get_torch_generator` only for it.                                                   |
 | D9  | Rename the `create_*` factories to `make_*`     | **Yes.** `coola` builds objects with `make_*`.                                                                        | `create_*` reads well on a classmethod, and `coola` has one `create_default_registry`.                       |
 

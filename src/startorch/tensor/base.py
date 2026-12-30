@@ -32,10 +32,7 @@ class TensorGenerator(Configurable):
     >>> from startorch.tensor import Uniform
     >>> generator = Uniform()
     >>> generator
-    Uniform(
-      (low): 0.0
-      (high): 1.0
-    )
+    Uniform(low=0.0, high=1.0)
     >>> generator.generate((4, 12))
     tensor([[...]])
 
@@ -93,10 +90,7 @@ class TensorGenerator(Configurable):
 
         >>> from startorch.tensor import TensorGenerator
         >>> TensorGenerator.resolve(2.0)
-        Full(
-          (value): 2.0
-          (dtype): None
-        )
+        Full(value=2.0, dtype=None)
 
         ```
         """
@@ -122,10 +116,7 @@ class Full(TensorGenerator):
     >>> from startorch.tensor import Full
     >>> generator = Full(42)
     >>> generator
-    Full(
-      (value): 42
-      (dtype): None
-    )
+    Full(value=42, dtype=None)
     >>> generator.generate((2, 6))
     tensor([[42, 42, 42, 42, 42, 42],
             [42, 42, 42, 42, 42, 42]])

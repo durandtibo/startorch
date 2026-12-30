@@ -48,11 +48,7 @@ class MoonsClassification(ExampleGenerator):
     >>> from startorch.example import MoonsClassification
     >>> generator = MoonsClassification()
     >>> generator
-    MoonsClassification(
-      (shuffle): True
-      (noise_std): 0.0
-      (ratio): 0.5
-    )
+    MoonsClassification(shuffle=True, noise_std=0.0, ratio=0.5)
     >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}

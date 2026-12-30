@@ -22,9 +22,7 @@ The method has to follow these rules:
 ...         return self._generator.generate(size, rng=rng) ** 2
 >>> generator = Square(3.0)
 >>> generator
-Square(
-  (generator): 3.0
-)
+Square(generator=3.0)
 >>> generator.generate((2,))
 tensor([9., 9.])
 

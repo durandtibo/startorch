@@ -36,10 +36,7 @@ class Uniform(TensorGenerator):
     >>> from startorch.tensor import Uniform
     >>> generator = Uniform(low=-1.0, high=1.0)
     >>> generator
-    Uniform(
-      (low): -1.0
-      (high): 1.0
-    )
+    Uniform(low=-1.0, high=1.0)
     >>> generator.generate((2, 6))
     tensor([[...]])
 
@@ -83,10 +80,7 @@ class LogUniform(TensorGenerator):
     >>> from startorch.tensor import LogUniform
     >>> generator = LogUniform(low=0.1, high=10.0)
     >>> generator
-    LogUniform(
-      (low): 0.1
-      (high): 10.0
-    )
+    LogUniform(low=0.1, high=10.0)
     >>> generator.generate((2, 6))
     tensor([[...]])
 
@@ -129,10 +123,7 @@ class AsinhUniform(TensorGenerator):
     >>> from startorch.tensor import AsinhUniform
     >>> generator = AsinhUniform(low=-10.0, high=10.0)
     >>> generator
-    AsinhUniform(
-      (low): -10.0
-      (high): 10.0
-    )
+    AsinhUniform(low=-10.0, high=10.0)
     >>> generator.generate((2, 6))
     tensor([[...]])
 
@@ -173,10 +164,7 @@ class Integer(TensorGenerator):
     >>> from startorch.tensor import Integer
     >>> generator = Integer(low=0, high=10)
     >>> generator
-    Integer(
-      (low): 0
-      (high): 10
-    )
+    Integer(low=0, high=10)
     >>> generator.generate((2, 6))
     tensor([[...]])
 

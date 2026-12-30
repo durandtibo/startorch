@@ -8,17 +8,19 @@ import inspect
 from abc import ABC
 from typing import Any, Self
 
-from coola.display import MultilineDisplayMixin
 from coola.factory import OBJECT_TARGET, import_object, resolve_object
 from coola.factory.target import builds
+from coola.formatting.structure import str_indent
 
 
-class Configurable(MultilineDisplayMixin, ABC):
+class Configurable(ABC):  # noqa: B024
     r"""Define the base class of the objects that can be built from a
     configuration.
 
     A child class stores each argument ``x`` of its constructor in the
-    attribute ``self._x``, which is what ``repr`` prints.
+    attribute ``self._x``, which is what ``repr`` prints. The
+    representation is on one line, except if an argument is another
+    configurable object or its representation has several lines.
 
     Example usage:
 
@@ -31,21 +33,22 @@ class Configurable(MultilineDisplayMixin, ABC):
     ...         self._y = y
     ...
     >>> Point(1.0)
-    Point(
-      (x): 1.0
-      (y): 0.0
-    )
+    Point(x=1.0, y=0.0)
     >>> Point.resolve(Point(2.0, 3.0))
-    Point(
-      (x): 2.0
-      (y): 3.0
-    )
+    Point(x=2.0, y=3.0)
 
     ```
     """
 
-    def _display_fields(self) -> dict[str, Any]:
-        return self._get_repr_args()
+    def __repr__(self) -> str:
+        args = self._get_repr_args()
+        name = type(self).__qualname__
+        if not any(_has_configurable(value) for value in args.values()):
+            inline = ", ".join(f"{key}={value!r}" for key, value in args.items())
+            if "\n" not in inline:
+                return f"{name}({inline})"
+        lines = "\n".join(f"({key}): {_format_value(value)}" for key, value in args.items())
+        return f"{name}(\n  {str_indent(lines)}\n)"
 
     def _get_repr_args(self) -> dict[str, Any]:
         r"""Get the constructor arguments to show in the representation.
@@ -88,10 +91,7 @@ class Configurable(MultilineDisplayMixin, ABC):
 
         >>> from startorch.tensor import TensorGenerator
         >>> TensorGenerator.resolve({"_target_": "startorch.tensor.Uniform"})
-        Uniform(
-          (low): 0.0
-          (high): 1.0
-        )
+        Uniform(low=0.0, high=1.0)
 
         ```
         """
@@ -132,3 +132,42 @@ def _is_classmethod_factory(config: object, cls: type) -> bool:
         return False
     target = import_object(config[OBJECT_TARGET])
     return inspect.ismethod(target) and builds(target.__func__, cls) is True
+
+
+def _has_configurable(value: object) -> bool:
+    r"""Indicate if a value is, or contains, a ``Configurable`` object.
+
+    Args:
+        value: The value to check. Lists, tuples and dictionaries are
+            searched recursively.
+
+    Returns:
+        ``True`` if a ``Configurable`` object is found, otherwise
+            ``False``.
+    """
+    if isinstance(value, Configurable):
+        return True
+    if isinstance(value, dict):
+        return any(_has_configurable(item) for item in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_has_configurable(item) for item in value)
+    return False
+
+
+def _format_value(value: Any) -> str:
+    r"""Format a value for a multi-line representation.
+
+    Args:
+        value: The value to format. A container of ``Configurable``
+            objects is shown with one item per line.
+
+    Returns:
+        The formatted value, whose lines after the first one are not
+            indented relative to the first one.
+    """
+    if isinstance(value, Configurable) or not _has_configurable(value):
+        return str_indent(repr(value))
+    items = value.items() if isinstance(value, dict) else enumerate(value)
+    lines = "\n".join(f"({key}): {_format_value(item)}" for key, item in items)
+    opening, closing = ("{", "}") if isinstance(value, dict) else ("(", ")")
+    return str_indent(f"{opening}\n  {str_indent(lines)}\n{closing}")
