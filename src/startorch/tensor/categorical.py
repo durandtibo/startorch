@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 import torch
 
 from startorch.tensor.base import TensorGenerator
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 from startorch.utils.validation import validate_all_finite
 
 if TYPE_CHECKING:
@@ -59,8 +59,8 @@ class Multinomial(TensorGenerator):
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         if math.prod(size) == 0:
-            return torch.empty(size, dtype=torch.long, device=get_generator_device(rng))
-        probabilities = self._probabilities.to(get_generator_device(rng) or "cpu")
+            return torch.empty(size, dtype=torch.long, device=get_device(rng))
+        probabilities = self._probabilities.to(get_device(rng))
         return torch.multinomial(
             probabilities, math.prod(size), replacement=True, generator=rng
         ).view(*size)

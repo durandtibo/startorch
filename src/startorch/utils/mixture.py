@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import torch
 from coola.utils.tensor import to_tensor
 
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -80,12 +80,10 @@ def sample_rows(
 
     ```
     """
-    device = get_generator_device(rng)
+    device = get_device(rng)
     # ``multinomial`` does not draw 0 samples.
     indices = (
-        torch.multinomial(
-            probabilities.to(device or "cpu"), num_rows, replacement=True, generator=rng
-        )
+        torch.multinomial(probabilities.to(device), num_rows, replacement=True, generator=rng)
         if num_rows
         else torch.empty(0, dtype=torch.long, device=device)
     )

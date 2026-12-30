@@ -9,7 +9,7 @@ __all__ = ["Eye", "Permutation"]
 import torch
 
 from startorch.tensor.base import TensorGenerator
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -35,7 +35,7 @@ class Eye(TensorGenerator):
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         _validate_square_size(size)
-        eye = torch.eye(size[-1], device=get_generator_device(rng))
+        eye = torch.eye(size[-1], device=get_device(rng))
         return eye.expand(size).clone()
 
 
@@ -57,7 +57,7 @@ class Permutation(TensorGenerator):
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         _validate_square_size(size)
-        device = get_generator_device(rng)
+        device = get_device(rng)
         noise = torch.rand(size[:-1], generator=rng, device=device)
         eye = torch.eye(size[-1], device=device)
         return eye[noise.argsort(dim=-1)].clone()

@@ -54,6 +54,8 @@ there is one class for each behaviour.
 | `generator=` in `startorch.random` and `make_*`                                           | `rng=`                                                            |
 | override `generate` in a custom generator                                                 | override `_generate` (`_generate_flat` for a flat dataset)        |
 | `utils.validation.validate_sequence_size(size)`                                           | `utils.validation.validate_size(size, min_ndim=2)`                |
+| `example.Cache(generator)`                                                                | keep the batch: `batch = generator.generate(size, rng=rng)`       |
+| `utils.seed.get_generator_device(rng)`                                                    | `utils.device.get_device(rng)` (always returns a device)          |
 
 ### Changes
 
@@ -88,6 +90,11 @@ there is one class for each behaviour.
   negative dimension raises `ValueError` instead of returning data of another shape, and a float,
   a `bool` or a number raises `TypeError`. The messages of the size errors changed.
 - `Shaped` and `Fields` check `feature_size` at construction.
+- `Vanilla` (tensor and example) returns its values on the device of `rng`, or on the default
+  device of `torch`.
+- The transformers that draw (`Exponential`, `Poisson`, `MaskSquare`) return on the device of their
+  input, and draw on that device if `rng` is `None`.
+- The generators and the seeded factories work when the default device of `torch` is not the CPU.
 - The `Binary` transformer takes exactly two keys and has no `rounding_mode` (now `Combine`).
 - The sampled period of `SineWavePeriodic` has no direct replacement.
 - `repr` of an object uses several lines when an argument has a representation of several lines, such

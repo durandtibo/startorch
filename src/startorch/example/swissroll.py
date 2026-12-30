@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from coola.validation import validate_finite, validate_ge, validate_isinstance
 
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 
 __all__ = ["SwissRoll"]
 
@@ -68,7 +68,7 @@ class SwissRoll(FlatExampleGenerator):
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        device = get_generator_device(rng)
+        device = get_device(rng)
         if self._hole:
             corners = torch.tensor(
                 [

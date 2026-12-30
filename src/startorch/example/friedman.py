@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from coola.validation import validate_finite, validate_ge, validate_int
 
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 
 __all__ = [
     "Friedman1Regression",
@@ -66,7 +66,7 @@ class Friedman1Regression(FlatExampleGenerator):
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        device = get_generator_device(rng)
+        device = get_device(rng)
         features = torch.rand(num_examples, self._feature_size, generator=rng, device=device)
         targets = (
             10 * torch.sin(math.pi * features[:, 0] * features[:, 1])
@@ -125,7 +125,7 @@ class Friedman2Regression(FlatExampleGenerator):
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        device = get_generator_device(rng)
+        device = get_device(rng)
         features = torch.rand(num_examples, self._feature_size, generator=rng, device=device)
         features[:, 0] *= 100
         features[:, 1] *= 520 * math.pi
@@ -188,7 +188,7 @@ class Friedman3Regression(FlatExampleGenerator):
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        device = get_generator_device(rng)
+        device = get_device(rng)
         features = torch.rand(num_examples, self._feature_size, generator=rng, device=device)
         features[:, 0] *= 100
         features[:, 1] *= 520 * math.pi

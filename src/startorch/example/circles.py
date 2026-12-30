@@ -11,7 +11,7 @@ from coola.validation import (
     validate_range,
 )
 
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 from startorch.utils.tensor import shuffle_batch
 
 __all__ = ["CirclesClassification"]
@@ -84,7 +84,7 @@ class CirclesClassification(FlatExampleGenerator):
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        device = get_generator_device(rng)
+        device = get_device(rng)
         num_examples_out = math.ceil(num_examples * self._ratio)
         num_examples_in = num_examples - num_examples_out
 

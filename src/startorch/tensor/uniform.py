@@ -16,7 +16,7 @@ from startorch.tensor.base import (
     validate_constant,
     validate_constant_bounds,
 )
-from startorch.utils.seed import get_generator_device
+from startorch.utils.device import get_device
 from startorch.utils.validation import validate_all_finite, validate_integer, validate_positive
 
 if TYPE_CHECKING:
@@ -204,9 +204,7 @@ class Integer(TensorGenerator):
         high = self._high.generate(size, rng=rng)
         _validate_integer_range(low, high)
         low, high = low.long(), high.long()
-        values = torch.rand(
-            size, generator=rng, dtype=torch.float64, device=get_generator_device(rng)
-        )
+        values = torch.rand(size, generator=rng, dtype=torch.float64, device=get_device(rng))
         return low + values.mul(high - low).long()
 
 
