@@ -43,7 +43,7 @@ class Clamp(TensorTransformer):
     ```
     """
 
-    def __init__(self, min_value: float | None = None, max_value: float | None = None) -> None:
+    def __init__(self, *, min_value: float | None = None, max_value: float | None = None) -> None:
         super().__init__()
         if min_value is None and max_value is None:
             msg = "`min_value` and `max_value` cannot be both None"
@@ -124,7 +124,7 @@ class Round(TensorTransformer):
     ```
     """
 
-    def __init__(self, decimals: int = 0) -> None:
+    def __init__(self, *, decimals: int = 0) -> None:
         super().__init__()
         validate_int(decimals, name="decimals")
         self._decimals = decimals
@@ -162,7 +162,7 @@ class Logit(TensorTransformer):
     ```
     """
 
-    def __init__(self, eps: float | None = None) -> None:
+    def __init__(self, *, eps: float | None = None) -> None:
         super().__init__()
         if eps is not None:
             validate_range(eps, 0.0, 0.5, name="eps")

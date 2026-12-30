@@ -57,6 +57,7 @@ class Choice(TensorGenerator):
     def __init__(
         self,
         generators: Sequence[TensorGenerator | dict | float],
+        *,
         weights: Sequence[float] | torch.Tensor | None = None,
     ) -> None:
         super().__init__()

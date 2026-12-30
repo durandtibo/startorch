@@ -43,7 +43,7 @@ class SparseUncorrelated(FlatExampleGenerator):
     ```
     """
 
-    def __init__(self, feature_size: int = 4, noise_std: float = 0.0) -> None:
+    def __init__(self, *, feature_size: int = 4, noise_std: float = 0.0) -> None:
         super().__init__()
         validate_int(feature_size, name="feature_size")
         validate_ge(feature_size, 4, name="feature_size")

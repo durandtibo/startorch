@@ -55,7 +55,7 @@ class Friedman1Regression(FlatExampleGenerator):
     ```
     """
 
-    def __init__(self, feature_size: int = 10, noise_std: float = 0.0) -> None:
+    def __init__(self, *, feature_size: int = 10, noise_std: float = 0.0) -> None:
         super().__init__()
         validate_int(feature_size, name="feature_size")
         validate_ge(feature_size, 5, name="feature_size")
@@ -111,7 +111,7 @@ class Friedman2Regression(FlatExampleGenerator):
     ```
     """
 
-    def __init__(self, feature_size: int = 4, noise_std: float = 0.0) -> None:
+    def __init__(self, *, feature_size: int = 4, noise_std: float = 0.0) -> None:
         super().__init__()
         validate_int(feature_size, name="feature_size")
         validate_ge(feature_size, 4, name="feature_size")
@@ -165,7 +165,7 @@ class Friedman3Regression(FlatExampleGenerator):
     ```
     """
 
-    def __init__(self, feature_size: int = 4, noise_std: float = 0.0) -> None:
+    def __init__(self, *, feature_size: int = 4, noise_std: float = 0.0) -> None:
         super().__init__()
         validate_int(feature_size, name="feature_size")
         validate_ge(feature_size, 4, name="feature_size")

@@ -62,7 +62,7 @@ class Merge(ExampleGenerator):
     _min_ndim: ClassVar[int] = 2
 
     def __init__(
-        self, generators: Sequence[ExampleGenerator | dict], time_key: str = ct.TIME
+        self, generators: Sequence[ExampleGenerator | dict], *, time_key: str = ct.TIME
     ) -> None:
         super().__init__()
         validate_not_empty(generators, name="generators")

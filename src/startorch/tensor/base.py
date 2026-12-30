@@ -195,7 +195,7 @@ class Full(TensorGenerator):
     """
 
     def __init__(
-        self, value: bool | float | numbers.Real, dtype: torch.dtype | str | None = None
+        self, value: bool | float | numbers.Real, *, dtype: torch.dtype | str | None = None
     ) -> None:
         super().__init__()
         validate_isinstance(value, numbers.Real, name="value")

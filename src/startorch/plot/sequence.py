@@ -9,18 +9,15 @@ __all__ = ["hist_sequence", "plot_sequence"]
 
 from typing import TYPE_CHECKING, Any
 
-import torch
 from batchtensor.tensor import cat_along_batch
-from coola.random import make_torch_generator
 from coola.utils.array import to_array
 from coola.utils.imports import check_package, module_available
-
-from startorch import constants as ct
 
 if module_available("matplotlib"):
     from matplotlib import pyplot as plt
 if TYPE_CHECKING:
     import numpy as np
+    import torch
 
     from startorch.tensor.base import TensorGenerator
 
@@ -33,7 +30,7 @@ def hist_sequence(
     batch_size: int = 10000,
     num_batches: int = 1,
     feature_size: int = 1,
-    rng: int | torch.Generator = ct.DEFAULT_SEED,
+    rng: torch.Generator | None = None,
     figsize: tuple[float, float] = (16, 5),
     scale: str = "identity",
     **kwargs: Any,
@@ -47,7 +44,7 @@ def hist_sequence(
         batch_size: The batch size.
         num_batches: The number of batches to generate.
         feature_size: The number of features.
-        rng: A random number generator or a random seed.
+        rng: An optional random number generator.
         figsize: The figure size.
         scale: The transformation scale of the features.
         **kwargs: Additional keyword arguments for ``plt.hist``.
@@ -87,7 +84,7 @@ def plot_sequence(
     batch_size: int = 1,
     num_batches: int = 1,
     feature_size: int = 1,
-    rng: int | torch.Generator = ct.DEFAULT_SEED,
+    rng: torch.Generator | None = None,
     figsize: tuple[float, float] = (16, 5),
     xscale: str = "linear",
     yscale: str = "linear",
@@ -101,7 +98,7 @@ def plot_sequence(
         batch_size: The batch size.
         num_batches: The number of batches.
         feature_size: The number of features.
-        rng: A random number generator or a random seed.
+        rng: An optional random number generator.
         figsize: The figure size.
         xscale: The x-axis scale.
         yscale: The y-axis scale.
@@ -144,7 +141,7 @@ def _prepare_values(
     batch_size: int,
     num_batches: int,
     feature_size: int,
-    rng: int | torch.Generator,
+    rng: torch.Generator | None,
     scale: str = "identity",
 ) -> np.ndarray:
     r"""Generate the values of the histogram of a sequence generator.
@@ -155,7 +152,7 @@ def _prepare_values(
         batch_size: The batch size.
         num_batches: The number of batches to generate.
         feature_size: The number of features.
-        rng: A random number generator or a random seed.
+        rng: An optional random number generator.
         scale: The scaling transformation.
 
     Returns:
@@ -168,13 +165,12 @@ def _prepare_values(
     >>> from startorch.plot.sequence import _prepare_values
     >>> from startorch.tensor import Full
     >>> _prepare_values(
-    ...     Full(1.0), seq_len=2, batch_size=1, num_batches=2, feature_size=1, rng=1
+    ...     Full(1.0), seq_len=2, batch_size=1, num_batches=2, feature_size=1, rng=None
     ... )
     array([1., 1., 1., 1.], dtype=float32)
 
     ```
     """
-    rng = _resolve_torch_generator(rng)
     batch = cat_along_batch(
         [
             sequence.generate((batch_size, seq_len, feature_size), rng=rng)
@@ -191,7 +187,7 @@ def _prepare_lines(
     batch_size: int,
     num_batches: int,
     feature_size: int,
-    rng: int | torch.Generator,
+    rng: torch.Generator | None,
 ) -> list[np.ndarray]:
     r"""Generate the lines to plot from a sequence generator.
 
@@ -201,7 +197,7 @@ def _prepare_lines(
         batch_size: The batch size.
         num_batches: The number of batches to generate.
         feature_size: The number of features.
-        rng: A random number generator or a random seed.
+        rng: An optional random number generator.
 
     Returns:
         One 1D array of length ``seq_len`` for each feature of each
@@ -214,13 +210,12 @@ def _prepare_lines(
     >>> from startorch.plot.sequence import _prepare_lines
     >>> from startorch.tensor import Full
     >>> _prepare_lines(
-    ...     Full(1.0), seq_len=2, batch_size=1, num_batches=1, feature_size=2, rng=1
+    ...     Full(1.0), seq_len=2, batch_size=1, num_batches=1, feature_size=2, rng=None
     ... )
     [array([1., 1.], dtype=float32), array([1., 1.], dtype=float32)]
 
     ```
     """
-    rng = _resolve_torch_generator(rng)
     lines = []
     for _ in range(num_batches):
         batch = to_array(sequence.generate((batch_size, seq_len, feature_size), rng=rng))
@@ -258,29 +253,3 @@ def _scale_batch(batch: torch.Tensor, scale: str = "identity") -> torch.Tensor:
     if scale == "identity":
         return batch
     return getattr(batch, scale)()
-
-
-def _resolve_torch_generator(generator_or_seed: int | torch.Generator) -> torch.Generator:
-    r"""Set up a ``torch.Generator`` object.
-
-    Args:
-        generator_or_seed: A ``torch.Generator`` object or
-            a random seed.
-
-    Returns:
-        A ``torch.Generator`` object.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.plot.sequence import _resolve_torch_generator
-    >>> generator = _resolve_torch_generator(42)
-    >>> generator
-    <torch._C.Generator object at 0x...>
-
-    ```
-    """
-    if isinstance(generator_or_seed, torch.Generator):
-        return generator_or_seed
-    return make_torch_generator(generator_or_seed)

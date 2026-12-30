@@ -46,6 +46,7 @@ class Exponential(TensorGenerator):
     def __init__(
         self,
         rate: TensorGenerator | dict | float = 1.0,
+        *,
         min_value: TensorGenerator | dict | float | None = None,
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:

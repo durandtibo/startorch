@@ -393,3 +393,98 @@ def test_tensor_transformer_rng_on_device(name: str, device: str) -> None:
     rng = make_torch_generator(1, device=device)
     out = make(TENSOR_TRANSFORMERS, name).transform(tensor_input(name), rng=rng)
     assert out.device.type == "cpu"
+
+
+# The parameters that can be passed by position: what to generate (parameters of a law, children,
+# data). The bounds, the flags and the options are keyword-only.
+POSITIONAL_PARAMETERS = {
+    "tensor.Add": ["terms"],
+    "tensor.AsinhUniform": ["low", "high"],
+    "tensor.Cauchy": ["loc", "scale"],
+    "tensor.Choice": ["generators"],
+    "tensor.Div": ["left", "right"],
+    "tensor.Exponential": ["rate"],
+    "tensor.Eye": [],
+    "tensor.Fmod": ["left", "right"],
+    "tensor.Full": ["value"],
+    "tensor.HalfCauchy": ["scale"],
+    "tensor.HalfNormal": ["std"],
+    "tensor.Integer": ["low", "high"],
+    "tensor.Linear": ["value", "slope", "intercept"],
+    "tensor.LogNormal": ["mean", "std"],
+    "tensor.LogUniform": ["low", "high"],
+    "tensor.Mul": ["factors"],
+    "tensor.Multinomial": ["weights"],
+    "tensor.Normal": ["mean", "std"],
+    "tensor.Permutation": [],
+    "tensor.Poisson": ["rate"],
+    "tensor.Shaped": ["generator", "feature_size"],
+    "tensor.SineWave": ["value", "frequency", "phase", "amplitude"],
+    "tensor.Sub": ["left", "right"],
+    "tensor.Transform": ["generator", "transformer"],
+    "tensor.Uniform": ["low", "high"],
+    "tensor.Vanilla": ["data"],
+    "sequence.Arange": [],
+    "sequence.AutoRegressive": [],
+    "sequence.Cat": ["generators", "changepoints"],
+    "sequence.Constant": ["generator"],
+    "sequence.Cumsum": ["generator"],
+    "sequence.Markov": ["transition"],
+    "sequence.Periodic": ["generator", "period"],
+    "sequence.Sort": ["generator"],
+    "sequence.Wiener": ["std"],
+    "example.BlobsClassification": ["centers"],
+    "example.Choice": ["generators"],
+    "example.CirclesClassification": [],
+    "example.Fields": ["generators"],
+    "example.Friedman1Regression": [],
+    "example.Friedman2Regression": [],
+    "example.Friedman3Regression": [],
+    "example.HypercubeClassification": [],
+    "example.LinearRegression": [],
+    "example.Merge": ["generators"],
+    "example.MoonsClassification": [],
+    "example.Periodic": ["generator", "period"],
+    "example.SparseUncorrelated": [],
+    "example.SwissRoll": [],
+    "example.Transform": ["generator", "transformer"],
+    "example.Union": ["generators"],
+    "example.Vanilla": ["data"],
+    "example.VariableLength": ["generator", "seq_len"],
+    "example.make_uniform_blobs": [],
+    "example.make_uniform_linear_regression": [],
+    "transformer.Cast": ["dtype"],
+    "transformer.Clamp": [],
+    "transformer.Logit": [],
+    "transformer.Lut": ["weights"],
+    "transformer.MaskSquare": ["num_mask"],
+    "transformer.Normalize": [],
+    "transformer.Pow": ["exponent"],
+    "transformer.Round": [],
+    "transformer.SampleExponential": [],
+    "transformer.SamplePoisson": [],
+    "transformer.Sequential": ["transformers"],
+    "transformer.Unary": ["op"],
+    "transformer.example.Apply": ["transformer", "input_key", "output_key"],
+    "transformer.example.Combine": ["op", "input_keys", "output_key"],
+    "transformer.example.Remove": ["keys"],
+    "transformer.example.Select": ["keys"],
+    "transformer.example.Sequential": ["transformers"],
+}
+
+
+@pytest.mark.parametrize("name", POSITIONAL_PARAMETERS)
+def test_options_are_keyword_only(name: str) -> None:
+    module_name, _, attribute = name.rpartition(".")
+    obj = getattr(importlib.import_module(f"startorch.{module_name}"), attribute)
+    positional = [
+        parameter.name
+        for parameter in inspect.signature(obj).parameters.values()
+        if parameter.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD
+    ]
+    assert positional == POSITIONAL_PARAMETERS[name]
+
+
+def test_every_class_has_positional_parameters() -> None:
+    cases = {*TENSOR_GENERATORS, *EXAMPLE_GENERATORS, *TENSOR_TRANSFORMERS, *EXAMPLE_TRANSFORMERS}
+    assert cases <= set(POSITIONAL_PARAMETERS)

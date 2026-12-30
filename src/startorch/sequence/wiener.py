@@ -8,8 +8,6 @@ from coola.validation import validate_finite, validate_ge
 
 __all__ = ["Wiener"]
 
-import math
-
 import torch
 
 from startorch.sequence.base import SequenceGenerator
@@ -25,10 +23,10 @@ class Wiener(SequenceGenerator):
     Each feature is an independent process that starts at 0.
 
     Args:
-        step_size: The variance of each increment.
+        std: The standard deviation of each increment.
 
     Raises:
-        ValueError: if ``step_size`` is negative or not finite.
+        ValueError: if ``std`` is negative or not finite.
 
     Example usage:
 
@@ -37,21 +35,21 @@ class Wiener(SequenceGenerator):
     >>> from startorch.sequence import Wiener
     >>> generator = Wiener()
     >>> generator
-    Wiener(step_size=1.0)
+    Wiener(std=1.0)
     >>> generator.generate((2, 6, 1))
     tensor([[[...]]])
 
     ```
     """
 
-    def __init__(self, step_size: float = 1.0) -> None:
+    def __init__(self, std: float = 1.0) -> None:
         super().__init__()
-        validate_finite(step_size, name="step_size")
-        validate_ge(step_size, 0, name="step_size")
-        self._step_size = float(step_size)
+        validate_finite(std, name="std")
+        validate_ge(std, 0, name="std")
+        self._std = float(std)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         increments = torch.randn(size, generator=rng, device=get_device(rng))
-        increments = increments.mul(math.sqrt(self._step_size))
+        increments = increments.mul(self._std)
         increments[:, :1] = 0
         return increments.cumsum(dim=1)

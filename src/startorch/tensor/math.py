@@ -158,6 +158,7 @@ class Div(TensorGenerator):
         self,
         left: TensorGenerator | dict | float,
         right: TensorGenerator | dict | float,
+        *,
         rounding_mode: str | None = None,
     ) -> None:
         super().__init__()

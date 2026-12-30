@@ -42,7 +42,7 @@ class Normalize(TensorTransformer):
     ```
     """
 
-    def __init__(self, p: float = 1.0, dim: int = -1) -> None:
+    def __init__(self, *, p: float = 1.0, dim: int = -1) -> None:
         super().__init__()
         validate_gt(p, 0, name="p")
         validate_int(dim, name="dim")
