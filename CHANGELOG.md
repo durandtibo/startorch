@@ -59,6 +59,7 @@ there is one class for each behaviour.
 - Validate the arguments with `coola.validation`, reject wrong values and follow the `coola` names (#1031).
 - Add `example.FlatExampleGenerator`, remove the `make_*` dataset functions and accept 0 examples (#1032).
 - Draw on the device of `rng` with the default data type and merge the `random` modules (#1033).
+- Convert and copy the data arguments at construction (#1034).
 
 ### Other behaviour changes
 
