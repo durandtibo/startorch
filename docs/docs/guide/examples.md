@@ -59,6 +59,20 @@ The transformers of `startorch.transformer.example` work on the keys of a batch.
 
 ```
 
+## Corrupt the data
+
+The corruptions are example transformers, so each one applies to every dataset. `MissingValues`
+sets random values to `nan` and adds the mask of the missing values.
+
+```pycon
+>>> from startorch.example import Friedman1Regression, Transform
+>>> from startorch.transformer.example import MissingValues
+>>> generator = Transform(Friedman1Regression(), MissingValues("feature", rate=0.1))
+>>> sorted(generator.generate((8,)))
+['feature', 'feature_missing', 'target']
+
+```
+
 ## Datasets
 
 The datasets create independent examples, so `generate` accepts any leading dimensions:

@@ -11,6 +11,7 @@ from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch import example, random, sequence, tensor, transformer
+from startorch.transformer.example import MissingValues
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -133,3 +134,22 @@ def test_random_function_parameters_on_another_device(
 ) -> None:
     out = sample(torch.zeros(3), make_torch_generator(1, device=device))
     assert out.device.type == device
+
+
+CORRUPTIONS = {
+    "missing_values": lambda: MissingValues("x", rate=0.5),
+}
+
+
+@pytest.mark.parametrize("device", DEVICES)
+@pytest.mark.parametrize("rng_device", [None, "cpu", "same"])
+@pytest.mark.parametrize("name", CORRUPTIONS)
+def test_corruption_keeps_the_device_of_its_input(
+    name: str, device: str, rng_device: str | None
+) -> None:
+    data = {"x": torch.ones(4, 8, device=device)}
+    rng = None
+    if rng_device is not None:
+        rng = make_torch_generator(1, device=device if rng_device == "same" else rng_device)
+    out = CORRUPTIONS[name]().transform(data, rng=rng)
+    assert {value.device.type for value in out.values()} == {device}
