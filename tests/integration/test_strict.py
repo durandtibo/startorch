@@ -210,6 +210,11 @@ CASES: dict[str, Callable[[], object]] = {
     "sequence.HawkesProcess.baseline": lambda: sequence.HawkesProcess(baseline=NAN),
     "sequence.HawkesProcess.branching": lambda: sequence.HawkesProcess(branching=NAN),
     "sequence.HawkesProcess.decay": lambda: sequence.HawkesProcess(decay=NAN),
+    "example.Ranking.num_items": lambda: example.Ranking(num_items=NAN),
+    "example.Ranking.feature_size": lambda: example.Ranking(feature_size=NAN),
+    "example.Ranking.num_levels": lambda: example.Ranking(num_levels=NAN),
+    "example.Ranking.noise_std": lambda: example.Ranking(noise_std=NAN),
+    "example.Ranking.seed": lambda: example.Ranking(seed=NAN),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

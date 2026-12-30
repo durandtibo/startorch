@@ -27,6 +27,7 @@ __all__ = [
     "Node",
     "Parentheses",
     "Periodic",
+    "Ranking",
     "Reverse",
     "SCurve",
     "SortTask",
@@ -58,6 +59,7 @@ from startorch.example.merge import Merge
 from startorch.example.multilabel import MultiLabel
 from startorch.example.parentheses import Parentheses
 from startorch.example.periodic import Periodic
+from startorch.example.ranking import Ranking
 from startorch.example.regression import LinearRegression, make_uniform_linear_regression
 from startorch.example.scurve import SCurve
 from startorch.example.sparse_uncorrelated import SparseUncorrelated
