@@ -11,7 +11,13 @@ from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch import example, random, sequence, tensor, transformer
-from startorch.transformer.example import BlockMissing, LabelNoise, MissingValues, Outliers
+from startorch.transformer.example import (
+    AdditiveNoise,
+    BlockMissing,
+    LabelNoise,
+    MissingValues,
+    Outliers,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -138,6 +144,7 @@ def test_random_function_parameters_on_another_device(
 
 CORRUPTIONS = {
     "outliers": lambda: Outliers("x", rate=0.5, scale=2.0),
+    "additive_noise": lambda: AdditiveNoise("x", tensor.Normal()),
     "missing_values": lambda: MissingValues("x", rate=0.5),
     "block_missing": lambda: BlockMissing("x", num_blocks=2, length=2),
 }

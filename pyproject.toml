@@ -316,3 +316,12 @@ layers = [
   "base | random",
   "utils",
 ]
+# ``transformer.example`` works on batches, so some of its transformers take a tensor generator.
+# The contract below keeps the graph acyclic.
+ignored_imports = ["startorch.transformer.example.noise -> startorch.tensor.base"]
+
+[[tool.importlinter.contracts]]
+name = "Tensors and sequences must not import the example transformers"
+type = "forbidden"
+source_modules = ["startorch.sequence", "startorch.tensor"]
+forbidden_modules = ["startorch.transformer.example"]
