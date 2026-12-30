@@ -83,6 +83,38 @@ def test_make_sparse_uncorrelated_regression_feature_size(feature_size: int) -> 
     assert data[ct.FEATURE].shape[1] == feature_size
 
 
+def test_make_sparse_uncorrelated_regression_noise_std_zero_is_noise_free() -> None:
+    # Regression test: noise_std was validated and never used (the noise std was always 1).
+    data = make_sparse_uncorrelated_regression(
+        num_examples=100, feature_size=6, noise_std=0.0, generator=get_torch_generator(1)
+    )
+    x = data[ct.FEATURE]
+    expected = x[:, 0] + 2 * x[:, 1] - 2 * x[:, 2] - 1.5 * x[:, 3]
+    assert objects_are_equal(data[ct.TARGET], expected)
+
+
+@pytest.mark.parametrize(("noise_std", "residual_std"), [(0.1, 0.1), (5.0, 5.0)])
+def test_make_sparse_uncorrelated_regression_noise_std_scales_the_noise(
+    noise_std: float, residual_std: float
+) -> None:
+    data = make_sparse_uncorrelated_regression(
+        num_examples=10000, feature_size=6, noise_std=noise_std, generator=get_torch_generator(1)
+    )
+    x = data[ct.FEATURE]
+    residual = data[ct.TARGET] - (x[:, 0] + 2 * x[:, 1] - 2 * x[:, 2] - 1.5 * x[:, 3])
+    assert residual.std().item() == pytest.approx(residual_std, rel=0.05)
+
+
+def test_make_sparse_uncorrelated_regression_noise_std_does_not_change_features() -> None:
+    noise_free = make_sparse_uncorrelated_regression(
+        num_examples=10, noise_std=0.0, generator=get_torch_generator(1)
+    )
+    noisy = make_sparse_uncorrelated_regression(
+        num_examples=10, noise_std=1.0, generator=get_torch_generator(1)
+    )
+    assert objects_are_equal(noise_free[ct.FEATURE], noisy[ct.FEATURE])
+
+
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
 def test_make_sparse_uncorrelated_regression_same_random_seed(noise_std: float) -> None:
     assert objects_are_equal(
