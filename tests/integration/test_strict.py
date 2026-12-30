@@ -186,6 +186,12 @@ CASES: dict[str, Callable[[], object]] = {
     "sequence.Garch.warmup": lambda: sequence.Garch(warmup=NAN),
     "example.Reverse.num_symbols": lambda: example.Reverse(num_symbols=NAN),
     "example.Reverse.min_length": lambda: example.Reverse(min_length=NAN),
+    "example.CheckerboardClassification.num_squares": lambda: example.CheckerboardClassification(
+        num_squares=NAN
+    ),
+    "example.CheckerboardClassification.noise_std": lambda: example.CheckerboardClassification(
+        noise_std=NAN
+    ),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

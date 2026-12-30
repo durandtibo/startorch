@@ -147,6 +147,7 @@ EXAMPLE_GENERATORS = {
     "example.Parentheses": {},
     "example.SpiralsClassification": {},
     "example.Reverse": {},
+    "example.CheckerboardClassification": {},
 }
 
 TENSOR_TRANSFORMERS = {
@@ -666,6 +667,7 @@ POSITIONAL_PARAMETERS = {
     "example.SpiralsClassification": [],
     "sequence.Garch": [],
     "example.Reverse": [],
+    "example.CheckerboardClassification": [],
 }
 
 
