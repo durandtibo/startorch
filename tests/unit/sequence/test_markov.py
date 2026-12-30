@@ -134,6 +134,38 @@ def test_make_markov_chain_init_1d() -> None:
     assert objects_are_equal(out, torch.tensor([[0, 1, 3, 4, 2], [0, 1, 3, 4, 2]]))
 
 
+def test_make_markov_chain_init_1d_first_states_are_independent() -> None:
+    # Regression test: a 1-D init gave the same first state to every example.
+    out = make_markov_chain(
+        batch_size=64,
+        seq_len=1,
+        transition=torch.ones(3, 3),
+        init=torch.ones(3),
+        rng=get_torch_generator(1),
+    )
+    assert out.unique().numel() > 1
+
+
+def test_make_markov_chain_init_1d_does_not_change_init() -> None:
+    init = torch.tensor([1.0, 0.0, 0.0])
+    make_markov_chain(batch_size=4, seq_len=3, transition=torch.ones(3, 3), init=init)
+    assert objects_are_equal(init, torch.tensor([1.0, 0.0, 0.0]))
+
+
+@pytest.mark.parametrize("shape", [(2, 3), (3, 4), (2,), (3, 2, 1)])
+def test_make_markov_chain_transition_not_square(shape: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"transition has to be a square matrix"):
+        make_markov_chain(batch_size=2, seq_len=3, transition=torch.ones(*shape))
+
+
+@pytest.mark.parametrize("shape", [(2,), (4,), (3, 3), (2, 2), (2, 3, 1)])
+def test_make_markov_chain_incorrect_init_shape(shape: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"init has to have shape \(3,\) or \(2, 3\)"):
+        make_markov_chain(
+            batch_size=2, seq_len=3, transition=torch.ones(3, 3), init=torch.ones(*shape)
+        )
+
+
 def test_make_markov_chain_init_2d() -> None:
     transition = torch.tensor(
         [

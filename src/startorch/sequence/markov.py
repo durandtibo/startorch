@@ -122,12 +122,21 @@ def make_markov_chain(
         batch_size: The batch size.
         seq_len: The sequence length.
         transition: The transition matrix of the Markov chain.
-        init: The initial probabilities. If ``None``, the initial
-            values are sampled with a uniform probability.
+        init: The initial probabilities. It must have shape
+            ``(n,)`` (the same probabilities for every example, the
+            first state of each example is sampled independently) or
+            ``(batch_size, n)``, where ``n`` is the number of states.
+            If ``None``, the initial values are sampled with a
+            uniform probability.
         rng: An optional random number generator.
 
     Returns:
         The generated batch of sequences.
+
+    Raises:
+        ValueError: if ``transition`` is not a square matrix, or if
+            ``init`` does not have shape ``(n,)`` or
+            ``(batch_size, n)``.
 
     Example usage:
 
@@ -141,9 +150,21 @@ def make_markov_chain(
 
     ```
     """
+    if transition.ndim != 2 or transition.shape[0] != transition.shape[1]:
+        msg = f"transition has to be a square matrix (received shape: {tuple(transition.shape)})"
+        raise ValueError(msg)
+    num_states = transition.shape[0]
     out = torch.zeros(batch_size, seq_len + 1, dtype=torch.long)
     if init is None:
-        init = torch.ones(batch_size, transition.shape[0])
+        init = torch.ones(batch_size, num_states)
+    elif init.ndim == 1 and init.shape[0] == num_states:
+        init = init.unsqueeze(0).expand(batch_size, -1)
+    elif tuple(init.shape) != (batch_size, num_states):
+        msg = (
+            f"init has to have shape ({num_states},) or ({batch_size}, {num_states}) "
+            f"(received shape: {tuple(init.shape)})"
+        )
+        raise ValueError(msg)
     for i in range(seq_len):
         weights = init if i == 0 else transition[out[:, i]]
         out[:, i + 1] = torch.multinomial(
