@@ -25,6 +25,7 @@ __all__ = [
     "Parentheses",
     "Periodic",
     "Reverse",
+    "SCurve",
     "SortTask",
     "SparseUncorrelated",
     "SpiralsClassification",
@@ -52,6 +53,7 @@ from startorch.example.merge import Merge
 from startorch.example.parentheses import Parentheses
 from startorch.example.periodic import Periodic
 from startorch.example.regression import LinearRegression, make_uniform_linear_regression
+from startorch.example.scurve import SCurve
 from startorch.example.sparse_uncorrelated import SparseUncorrelated
 from startorch.example.survival import Survival
 from startorch.example.swissroll import SwissRoll
