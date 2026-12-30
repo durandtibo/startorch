@@ -100,6 +100,7 @@ TENSOR_GENERATORS = {
     "tensor.Weibull": {},
     "tensor.Pareto": {},
     "tensor.MultivariateNormal": {},
+    "tensor.Dirichlet": {},
 }
 
 EXAMPLE_GENERATORS = {
@@ -547,6 +548,7 @@ POSITIONAL_PARAMETERS = {
     "tensor.Weibull": ["concentration", "scale"],
     "tensor.Pareto": ["concentration", "scale"],
     "tensor.MultivariateNormal": ["mean", "covariance"],
+    "tensor.Dirichlet": ["concentration"],
 }
 
 

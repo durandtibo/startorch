@@ -62,6 +62,7 @@ if TYPE_CHECKING:
             t.MultivariateNormal(covariance=[[1.0, 0.5], [0.5, 1.0]]),
             [[0.336690366, 0.279897392], [0.234462366, 0.316705436]],
         ),
+        (t.Dirichlet([1.0, 2.0]), [[0.347948879, 0.652051151], [0.068620212, 0.931379795]]),
     ],
     ids=lambda value: type(value).__name__ if not isinstance(value, list) else "",
 )

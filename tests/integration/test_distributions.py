@@ -12,6 +12,7 @@ from coola.random import make_torch_generator
 from startorch.random import (
     beta,
     cauchy,
+    dirichlet,
     exponential,
     gamma,
     half_cauchy,
@@ -207,3 +208,8 @@ def test_multivariate_normal_covariance() -> None:
     covariance = torch.tensor([[2.0, 0.6], [0.6, 1.0]])
     values = multivariate_normal(torch.zeros(100000, 2), covariance, rng=make_torch_generator(1))
     assert torch.allclose(torch.cov(values.T), covariance, atol=0.03)
+
+
+def test_dirichlet_mean() -> None:
+    values = dirichlet(torch.tensor([1.0, 2.0, 5.0]).expand(100000, 3), rng=make_torch_generator(1))
+    assert torch.allclose(values.mean(dim=0), torch.tensor([0.125, 0.25, 0.625]), atol=0.005)

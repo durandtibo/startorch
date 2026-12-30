@@ -96,6 +96,10 @@ def test_multivariate_normal_dtype() -> None:
     assert values.dtype == torch.float32
 
 
+def test_dirichlet_dtype() -> None:
+    assert random.dirichlet(torch.ones(3, dtype=torch.float64)).dtype == torch.float32
+
+
 def test_normal_same_values_for_float32_and_float64_parameters() -> None:
     values = [
         random.normal(

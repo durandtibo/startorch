@@ -7,7 +7,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.tensor import Full, MultivariateNormal, Uniform
+from startorch.tensor import Dirichlet, Full, MultivariateNormal, Uniform
 from startorch.tensor.multivariate import _resolve_mean, _sample_mean
 
 ########################################
@@ -121,3 +121,53 @@ def test_sample_mean_generator() -> None:
 def test_sample_mean_incorrect_size() -> None:
     with pytest.raises(ValueError, match=r"`mean` has 2 values"):
         _sample_mean(torch.ones(2), 3, None)
+
+
+###############################
+#     Tests for Dirichlet     #
+###############################
+
+
+def test_dirichlet_repr() -> None:
+    assert repr(Dirichlet()) == "Dirichlet(concentration=1.0)"
+
+
+@pytest.mark.parametrize("size", [(3,), (4, 3), (2, 5, 3), (0, 3), (4, 0)])
+def test_dirichlet_generate_shape(size: tuple[int, ...]) -> None:
+    assert Dirichlet().generate(size).shape == size
+
+
+def test_dirichlet_generate_values_sum_to_1() -> None:
+    values = Dirichlet([1.0, 2.0, 3.0]).generate((100, 3), rng=make_torch_generator(1))
+    assert values.sum(dim=-1).allclose(torch.ones(100))
+
+
+def test_dirichlet_generate_values_non_negative() -> None:
+    values = Dirichlet(0.1).generate((100, 3), rng=make_torch_generator(1))
+    assert torch.all(values >= 0)
+
+
+def test_dirichlet_generate_generator() -> None:
+    values = Dirichlet(Uniform(1.0, 2.0)).generate((4, 3), rng=make_torch_generator(1))
+    assert values.sum(dim=-1).allclose(torch.ones(4))
+
+
+def test_dirichlet_missing_dimension() -> None:
+    with pytest.raises(ValueError, match=r"at least 1 dimension"):
+        Dirichlet().generate(())
+
+
+@pytest.mark.parametrize("concentration", [[0.0], [-1.0], [math.nan], [[1.0]], 0.0])
+def test_dirichlet_incorrect_concentration(concentration: object) -> None:
+    with pytest.raises(ValueError, match=r"`concentration`"):
+        Dirichlet(concentration)
+
+
+def test_dirichlet_concentration_does_not_match_size() -> None:
+    with pytest.raises(ValueError, match=r"`concentration` has 2 values"):
+        Dirichlet([1.0, 1.0]).generate((4, 3))
+
+
+def test_dirichlet_incorrect_generated_concentration() -> None:
+    with pytest.raises(ValueError, match=r"`concentration` values have to be greater than 0"):
+        Dirichlet(Uniform(-2.0, -1.0)).generate((4, 3))
