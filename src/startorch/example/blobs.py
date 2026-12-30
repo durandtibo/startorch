@@ -221,6 +221,6 @@ def make_blobs_classification(
         )
         targets[start_idx:end_idx] = i
 
-    batch = {ct.TARGET: targets, ct.FEATURE: features}
-    batch = shuffle_along_batch(batch, generator)
+    batch: dict[Hashable, torch.Tensor] = {ct.TARGET: targets, ct.FEATURE: features}
+    batch = shuffle_along_batch(batch, generator=generator)
     return slice_along_batch(batch, stop=num_examples)

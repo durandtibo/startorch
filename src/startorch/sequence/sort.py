@@ -54,4 +54,4 @@ class SortSequenceGenerator(BaseWrapperSequenceGenerator):
         self, seq_len: int, batch_size: int = 1, rng: torch.Generator | None = None
     ) -> torch.Tensor:
         data = self._generator.generate(seq_len=seq_len, batch_size=batch_size, rng=rng)
-        return sort_along_seq(data, self._descending)[0]
+        return sort_along_seq(data, descending=self._descending)[0]
