@@ -287,3 +287,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Parentheses          | #1105 |
 | Spirals              | #1107 |
 | Garch                | #1108 |
+| Reverse task         | #1109 |
