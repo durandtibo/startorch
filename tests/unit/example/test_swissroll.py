@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-from unittest.mock import patch
-
 import pytest
 import torch
 from coola.equality import objects_are_equal
 
 from startorch import constants as ct
-from startorch.example import SwissRoll, make_swiss_roll
+from startorch.example import SwissRoll
 from startorch.utils.seed import get_torch_generator
 
 SIZES = [1, 2, 4]
@@ -78,56 +76,8 @@ def test_swiss_roll_generate_same_random_seed_hole() -> None:
     )
 
 
-@pytest.mark.parametrize("batch_size", SIZES)
-@pytest.mark.parametrize("noise_std", [0.0, 1.0])
-@pytest.mark.parametrize("spin", [1.5, 2.0])
-@pytest.mark.parametrize("hole", [True, False])
-@pytest.mark.parametrize("rng", [None, get_torch_generator(1)])
-def test_swiss_roll_generate_mock(
-    batch_size: int, noise_std: float, spin: float, hole: bool, rng: torch.Generator | None
-) -> None:
-    generator = SwissRoll(noise_std=noise_std, hole=hole, spin=spin)
-    with patch("startorch.example.swissroll.make_swiss_roll") as make_mock:
-        generator.generate((batch_size,), rng=rng)
-        make_mock.assert_called_once_with(
-            num_examples=batch_size,
-            noise_std=noise_std,
-            spin=spin,
-            hole=hole,
-            rng=rng,
-        )
-
-
-#####################################
-#     Tests for make_swiss_roll     #
-#####################################
-
-
-@pytest.mark.parametrize("num_examples", [0, -1])
-def test_make_swiss_roll_incorrect_num_examples(num_examples: int) -> None:
-    with pytest.raises(
-        ValueError,
-        match=r"num_examples must be greater than or equal to 1",
-    ):
-        make_swiss_roll(num_examples=num_examples)
-
-
-def test_make_swiss_roll_incorrect_noise_std() -> None:
-    with pytest.raises(
-        ValueError,
-        match=r"noise_std must be greater than or equal to 0",
-    ):
-        make_swiss_roll(noise_std=-1)
-
-
-@pytest.mark.parametrize("spin", [0, -1])
-def test_make_swiss_roll_incorrect_spin(spin: int) -> None:
-    with pytest.raises(ValueError, match=r"spin must be greater than or equal to 1e-10"):
-        make_swiss_roll(num_examples=10, spin=spin)
-
-
-def test_make_swiss_roll() -> None:
-    data = make_swiss_roll(num_examples=64)
+def test_swiss_roll() -> None:
+    data = SwissRoll().generate((64,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -141,8 +91,8 @@ def test_make_swiss_roll() -> None:
 @pytest.mark.parametrize("spin", [0.5, 1.0, 1.5, 2.0])
 @pytest.mark.parametrize("noise_std", [0.0, 0.5, 1.0])
 @pytest.mark.parametrize("hole", [True, False])
-def test_make_swiss_roll_params(spin: float, noise_std: float, hole: bool) -> None:
-    data = make_swiss_roll(num_examples=64, spin=spin, noise_std=noise_std, hole=hole)
+def test_swiss_roll_params(spin: float, noise_std: float, hole: bool) -> None:
+    data = SwissRoll(spin=spin, noise_std=noise_std, hole=hole).generate((64,))
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -154,8 +104,8 @@ def test_make_swiss_roll_params(spin: float, noise_std: float, hole: bool) -> No
 
 
 @pytest.mark.parametrize("num_examples", SIZES)
-def test_make_swiss_roll_num_examples(num_examples: int) -> None:
-    data = make_swiss_roll(num_examples=num_examples)
+def test_swiss_roll_num_examples(num_examples: int) -> None:
+    data = SwissRoll().generate((num_examples,))
     assert len(data) == 2
     assert data[ct.TARGET].shape[0] == num_examples
     assert data[ct.FEATURE].shape[0] == num_examples
@@ -163,37 +113,35 @@ def test_make_swiss_roll_num_examples(num_examples: int) -> None:
 
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
 @pytest.mark.parametrize("hole", [True, False])
-def test_make_swiss_roll_create_same_random_seed(noise_std: float, hole: bool) -> None:
+def test_swiss_roll_create_same_random_seed(noise_std: float, hole: bool) -> None:
     assert objects_are_equal(
-        make_swiss_roll(
-            num_examples=64, noise_std=noise_std, hole=hole, rng=get_torch_generator(1)
-        ),
-        make_swiss_roll(
-            num_examples=64, noise_std=noise_std, hole=hole, rng=get_torch_generator(1)
-        ),
+        SwissRoll(noise_std=noise_std, hole=hole).generate((64,), rng=get_torch_generator(1)),
+        SwissRoll(noise_std=noise_std, hole=hole).generate((64,), rng=get_torch_generator(1)),
     )
 
 
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
 @pytest.mark.parametrize("hole", [True, False])
-def test_make_swiss_roll_create_different_random_seeds(noise_std: float, hole: bool) -> None:
+def test_swiss_roll_create_different_random_seeds(noise_std: float, hole: bool) -> None:
     assert not objects_are_equal(
-        make_swiss_roll(
-            num_examples=64, noise_std=noise_std, hole=hole, rng=get_torch_generator(1)
-        ),
-        make_swiss_roll(
-            num_examples=64, noise_std=noise_std, hole=hole, rng=get_torch_generator(2)
-        ),
+        SwissRoll(noise_std=noise_std, hole=hole).generate((64,), rng=get_torch_generator(1)),
+        SwissRoll(noise_std=noise_std, hole=hole).generate((64,), rng=get_torch_generator(2)),
     )
 
 
-def test_make_swiss_roll_create_same_random_seed_hole() -> None:
+def test_swiss_roll_create_same_random_seed_hole() -> None:
     assert not objects_are_equal(
-        make_swiss_roll(num_examples=64, hole=True, rng=get_torch_generator(1)),
-        make_swiss_roll(num_examples=64, hole=False, rng=get_torch_generator(1)),
+        SwissRoll(hole=True).generate((64,), rng=get_torch_generator(1)),
+        SwissRoll(hole=False).generate((64,), rng=get_torch_generator(1)),
     )
 
 
 def test_swissroll_incorrect_hole() -> None:
     with pytest.raises(TypeError, match=r"hole must be"):
         SwissRoll(hole="no")
+
+
+@pytest.mark.parametrize("size", [(0,), (2, 0), (4,), (2, 3)])
+def test_swiss_roll_generate_size(size: tuple[int, ...]) -> None:
+    data = SwissRoll(noise_std=0.1, hole=True).generate(size)
+    assert all(value.shape[: len(size)] == size for value in data.values())
