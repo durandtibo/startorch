@@ -60,6 +60,7 @@ there is one class for each behaviour.
 - Add `example.FlatExampleGenerator`, remove the `make_*` dataset functions and accept 0 examples (#1032).
 - Draw on the device of `rng` with the default data type and merge the `random` modules (#1033).
 - Convert and copy the data arguments at construction (#1034).
+- Call every generator of a `Choice`, reject wrong change points and share the mixture and periodic helpers (#1035).
 
 ### Other behaviour changes
 
