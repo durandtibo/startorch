@@ -7,6 +7,7 @@ __all__ = [
     "MLP",
     "Argmax",
     "Linear",
+    "Lookup",
     "Mechanism",
     "Threshold",
 ]
@@ -14,3 +15,4 @@ __all__ = [
 from startorch.mechanism.base import Mechanism
 from startorch.mechanism.classes import Argmax, Threshold
 from startorch.mechanism.linear import MLP, Linear
+from startorch.mechanism.lookup import Lookup

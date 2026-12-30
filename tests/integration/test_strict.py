@@ -155,6 +155,7 @@ CASES: dict[str, Callable[[], object]] = {
     "mechanism.MLP.out_size": lambda: mechanism.MLP(1, 1, NAN),
     "mechanism.MLP.seed": lambda: mechanism.MLP(1, 1, 1, seed=NAN),
     "mechanism.Threshold.threshold": lambda: mechanism.Threshold(NAN),
+    "mechanism.Lookup.table": lambda: mechanism.Lookup([[NAN]]),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.

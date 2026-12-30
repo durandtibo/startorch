@@ -181,6 +181,7 @@ MECHANISMS = {
     "mechanism.MLP": {"in_size": 3, "hidden_size": 4, "out_size": 2},
     "mechanism.Argmax": {},
     "mechanism.Threshold": {},
+    "mechanism.Lookup": {"table": [[1.0, 2.0], [3.0, 4.0]]},
 }
 
 # The generators whose values are not of the default floating data type.
@@ -369,36 +370,38 @@ def test_example_transformer_does_not_change_input(name: str) -> None:
 ################################
 
 
-def mechanism_input() -> torch.Tensor:
+def mechanism_input(name: str) -> torch.Tensor:
+    if name == "mechanism.Lookup":
+        return torch.tensor([[0], [1], [0], [1]])
     return torch.full((4, 3), 0.5)
 
 
 @pytest.mark.parametrize("name", MECHANISMS)
 def test_mechanism_values(name: str) -> None:
-    out = make(MECHANISMS, name).apply(mechanism_input(), rng=make_torch_generator(1))
+    out = make(MECHANISMS, name).apply(mechanism_input(name), rng=make_torch_generator(1))
     assert (out.ndim, out.shape[0], bool(out.isfinite().all())) == (2, 4, True)
 
 
 @pytest.mark.parametrize("name", MECHANISMS)
 def test_mechanism_does_not_change_input(name: str) -> None:
-    inputs = mechanism_input()
+    inputs = mechanism_input(name)
     make(MECHANISMS, name).apply(inputs).fill_(7)
-    assert objects_are_equal(inputs, mechanism_input())
+    assert objects_are_equal(inputs, mechanism_input(name))
 
 
 @pytest.mark.parametrize("name", MECHANISMS)
 def test_mechanism_pickle(name: str) -> None:
     mechanism = make(MECHANISMS, name)
     assert objects_are_equal(
-        send_to_process(mechanism).apply(mechanism_input()),
-        mechanism.apply(mechanism_input()),
+        send_to_process(mechanism).apply(mechanism_input(name)),
+        mechanism.apply(mechanism_input(name)),
     )
 
 
 @pytest.mark.parametrize("device", DEVICES)
 @pytest.mark.parametrize("name", MECHANISMS)
 def test_mechanism_input_on_device(name: str, device: str) -> None:
-    out = make(MECHANISMS, name).apply(mechanism_input().to(device))
+    out = make(MECHANISMS, name).apply(mechanism_input(name).to(device))
     assert out.device.type == device
 
 
@@ -640,6 +643,7 @@ POSITIONAL_PARAMETERS = {
     "mechanism.MLP": ["in_size", "hidden_size", "out_size"],
     "mechanism.Argmax": [],
     "mechanism.Threshold": ["threshold"],
+    "mechanism.Lookup": ["table"],
 }
 
 
