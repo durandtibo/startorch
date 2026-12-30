@@ -78,6 +78,7 @@ there is one class for each behaviour.
 - Call every generator of a `Choice`, reject wrong change points and share the mixture and periodic helpers (#1035).
 - Add `Combine` and the tensor `Lut`, and remove the `copy` argument of `Identity` (#1036).
 - Use `coola` for seeds and conversions, rename the `create_*` factories to `make_*` and clean `utils` (#1037).
+- Check the size in the base classes of the generators, add `sequence.SequenceGenerator` (#1040).
 
 ### Other behaviour changes
 
