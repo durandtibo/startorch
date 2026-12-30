@@ -8,7 +8,13 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from typing_extensions import override
 
-from startorch.transformer.example import BlockMissing, LabelNoise, MissingValues, Outliers
+from startorch.transformer.example import (
+    BlockMissing,
+    LabelNoise,
+    MissingValues,
+    Outliers,
+    Quantize,
+)
 from startorch.transformer.example.corruption import (
     _Corruption,
     _sample_uniform,
@@ -420,3 +426,53 @@ def test_label_noise_incorrect_num_classes() -> None:
 def test_label_noise_incorrect_num_classes_type() -> None:
     with pytest.raises(TypeError, match=r"num_classes"):
         LabelNoise("y", 2.5, 0.5)
+
+
+##############################
+#     Tests for Quantize     #
+##############################
+
+
+def test_quantize_repr() -> None:
+    assert str(Quantize("x", 0.5)).startswith("Quantize(")
+
+
+def test_quantize_transform() -> None:
+    out = Quantize("x", step=0.5).transform({"x": torch.tensor([-0.6, 0.1, 0.4, 1.3])})
+    assert objects_are_equal(out, {"x": torch.tensor([-0.5, 0.0, 0.5, 1.5])})
+
+
+def test_quantize_transform_halves_to_even() -> None:
+    out = Quantize("x", step=1.0).transform({"x": torch.tensor([0.5, 1.5, 2.5])})
+    assert objects_are_equal(out["x"], torch.tensor([0.0, 2.0, 2.0]))
+
+
+def test_quantize_transform_empty() -> None:
+    assert Quantize("x", step=1.0).transform({"x": torch.ones(0)})["x"].shape == (0,)
+
+
+def test_quantize_transform_keeps_nan() -> None:
+    out = Quantize("x", step=1.0).transform({"x": torch.tensor([math.nan])})
+    assert out["x"].isnan().all()
+
+
+def test_quantize_transform_does_not_change_data() -> None:
+    data = {"x": torch.tensor([0.4])}
+    Quantize("x", step=1.0).transform(data)
+    assert objects_are_equal(data, {"x": torch.tensor([0.4])})
+
+
+def test_quantize_transform_integer_value() -> None:
+    with pytest.raises(TypeError, match=r"floating data type"):
+        Quantize("x", 1.0).transform({"x": torch.ones(2, dtype=torch.long)})
+
+
+@pytest.mark.parametrize("step", [0.0, -1.0, math.nan, math.inf])
+def test_quantize_incorrect_step(step: float) -> None:
+    with pytest.raises(ValueError, match=r"step"):
+        Quantize("x", step)
+
+
+def test_quantize_incorrect_step_type() -> None:
+    with pytest.raises(TypeError, match=r"step"):
+        Quantize("x", "1")
