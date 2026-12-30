@@ -13,6 +13,8 @@ from startorch.tensor.base import TensorGenerator
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from startorch.utils.typing import Size
+
 
 class Add(TensorGenerator):
     r"""Implement a tensor generator that adds the values of several
@@ -52,9 +54,7 @@ class Add(TensorGenerator):
             raise ValueError(msg)
         self._terms = tuple(TensorGenerator.resolve(term) for term in terms)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         output = self._terms[0].generate(size, rng=rng)
         for term in self._terms[1:]:
             output = output + term.generate(size, rng=rng)
@@ -92,9 +92,7 @@ class Mul(TensorGenerator):
             raise ValueError(msg)
         self._factors = tuple(TensorGenerator.resolve(factor) for factor in factors)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         output = self._factors[0].generate(size, rng=rng)
         for factor in self._factors[1:]:
             output = output * factor.generate(size, rng=rng)
@@ -129,9 +127,7 @@ class Sub(TensorGenerator):
         self._left = TensorGenerator.resolve(left)
         self._right = TensorGenerator.resolve(right)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         left = self._left.generate(size, rng=rng)
         return left - self._right.generate(size, rng=rng)
 
@@ -174,9 +170,7 @@ class Div(TensorGenerator):
             raise ValueError(msg)
         self._rounding_mode = rounding_mode
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         left = self._left.generate(size, rng=rng)
         right = self._right.generate(size, rng=rng)
         return torch.div(left, right, rounding_mode=self._rounding_mode)
@@ -211,8 +205,6 @@ class Fmod(TensorGenerator):
         self._left = TensorGenerator.resolve(left)
         self._right = TensorGenerator.resolve(right)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         left = self._left.generate(size, rng=rng)
         return left.fmod(self._right.generate(size, rng=rng))

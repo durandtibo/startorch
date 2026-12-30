@@ -11,6 +11,8 @@ from startorch.example.base import ExampleGenerator
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Cache(ExampleGenerator):
     r"""Implement an example generator that generates a batch once and returns
@@ -35,11 +37,11 @@ class Cache(ExampleGenerator):
         super().__init__()
         self._generator = ExampleGenerator.resolve(generator)
         self._cache: dict[str, torch.Tensor] | None = None
-        self._cache_size: tuple[int, ...] | None = None
+        self._cache_size: Size | None = None
 
     def generate(
         self,
-        size: tuple[int, ...],
+        size: Size,
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:

@@ -14,6 +14,8 @@ from startorch.utils.validation import check_sequence_size
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from startorch.utils.typing import Size
+
 
 class Cat(TensorGenerator):
     r"""Implement a sequence generator that concatenates over time the
@@ -60,9 +62,7 @@ class Cat(TensorGenerator):
         self._generators = tuple(TensorGenerator.resolve(generator) for generator in generators)
         self._changepoints = tuple(TensorGenerator.resolve(point) for point in changepoints)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         check_sequence_size(size)
         ends = []
         start = 0

@@ -14,6 +14,8 @@ from startorch.base import Configurable
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class ExampleGenerator(Configurable):
     r"""Define the base class to generate examples.
@@ -34,7 +36,7 @@ class ExampleGenerator(Configurable):
 
     @abstractmethod
     def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+        self, size: Size, *, rng: torch.Generator | None = None
     ) -> dict[str, torch.Tensor]:
         r"""Generate a batch of examples.
 

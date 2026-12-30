@@ -98,3 +98,7 @@ def test_sine_wave() -> None:
         torch.tensor([0.0, 1.0]), torch.tensor(0.25), torch.tensor(0.0), torch.tensor(2.0)
     )
     assert torch.allclose(values, torch.tensor([0.0, 2.0]))
+
+
+def test_circulant_empty() -> None:
+    assert torch.equal(circulant(torch.arange(0)), torch.empty(0, 0, dtype=torch.long))

@@ -47,7 +47,7 @@ def mask_by_row(
     if n < 0 or n > n_cols:
         msg = f"Incorrect number of values to mask: {n}"
         raise ValueError(msg)
-    index = torch.stack([torch.randperm(n_cols, generator=rng) for _ in range(n_rows)])[:, :n]
+    index = torch.rand(n_rows, n_cols, generator=rng).argsort(dim=1)[:, :n]
     tensor = tensor.clone()
     tensor.scatter_(
         dim=1,

@@ -12,6 +12,8 @@ from startorch.transformer.base import ExampleTransformer
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Transform(ExampleGenerator):
     r"""Implement an example generator that transforms the examples of a
@@ -46,7 +48,7 @@ class Transform(ExampleGenerator):
 
     def generate(
         self,
-        size: tuple[int, ...],
+        size: Size,
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:

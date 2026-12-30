@@ -37,7 +37,7 @@ def to_array(data: Sequence | torch.Tensor | np.ndarray) -> np.ndarray:
     if isinstance(data, np.ndarray):
         return data
     if torch.is_tensor(data):
-        return data.numpy()
+        return data.detach().cpu().numpy()
     return np.asarray(data)
 
 

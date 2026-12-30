@@ -63,3 +63,7 @@ def test_to_tuples_float() -> None:
 
 def test_to_tuples_str() -> None:
     assert to_tuple("abc") == ("abc",)
+
+
+def test_to_array_tensor_with_grad() -> None:
+    assert objects_are_equal(to_array(torch.ones(2, requires_grad=True)), np.ones(2, np.float32))

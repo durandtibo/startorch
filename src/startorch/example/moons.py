@@ -4,6 +4,8 @@ circle in 2d."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["MoonsClassification", "make_moons_classification"]
 
 import math
@@ -15,6 +17,9 @@ from startorch import constants as ct
 from startorch.example.base import ExampleGenerator
 from startorch.example.utils import make_examples
 from startorch.utils.validation import check_interval, check_num_examples, check_std
+
+if TYPE_CHECKING:
+    from startorch.utils.typing import Size
 
 
 class MoonsClassification(ExampleGenerator):
@@ -61,7 +66,7 @@ class MoonsClassification(ExampleGenerator):
         self._ratio = float(ratio)
 
     def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
+        self, size: Size, *, rng: torch.Generator | None = None
     ) -> dict[str, torch.Tensor]:
         return make_examples(
             lambda num_examples: make_moons_classification(

@@ -2,6 +2,8 @@ r"""Contain the generator of time indices."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["Arange"]
 
 import torch
@@ -9,6 +11,9 @@ import torch
 from startorch.tensor.base import TensorGenerator
 from startorch.utils.seed import get_generator_device
 from startorch.utils.validation import check_sequence_size
+
+if TYPE_CHECKING:
+    from startorch.utils.typing import Size
 
 
 class Arange(TensorGenerator):
@@ -32,9 +37,7 @@ class Arange(TensorGenerator):
     ```
     """
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         check_sequence_size(size)
         values = torch.arange(size[1], device=get_generator_device(rng))
         return values.view(1, size[1], *(1,) * (len(size) - 2)).expand(size).clone()

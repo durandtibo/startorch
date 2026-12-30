@@ -6,17 +6,13 @@ __all__ = ["hist_feature"]
 
 import math
 from typing import TYPE_CHECKING, Any
-from unittest.mock import Mock
 
-from startorch.utils.conversion import to_array
+from startorch.plot.utils import prepare_features
 from startorch.utils.imports import check_plotly, is_plotly_available
 
 if is_plotly_available():
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
-else:  # pragma: no cover
-    go = Mock()
-
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -69,19 +65,8 @@ def hist_feature(
     ```
     """
     check_plotly()
-    features = to_array(features)
-    if features.ndim != 2:
-        msg = f"Expected a 2D array/tensor but received {features.ndim} dimensions"
-        raise RuntimeError(msg)
+    features, feature_names = prepare_features(features, feature_names)
     feature_size = features.shape[1]
-    if feature_names is None:
-        feature_names = [f"feature {i}" for i in range(feature_size)]
-    elif len(feature_names) != feature_size:
-        msg = (
-            f"The number of features ({feature_size:,}) does not match with the number of "
-            f"feature names ({len(feature_names):,})"
-        )
-        raise RuntimeError(msg)
 
     nrows = math.ceil(feature_size / ncols)
     fig = make_subplots(rows=nrows, cols=ncols, subplot_titles=feature_names)

@@ -154,3 +154,9 @@ def test_plot_sequence_rng(seed: int) -> None:
 def test_plot_sequence_no_matplotlib() -> None:
     with pytest.raises(RuntimeError, match=r"'matplotlib' package is required but not installed."):
         plot_sequence(Uniform())
+
+
+@matplotlib_available
+def test_plot_sequence_one_line_per_feature() -> None:
+    fig = plot_sequence(Uniform(), seq_len=4, feature_size=3)
+    assert len(fig.axes[0].lines) == 3

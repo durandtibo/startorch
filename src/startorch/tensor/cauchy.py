@@ -14,6 +14,8 @@ from startorch.utils.validation import check_positive
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Cauchy(TensorGenerator):
     r"""Implement a tensor generator that samples values from a Cauchy distribution.
@@ -59,9 +61,7 @@ class Cauchy(TensorGenerator):
         check_constant(self._scale, check_positive, "scale")
         check_constant_bounds(self._min_value, self._max_value)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         loc = draw_float(self._loc, size, rng)
         scale = draw_float(self._scale, size, rng)
         return cauchy(
@@ -113,9 +113,7 @@ class HalfCauchy(TensorGenerator):
         check_constant(self._scale, check_positive, "scale")
         check_constant_bounds(self._min_value, self._max_value)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         scale = draw_float(self._scale, size, rng)
         return half_cauchy(
             scale,

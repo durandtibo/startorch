@@ -2,6 +2,8 @@ r"""Contain utility functions to validate values."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = [
     "check_feature_size",
     "check_integer_ge",
@@ -17,6 +19,9 @@ __all__ = [
 from typing import Any
 
 import torch
+
+if TYPE_CHECKING:
+    from startorch.utils.typing import Size
 
 
 def check_positive(value: torch.Tensor, name: str) -> None:
@@ -101,7 +106,7 @@ def check_same_shape(**tensors: torch.Tensor) -> None:
         raise ValueError(msg)
 
 
-def check_sequence_size(size: tuple[int, ...]) -> None:
+def check_sequence_size(size: Size) -> None:
     r"""Check if a size has a batch and a sequence dimension.
 
     Args:

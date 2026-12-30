@@ -6,22 +6,15 @@ from __future__ import annotations
 __all__ = ["hist_sequence", "plot_sequence"]
 
 from typing import TYPE_CHECKING, Any
-from unittest.mock import Mock
 
 import numpy as np
-from batchtensor.constants import BATCH_DIM
-from batchtensor.nested import select_along_batch
-from batchtensor.tensor import cat_along_batch
 
-from startorch.utils.batch import scale_batch
+from startorch import constants as ct
+from startorch.plot.utils import prepare_lines, prepare_values
 from startorch.utils.imports import check_plotly, is_plotly_available
-from startorch.utils.seed import setup_torch_generator
 
 if is_plotly_available():
     import plotly.graph_objects as go
-else:  # pragma: no cover
-    go = Mock()
-
 
 if TYPE_CHECKING:
     import torch
@@ -36,7 +29,8 @@ def hist_sequence(
     seq_len: int = 1000,
     batch_size: int = 10000,
     num_batches: int = 1,
-    rng: int | torch.Generator = 13683624337160779813,
+    feature_size: int = 1,
+    rng: int | torch.Generator = ct.DEFAULT_SEED,
     figsize: tuple[int, int] = (800, 600),
     scale: str = "identity",
     **kwargs: Any,
@@ -49,6 +43,7 @@ def hist_sequence(
         seq_len: The sequence length.
         batch_size: The batch size.
         num_batches: The number of batches to generate.
+        feature_size: The number of features.
         rng: A random number generator or a random seed.
         figsize: The figure size.
         scale: A scale transformation of the features.
@@ -69,13 +64,16 @@ def hist_sequence(
     ```
     """
     check_plotly()
-    rng = setup_torch_generator(rng)
-
-    batch = cat_along_batch(
-        [sequence.generate((batch_size, seq_len, 1), rng=rng) for _ in range(num_batches)]
+    values = prepare_values(
+        sequence,
+        seq_len=seq_len,
+        batch_size=batch_size,
+        num_batches=num_batches,
+        feature_size=feature_size,
+        rng=rng,
+        scale=scale,
     )
-    batch = scale_batch(batch, scale=scale)
-    fig = go.Figure(data=[go.Histogram(x=batch.flatten().numpy(), nbinsx=bins, **kwargs)])
+    fig = go.Figure(data=[go.Histogram(x=values, nbinsx=bins, **kwargs)])
     fig.update_layout(height=figsize[1], width=figsize[0], showlegend=False)
     return fig
 
@@ -86,7 +84,11 @@ def plot_sequence(
     seq_len: int = 128,
     batch_size: int = 1,
     num_batches: int = 1,
-    rng: int | torch.Generator = 13683624337160779813,
+    feature_size: int = 1,
+    rng: int | torch.Generator = ct.DEFAULT_SEED,
+    figsize: tuple[int, int] = (800, 600),
+    xscale: str = "linear",
+    yscale: str = "linear",
     **kwargs: Any,
 ) -> go.Figure:
     r"""Plot some sequences generated from a sequence generator.
@@ -96,8 +98,13 @@ def plot_sequence(
         seq_len: The sequence length.
         batch_size: The batch size.
         num_batches: The number of batches.
+        feature_size: The number of features.
         rng: A random number generator or a random seed.
-        **kwargs: Additional keyword arguments for ``plt.plot``.
+        figsize: The figure size in pixels.
+        xscale: The x-axis scale: ``"linear"`` or ``"log"``.
+        yscale: The y-axis scale: ``"linear"`` or ``"log"``.
+        **kwargs: Additional keyword arguments for
+            ``plotly.graph_objects.Scatter``.
 
     Returns:
         The generated figure.
@@ -113,12 +120,18 @@ def plot_sequence(
     ```
     """
     check_plotly()
-    rng = setup_torch_generator(rng)
-
+    lines = prepare_lines(
+        sequence,
+        seq_len=seq_len,
+        batch_size=batch_size,
+        num_batches=num_batches,
+        feature_size=feature_size,
+        rng=rng,
+    )
     fig = go.Figure()
-    for _ in range(num_batches):
-        batch = sequence.generate((batch_size, seq_len, 1), rng=rng)
-        for i in range(batch.shape[BATCH_DIM]):
-            y = select_along_batch(batch, i).flatten().numpy()
-            fig.add_trace(go.Scatter(x=np.arange(y.shape[0]), y=y, **kwargs))
+    for y in lines:
+        fig.add_trace(go.Scatter(x=np.arange(y.shape[0]), y=y, **kwargs))
+    fig.update_layout(height=figsize[1], width=figsize[0])
+    fig.update_xaxes(type=xscale)
+    fig.update_yaxes(type=yscale)
     return fig

@@ -17,6 +17,8 @@ from startorch.utils.weight import prepare_probabilities
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from startorch.utils.typing import Size
+
 
 class Multinomial(TensorGenerator):
     r"""Implement a class to generate tensors of categorical variables
@@ -48,9 +50,7 @@ class Multinomial(TensorGenerator):
         self._weights = weights
         self._probabilities = prepare_probabilities(weights)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         if math.prod(size) == 0:
             return torch.empty(size, dtype=torch.long, device=get_generator_device(rng))
         probabilities = self._probabilities.to(get_generator_device(rng) or "cpu")

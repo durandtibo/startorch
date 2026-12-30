@@ -16,6 +16,8 @@ from startorch.utils.seed import get_generator_device
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from startorch.utils.typing import Size
+
 
 class TensorGenerator(Configurable):
     r"""Define the base class of the tensor generators.
@@ -44,9 +46,7 @@ class TensorGenerator(Configurable):
         }
 
     @abstractmethod
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         r"""Generate a tensor.
 
         Args:
@@ -132,9 +132,7 @@ class Full(TensorGenerator):
     def _get_repr_args(self) -> dict[str, Any]:
         return {"value": self._value, "dtype": self._dtype}
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         return torch.full(size, self._value, dtype=self._dtype, device=get_generator_device(rng))
 
 
@@ -173,19 +171,19 @@ def check_constant(
 
 @overload
 def draw_float(
-    generator: TensorGenerator, size: tuple[int, ...], rng: torch.Generator | None
+    generator: TensorGenerator, size: Size, rng: torch.Generator | None
 ) -> torch.Tensor: ...
 
 
 @overload
 def draw_float(
-    generator: TensorGenerator | None, size: tuple[int, ...], rng: torch.Generator | None
+    generator: TensorGenerator | None, size: Size, rng: torch.Generator | None
 ) -> torch.Tensor | None: ...
 
 
 def draw_float(
     generator: TensorGenerator | None,
-    size: tuple[int, ...],
+    size: Size,
     rng: torch.Generator | None,
 ) -> torch.Tensor | None:
     r"""Sample a parameter with the default floating data type.

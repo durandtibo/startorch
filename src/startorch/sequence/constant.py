@@ -12,6 +12,8 @@ from startorch.utils.validation import check_sequence_size
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Constant(TensorGenerator):
     r"""Implement a sequence generator whose values do not change over
@@ -39,9 +41,7 @@ class Constant(TensorGenerator):
         super().__init__()
         self._generator = TensorGenerator.resolve(generator)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         check_sequence_size(size)
         values = self._generator.generate((size[0], 1, *size[2:]), rng=rng)
         return values.expand(size).clone()

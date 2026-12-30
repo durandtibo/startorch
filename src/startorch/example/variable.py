@@ -12,6 +12,8 @@ from startorch.tensor.base import TensorGenerator
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class VariableLength(ExampleGenerator):
     r"""Implement an example generator that draws the sequence length of a
@@ -44,7 +46,7 @@ class VariableLength(ExampleGenerator):
 
     def generate(
         self,
-        size: tuple[int, ...],
+        size: Size,
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:

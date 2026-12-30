@@ -22,6 +22,8 @@ if TYPE_CHECKING:
 
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Merge(ExampleGenerator):
     r"""Implement an example generator that merges several time series along
@@ -55,7 +57,7 @@ class Merge(ExampleGenerator):
 
     def generate(
         self,
-        size: tuple[int, ...],
+        size: Size,
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:

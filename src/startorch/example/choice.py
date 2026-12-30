@@ -15,6 +15,8 @@ from startorch.utils.weight import prepare_weights
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from startorch.utils.typing import Size
+
 
 class Choice(ExampleGenerator):
     r"""Implement an example generator that draws one generator per
@@ -61,7 +63,7 @@ class Choice(ExampleGenerator):
 
     def generate(
         self,
-        size: tuple[int, ...],
+        size: Size,
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:

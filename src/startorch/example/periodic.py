@@ -16,6 +16,8 @@ from startorch.utils.validation import check_positive, check_sequence_size
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Periodic(ExampleGenerator):
     r"""Implement an example generator that repeats over time one period of
@@ -54,7 +56,7 @@ class Periodic(ExampleGenerator):
 
     def generate(
         self,
-        size: tuple[int, ...],
+        size: Size,
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:

@@ -12,6 +12,8 @@ from startorch.utils.validation import check_sequence_size
 if TYPE_CHECKING:
     import torch
 
+    from startorch.utils.typing import Size
+
 
 class Cumsum(TensorGenerator):
     r"""Implement a sequence generator that computes the cumulative sum
@@ -37,8 +39,6 @@ class Cumsum(TensorGenerator):
         super().__init__()
         self._generator = TensorGenerator.resolve(generator)
 
-    def generate(
-        self, size: tuple[int, ...], *, rng: torch.Generator | None = None
-    ) -> torch.Tensor:
+    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
         check_sequence_size(size)
         return self._generator.generate(size, rng=rng).cumsum(dim=1)
