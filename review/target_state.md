@@ -318,7 +318,7 @@ Status of the items:
 
 | Family | Item | PR |
 | --- | --- | --- |
-| Laws | `ZeroInflated` | <!-- zero-inflated --> |
+| Laws | `ZeroInflated` | #1188 |
 | Laws | `VonMises` | <!-- von-mises --> |
 | Laws | `Zipf` | <!-- zipf --> |
 | Laws | `InverseGamma` | <!-- inverse-gamma --> |
