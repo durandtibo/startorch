@@ -165,3 +165,30 @@ def test_swiss_roll_hole_has_no_center_corner() -> None:
     targets, y = batch[ct.TARGET], batch[ct.FEATURE][:, 1]
     center = (targets >= 2.5 * math.pi) & (targets < 3.5 * math.pi) & (y >= 7.0) & (y < 14.0)
     assert not center.any()
+
+
+@pytest.mark.parametrize("hole", [False, True])
+def test_swiss_roll_generate_features_on_the_roll(hole: bool) -> None:
+    data = SwissRoll(hole=hole).generate((64,), rng=make_torch_generator(1))
+    t = data[ct.TARGET]
+    assert data[ct.FEATURE][:, [0, 2]].allclose(torch.stack([t * t.cos(), t * t.sin()], dim=1))
+
+
+@pytest.mark.parametrize("hole", [False, True])
+def test_swiss_roll_generate_target_range(hole: bool) -> None:
+    t = SwissRoll(hole=hole).generate((1000,), rng=make_torch_generator(1))[ct.TARGET]
+    # 1.5 pi <= t < 4.5 pi
+    assert torch.all((t >= 4.712) & (t < 14.138))
+
+
+@pytest.mark.parametrize("hole", [False, True])
+def test_swiss_roll_generate_height_range(hole: bool) -> None:
+    data = SwissRoll(hole=hole).generate((1000,), rng=make_torch_generator(1))
+    y = data[ct.FEATURE][:, 1]
+    assert torch.all((y >= 0) & (y < 21))
+
+
+def test_swiss_roll_generate_spin() -> None:
+    t = SwissRoll(spin=3.0).generate((1000,), rng=make_torch_generator(1))[ct.TARGET]
+    # 3 pi <= t < 9 pi
+    assert torch.all((t >= 9.424) & (t < 28.275))

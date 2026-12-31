@@ -133,6 +133,18 @@ def test_linear_regression_different_random_seeds(noise_std: float) -> None:
     )
 
 
+def test_linear_regression_generate_targets_without_noise() -> None:
+    generator = LinearRegression(weights=[1.0, -2.0, 0.5], bias=3.0)
+    data = generator.generate((64,), rng=make_torch_generator(1))
+    x = data[ct.FEATURE]
+    assert data[ct.TARGET].allclose(x[:, 0] - 2.0 * x[:, 1] + 0.5 * x[:, 2] + 3.0)
+
+
+def test_linear_regression_generate_no_feature() -> None:
+    data = LinearRegression(weights=[], bias=2.0).generate((3,))
+    assert data[ct.TARGET].equal(torch.tensor([2.0, 2.0, 2.0]))
+
+
 #########################################
 #     Tests for _get_uniform_weights     #
 #########################################
