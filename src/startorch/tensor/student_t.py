@@ -29,6 +29,7 @@ class StudentT(TensorGenerator):
         scale: The scale, greater than 0.
 
     Raises:
+        TypeError: if a parameter does not give a tensor generator.
         ValueError: if a constant parameter is not finite, or if ``df``
             or ``scale`` is not greater than 0.
 

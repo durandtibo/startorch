@@ -25,6 +25,8 @@ class Normal(BoundedGenerator):
         max_value: The optional maximum value.
 
     Raises:
+        TypeError: if a parameter or a bound does not give a tensor
+            generator.
         ValueError: if a constant ``mean`` or ``std`` is not finite, if ``std``
             is not greater than 0 or if the bounds are not valid.
 
@@ -66,6 +68,7 @@ class HalfNormal(BoundedGenerator):
         max_value: The optional maximum value.
 
     Raises:
+        TypeError: if ``std`` or a bound does not give a tensor generator.
         ValueError: if a constant parameter is not finite, if ``std`` is not
             greater than 0 or if the bounds are not valid.
 
@@ -109,6 +112,8 @@ class LogNormal(BoundedGenerator):
         max_value: The optional maximum value.
 
     Raises:
+        TypeError: if a parameter or a bound does not give a tensor
+            generator.
         ValueError: if a constant parameter is not finite, if ``std`` is not
             greater than 0 or if the bounds are not valid.
 

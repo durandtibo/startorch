@@ -1,6 +1,5 @@
-r"""Contain an example generator to generate binary classification
-example generator where the data are generated from isotropic Gaussian
-blobs."""
+r"""Contain an example generator of classification problems where the
+data are generated from isotropic Gaussian blobs."""
 
 from __future__ import annotations
 
@@ -25,10 +24,11 @@ if TYPE_CHECKING:
 
 
 class BlobsClassification(FlatExampleGenerator):
-    r"""Implement a binary classification example generator where the
-    data are generated from isotropic Gaussian blobs.
+    r"""Implement a classification example generator where the data are
+    generated from isotropic Gaussian blobs.
 
-    The classes are balanced: their numbers of examples differ by at
+    There is one class per center, and the key ``target`` is the index
+    of the center of each example. The classes are balanced: their numbers of examples differ by at
     most 1.
 
     The implementation is based on
@@ -139,7 +139,7 @@ def make_uniform_blobs(
         The example generator.
 
     Raises:
-        TypeError: if a size is not an integer.
+        TypeError: if a size or ``random_seed`` is not an integer.
         ValueError: if ``num_clusters`` is lower than 1 or
             ``feature_size`` is negative.
 

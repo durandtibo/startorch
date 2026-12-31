@@ -30,6 +30,8 @@ class Pareto(BoundedGenerator):
             ``scale``.
 
     Raises:
+        TypeError: if a parameter or a bound does not give a tensor
+            generator.
         ValueError: if a constant parameter is not finite or not greater
             than 0, if the bounds are not valid or if a constant
             ``max_value`` is lower than a constant ``scale``.

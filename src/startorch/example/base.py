@@ -154,6 +154,23 @@ class NoisyRegression(FlatExampleGenerator, ABC):
         ValueError: if ``feature_size`` is lower than
             ``min_feature_size`` or ``noise_std`` is negative or not
             finite.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.example.base import NoisyRegression
+    >>> class Sum(NoisyRegression):
+    ...     def _make_data(self, num_examples, *, rng):
+    ...         features = torch.ones(num_examples, self._feature_size)
+    ...         return features, features.sum(dim=1)
+    ...
+    >>> Sum(feature_size=3, noise_std=0.0, min_feature_size=1).generate((2,))
+    {'target': tensor([3., 3.]), 'feature': tensor([[1., 1., 1.],
+            [1., 1., 1.]])}
+
+    ```
     """
 
     def __init__(self, *, feature_size: int, noise_std: float, min_feature_size: int) -> None:

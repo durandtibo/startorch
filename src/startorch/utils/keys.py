@@ -25,6 +25,18 @@ def add_item(*, data: dict, key: Hashable, value: Any, exist_ok: bool = False) -
 
     Raises:
         KeyError: If the key already exists and ``exist_ok=False``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.utils.keys import add_item
+    >>> data = {"a": 1}
+    >>> add_item(data=data, key="b", value=2)
+    >>> data
+    {'a': 1, 'b': 2}
+
+    ```
     """
     if key in data and not exist_ok:
         msg = f"Key {key} already exists. Please use exist_ok=True to overwrite this key"
@@ -41,6 +53,19 @@ def validate_keys(*, data: dict, keys: Sequence[Hashable]) -> None:
 
     Raises:
         KeyError: if a key is missing.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.utils.keys import validate_keys
+    >>> validate_keys(data={"a": 1, "b": 2}, keys=["a"])
+    >>> validate_keys(data={"a": 1, "b": 2}, keys=["c"])
+    Traceback (most recent call last):
+    ...
+    KeyError: "Missing key: c. The available keys are: ['a', 'b']"
+
+    ```
     """
     for key in keys:
         if key not in data:

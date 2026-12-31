@@ -27,6 +27,8 @@ class Beta(TensorGenerator):
         beta: The second concentration, greater than 0.
 
     Raises:
+        TypeError: if ``alpha`` or ``beta`` does not give a tensor
+            generator.
         ValueError: if a constant parameter is not finite or not greater
             than 0.
 

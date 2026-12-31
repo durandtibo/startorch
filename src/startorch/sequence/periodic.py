@@ -30,6 +30,8 @@ class Periodic(SequenceGenerator):
             configuration.
 
     Raises:
+        TypeError: if ``generator`` or ``period`` does not give a tensor
+            generator.
         ValueError: if the period is not an integer or is lower than 1.
 
     Example usage:

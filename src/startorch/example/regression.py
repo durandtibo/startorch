@@ -39,6 +39,7 @@ class LinearRegression(FlatExampleGenerator):
             noise.
 
     Raises:
+        TypeError: if ``bias`` or ``noise_std`` is not a number.
         ValueError: if ``weights`` is not a 1D tensor of finite values,
             or if ``bias`` or ``noise_std`` is not valid.
 

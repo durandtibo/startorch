@@ -27,6 +27,7 @@ class SineWave(TensorGenerator):
         amplitude: A tensor generator or its configuration.
 
     Raises:
+        TypeError: if an argument does not give a tensor generator.
         ValueError: if a constant ``frequency``, ``phase`` or
             ``amplitude`` is not finite.
 

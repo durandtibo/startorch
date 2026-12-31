@@ -37,6 +37,7 @@ class Choice(ExampleGenerator):
             weight for all of them.
 
     Raises:
+        TypeError: if a generator is not an example generator.
         ValueError: if there is no generator, the weights are not valid,
             the size is empty or the generators create different trailing
             shapes.

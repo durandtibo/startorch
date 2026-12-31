@@ -33,6 +33,8 @@ class HypercubeClassification(FlatExampleGenerator):
             noise.
 
     Raises:
+        TypeError: if a size is not an integer or ``noise_std`` is not a
+            number.
         ValueError: if one of the parameters is not valid.
 
     Example usage:

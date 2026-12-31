@@ -33,6 +33,8 @@ class Friedman1Regression(NoisyRegression):
             noise.
 
     Raises:
+        TypeError: if ``feature_size`` is not an integer or ``noise_std`` is
+            not a number.
         ValueError: if one of the parameters is not valid.
 
     Example usage:
@@ -83,6 +85,8 @@ class Friedman2Regression(NoisyRegression):
             noise.
 
     Raises:
+        TypeError: if ``feature_size`` is not an integer or ``noise_std`` is
+            not a number.
         ValueError: if one of the parameters is not valid.
 
     Example usage:
@@ -131,6 +135,8 @@ class Friedman3Regression(NoisyRegression):
             noise.
 
     Raises:
+        TypeError: if ``feature_size`` is not an integer or ``noise_std`` is
+            not a number.
         ValueError: if one of the parameters is not valid.
 
     Example usage:

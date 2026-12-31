@@ -25,6 +25,8 @@ class VariableLength(ExampleGenerator):
             its configuration.
 
     Raises:
+        TypeError: if ``generator`` is not an example generator or
+            ``seq_len`` does not give a tensor generator.
         ValueError: if the length is not an integer or is negative.
 
     Example usage:

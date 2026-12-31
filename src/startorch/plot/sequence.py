@@ -46,7 +46,9 @@ def hist_sequence(
         feature_size: The number of features.
         rng: An optional random number generator.
         figsize: The figure size.
-        scale: The transformation scale of the features.
+        scale: The transformation applied to the values before the
+            histogram: ``"identity"``, ``"log"``, ``"log10"``,
+            ``"log2"``, ``"log1p"`` or ``"asinh"``.
         **kwargs: Additional keyword arguments for ``plt.hist``.
 
     Returns:

@@ -17,10 +17,10 @@ installed.
 It is possible to install all the optional dependencies by running the following command:
 
 ```shell
-pip install 'startorch[all]'
+pip install 'startorch[matplotlib]'
 ```
 
-This command also install all the optional packages like matplotlib.
+This command also installs the optional packages used by `startorch.plot`: `matplotlib` and `numpy`.
 It is also possible to install the optional packages manually or to select the packages to install.
 In the following example, only matplotlib is installed:
 

@@ -43,6 +43,8 @@ class Markov(SequenceGenerator):
             ``transition`` is data.
 
     Raises:
+        TypeError: if ``transition`` or ``init`` is not data and does not
+            give a tensor generator, or ``num_states`` is not an integer.
         ValueError: if ``num_states`` is missing or lower than 1, or if
             it contradicts the shape of ``transition``, if the
             transition is not a square matrix, if the initial weights

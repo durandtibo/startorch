@@ -1,4 +1,4 @@
-r"""Root package that contains sub-packages to generated different types
+r"""Root package that contains sub-packages to generate different types
 of data."""
 
 from __future__ import annotations

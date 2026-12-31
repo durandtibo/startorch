@@ -22,6 +22,9 @@ class Cumsum(SequenceGenerator):
     Args:
         generator: A tensor generator or its configuration.
 
+    Raises:
+        TypeError: if ``generator`` does not give a tensor generator.
+
     Example usage:
 
     ```pycon

@@ -54,6 +54,7 @@ class Add(_ReduceGenerator):
             the configuration of a tensor generator.
 
     Raises:
+        TypeError: if a term does not give a tensor generator.
         ValueError: if ``terms`` is empty.
 
     Example usage:
@@ -91,6 +92,7 @@ class Mul(_ReduceGenerator):
             generator or the configuration of a tensor generator.
 
     Raises:
+        TypeError: if a factor does not give a tensor generator.
         ValueError: if ``factors`` is empty.
 
     Example usage:
@@ -118,6 +120,10 @@ class Sub(_ReduceGenerator):
     Args:
         left: A number, a tensor generator or its configuration.
         right: A number, a tensor generator or its configuration.
+
+    Raises:
+        TypeError: if ``left`` or ``right`` does not give a tensor
+            generator.
 
     Example usage:
 
@@ -151,6 +157,8 @@ class Div(_ReduceGenerator):
             ``"trunc"`` or ``"floor"``.
 
     Raises:
+        TypeError: if ``left`` or ``right`` does not give a tensor
+            generator.
         ValueError: if ``rounding_mode`` is not valid.
 
     Example usage:
@@ -188,6 +196,10 @@ class Fmod(_ReduceGenerator):
     Args:
         left: A number, a tensor generator or its configuration.
         right: A number, a tensor generator or its configuration.
+
+    Raises:
+        TypeError: if ``left`` or ``right`` does not give a tensor
+            generator.
 
     Example usage:
 

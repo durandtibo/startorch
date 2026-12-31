@@ -25,7 +25,9 @@ class ColoredNoise(SequenceGenerator):
     Standard Normal values are filtered along the time dimension in the
     frequency domain. The constant component is removed, so each
     sequence has a zero mean, and the filter is scaled so that the
-    expected variance of a value is 1. The sequences are periodic.
+    expected variance of a value is 1. The sequences are periodic. A
+    sequence of length 1 only has the constant component, so its value
+    is 0.
 
     Args:
         exponent: The exponent of the power spectrum, a finite number.

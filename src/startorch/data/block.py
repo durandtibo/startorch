@@ -52,6 +52,8 @@ class BlockDataset(Configurable, Dataset):
             generator.
         ValueError: if ``num_examples`` is negative, ``block_size`` is
             lower than 1 or ``example_size`` is invalid.
+        IndexError: when an example is read, if the index is not in
+            ``[-num_examples, num_examples)``.
 
     Example usage:
 

@@ -32,6 +32,7 @@ class Bernoulli(TensorGenerator):
             tensor generator or the configuration of a tensor generator.
 
     Raises:
+        TypeError: if ``prob`` does not give a tensor generator.
         ValueError: if ``prob`` is not in ``[0, 1]``.
 
     Example usage:
@@ -69,6 +70,8 @@ class Binomial(TensorGenerator):
         prob: The probability of success of a trial, in ``[0, 1]``.
 
     Raises:
+        TypeError: if ``num_trials`` or ``prob`` does not give a tensor
+            generator.
         ValueError: if ``num_trials`` is not a non-negative integer or
             ``prob`` is not in ``[0, 1]``.
 
@@ -117,6 +120,8 @@ class NegativeBinomial(TensorGenerator):
         prob: The probability of success of a trial, in ``(0, 1]``.
 
     Raises:
+        TypeError: if ``num_successes`` or ``prob`` does not give a tensor
+            generator.
         ValueError: if ``num_successes`` is not finite or not greater
             than 0, or if ``prob`` is not in ``(0, 1]``.
 

@@ -23,6 +23,7 @@ class Sequential(ExampleTransformer):
         transformers: The transformers or their configurations.
 
     Raises:
+        TypeError: if a transformer is not an example transformer.
         ValueError: if there is no transformer.
 
     Example usage:

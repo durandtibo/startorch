@@ -37,6 +37,7 @@ class Choice(TensorGenerator):
             the generators have the same weight.
 
     Raises:
+        TypeError: if a generator does not give a tensor generator.
         ValueError: if ``generators`` is empty, the weights are not
             valid, or the generators create different trailing shapes.
 

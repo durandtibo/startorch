@@ -24,6 +24,7 @@ class Poisson(TensorGenerator):
             generator or the configuration of a tensor generator.
 
     Raises:
+        TypeError: if ``rate`` does not give a tensor generator.
         ValueError: if ``rate`` is not finite or not greater than 0.
 
     Example usage:

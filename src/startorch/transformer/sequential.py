@@ -23,6 +23,7 @@ class Sequential(TensorTransformer):
         transformers: The tensor transformers or their configurations.
 
     Raises:
+        TypeError: if a transformer is not a tensor transformer.
         ValueError: if there is no transformer.
 
     Example usage:

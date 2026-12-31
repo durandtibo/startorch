@@ -30,12 +30,13 @@ class Multinomial(TensorGenerator):
     Args:
         weights: The vector of weights associated at each
             category. It must be a float tensor of shape
-            ``(num_categories,)``. The weights have to be positive but
-            do not need to sum to 1.
+            ``(num_categories,)``. The weights have to be non-negative
+            with a positive sum, but do not need to sum to 1. A
+            category of weight 0 is never sampled.
 
     Raises:
         ValueError: if the weights are not a 1D tensor of finite
-            positive values with a positive sum.
+            non-negative values with a positive sum.
 
     Example usage:
 

@@ -26,6 +26,8 @@ class Weibull(BoundedGenerator):
         max_value: The optional maximum value.
 
     Raises:
+        TypeError: if a parameter or a bound does not give a tensor
+            generator.
         ValueError: if a constant parameter is not finite or not greater
             than 0, or if the bounds are not valid.
 
