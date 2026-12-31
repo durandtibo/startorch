@@ -307,3 +307,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | Anomaly              | #1126 |
 | ChangePoints         | #1127 |
 | to_config            | #1128 |
+| Random recipes       | #1129 |
