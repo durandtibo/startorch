@@ -87,8 +87,11 @@ batch = model.sample(128, rng=1)  # {"z": (128, 4), "x": (128, 8)}
 Ready-made datasets are in `startorch.datasets.tabular`, `startorch.datasets.sequence` and
 `startorch.datasets.timeseries`.
 
-The [quickstart](https://durandtibo.github.io/startorch/guide/quickstart/) shows the main features,
-and the [properties](https://durandtibo.github.io/startorch/guide/properties/) list what the package
+The [quickstart](https://durandtibo.github.io/startorch/guide/quickstart/) shows the main features.
+The guides explain [models](https://durandtibo.github.io/startorch/guide/models/),
+[time series](https://durandtibo.github.io/startorch/guide/time_series/),
+[queries](https://durandtibo.github.io/startorch/guide/queries/) and
+[datasets](https://durandtibo.github.io/startorch/guide/datasets/), and the [properties](https://durandtibo.github.io/startorch/guide/properties/) list what the package
 guarantees.
 The changes of each release are in the
 [release notes](https://github.com/durandtibo/startorch/releases).

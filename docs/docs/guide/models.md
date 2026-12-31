@@ -1,0 +1,86 @@
+# Expressions and models
+
+## Expressions
+
+An expression is a value for each example: a law, a time series, an operation applied to other
+expressions, or a constant. Every expression has a `sample` method.
+
+Wherever an expression is expected you can give a number, a tensor, another expression or, in a
+model, the name of a variable.
+
+```pycon
+>>> from startorch import Model
+>>> from startorch.laws import Bernoulli, Normal
+>>> from startorch.op import Affine, Exp, Sigmoid
+>>> model = Model(
+...     {
+...         "x": Normal(shape=(8,)),
+...         "h": Affine(8, 1, seed=1)("x"),
+...         "scale": Exp()("h"),
+...         "y": Normal(mean="h", std="scale"),
+...         "label": Bernoulli(prob=Sigmoid()("y")),
+...     },
+...     outputs=["x", "label"],
+... )
+>>> batch = model.sample(128, rng=0)
+>>> {name: tuple(value.shape) for name, value in batch.items()}
+{'x': (128, 8), 'label': (128, 1)}
+
+```
+
+## Shapes
+
+A value has the shape `(num_examples, *event)`, or `(num_examples, length, *event)` if it has a
+time axis. The object declares the event shape and the caller gives the rest. The event shapes of
+the parameters broadcast together.
+
+A model is checked when it is built: an unknown name, a cycle or a shape that does not fit raises
+before any sampling. `schema` describes the outputs.
+
+```pycon
+>>> model.schema["label"]
+Var(kind='int', shape=(1,), time=False, categories=2)
+
+```
+
+## Time and variable lengths
+
+A variable with a time axis needs a `length`. With `min_length`, each example has its own length:
+the batch has a `mask` that is `True` on the real steps, and the padded steps are 0.
+
+```pycon
+>>> series = Model({"x": Normal(time=True)})
+>>> batch = series.sample(4, length=6, min_length=2, rng=1)
+>>> sorted(batch), tuple(batch["mask"].shape)
+(['mask', 'x'], (4, 6))
+
+```
+
+## Randomness
+
+`rng` is an integer seed, a `torch.Generator`, a `Stream` or `None` for the global generator.
+Each variable has its own random stream, named by its name, so adding, removing or reordering
+variables does not change the values of the others.
+
+```pycon
+>>> import torch
+>>> first = Model({"x": Normal()}).sample(3, rng=1)["x"]
+>>> second = Model({"w": Normal(), "x": Normal()}).sample(3, rng=1)["x"]
+>>> torch.equal(first, second)
+True
+
+```
+
+The values are only stable for a given release of `startorch`, version of `torch` and device.
+
+## Truncation and mixtures
+
+```pycon
+>>> from startorch.laws import Mixture, Truncated
+>>> values = Truncated(Normal(), low=0.0, high=1.0).sample(100, rng=1)
+>>> bool(((values >= 0) & (values <= 1)).all())
+True
+>>> Mixture([Normal(-5.0), Normal(5.0)], weights=[1.0, 3.0]).sample(4, rng=1).shape
+torch.Size([4])
+
+```
