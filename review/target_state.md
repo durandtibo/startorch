@@ -369,7 +369,7 @@ which are removed once nothing uses them, so `main` works after each step.
 | 9    | `feat/add-model-queries`     | `do`, `update`, `keep`, `log_prob`.                                      | F7     | #1182 |
 | 10   | `feat/add-streaming-data`    | Splits, `IterableDataset`, device.                                       | F9     | #1183 |
 | 11   | `docs/rewrite-user-guide`    | Properties, guides, recipes, references, README, notebooks.              |        | #1184 |
-| 12   | `feat/add-priors`            | `priors`.                                                                |        |       |
+| 12   | `feat/add-priors`            | `priors`.                                                                |        | #1185 |
 | 13   | `docs/remove-roadmap`        | Move the lasting rules of `roadmap.md` to `docs/`, then delete it.       |        |       |
 
 Steps 1 and 13 are worth doing even if the redesign is rejected. Steps 3, 8 and 11 are large and are split
