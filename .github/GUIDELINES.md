@@ -24,8 +24,10 @@ on its own. Job ids in `ci.yaml` and in the workflows it calls are
 load-bearing for branch protection (see the comment at the top of `ci.yaml`)
 — keep them in sync if you rename either side.
 
-One `ci-*` workflow is deliberately _not_ called from `ci.yaml`, standalone with
-its own trigger instead: `ci-verify-workflows.yaml` lints
+Three `ci-*` workflows are deliberately _not_ called from `ci.yaml`, each
+standalone with its own trigger instead: `ci-benchmark.yaml` and `ci-benchmark-import.yaml`
+run on their own schedule rather than gating every PR/push, since a benchmark
+regression isn't a merge blocker; `ci-verify-workflows.yaml` lints
 `.github/workflows/*` itself, so it triggers on workflow-file changes rather
 than every PR/push.
 
@@ -47,6 +49,8 @@ The trigger of a reusable workflow is `workflow_call`: it runs when another work
 | `ci-test-deps.yaml`                  | called by `ci.yaml`                         | One job per optional dependency, to test it with its supported versions.                        |
 | `ci-test-code-dep.yaml`              | called by `ci-test-deps.yaml`               | Test the code with the supported versions of one optional dependency.                           |
 | `ci-type-checking.yaml`              | called by `ci.yaml`, manual                 | Type check the package with `ty`.                                                               |
+| `ci-benchmark.yaml`                  | nightly, manual                             | Run the generator benchmarks and show their trend (not a merge gate).                           |
+| `ci-benchmark-import.yaml`           | daily, manual                               | Track the import time of the package and its subpackages (not a merge gate).                    |
 | `ci-verify-workflows.yaml`           | pull request or push changing the workflows | Lint the files of `.github/workflows`.                                                          |
 | `lib-get-test-matrix.yaml`           | called by other workflows, manual           | Load the Python versions and the operating systems to test.                                     |
 | `lib-get-package-extras.yaml`        | called by other workflows, manual           | Read the names of the optional dependencies from `pyproject.toml`.                              |
