@@ -215,7 +215,8 @@ class Graph(Generator):
 
     A node that creates a key reads parents of shape ``(*size, d)``; a
     parent of shape ``size`` counts as one feature, ``(*size, 1)``. A
-    node that overwrites a key reads the values as they are.
+    node that overwrites a key reads the values as they are, and so
+    does every node for the padding mask.
 
     Each source and each node has its own random stream, named by its
     position for a source and by its key for a node, so adding a node
@@ -504,7 +505,7 @@ def _add_specs(
             msg = f"The parent {parent!r} of {name!r} is not a key of the graph"
             raise ValueError(msg)
         field = specs[parent]
-        if not overwrite and field.shape == ():
+        if not overwrite and parent != ct.MASK and field.shape == ():
             field = Field(field.kind, (1,), field.time)
         fields.append(field)
     specs.update(zip((name, *node.extra), node.infer(*fields), strict=True))
@@ -533,12 +534,14 @@ def _read_parents(
     """
     values = {parent: data[parent] for parent in node.parents}
     if overwrite:
-        if len({value.ndim for value in values.values()}) != 1:
+        if len({value.ndim for parent, value in values.items() if parent != ct.MASK}) > 1:
             shapes = {parent: tuple(value.shape) for parent, value in values.items()}
             msg = f"The parents of {name!r} have to have the same number of dimensions ({shapes})"
             raise ValueError(msg)
         return values
     for parent, value in values.items():
+        if parent == ct.MASK:
+            continue  # the padding mask is given as it is to the operation
         if value.shape == size:
             values[parent] = value.unsqueeze(-1)
         elif value.ndim != len(size) + 1 or value.shape[:-1] != size:

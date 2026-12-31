@@ -60,10 +60,10 @@ class Markov(Generator):
 
     >>> import torch
     >>> from startorch.sequence import Markov
-    >>> from startorch.compose import Transform
+    >>> from startorch.compose import Map
     >>> from startorch.tensor import Uniform
     >>> from startorch.op import Normalize
-    >>> generator = Markov(transition=Transform(Uniform(), Normalize(p=1)), num_states=5)
+    >>> generator = Markov(transition=Map(Normalize(p=1), [Uniform()]), num_states=5)
     >>> generator.generate((2, 6))
     tensor([[...]])
 

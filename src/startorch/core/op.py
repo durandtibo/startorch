@@ -5,7 +5,7 @@ from __future__ import annotations
 __all__ = ["Op"]
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from startorch.core.component import Component
 from startorch.core.field import Field
@@ -46,7 +46,7 @@ class Op(Component, ABC):
 
     def apply(
         self, *inputs: torch.Tensor, rng: torch.Generator | Stream | int | None = None
-    ) -> torch.Tensor:
+    ) -> Any:
         r"""Compute the value of the inputs.
 
         Args:
@@ -56,7 +56,9 @@ class Op(Component, ABC):
                 draws nothing.
 
         Returns:
-            A new tensor, on the device of the inputs.
+            A new tensor, on the device of the inputs, or a tuple of
+                ``num_outputs`` tensors if the operation has several
+                outputs.
 
         Raises:
             ValueError: if the number of inputs is not the one of the
@@ -76,14 +78,15 @@ class Op(Component, ABC):
         self.check_num_inputs(len(inputs))
         return self._apply(*inputs, stream=Stream.from_rng(rng))
 
-    def infer(self, *fields: Field) -> Field:
+    def infer(self, *fields: Field) -> Any:
         r"""Describe the output from the description of the inputs.
 
         Args:
             *fields: The description of each input.
 
         Returns:
-            The description of the output.
+            The description of the output, or a tuple of one
+                description for each output.
 
         Raises:
             ValueError: if the number of inputs is not the one of the
@@ -133,7 +136,7 @@ class Op(Component, ABC):
             raise ValueError(msg)
 
     @abstractmethod
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> Any:
         r"""Compute the value of a checked number of inputs.
 
         Args:
@@ -144,7 +147,7 @@ class Op(Component, ABC):
             A new tensor.
         """
 
-    def _infer(self, *fields: Field) -> Field:
+    def _infer(self, *fields: Field) -> Any:
         r"""Describe the output of a checked number of inputs.
 
         A child class describes its output, and raises on inputs that it

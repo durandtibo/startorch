@@ -22,7 +22,7 @@ from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch.compose import Node
-from startorch.core import Component, Generator, Op, Transformer
+from startorch.core import Component, Generator, Op
 from startorch.example.tabular import make_uniform_blobs, make_uniform_linear_regression
 
 if TYPE_CHECKING:
@@ -44,7 +44,6 @@ PACKAGES = [
     "example.tabular",
     "example.task",
     "example.timeseries",
-    "transformer",
 ]
 
 
@@ -60,7 +59,6 @@ TENSOR_GENERATORS = {
     "compose.Vanilla": {"data": [[1.0] * 8] * 4},
     "compose.Choice": {"generators": [0.0, 1.0]},
     "compose.Periodic": {"generator": UNIFORM, "period": 2},
-    "compose.Transform": {"generator": UNIFORM, "transformer": config("op.Round")},
     "compose.VariableLength": {"generator": UNIFORM, "seq_len": 2},
     "tensor.AsinhUniform": {"low": 1.0, "high": 2.0},
     "tensor.Cauchy": {},
@@ -124,11 +122,6 @@ EXAMPLE_GENERATORS = {
     "compose.Choice": {"generators": [FIELDS, FIELDS]},
     "compose.Merge": {"generators": [FIELDS, FIELDS]},
     "compose.Periodic": {"generator": FIELDS, "period": 2},
-    "compose.Transform": {
-        "generator": FIELDS,
-        "transformer": config("transformer.Remove", keys=["missing"], missing_ok=True),
-    },
-    "compose.Union": {"generators": [FIELDS]},
     "compose.Vanilla": {"data": {"value": [[1.0] * 16] * 4}},
     "compose.VariableLength": {"generator": FIELDS, "seq_len": 2},
     "example.tabular.BlobsClassification": {"centers": [[0.0, 0.0], [1.0, 1.0]]},
@@ -167,6 +160,11 @@ EXAMPLE_GENERATORS = {
 }
 
 OPS = {
+    "op.MissingValues": {"rate": 0.5},
+    "op.BlockMissing": {"num_blocks": 1, "length": 2},
+    "op.Outliers": {"rate": 0.5, "scale": 2.0},
+    "op.LabelNoise": {"num_classes": 3, "rate": 0.5},
+    "op.Quantize": {"step": 0.5},
     "op.Add": {},
     "op.Mul": {},
     "op.Sub": {},
@@ -214,22 +212,6 @@ OPS = {
     "op.Tanh": {},
 }
 
-EXAMPLE_TRANSFORMERS = {
-    "transformer.Apply": {"op": config("op.Round"), "input_keys": ["a"], "output_key": "c"},
-    "transformer.Remove": {"keys": ["a"]},
-    "transformer.Select": {"keys": ["a"]},
-    "transformer.Sequential": {
-        "transformers": [config("transformer.Remove", keys=["missing"], missing_ok=True)]
-    },
-    "transformer.MissingValues": {"key": "a", "rate": 0.5},
-    "transformer.BlockMissing": {"key": "a", "num_blocks": 1, "length": 2},
-    "transformer.Outliers": {"key": "a", "rate": 0.5, "scale": 2.0},
-    "transformer.LabelNoise": {"key": "a", "num_classes": 3, "rate": 0.5},
-    "transformer.AdditiveNoise": {"key": "a", "generator": UNIFORM},
-    "transformer.Quantize": {"key": "a", "step": 0.5},
-    "transformer.Drift": {"key": "a", "generator": UNIFORM},
-}
-
 # The generators whose values are not of the default floating data type.
 LONG_VALUES = {"tensor.Integer", "tensor.Multinomial", "sequence.Markov", "sequence.Arange"}
 
@@ -239,7 +221,6 @@ def make(cases: dict, name: str) -> Any:
         id(OPS): Op,
         id(TENSOR_GENERATORS): Generator,
         id(EXAMPLE_GENERATORS): Generator,
-        id(EXAMPLE_TRANSFORMERS): Transformer,
     }[id(cases)]
     return base.resolve(config(name, **cases[name]))
 
@@ -253,21 +234,20 @@ def send_to_process(obj: Any) -> Any:
         return receiver.recv()
 
 
+def outputs(value: Any) -> tuple:
+    r"""Return the outputs of an operation as a tuple."""
+    return value if isinstance(value, tuple) else (value,)
+
+
 # The shape of the inputs of the operations on matrices or of features.
 def op_inputs(name: str) -> list[torch.Tensor]:
     r"""Make the inputs of an operation."""
     if name in {"op.Lut", "op.Lookup"}:
         return [torch.tensor([[0], [1], [0]])]
+    if name == "op.LabelNoise":
+        return [torch.tensor([[0], [1], [2]])]
     num_inputs = {"op.Sub": 2, "op.Div": 2, "op.Fmod": 2, "op.Linear": 3, "op.SineWave": 4}
     return [torch.full((3, 3), 0.5) for _ in range(num_inputs.get(name, 1))]
-
-
-def example_input(name: str) -> dict[str, torch.Tensor]:
-    if name == "transformer.LabelNoise":
-        return {"a": torch.tensor([0, 1]), "b": torch.tensor([1, 2])}
-    if name in {"transformer.BlockMissing", "transformer.Drift"}:
-        return {"a": torch.ones(2, 4), "b": torch.ones(2, 4)}
-    return {"a": torch.ones(2), "b": torch.ones(2)}
 
 
 @pytest.mark.parametrize("size", [(2, 16), (0, 16)])
@@ -276,14 +256,6 @@ def test_example_generator_keys(name: str, size: tuple[int, ...]) -> None:
     generator = make(EXAMPLE_GENERATORS, name)
     size = size[: generator.max_ndim]
     assert set(generator.generate(size, rng=make_torch_generator(1))) == set(generator.keys)
-
-
-@pytest.mark.parametrize("name", EXAMPLE_TRANSFORMERS)
-def test_example_transformer_out_keys(name: str) -> None:
-    transformer = make(EXAMPLE_TRANSFORMERS, name)
-    data = example_input(name)
-    output = transformer.transform(data, rng=make_torch_generator(1))
-    assert set(output) == set(transformer.out_keys(tuple(data)))
 
 
 def test_every_class_has_a_case() -> None:
@@ -303,7 +275,6 @@ def test_every_class_has_a_case() -> None:
         *OPS,
         *TENSOR_GENERATORS,
         *EXAMPLE_GENERATORS,
-        *EXAMPLE_TRANSFORMERS,
     }
 
 
@@ -407,18 +378,6 @@ def test_example_generator_negative_size(name: str, size: tuple[int, ...]) -> No
 
 
 ################################
-#     Transformers             #
-################################
-
-
-@pytest.mark.parametrize("name", EXAMPLE_TRANSFORMERS)
-def test_example_transformer_does_not_change_input(name: str) -> None:
-    data = example_input(name)
-    make(EXAMPLE_TRANSFORMERS, name).transform(data, rng=make_torch_generator(1))
-    assert objects_are_equal(data, example_input(name))
-
-
-################################
 #     Configurations           #
 ################################
 
@@ -448,16 +407,6 @@ def test_example_generator_to_config(name: str) -> None:
     )
 
 
-@pytest.mark.parametrize("name", EXAMPLE_TRANSFORMERS)
-def test_example_transformer_to_config(name: str) -> None:
-    transformer = make(EXAMPLE_TRANSFORMERS, name)
-    assert objects_are_equal(
-        rebuild(transformer).transform(example_input(name), rng=make_torch_generator(1)),
-        transformer.transform(example_input(name), rng=make_torch_generator(1)),
-        equal_nan=True,
-    )
-
-
 ################################
 #     Pickle                   #
 ################################
@@ -480,18 +429,6 @@ def test_example_generator_pickle(name: str) -> None:
     assert objects_are_equal(
         restored.generate((4, 8), rng=make_torch_generator(1)),
         generator.generate((4, 8), rng=make_torch_generator(1)),
-    )
-
-
-@pytest.mark.parametrize("name", EXAMPLE_TRANSFORMERS)
-def test_example_transformer_pickle(name: str) -> None:
-    transformer = make(EXAMPLE_TRANSFORMERS, name)
-    restored = send_to_process(transformer)
-    data = example_input(name)
-    assert objects_are_equal(
-        restored.transform(data, rng=make_torch_generator(1)),
-        transformer.transform(data, rng=make_torch_generator(1)),
-        equal_nan=True,
     )
 
 
@@ -580,13 +517,17 @@ def test_seeded_factory_default_device(factory: Callable) -> None:
 @pytest.mark.parametrize("name", OPS)
 def test_op_values(name: str) -> None:
     out = make(OPS, name).apply(*op_inputs(name), rng=make_torch_generator(1))
-    assert (out.shape[0], bool(out.isfinite().all()) or name == "op.Acosh") == (3, True)
+    values = outputs(out)[0]
+    # these operations give non-finite values on purpose
+    non_finite = name in {"op.Acosh", "op.MissingValues", "op.BlockMissing"}
+    assert (values.shape[0], bool(values.isfinite().all()) or non_finite) == (3, True)
 
 
 @pytest.mark.parametrize("name", OPS)
 def test_op_output_does_not_share_input(name: str) -> None:
     inputs = op_inputs(name)
-    make(OPS, name).apply(*inputs, rng=make_torch_generator(1)).fill_(7)
+    for out in outputs(make(OPS, name).apply(*inputs, rng=make_torch_generator(1))):
+        out.fill_(1)
     assert objects_are_equal(inputs, op_inputs(name))
 
 
@@ -616,25 +557,30 @@ def test_op_pickle(name: str) -> None:
 def test_op_input_on_device(name: str, device: str, rng_device: str | None) -> None:
     rng = None if rng_device is None else make_torch_generator(1, device=rng_device)
     inputs = [value.to(device) for value in op_inputs(name)]
-    assert make(OPS, name).apply(*inputs, rng=rng).device.type == device
+    out = outputs(make(OPS, name).apply(*inputs, rng=rng))
+    assert {value.device.type for value in out} == {device}
 
 
 @pytest.mark.parametrize("device", DEVICES)
 @pytest.mark.parametrize("name", OPS)
 def test_op_rng_on_device(name: str, device: str) -> None:
     rng = make_torch_generator(1, device=device)
-    assert make(OPS, name).apply(*op_inputs(name), rng=rng).device.type == "cpu"
+    out = outputs(make(OPS, name).apply(*op_inputs(name), rng=rng))
+    assert {value.device.type for value in out} == {"cpu"}
 
 
 # The parameters that can be passed by position: what to generate (parameters of a law, children,
 # data). The bounds, the flags and the options are keyword-only.
 POSITIONAL_PARAMETERS = {
+    "op.MissingValues": ["rate"],
+    "op.BlockMissing": ["num_blocks", "length"],
+    "op.Outliers": ["rate", "scale"],
+    "op.LabelNoise": ["num_classes", "rate"],
+    "op.Quantize": ["step"],
     "compose.Map": ["op", "generators"],
     "compose.Choice": ["generators"],
     "compose.Merge": ["generators"],
     "compose.Periodic": ["generator", "period"],
-    "compose.Transform": ["generator", "transformer"],
-    "compose.Union": ["generators"],
     "compose.Vanilla": ["data"],
     "compose.VariableLength": ["generator", "seq_len"],
     "tensor.AsinhUniform": ["low", "high"],
@@ -718,10 +664,6 @@ POSITIONAL_PARAMETERS = {
     "op.Sqrt": [],
     "op.Tan": [],
     "op.Tanh": [],
-    "transformer.Apply": ["op", "input_keys", "output_key"],
-    "transformer.Remove": ["keys"],
-    "transformer.Select": ["keys"],
-    "transformer.Sequential": ["transformers"],
     "tensor.Bernoulli": ["prob"],
     "tensor.Binomial": ["num_trials", "prob"],
     "tensor.NegativeBinomial": ["num_successes", "prob"],
@@ -734,13 +676,6 @@ POSITIONAL_PARAMETERS = {
     "tensor.MultivariateNormal": ["mean", "covariance"],
     "tensor.Dirichlet": ["concentration"],
     "tensor.LowRank": ["factor"],
-    "transformer.MissingValues": ["key", "rate"],
-    "transformer.BlockMissing": ["key", "num_blocks", "length"],
-    "transformer.Outliers": ["key", "rate", "scale"],
-    "transformer.LabelNoise": ["key", "num_classes", "rate"],
-    "transformer.AdditiveNoise": ["key", "generator"],
-    "transformer.Quantize": ["key", "step"],
-    "transformer.Drift": ["key", "generator"],
     "compose.Graph": ["nodes"],
     "compose.Node": ["parents", "op", "noise"],
     "example.tabular.Classification": [],
@@ -790,6 +725,5 @@ def test_every_class_has_positional_parameters() -> None:
         *OPS,
         *TENSOR_GENERATORS,
         *EXAMPLE_GENERATORS,
-        *EXAMPLE_TRANSFORMERS,
     }
     assert cases <= set(POSITIONAL_PARAMETERS)

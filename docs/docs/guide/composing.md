@@ -31,15 +31,14 @@ truncated or clamped. A parameter that is a generator is checked when it is samp
 ## Combine and transform
 
 The combinators of `startorch.compose` work on any generator. `Map` applies an
-[operation](operations.md) to the tensors of several generators, `Transform` applies an operation
-or a transformer of batches, which have to keep the shape, `Choice` draws one generator for each
-row, and `Periodic`, `VariableLength`, `Vanilla`, `Union` and `Merge` are described in
-[Examples and time series](examples.md).
+[operation](operations.md) to the tensors of several generators, `Choice` draws one generator for
+each row, `Graph` computes keys from other keys, and `Periodic`, `VariableLength`, `Vanilla` and
+`Merge` are described in [Examples and time series](examples.md).
 
 ```pycon
->>> from startorch.compose import Map, Transform
+>>> from startorch.compose import Map
 >>> from startorch.op import Abs, Add
->>> Transform(Map(Add(), [-3.0, 1.0]), Abs()).generate((3,))
+>>> Map(Abs(), [Map(Add(), [-3.0, 1.0])]).generate((3,))
 tensor([2., 2., 2.])
 
 ```

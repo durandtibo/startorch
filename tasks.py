@@ -25,7 +25,7 @@ def benchmark_import(c: Context) -> None:
 
 def generate_generator_list(c: Context) -> None:
     r"""Generate the page that lists the generators and the
-    transformers."""
+    operations."""
     c.run("python dev/generate_generator_list.py", pty=True)
 
 

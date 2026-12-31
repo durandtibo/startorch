@@ -51,6 +51,10 @@ class Sequential(Op):
         super().__init__()
         validate_not_empty(ops, name="ops")
         self._ops = [Op.resolve(item) for item in ops]
+        for op in self._ops:
+            if op.num_outputs != 1:
+                msg = f"The operations have to have one output (received {type(op).__qualname__})"
+                raise ValueError(msg)
         for op in self._ops[1:]:
             op.check_num_inputs(1)
 

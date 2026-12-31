@@ -11,6 +11,7 @@ __all__ = [
     "Argmax",
     "Asinh",
     "Atanh",
+    "BlockMissing",
     "Cast",
     "Ceil",
     "Clamp",
@@ -22,6 +23,7 @@ __all__ = [
     "Floor",
     "Fmod",
     "Frac",
+    "LabelNoise",
     "Linear",
     "Log",
     "Log1p",
@@ -29,10 +31,13 @@ __all__ = [
     "Lookup",
     "Lut",
     "MaskSquare",
+    "MissingValues",
     "Mul",
     "Neg",
     "Normalize",
+    "Outliers",
     "Pow",
+    "Quantize",
     "Round",
     "Rsqrt",
     "SampleExponential",
@@ -53,6 +58,13 @@ __all__ = [
 from startorch.op.affine import MLP, Affine
 from startorch.op.arithmetic import Add, Div, Fmod, Linear, Mul, SineWave, Sub
 from startorch.op.classes import Argmax, Threshold
+from startorch.op.corruption import (
+    BlockMissing,
+    LabelNoise,
+    MissingValues,
+    Outliers,
+    Quantize,
+)
 from startorch.op.lookup import Lookup, Lut
 from startorch.op.math import Cast, Clamp, Logit, Pow, Round
 from startorch.op.matrix import MaskSquare, Normalize

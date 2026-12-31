@@ -9,7 +9,6 @@ __all__ = [
     "Generator",
     "Op",
     "Stream",
-    "Transformer",
     "generate_batch",
     "generate_tensor",
     "resolve",
@@ -23,4 +22,3 @@ from startorch.core.generator import Full, Generator, generate_batch, generate_t
 from startorch.core.op import Op
 from startorch.core.recipe import sample_recipe
 from startorch.core.stream import Stream
-from startorch.core.transformer import Transformer

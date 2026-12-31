@@ -168,6 +168,14 @@ CASES: dict[str, Callable[[], object]] = {
     "tensor.LowRank.mean": lambda: tensor.LowRank([[1.0]], mean=NAN),
     "tensor.LowRank.noise_std": lambda: tensor.LowRank([[1.0]], noise_std=NAN),
     "tensor.LowRank.rank": lambda: tensor.LowRank(UNIFORM, rank=NAN),
+    "op.MissingValues.rate": lambda: op.MissingValues(NAN),
+    "op.BlockMissing.num_blocks": lambda: op.BlockMissing(NAN, 1),
+    "op.BlockMissing.length": lambda: op.BlockMissing(1, NAN),
+    "op.Outliers.rate": lambda: op.Outliers(NAN, 1.0),
+    "op.Outliers.scale": lambda: op.Outliers(0.1, NAN),
+    "op.LabelNoise.num_classes": lambda: op.LabelNoise(NAN, 0.1),
+    "op.LabelNoise.rate": lambda: op.LabelNoise(2, NAN),
+    "op.Quantize.step": lambda: op.Quantize(NAN),
     "op.Clamp.min_value": lambda: op.Clamp(min_value=NAN),
     "op.Clamp.max_value": lambda: op.Clamp(max_value=NAN),
     "op.Pow.exponent": lambda: op.Pow(NAN),
@@ -324,7 +332,7 @@ CASES: dict[str, Callable[[], object]] = {
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
 WITHOUT_PARAMETER = {
-    "compose": {"Map", "Merge", "Transform", "Union", "Vanilla", "Graph", "Node"},
+    "compose": {"Map", "Merge", "Vanilla", "Graph", "Node"},
     "tensor": {"Eye", "Permutation"},
     "op": {
         "Abs",

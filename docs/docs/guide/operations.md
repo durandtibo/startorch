@@ -4,17 +4,16 @@ An operation of `startorch.op` computes a new tensor from one or several tensors
 `apply(*inputs, rng=None)`. The inputs are not modified. One object works everywhere:
 
 ```pycon
->>> from startorch.compose import Map, Transform
+>>> from startorch.compose import Map
 >>> from startorch.compose import Graph, Node
 >>> from startorch.op import Abs, Add, Affine
 >>> from startorch.tensor import Normal, Shaped
->>> from startorch.transformer import Apply
 >>> # on the values of a generator of tensors
->>> values = Transform(Normal(), Abs()).generate((4,))
+>>> values = Map(Abs(), [Normal()]).generate((4,))
 >>> # on the values of several generators
 >>> total = Map(Add(), [Normal(), 1.0]).generate((4,))
->>> # on the values of the keys of a batch
->>> batch = Transform(Graph({"a": Normal()}), Apply(Abs(), ["a"], "b")).generate((4,))
+>>> # on the keys of a batch
+>>> batch = Graph({"b": Node(["a"], Abs())}, sources=[Graph({"a": Normal()})]).generate((4,))
 >>> # in a graph of variables
 >>> generator = Graph(
 ...     {"z": Shaped(Normal(), 4), "x": Node(["z"], Affine(4, 8, seed=1), noise=Normal(std=0.1))}
@@ -29,6 +28,13 @@ An operation of `startorch.op` computes a new tensor from one or several tensors
 several parents, an operation of one input receives their concatenation on the last dimension, and
 an operation of several inputs one tensor for each parent.
 
+## Number of outputs
+
+`num_outputs` is the number of tensors that `apply` returns, a tuple if there are several.
+`MissingValues`, `BlockMissing` and `Outliers` also return the flags of the changed values, and
+`LabelNoise` the clean labels. A `Node` names these outputs with `extra`. `Map` and `Sequential`
+need operations with one output.
+
 ## The operations
 
 | Family      | Operations                                                                   |
@@ -38,6 +44,7 @@ an operation of several inputs one tensor for each parent.
 | Matrices    | `Normalize`, `MaskSquare`                                                    |
 | Models      | `Affine`, `MLP`, `Lookup`, `Argmax`, `Threshold`                             |
 | Values      | `Lut`, `SampleExponential`, `SamplePoisson`                                  |
+| Corruptions | `BlockMissing`, `LabelNoise`, `MissingValues`, `Outliers`, `Quantize`        |
 | Composition | `Sequential`                                                                 |
 
 ## Write an operation

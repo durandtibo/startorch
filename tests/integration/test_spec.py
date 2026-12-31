@@ -114,8 +114,6 @@ COMPOSITIONS: dict[str, Callable[[], Generator]] = {
     "Map": lambda: compose.Map(op.Exp(), [tensor.Normal()]),
     "Merge": lambda: compose.Merge([compose.Graph({"time": tensor.Shaped(tensor.Uniform(), 1)})]),
     "Periodic": lambda: compose.Periodic(example.task.Copy(), period=5),
-    "Transform": lambda: compose.Transform(tensor.Normal(), op.Threshold()),
-    "Union": lambda: compose.Union([example.tabular.SwissRoll()]),
     "Vanilla": lambda: compose.Vanilla(torch.ones(2, 9)),
     "VariableLength": lambda: compose.VariableLength(tensor.Shaped(tensor.Normal(), 3), seq_len=2),
     "Graph": lambda: compose.Graph(
