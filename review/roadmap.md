@@ -6,8 +6,8 @@ The design was then changed by a previous version of [`target_state.md`](target_
 (pull requests 1147 to 1156), and the sketches below use the names of that design. The status table
 keeps the names of the time.
 The next version (pull requests 1160 to 1169) replaced transformers of batches by nodes of
-`compose.Graph` and operations of `op`. The current [`target_state.md`](target_state.md) proposes
-expressions and models, and its section 5 lists the next generators.
+`compose.Graph` and operations of `op`. The current [`target_state.md`](target_state.md) (pull request 1170)
+proposes expressions and models, and its section 5 lists the next generators.
 
 The API sketches are proposals. **None of them exists or has been prototyped.**
 
