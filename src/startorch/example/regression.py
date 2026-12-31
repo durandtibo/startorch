@@ -16,6 +16,7 @@ from coola.random import make_torch_generator
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
+from startorch.utils.number import to_python_number
 from startorch.utils.tensor import add_gaussian_noise
 from startorch.utils.validation import validate_all_finite, validate_ndim, validate_noise_std
 
@@ -85,7 +86,7 @@ class LinearRegression(FlatExampleGenerator):
         validate_ndim(self._weights, 1, "weights")
         validate_all_finite(self._weights, "weights")
         validate_finite(bias, name="bias")
-        self._bias = bias
+        self._bias = to_python_number(bias)
 
         self._noise_std = validate_noise_std(noise_std)
 

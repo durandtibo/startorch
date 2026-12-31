@@ -18,6 +18,7 @@ from torch.nn import functional
 from typing_extensions import override
 
 from startorch.transformer.base import TensorTransformer
+from startorch.utils.number import to_python_number
 
 
 class Normalize(TensorTransformer):
@@ -57,7 +58,7 @@ class Normalize(TensorTransformer):
         validate_number(p, name="p")
         validate_gt(p, 0, name="p")
         validate_int(dim, name="dim")
-        self._p = p
+        self._p = to_python_number(p)
         self._dim = dim
 
     @override

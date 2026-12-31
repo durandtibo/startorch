@@ -15,6 +15,7 @@ from coola.validation import validate_finite, validate_ge, validate_int
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
+from startorch.utils.number import to_python_number
 from startorch.utils.validation import validate_all_finite
 
 if TYPE_CHECKING:
@@ -106,7 +107,7 @@ class Classification(FlatExampleGenerator):
         self._feature_size = int(feature_size)
         self._informative_size = int(informative_size)
         self._redundant_size = int(redundant_size)
-        self._weights = None if weights is None else tuple(weights)
+        self._weights = None if weights is None else tuple(map(to_python_number, weights))
         self._class_sep = float(class_sep)
         self._seed = int(seed)
 
