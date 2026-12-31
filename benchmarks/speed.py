@@ -8,14 +8,19 @@ from __future__ import annotations
 import argparse
 import sys
 import timeit
+from typing import TYPE_CHECKING
 
 import torch
 from coola.random import make_torch_generator
 
 from startorch import example, sequence, tensor
 
+if TYPE_CHECKING:
+    from startorch.example import ExampleGenerator
+    from startorch.tensor import TensorGenerator
 
-def make_generators() -> dict[str, object]:
+
+def make_generators() -> dict[str, TensorGenerator | ExampleGenerator]:
     r"""Make the generators to measure.
 
     ``Wiener`` has no loop over time: it is the reference.
