@@ -141,9 +141,7 @@ maps the cluster to the class.
 >>> from startorch.op import Lut
 >>> from startorch.transformer import Apply
 >>> blobs = BlobsClassification([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]], cluster_std=0.1)
->>> xor = Transform(
-...     blobs, Apply(Lut([0, 1, 1, 0]), ["target"], "target", exist_ok=True)
-... )
+>>> xor = Transform(blobs, Apply(Lut([0, 1, 1, 0]), ["target"], "target", exist_ok=True))
 >>> xor.generate((8,))["target"].unique().tolist()
 [0, 1]
 

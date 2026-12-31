@@ -30,25 +30,25 @@ All the steps of section 7 have a pull request. _(new)_ was not in [the user
 guide](../docs/docs/guide/properties.md) before them, _(changed)_ replaced or extended a statement
 of the guide.
 
-| Property                          | Statement                                                                                                                                                                                                                                              | Enforced by                             |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| Caller-owned shape                | A generator fills the `size` it is given: a tensor of shape `size`, or a batch (`dict`) whose values start with `size`. A dimension of length 0 is valid. A negative or non-integer dimension, or a number of dimensions it does not support, raises. | `Generator.generate`                    |
-| Batch-independent                 | No object fixes a batch size or a sequence length, except stored data (`Vanilla`), which bounds them.                                                                                                                                                  | contract tests                          |
-| Composable _(changed)_            | Any combinator accepts any generator, of tensors or of batches, when it makes sense. A child is an object, a configuration or a number.                                                                                                              | one `Generator` class, `compose`        |
+| Property                          | Statement                                                                                                                                                                                                                                             | Enforced by                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Caller-owned shape                | A generator fills the `size` it is given: a tensor of shape `size`, or a batch (`dict`) whose values start with `size`. A dimension of length 0 is valid. A negative or non-integer dimension, or a number of dimensions it does not support, raises. | `Generator.generate`                     |
+| Batch-independent                 | No object fixes a batch size or a sequence length, except stored data (`Vanilla`), which bounds them.                                                                                                                                                 | contract tests                           |
+| Composable _(changed)_            | Any combinator accepts any generator, of tensors or of batches, when it makes sense. A child is an object, a configuration or a number.                                                                                                               | one `Generator` class, `compose`         |
 | Checked composition _(new)_       | A batch generator declares its keys. A missing key, a duplicated key or a tensor where a batch is expected raises **at construction**, not at the first batch.                                                                                        | `Generator.keys`, `Transformer.out_keys` |
-| Stable under composition _(new)_  | The values of a child depend on the seed and on its **name** in its parent, not on its siblings. Adding, removing or reordering a key, or changing how a parameter is generated, does not change the other values.                                    | `core.rng.split`                        |
-| Reproducible                      | Randomness comes only from `rng` (`None` means the global `torch` generator). The same seed, size, release, `torch` version and device give the same values.                                                                                          | golden tests                            |
-| Pure                              | No call changes the object, its arguments or its input. No object is stateful, and the package has no mutable global registry. A generated tensor belongs to the caller.                                                                              | contract tests                          |
-| One device rule _(changed)_       | A generator returns values on the device of `rng`, or on the default device. An op and a transformer keep the device of their input. **Building** an object works under any default device.                                                           | `utils.device`, contract tests          |
-| Predictable dtype                 | Sampled floating values have `torch.get_default_dtype()`; indices, states and tokens are `int64`; the dtype never depends on the draws.                                                                                                              | `core.domain`, contract tests           |
-| Correct _(changed)_               | A law returns samples of the documented law within its bounds. A dataset matches its definition. A process that diverges (non-stationary coefficients) raises.                                                                                        | law and dataset tests                   |
-| Padding-safe _(new)_              | If a batch has a `mask`, it is `True` on the real steps, which come first. Every combinator and transformer keeps this true or raises.                                                                                                                | one mask helper, contract test          |
-| Strict                            | A wrong argument raises at construction (`TypeError` or `ValueError`) with its name. Nothing is silently truncated, wrapped, broadcast or ignored.                                                                                                    | `core.domain`, `coola.validation`       |
-| Configurable                      | Every object is built from `{"_target_": ...}` with plain data only, and `to_config` gives that configuration back as **standard** JSON. The wrong kind of object raises `TypeError`.                                                                 | `Component`                             |
-| Few concepts _(new)_              | Three things to implement: a `Generator` (makes data from a size), an `Op` (tensors to a tensor) and a `Transformer` (batch to batch). One class per behaviour, one way to get an output.                                                            | review rule, layering contracts         |
-| Extensible with one method        | A custom generator, op or transformer implements one method (a batch generator also lists its keys). Size checks, `repr`, configuration and every combinator come for free.                                                                          | the three base classes                  |
-| Lazy optional libraries           | Only `plot` uses `matplotlib` and `numpy`; importing `startorch` needs neither.                                                                                                                                                                        | `lazy_exports`, integration test        |
-| PyTorch first, `coola` consistent | Data is a `torch.Tensor`, a number or a nested list. A helper of `coola` is used, not rewritten.                                                                                                                                                       | review rule                             |
+| Stable under composition _(new)_  | The values of a child depend on the seed and on its **name** in its parent, not on its siblings. Adding, removing or reordering a key, or changing how a parameter is generated, does not change the other values.                                    | `core.rng.split`                         |
+| Reproducible                      | Randomness comes only from `rng` (`None` means the global `torch` generator). The same seed, size, release, `torch` version and device give the same values.                                                                                          | golden tests                             |
+| Pure                              | No call changes the object, its arguments or its input. No object is stateful, and the package has no mutable global registry. A generated tensor belongs to the caller.                                                                              | contract tests                           |
+| One device rule _(changed)_       | A generator returns values on the device of `rng`, or on the default device. An op and a transformer keep the device of their input. **Building** an object works under any default device.                                                           | `utils.device`, contract tests           |
+| Predictable dtype                 | Sampled floating values have `torch.get_default_dtype()`; indices, states and tokens are `int64`; the dtype never depends on the draws.                                                                                                               | `core.domain`, contract tests            |
+| Correct _(changed)_               | A law returns samples of the documented law within its bounds. A dataset matches its definition. A process that diverges (non-stationary coefficients) raises.                                                                                        | law and dataset tests                    |
+| Padding-safe _(new)_              | If a batch has a `mask`, it is `True` on the real steps, which come first. Every combinator and transformer keeps this true or raises.                                                                                                                | one mask helper, contract test           |
+| Strict                            | A wrong argument raises at construction (`TypeError` or `ValueError`) with its name. Nothing is silently truncated, wrapped, broadcast or ignored.                                                                                                    | `core.domain`, `coola.validation`        |
+| Configurable                      | Every object is built from `{"_target_": ...}` with plain data only, and `to_config` gives that configuration back as **standard** JSON. The wrong kind of object raises `TypeError`.                                                                 | `Component`                              |
+| Few concepts _(new)_              | Three things to implement: a `Generator` (makes data from a size), an `Op` (tensors to a tensor) and a `Transformer` (batch to batch). One class per behaviour, one way to get an output.                                                             | review rule, layering contracts          |
+| Extensible with one method        | A custom generator, op or transformer implements one method (a batch generator also lists its keys). Size checks, `repr`, configuration and every combinator come for free.                                                                           | the three base classes                   |
+| Lazy optional libraries           | Only `plot` uses `matplotlib` and `numpy`; importing `startorch` needs neither.                                                                                                                                                                       | `lazy_exports`, integration test         |
+| PyTorch first, `coola` consistent | Data is a `torch.Tensor`, a number or a nested list. A helper of `coola` is used, not rewritten.                                                                                                                                                      | review rule                              |
 
 Not guaranteed, and documented as such: identical values across releases, `torch` versions or
 devices; full MPS support; the exclusive upper bound to the last bit; the domain of an elementwise
@@ -63,25 +63,25 @@ of design, which coverage does not show.
 
 ### 2.1 Design
 
-| #   | Property                 | Today                                                                                                                                                                                                                                                                                  | Evidence       |
-| --- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| #   | Property                 | Today                                                                                                                                                                                                                                                                                 | Evidence       |
+| --- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | F1  | Stable under composition | All the children share one stream. `Fields({"b": Normal()})` and `Fields({"a": Normal(), "b": Normal()})` give different `b` for the same seed. So `reproducibility.md` has to list the order of the draws of about 45 classes, and every refactor of a generator changes its values. | **[verified]** |
 | F2  | Checked composition      | `Transform(SwissRoll(), Remove(["nope"]))` and `Combine("add", ["x", "y"], "z")` on it are built. They fail at the first batch.                                                                                                                                                       | **[verified]** |
-| F3  | Composable               | Tensors and batches are two parallel worlds: `Choice`, `Periodic`, `Transform`, `Vanilla` and `Sequential` each exist twice under the same name. `Choice` and `Periodic` share their logic only through helpers.                                                             | **[verified]** |
-| F4  | Few concepts             | Six interfaces: tensor, sequence and example generators, tensor and example transformers, mechanisms. A mechanism is a tensor transformer with weights; `Combine` is a transformer with several inputs.                                                                                 | **[reading]**  |
+| F3  | Composable               | Tensors and batches are two parallel worlds: `Choice`, `Periodic`, `Transform`, `Vanilla` and `Sequential` each exist twice under the same name. `Choice` and `Periodic` share their logic only through helpers.                                                                      | **[verified]** |
+| F4  | Few concepts             | Six interfaces: tensor, sequence and example generators, tensor and example transformers, mechanisms. A mechanism is a tensor transformer with weights; `Combine` is a transformer with several inputs.                                                                               | **[reading]**  |
 | F5  | One way                  | `a + b` can be `tensor.Add`, `Combine("add", ...)` or a transformer. The operations are split between classes (`Add`, `SineWave`, `Clamp`) and two public mutable dicts (`UNARY_OPS`, `COMBINE_OPS`). `Fields` is a `DAG` with only roots.                                            | **[reading]**  |
-| F6  | Few concepts             | A law is written twice: a function in `random/functions.py` (1,151 lines) and a class that checks the constant parameters again.                                                                                                                                                       | **[reading]**  |
-| F7  | Scalable                 | `startorch.example` exports 44 names in one flat namespace that mixes tabular data, sequence tasks, time series and combinators.                                                                                                                                                       | **[verified]** |
-| F8  | Strict                   | 9 places check `len(size) != 2` by hand, because a class can only declare a minimum number of dimensions.                                                                                                                                                                              | **[verified]** |
+| F6  | Few concepts             | A law is written twice: a function in `random/functions.py` (1,151 lines) and a class that checks the constant parameters again.                                                                                                                                                      | **[reading]**  |
+| F7  | Scalable                 | `startorch.example` exports 44 names in one flat namespace that mixes tabular data, sequence tasks, time series and combinators.                                                                                                                                                      | **[verified]** |
+| F8  | Strict                   | 9 places check `len(size) != 2` by hand, because a class can only declare a minimum number of dimensions.                                                                                                                                                                             | **[verified]** |
 
 ### 2.2 Wrong or unexpected results
 
-| #   | Property     | Today                                                                                                                                                                    | Evidence       |
-| --- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| F9  | Padding-safe | `example.Periodic(Copy(min_length=1), 5)` repeats the mask with the values: a row is `TTTFFTTTFFTT`, so real steps follow padded steps.                                  | **[verified]** |
-| F10 | Correct      | `VectorAutoRegressive([[3.0]])` and `Arma(ar=[3.0])` return `inf` or `nan` after a few hundred steps, without an error.                                                  | **[verified]** |
+| #   | Property     | Today                                                                                                                                                                 | Evidence       |
+| --- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| F9  | Padding-safe | `example.Periodic(Copy(min_length=1), 5)` repeats the mask with the values: a row is `TTTFFTTTFFTT`, so real steps follow padded steps.                               | **[verified]** |
+| F10 | Correct      | `VectorAutoRegressive([[3.0]])` and `Arma(ar=[3.0])` return `inf` or `nan` after a few hundred steps, without an error.                                               | **[verified]** |
 | F11 | Device rule  | Under `torch.device("meta")`, `Normal()`, `Markov(...)` and `Classification()` fail **at construction**: constant checks and weights are built on the default device. | **[verified]** |
-| F12 | Configurable | The configuration of a tensor with `nan` is written as the token `NaN`, which is not JSON. `write_shards` puts it in `dataset.json`.                                     | **[verified]** |
+| F12 | Configurable | The configuration of a tensor with `nan` is written as the token `NaN`, which is not JSON. `write_shards` puts it in `dataset.json`.                                  | **[verified]** |
 
 ## 3. Target architecture
 
@@ -170,16 +170,16 @@ The public signature does not change: callers still pass a `torch.Generator`.
 
 `startorch.compose` works on any generator, tensor or batch.
 
-| Class                        | Replaces                                                  |
-| ---------------------------- | --------------------------------------------------------- |
-| `Map(op, generators)`        | `Add`, `Sub`, `Mul`, `Div`, `Fmod`, `SineWave`, `Linear`  |
-| `Transform(generator, t)`    | the two `Transform` (`t` is an op or a transformer)       |
-| `Choice`                     | `tensor.Choice`, `example.Choice`                         |
-| `Periodic`                   | `sequence.Periodic`, `example.Periodic`                   |
-| `VariableLength`             | `example.VariableLength`                                  |
-| `Vanilla`                    | `tensor.Vanilla`, `example.Vanilla`                       |
-| `Union`, `Merge`             | the same classes of `example`                             |
-| `Sequential` (in `transformer`, in `op`) | stays one per kind: the two signatures differ |
+| Class                                    | Replaces                                                 |
+| ---------------------------------------- | -------------------------------------------------------- |
+| `Map(op, generators)`                    | `Add`, `Sub`, `Mul`, `Div`, `Fmod`, `SineWave`, `Linear` |
+| `Transform(generator, t)`                | the two `Transform` (`t` is an op or a transformer)      |
+| `Choice`                                 | `tensor.Choice`, `example.Choice`                        |
+| `Periodic`                               | `sequence.Periodic`, `example.Periodic`                  |
+| `VariableLength`                         | `example.VariableLength`                                 |
+| `Vanilla`                                | `tensor.Vanilla`, `example.Vanilla`                      |
+| `Union`, `Merge`                         | the same classes of `example`                            |
+| `Sequential` (in `transformer`, in `op`) | stays one per kind: the two signatures differ            |
 
 `Graph` (in `example`) replaces `Fields` and `DAG`: a node is a generator of tensors or a `Node`.
 `Choice`, `Periodic` and `Vanilla` apply the same code to a tensor and to each value of a batch,
@@ -260,17 +260,17 @@ The `generate(size, *, rng=None)` signature, the configuration format and the le
 
 A prototype of `split` (section 3.3) with a small graph, on CPU **[verified]**:
 
-| Check                                                       | Result     |
-| ----------------------------------------------------------- | ---------- |
-| a key is unchanged when another key is added                | yes        |
-| the order of the keys does not change the values            | yes        |
-| the parent stream is the same after 1 or 3 children         | yes        |
-| `rng=None` is reproducible with `torch.manual_seed`         | yes        |
-| the children are on MPS when `rng` is                       | yes        |
-| one child of size `(1,)`: shared stream, split              | 1.5, 7.0 µs |
-| four children of size `(1,)`                                | 5.2, 21.8 µs |
-| one child of size `(64, 128)`                               | 84, 90 µs  |
-| four children of size `(64, 128)`                           | 340, 353 µs |
+| Check                                               | Result       |
+| --------------------------------------------------- | ------------ |
+| a key is unchanged when another key is added        | yes          |
+| the order of the keys does not change the values    | yes          |
+| the parent stream is the same after 1 or 3 children | yes          |
+| `rng=None` is reproducible with `torch.manual_seed` | yes          |
+| the children are on MPS when `rng` is               | yes          |
+| one child of size `(1,)`: shared stream, split      | 1.5, 7.0 µs  |
+| four children of size `(1,)`                        | 5.2, 21.8 µs |
+| one child of size `(64, 128)`                       | 84, 90 µs    |
+| four children of size `(64, 128)`                   | 340, 353 µs  |
 
 The overhead is about 5 µs per child, fixed. It is small for a batch and large for a loop that
 generates one example at a time, which `BlockDataset` already avoids.
@@ -282,17 +282,17 @@ Not prototyped: the unified `Generator`, the ops, the `keys` checks and CUDA.
 One branch and one pull request per step, stacked. Each step updates its tests and docs and leaves
 `main` working. A step that moves many files can be cut by package.
 
-| Step | Branch                             | Change                                                                                        | Fixes       | PR  |
-| ---- | ---------------------------------- | --------------------------------------------------------------------------------------------- | ----------- | --- |
-| 1    | `bugfix/fix-composition-results`   | Mask of `Periodic`, stationarity, construction on any device, standard JSON.                 | F9 - F12    | #1147 |
-| 2    | `feat/add-random-streams`          | `split`, used by every composite. New golden values.                                          | F1          | #1148 |
-| 3    | `refactor/add-core-package`        | `core`: `Component`, `Generator` with `keys` and `ndim` bounds; remove the three bases.       | F2, F8      | #1150 |
-| 4    | `refactor/unify-ops`               | `op` package; remove mechanisms, tensor transformers, the two dictionaries, `Combine`.        | F4, F5      | #1151 |
-| 5    | `refactor/unify-combinators`       | `compose` package.                                                                            | F3          | #1152 |
-| 6    | `feat/add-graph-generator`         | `Graph` replaces `Fields` and `DAG`.                                                          | F5          | #1153 |
-| 7    | `refactor/declare-law-domains`     | Section 3.5.                                                                                  | F6          | #1154 |
-| 8    | `refactor/split-example-packages`  | Dataset families.                                                                             | F7          | #1155 |
-| 9    | `docs/update-properties`           | Properties of section 1, guides, README, notebooks.                                           |             | #1156 |
+| Step | Branch                            | Change                                                                                  | Fixes    | PR    |
+| ---- | --------------------------------- | --------------------------------------------------------------------------------------- | -------- | ----- |
+| 1    | `bugfix/fix-composition-results`  | Mask of `Periodic`, stationarity, construction on any device, standard JSON.            | F9 - F12 | #1147 |
+| 2    | `feat/add-random-streams`         | `split`, used by every composite. New golden values.                                    | F1       | #1148 |
+| 3    | `refactor/add-core-package`       | `core`: `Component`, `Generator` with `keys` and `ndim` bounds; remove the three bases. | F2, F8   | #1150 |
+| 4    | `refactor/unify-ops`              | `op` package; remove mechanisms, tensor transformers, the two dictionaries, `Combine`.  | F4, F5   | #1151 |
+| 5    | `refactor/unify-combinators`      | `compose` package.                                                                      | F3       | #1152 |
+| 6    | `feat/add-graph-generator`        | `Graph` replaces `Fields` and `DAG`.                                                    | F5       | #1153 |
+| 7    | `refactor/declare-law-domains`    | Section 3.5.                                                                            | F6       | #1154 |
+| 8    | `refactor/split-example-packages` | Dataset families.                                                                       | F7       | #1155 |
+| 9    | `docs/update-properties`          | Properties of section 1, guides, README, notebooks.                                     |          | #1156 |
 
 Step 1 stands alone and is worth doing even if the redesign is not accepted. Step 2 does not depend
 on the refactors and gives the largest gain for the smallest change.
@@ -317,15 +317,15 @@ found by walking the packages, so a new class cannot miss it:
 
 The design assumes each recommendation.
 
-| #   | Decision                              | Recommendation                                                                                                 | Alternative and its cost                                                          |
-| --- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| D1  | Named streams (3.3)                   | **Yes.** One change of values buys stable values afterwards.                                                   | Keep one stream: no overhead, and every composition change keeps changing values. |
-| D2  | One `Generator` for tensors and batches | **Yes.** `generate` is typed `Tensor \| dict`, which is less precise for type checkers.                      | A generic `Generator[T]`: precise, but `resolve` and configurations lose `T`.     |
-| D3  | Declare keys only                     | **Keys only.**                                                                                                 | Full schema: catches shape errors early, at the cost of a method in every class.  |
-| D4  | Arithmetic shortcuts                  | **Remove** `Add`, `Sub`, ...; `Map` is the one way.                                                            | `a + b` on generators: short, but a second way and hidden objects in configs.     |
-| D5  | Non-stationary processes              | **Raise.**                                                                                                     | A `max_abs_value` clamp, as `AutoRegressive`: silently another process.           |
-| D6  | `sequence.AutoRegressive` and `Arma`  | **Keep both** for now: the first draws its coefficients for each row.                                          | One class with generator coefficients: needs a design of the warm-up.             |
-| D7  | `sequence.Cache` (pull request 1043)  | **Decline.** It is stateful and ignores `rng`.                                                                 | Exceptions to "Pure" and "Reproducible".                                          |
+| #   | Decision                                | Recommendation                                                                          | Alternative and its cost                                                          |
+| --- | --------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| D1  | Named streams (3.3)                     | **Yes.** One change of values buys stable values afterwards.                            | Keep one stream: no overhead, and every composition change keeps changing values. |
+| D2  | One `Generator` for tensors and batches | **Yes.** `generate` is typed `Tensor \| dict`, which is less precise for type checkers. | A generic `Generator[T]`: precise, but `resolve` and configurations lose `T`.     |
+| D3  | Declare keys only                       | **Keys only.**                                                                          | Full schema: catches shape errors early, at the cost of a method in every class.  |
+| D4  | Arithmetic shortcuts                    | **Remove** `Add`, `Sub`, ...; `Map` is the one way.                                     | `a + b` on generators: short, but a second way and hidden objects in configs.     |
+| D5  | Non-stationary processes                | **Raise.**                                                                              | A `max_abs_value` clamp, as `AutoRegressive`: silently another process.           |
+| D6  | `sequence.AutoRegressive` and `Arma`    | **Keep both** for now: the first draws its coefficients for each row.                   | One class with generator coefficients: needs a design of the warm-up.             |
+| D7  | `sequence.Cache` (pull request 1043)    | **Decline.** It is stateful and ignores `rng`.                                          | Exceptions to "Pure" and "Reproducible".                                          |
 
 ## 10. Not covered
 

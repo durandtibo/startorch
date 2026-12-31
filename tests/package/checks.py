@@ -155,9 +155,9 @@ def check_import_all_modules() -> None:
     r"""Check that every module of the package can be imported.
 
     This catches a module that is missing from the sdist or the wheel. A
-    module of a backend (for example ``startorch.plot.feature``)
-    imports its library, so it may fail with ``ModuleNotFoundError`` if
-    the library is not installed and its extra was not requested.
+    module of a backend (for example ``startorch.plot.feature``) imports
+    its library, so it may fail with ``ModuleNotFoundError`` if the
+    library is not installed and its extra was not requested.
     """
     package = importlib.import_module(PACKAGE)
     required = {EXTRA_MODULES[e] for e in REQUIRED_EXTRAS}

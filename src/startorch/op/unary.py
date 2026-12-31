@@ -54,7 +54,8 @@ class _Elementwise(Op):
 
 
 class Abs(_Elementwise):
-    r"""Implement the operation that computes the absolute value of each value.
+    r"""Implement the operation that computes the absolute value of each
+    value.
 
     Example usage:
 
@@ -72,7 +73,8 @@ class Abs(_Elementwise):
 
 
 class Acosh(_Elementwise):
-    r"""Implement the operation that computes the inverse hyperbolic cosine of each value.
+    r"""Implement the operation that computes the inverse hyperbolic
+    cosine of each value.
 
     Example usage:
 
@@ -90,7 +92,8 @@ class Acosh(_Elementwise):
 
 
 class Asinh(_Elementwise):
-    r"""Implement the operation that computes the inverse hyperbolic sine of each value.
+    r"""Implement the operation that computes the inverse hyperbolic sine
+    of each value.
 
     Example usage:
 
@@ -108,7 +111,8 @@ class Asinh(_Elementwise):
 
 
 class Atanh(_Elementwise):
-    r"""Implement the operation that computes the inverse hyperbolic tangent of each value.
+    r"""Implement the operation that computes the inverse hyperbolic
+    tangent of each value.
 
     Example usage:
 
@@ -162,7 +166,8 @@ class Cos(_Elementwise):
 
 
 class Cosh(_Elementwise):
-    r"""Implement the operation that computes the hyperbolic cosine of each value.
+    r"""Implement the operation that computes the hyperbolic cosine of
+    each value.
 
     Example usage:
 
@@ -180,7 +185,8 @@ class Cosh(_Elementwise):
 
 
 class Exp(_Elementwise):
-    r"""Implement the operation that computes the exponential of each value.
+    r"""Implement the operation that computes the exponential of each
+    value.
 
     Example usage:
 
@@ -234,7 +240,8 @@ class Floor(_Elementwise):
 
 
 class Frac(_Elementwise):
-    r"""Implement the operation that computes the fractional part of each value.
+    r"""Implement the operation that computes the fractional part of each
+    value.
 
     Example usage:
 
@@ -252,7 +259,8 @@ class Frac(_Elementwise):
 
 
 class Log(_Elementwise):
-    r"""Implement the operation that computes the natural logarithm of each value.
+    r"""Implement the operation that computes the natural logarithm of
+    each value.
 
     Example usage:
 
@@ -270,7 +278,8 @@ class Log(_Elementwise):
 
 
 class Log1p(_Elementwise):
-    r"""Implement the operation that computes ``log(1 + x)`` of each value.
+    r"""Implement the operation that computes ``log(1 + x)`` of each
+    value.
 
     Example usage:
 
@@ -306,7 +315,8 @@ class Neg(_Elementwise):
 
 
 class Rsqrt(_Elementwise):
-    r"""Implement the operation that computes the reciprocal of the square root of each value.
+    r"""Implement the operation that computes the reciprocal of the
+    square root of each value.
 
     Example usage:
 
@@ -360,7 +370,8 @@ class Sin(_Elementwise):
 
 
 class Sinc(_Elementwise):
-    r"""Implement the operation that computes the normalized sinc of each value.
+    r"""Implement the operation that computes the normalized sinc of each
+    value.
 
     Example usage:
 
@@ -378,7 +389,8 @@ class Sinc(_Elementwise):
 
 
 class Sinh(_Elementwise):
-    r"""Implement the operation that computes the hyperbolic sine of each value.
+    r"""Implement the operation that computes the hyperbolic sine of each
+    value.
 
     Example usage:
 
@@ -396,7 +408,8 @@ class Sinh(_Elementwise):
 
 
 class Sqrt(_Elementwise):
-    r"""Implement the operation that computes the square root of each value.
+    r"""Implement the operation that computes the square root of each
+    value.
 
     Example usage:
 
@@ -432,7 +445,8 @@ class Tan(_Elementwise):
 
 
 class Tanh(_Elementwise):
-    r"""Implement the operation that computes the hyperbolic tangent of each value.
+    r"""Implement the operation that computes the hyperbolic tangent of
+    each value.
 
     Example usage:
 

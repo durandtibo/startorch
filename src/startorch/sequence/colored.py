@@ -64,8 +64,7 @@ class ColoredNoise(Generator):
 
 
 def _make_gain(length: int, exponent: float) -> torch.Tensor:
-    r"""Make the gain of the filter of a colored noise at each
-    frequency.
+    r"""Make the gain of the filter of a colored noise at each frequency.
 
     Args:
         length: The number of time steps, at least 1.

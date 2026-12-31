@@ -1,4 +1,5 @@
-r"""Contain the corruptions that add the values of a tensor generator."""
+r"""Contain the corruptions that add the values of a tensor
+generator."""
 
 from __future__ import annotations
 

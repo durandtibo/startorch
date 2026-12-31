@@ -210,13 +210,13 @@ Each one returns `input`, `target` and, if lengths vary, `mask`.
 
 ### 4.5 Already possible: document as recipes, do not add classes
 
-| Dataset                   | Composition                                              |
-| ------------------------- | -------------------------------------------------------- |
-| Trend and seasonality     | `Map(Add(), ...)` of a trend, a sine wave and noise      |
-| Geometric Brownian motion | `Transform(Cumsum(Normal(...)), Exp())`                  |
+| Dataset                   | Composition                                               |
+| ------------------------- | --------------------------------------------------------- |
+| Trend and seasonality     | `Map(Add(), ...)` of a trend, a sine wave and noise       |
+| Geometric Brownian motion | `Transform(Cumsum(Normal(...)), Exp())`                   |
 | Regime switching          | `Markov` for the state, an operation for each state (2.1) |
-| Hidden Markov model       | `Markov` for the state, then `Lookup` (2.1)              |
-| XOR, Gaussian mixtures    | `Graph`, or `Choice` of two `Graph`                      |
+| Hidden Markov model       | `Markov` for the state, then `Lookup` (2.1)               |
+| XOR, Gaussian mixtures    | `Graph`, or `Choice` of two `Graph`                       |
 
 A gallery page with one tested recipe for each helps users more than more classes.
 

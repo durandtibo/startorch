@@ -17,7 +17,8 @@ if TYPE_CHECKING:
 
 
 class Argmax(Op):
-    r"""Implement the operation that gives the class of the largest score.
+    r"""Implement the operation that gives the class of the largest
+    score.
 
     The inputs of shape ``(*size, num_classes)`` are scores, and the
     values of shape ``(*size, 1)`` are the indices, with the data type

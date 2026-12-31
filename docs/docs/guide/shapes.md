@@ -7,9 +7,9 @@ negative or non-integer dimension raises.
 A generator is a `startorch.core.Generator`, and `generate(size, *, rng=None)` returns a tensor or
 a batch:
 
-| The generator has | `generate` returns                              |
-|-------------------|-------------------------------------------------|
-| no `keys`         | a tensor of shape `size`                        |
+| The generator has | `generate` returns                                           |
+| ----------------- | ------------------------------------------------------------ |
+| no `keys`         | a tensor of shape `size`                                     |
 | `keys`            | a dictionary with these keys; every value starts with `size` |
 
 `min_ndim` and `max_ndim` give the numbers of dimensions of `size` that are supported. A sequence is

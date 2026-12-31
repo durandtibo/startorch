@@ -31,14 +31,14 @@ an operation of several inputs one tensor for each parent.
 
 ## The operations
 
-| Family       | Operations                                                         |
-|--------------|--------------------------------------------------------------------|
-| Arithmetic   | `Add`, `Sub`, `Mul`, `Div`, `Fmod`, `Linear`, `SineWave`           |
-| Elementwise  | `Abs`, `Exp`, `Log`, `Sin`, ... and `Clamp`, `Pow`, `Round`, `Logit`, `Cast` |
-| Matrices     | `Normalize`, `MaskSquare`                                          |
-| Models       | `Affine`, `MLP`, `Lookup`, `Argmax`, `Threshold`                   |
-| Values       | `Lut`, `SampleExponential`, `SamplePoisson`                        |
-| Composition  | `Sequential`                                                       |
+| Family      | Operations                                                                   |
+| ----------- | ---------------------------------------------------------------------------- |
+| Arithmetic  | `Add`, `Sub`, `Mul`, `Div`, `Fmod`, `Linear`, `SineWave`                     |
+| Elementwise | `Abs`, `Exp`, `Log`, `Sin`, ... and `Clamp`, `Pow`, `Round`, `Logit`, `Cast` |
+| Matrices    | `Normalize`, `MaskSquare`                                                    |
+| Models      | `Affine`, `MLP`, `Lookup`, `Argmax`, `Threshold`                             |
+| Values      | `Lut`, `SampleExponential`, `SamplePoisson`                                  |
+| Composition | `Sequential`                                                                 |
 
 ## Write an operation
 
@@ -52,7 +52,6 @@ used everywhere an operation is expected, a configuration included.
 ...     def _apply(self, *inputs, rng):
 ...         (value,) = inputs
 ...         return value**2
-...
 >>> Square().apply(torch.tensor([3.0]))
 tensor([9.])
 

@@ -120,8 +120,8 @@ class Div(Op):
 
 
 class Fmod(Op):
-    r"""Implement the operation that computes the remainder of ``left / right``, with the sign of
-    ``left``.
+    r"""Implement the operation that computes the remainder of ``left /
+    right``, with the sign of ``left``.
 
     Example usage:
 
@@ -143,7 +143,8 @@ class Fmod(Op):
 
 
 class Linear(Op):
-    r"""Implement the operation that computes ``slope * value + intercept``.
+    r"""Implement the operation that computes ``slope * value +
+    intercept``.
 
     The inputs are, in order, the value, the slope and the intercept.
 
@@ -167,8 +168,8 @@ class Linear(Op):
 
 
 class SineWave(Op):
-    r"""Implement the operation that computes ``amplitude * sin(2 * pi * frequency * value +
-    phase)``.
+    r"""Implement the operation that computes ``amplitude * sin(2 * pi *
+    frequency * value + phase)``.
 
     The inputs are, in order, the value, the frequency, the phase and
     the amplitude.
