@@ -132,6 +132,7 @@ def _sample_value(spec: dict[str, Any], *, rng: torch.Generator | None) -> Any:
         return int(torch.randint(low, high + 1, (1,), generator=rng, device=device).item())
     uniform = torch.rand(1, generator=rng, device=device).item()
     if kind == "uniform":
+        validate_finite(high - low, name="high - low")
         return low + uniform * (high - low)
     if low <= 0:
         msg = f"`low` has to be greater than 0 for a log-uniform value (received {low})"

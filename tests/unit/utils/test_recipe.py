@@ -127,3 +127,8 @@ def test_sample_value_choice_not_a_list() -> None:
 def test_sample_value_choice_empty() -> None:
     with pytest.raises(ValueError, match=r"cannot be empty"):
         _sample_value({"_sample_": "choice", "values": []}, rng=None)
+
+
+def test_sample_value_uniform_range_overflow() -> None:
+    with pytest.raises(ValueError, match=r"high - low must be finite"):
+        sample_recipe({"_sample_": "uniform", "low": -1e308, "high": 1e308})

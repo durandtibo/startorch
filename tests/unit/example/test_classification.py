@@ -37,6 +37,10 @@ def test_make_cdf_incorrect_weights(weights: list[float], match: str) -> None:
         _make_cdf(weights, 2)
 
 
+def test_make_cdf_large_weights() -> None:
+    assert _make_cdf([3e38, 3e38], 2).equal(torch.tensor([0.5, 1.0]))
+
+
 ####################################
 #     Tests for Classification     #
 ####################################
