@@ -239,14 +239,13 @@ In phase 3, alternate the three data types so that all of them progress. A first
 
 ## 6. Decisions for the maintainers
 
-| #  | Decision                               | Recommendation                                                                         |
-| -- | -------------------------------------- | -------------------------------------------------------------------------------------- |
-| D1 | `DAG`, or more operations in `Combine` | **`DAG`.** `Combine` cannot express weights or noise without intermediate keys.        |
-| D2 | Weights of a mechanism                 | **A `seed` argument.** They stay fixed for a dataset and are short in a configuration. |
-| D3 | Corruptions and the clean values       | **Return the mask or the clean label**, so a model can be evaluated.                   |
-| D4 | New dependencies                       | **None.** All of the above is written with `torch`.                                    |
-| D5 | Images, text corpora and graphs        | **Later.** The goal covers tabular data, time series and sequences.                    |
-
+| #   | Decision                               | Recommendation                                                                         |
+| --- | -------------------------------------- | -------------------------------------------------------------------------------------- |
+| D1  | `DAG`, or more operations in `Combine` | **`DAG`.** `Combine` cannot express weights or noise without intermediate keys.        |
+| D2  | Weights of a mechanism                 | **A `seed` argument.** They stay fixed for a dataset and are short in a configuration. |
+| D3  | Corruptions and the clean values       | **Return the mask or the clean label**, so a model can be evaluated.                   |
+| D4  | New dependencies                       | **None.** All of the above is written with `torch`.                                    |
+| D5  | Images, text corpora and graphs        | **Later.** The goal covers tabular data, time series and sequences.                    |
 
 ## 7. Status
 

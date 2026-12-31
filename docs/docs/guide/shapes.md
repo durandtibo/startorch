@@ -52,7 +52,6 @@ For an example generator, `size` is `(batch_size,)` for tabular data and
 
 ```
 
-
 ## Variable lengths
 
 Sequences of different lengths are padded to the length of `size`. A `mask` key of shape

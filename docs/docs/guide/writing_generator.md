@@ -43,8 +43,8 @@ Two more base classes hold what several generators share:
 - `startorch.example.base.NoisyRegression`, for a regression dataset: a child implements
   `_make_data`, which creates the features and the targets without noise.
 
-An example generator subclasses `ExampleGenerator`, implements `_generate` and returns a dictionary whose values start
-with `size`.
+An example generator subclasses `ExampleGenerator`, implements `_generate` and returns a dictionary
+whose values start with `size`.
 
 ```pycon
 >>> import torch
