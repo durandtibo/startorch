@@ -1,15 +1,16 @@
 from __future__ import annotations
 
+import itertools
 import pickle
-from unittest.mock import call, patch
+from unittest.mock import Mock, call, patch
 
 import pytest
 import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Component, Model
-from startorch.data import Dataset
-from startorch.data.dataset import _get_example
+from startorch.data import Dataset, IterableDataset
+from startorch.data.dataset import _get_example, _get_rank, _validate_lengths
 from startorch.datasets.tabular import SwissRoll
 from startorch.laws import Normal
 
@@ -232,3 +233,157 @@ def test_get_example_is_a_copy() -> None:
     block = {"x": torch.tensor([1, 2])}
     _get_example(block, 0)["x"].add_(1)
     assert objects_are_equal(block, {"x": torch.tensor([1, 2])})
+
+
+def test_dataset_splits_are_independent() -> None:
+    test = Dataset(Model({"x": Normal()}), num_examples=10, block_size=4, seed=1, split="test")
+    assert not make_dataset().generate_block(0)["x"].equal(test.generate_block(0)["x"])
+
+
+def test_dataset_incorrect_split() -> None:
+    with pytest.raises(TypeError, match=r"split"):
+        Dataset(SwissRoll(), num_examples=1, seed=1, split=1)
+
+
+#####################################
+#     Tests for IterableDataset     #
+#####################################
+
+
+def make_iterable(**kwargs: object) -> IterableDataset:
+    return IterableDataset(Model({"x": Normal()}), batch_size=3, seed=1, **kwargs)
+
+
+def take(dataset: IterableDataset, num_batches: int) -> list:
+    return list(itertools.islice(dataset, num_batches))
+
+
+def test_iterable_dataset_repr() -> None:
+    assert str(make_iterable()).startswith("IterableDataset(")
+
+
+def test_iterable_dataset_batch_shape() -> None:
+    assert take(make_iterable(), 1)[0]["x"].shape == (3,)
+
+
+def test_iterable_dataset_batches_differ() -> None:
+    first, second = take(make_iterable(), 2)
+    assert not first["x"].equal(second["x"])
+
+
+def test_iterable_dataset_iterations_are_equal() -> None:
+    dataset = make_iterable()
+    assert objects_are_equal(take(dataset, 3), take(dataset, 3))
+
+
+def test_iterable_dataset_start() -> None:
+    assert objects_are_equal(take(make_iterable(start=2), 2), take(make_iterable(), 4)[2:])
+
+
+@pytest.mark.parametrize("kwargs", [{"seed": 2}, {"split": "test"}])
+def test_iterable_dataset_other_stream(kwargs: dict) -> None:
+    dataset = IterableDataset(Model({"x": Normal()}), batch_size=3, **{"seed": 1, **kwargs})
+    assert not dataset.generate_batch(0)["x"].equal(make_iterable().generate_batch(0)["x"])
+
+
+@pytest.mark.parametrize("name", ["rank", "worker"])
+def test_iterable_dataset_rank_and_worker(name: str) -> None:
+    dataset = make_iterable()
+    other = dataset.generate_batch(0, **{name: 1})
+    assert not other["x"].equal(dataset.generate_batch(0)["x"])
+
+
+def test_iterable_dataset_uses_the_rank(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RANK", "2")
+    dataset = make_iterable()
+    assert objects_are_equal(take(dataset, 1)[0], dataset.generate_batch(0, rank=2))
+
+
+def test_iterable_dataset_uses_the_worker() -> None:
+    dataset = make_iterable()
+    with patch("torch.utils.data.get_worker_info", return_value=Mock(id=3)):
+        batch = take(dataset, 1)[0]
+    assert objects_are_equal(batch, dataset.generate_batch(0, worker=3))
+
+
+def test_iterable_dataset_length() -> None:
+    dataset = IterableDataset(Model({"x": Normal(time=True)}), batch_size=2, seed=1, length=4)
+    assert dataset.generate_batch(0)["x"].shape == (2, 4)
+
+
+def test_iterable_dataset_min_length() -> None:
+    dataset = IterableDataset(
+        Model({"x": Normal(time=True)}), batch_size=2, seed=1, length=4, min_length=1
+    )
+    assert "mask" in dataset.generate_batch(0)
+
+
+def test_iterable_dataset_device() -> None:
+    assert make_iterable(device=torch.device("cpu")).to_config()["device"] == "cpu"
+
+
+def test_iterable_dataset_to_config() -> None:
+    dataset = make_iterable(split="test", start=1)
+    resolved = Component.resolve(dataset.to_config())
+    assert objects_are_equal(take(resolved, 2), take(dataset, 2))
+
+
+def test_iterable_dataset_pickle() -> None:
+    dataset = make_iterable()
+    loaded = pickle.loads(pickle.dumps(dataset))  # noqa: S301
+    assert objects_are_equal(take(loaded, 2), take(dataset, 2))
+
+
+@pytest.mark.parametrize(("name", "value"), [("batch_size", 0), ("start", -1)])
+def test_iterable_dataset_incorrect_value(name: str, value: int) -> None:
+    with pytest.raises(ValueError, match=name):
+        IterableDataset(SwissRoll(), **{"seed": 1, "batch_size": 1, name: value})
+
+
+@pytest.mark.parametrize("name", ["batch_size", "seed", "start", "split"])
+def test_iterable_dataset_incorrect_type(name: str) -> None:
+    with pytest.raises(TypeError, match=name):
+        IterableDataset(SwissRoll(), **{"seed": 1, "batch_size": 1, name: 1.5})
+
+
+@pytest.mark.parametrize("name", ["index", "rank", "worker"])
+def test_iterable_dataset_generate_batch_negative(name: str) -> None:
+    with pytest.raises(ValueError, match=name):
+        make_iterable().generate_batch(**{"index": 0, name: -1})
+
+
+#######################################
+#     Tests for _validate_lengths     #
+#######################################
+
+
+def test_validate_lengths() -> None:
+    assert _validate_lengths(Model({"x": Normal(time=True)}), 4, 1) == (4, 1)
+
+
+def test_validate_lengths_missing() -> None:
+    with pytest.raises(ValueError, match=r"`length` is required"):
+        _validate_lengths(Model({"x": Normal(time=True)}), None, None)
+
+
+###############################
+#     Tests for _get_rank     #
+###############################
+
+
+def test_get_rank_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("RANK", raising=False)
+    assert _get_rank() == 0
+
+
+def test_get_rank_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RANK", "3")
+    assert _get_rank() == 3
+
+
+def test_get_rank_distributed() -> None:
+    with (
+        patch("torch.distributed.is_initialized", return_value=True),
+        patch("torch.distributed.get_rank", return_value=5),
+    ):
+        assert _get_rank() == 5

@@ -403,6 +403,11 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
         ]
     },
     "Model": {"variables": {"a": 1.0}},
+    "IterableDataset": {
+        "model": {"_target_": "startorch.core.Model", "variables": {"a": 1.0}},
+        "batch_size": 1,
+        "seed": 1,
+    },
     "Dataset": {
         "model": {"_target_": "startorch.core.Model", "variables": {"a": 1.0}},
         "num_examples": 1,
