@@ -9,3 +9,27 @@
 ::: startorch.datasets.tabular.other
 
 ::: startorch.datasets.tabular.regression
+
+::: startorch.datasets.sequence
+
+::: startorch.datasets.sequence.adding
+
+::: startorch.datasets.sequence.arithmetic
+
+::: startorch.datasets.sequence.copy
+
+::: startorch.datasets.sequence.key_value
+
+::: startorch.datasets.sequence.ngram
+
+::: startorch.datasets.sequence.parentheses
+
+::: startorch.datasets.sequence.utils
+
+::: startorch.datasets.timeseries
+
+::: startorch.datasets.timeseries.change_points
+
+::: startorch.datasets.timeseries.lorenz
+
+::: startorch.datasets.timeseries.var

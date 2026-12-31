@@ -15,7 +15,7 @@ from startorch.core.op import Op
 
 if TYPE_CHECKING:
     from startorch.core.stream import Stream
-    from startorch.core.var import Kind
+    from startorch.core.var import Kind, Var
 
 
 class Atan(Op):
@@ -169,6 +169,10 @@ class Select(Op):
         super().__init__()
         validate_int(index, name="index")
         self._index = int(index)
+
+    @override
+    def infer_categories(self, *variables: Var) -> int | None:
+        return variables[0].categories
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:

@@ -1,0 +1,72 @@
+from __future__ import annotations
+
+import pytest
+import torch
+from coola.equality import objects_are_equal
+
+from startorch.datasets.sequence import KeyValueRecall
+from startorch.datasets.sequence.key_value import RecallTokens
+
+##################################
+#     Tests for RecallTokens     #
+##################################
+
+
+def test_recall_tokens_apply() -> None:
+    op = RecallTokens(num_pairs=2, num_keys=3, num_values=4)
+    output = op.apply(
+        torch.arange(6).view(1, 6),
+        torch.tensor([0.5, 0.9, 0.1]).expand(1, 6, 3),
+        torch.tensor([0, 3]).expand(1, 6, 2),
+        torch.ones(1, 6, dtype=torch.long),
+    )
+    # the keys are 3 and 1, the values 4 and 7, and the second pair is queried
+    assert objects_are_equal(
+        output.unbind(dim=-1),
+        (torch.tensor([[3, 4, 1, 7, 1, 0]]), torch.tensor([[0, 0, 0, 0, 7, 0]])),
+    )
+
+
+####################################
+#     Tests for KeyValueRecall     #
+####################################
+
+
+def test_key_value_recall_repr() -> None:
+    assert repr(KeyValueRecall()) == "KeyValueRecall(num_pairs=4, num_keys=16, num_values=16)"
+
+
+@pytest.mark.parametrize("size", [(4, 9), (4, 12), (0, 9)])
+def test_key_value_recall_sample_shape(size: tuple[int, int]) -> None:
+    batch = KeyValueRecall().sample(size[0], length=size[1], rng=1)
+    assert {key: value.shape for key, value in batch.items()} == {"input": size, "target": size}
+
+
+def test_key_value_recall_sample_distinct_keys() -> None:
+    batch = KeyValueRecall(num_pairs=3, num_keys=3).sample(100, length=7, rng=1)
+    assert objects_are_equal(
+        batch["input"][:, :6:2].sort(dim=1).values, torch.tensor([1, 2, 3]).expand(100, 3)
+    )
+
+
+def test_key_value_recall_sample_target_is_value_of_query() -> None:
+    batch = KeyValueRecall(num_pairs=3).sample(100, length=7, rng=1)
+    matches = batch["input"][:, :6:2] == batch["input"][:, 6:7]
+    assert objects_are_equal(batch["input"][:, 1:6:2][matches], batch["target"][:, 6])
+
+
+def test_key_value_recall_sample_too_short() -> None:
+    with pytest.raises(ValueError, match=r"at least 9"):
+        KeyValueRecall().sample(2, length=8)
+
+
+@pytest.mark.parametrize(("name", "value"), [("num_pairs", 0), ("num_values", 0), ("num_keys", 3)])
+def test_key_value_recall_incorrect_value(name: str, value: int) -> None:
+    with pytest.raises(ValueError, match=name):
+        KeyValueRecall(**{name: value})
+
+
+@pytest.mark.parametrize("name", ["num_pairs", "num_keys", "num_values"])
+def test_key_value_recall_incorrect_type(name: str) -> None:
+    with pytest.raises(TypeError, match=name):
+        KeyValueRecall(**{name: 1.5})
