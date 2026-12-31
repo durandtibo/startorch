@@ -7,10 +7,10 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch.compose import Graph
 from startorch.core import Component
 from startorch.data import BlockDataset
 from startorch.data.block import _get_example
-from startorch.example import Graph
 from startorch.example.tabular import SwissRoll
 from startorch.tensor import Normal
 

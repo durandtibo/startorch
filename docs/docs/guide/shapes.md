@@ -44,7 +44,7 @@ For an example generator, `size` is `(batch_size,)` for tabular data and
 ## Recipe: a time series with features
 
 ```pycon
->>> from startorch.example import Graph
+>>> from startorch.compose import Graph
 >>> from startorch.sequence import Sort
 >>> from startorch.tensor import Normal, Shaped, Uniform
 >>> series = Graph({"value": Shaped(Normal(), 3), "time": Shaped(Sort(Uniform()), 1)})

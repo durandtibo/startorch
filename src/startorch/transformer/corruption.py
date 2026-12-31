@@ -40,6 +40,7 @@ from startorch import constants as ct
 from startorch.core.stream import Stream
 from startorch.core.transformer import Transformer
 from startorch.utils.keys import add_item, add_key, validate_keys
+from startorch.utils.mask import find_real_steps
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -157,20 +158,7 @@ def _find_real_steps(data: dict[str, torch.Tensor], key: str) -> torch.Tensor | 
     mask = data.get(ct.MASK)
     if mask is None or key == ct.MASK:
         return None
-    if mask.dtype != torch.bool:
-        msg = f"The padding mask {ct.MASK!r} has to be boolean (received {mask.dtype})"
-        raise TypeError(msg)
-    value = data[key]
-    if mask.ndim == 2 and value.ndim < 2:
-        return None
-    if mask.ndim != 2 or value.shape[:2] != mask.shape:
-        msg = (
-            f"The padding mask {ct.MASK!r} has to have the shape (batch_size, seq_len) of the "
-            f"value of {key!r} (received {tuple(mask.shape)} for a value of shape "
-            f"{tuple(value.shape)})"
-        )
-        raise ValueError(msg)
-    return mask.to(value.device).view(*mask.shape, *[1] * (value.ndim - 2))
+    return find_real_steps(mask, data[key], key)
 
 
 def _validate_rate(rate: float) -> float:

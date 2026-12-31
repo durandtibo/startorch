@@ -5,9 +5,8 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch import constants as ct
-from startorch.compose import Merge, Vanilla
+from startorch.compose import Graph, Merge, Vanilla
 from startorch.compose.merge import _merge_by_time
-from startorch.example import Graph
 from startorch.example.tabular import Survival
 from startorch.tensor import Shaped, Uniform
 

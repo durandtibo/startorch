@@ -5,9 +5,8 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.compose import Choice, Vanilla
+from startorch.compose import Choice, Graph, Vanilla
 from startorch.core import Field, Full
-from startorch.example import Graph
 from startorch.tensor import Normal, Shaped, Uniform
 
 ############################

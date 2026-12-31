@@ -23,6 +23,8 @@ class Op(Component, ABC):
     in a graph of variables. A child class implements ``_apply``, and
     ``apply`` checks the number of inputs first. ``num_inputs`` is the
     number of inputs, or ``None`` for any positive number.
+    ``num_outputs`` is the number of outputs: an operation with more
+    than one returns a tuple.
 
     Example usage:
 
@@ -40,6 +42,7 @@ class Op(Component, ABC):
     """
 
     num_inputs: ClassVar[int | None] = 1
+    num_outputs: ClassVar[int] = 1
 
     def apply(
         self, *inputs: torch.Tensor, rng: torch.Generator | Stream | int | None = None

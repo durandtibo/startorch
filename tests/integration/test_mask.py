@@ -10,7 +10,7 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
-from startorch import compose, example, tensor, transformer
+from startorch import compose, tensor, transformer
 from tests.integration.test_smoke import EXAMPLE_TRANSFORMERS, make
 
 if TYPE_CHECKING:
@@ -40,7 +40,7 @@ def is_prefix(mask: torch.Tensor) -> bool:
         compose.Choice([masked(), masked()]),
         compose.Merge([masked(), masked()]),
         compose.Transform(masked(), transformer.Remove(["a"])),
-        compose.Union([masked(), example.Graph({"c": tensor.Uniform()})]),
+        compose.Union([masked(), compose.Graph({"c": tensor.Uniform()})]),
     ],
     ids=lambda generator: type(generator).__name__,
 )

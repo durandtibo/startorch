@@ -6,7 +6,7 @@ A time series is an example whose size is `(batch_size, seq_len)`.
 
 ```pycon
 >>> from startorch.compose import Union
->>> from startorch.example import Graph
+>>> from startorch.compose import Graph
 >>> from startorch.sequence import Arange
 >>> from startorch.tensor import Uniform
 >>> series = Union([Graph({"value": Uniform()}), Graph({"time": Arange()})])
@@ -22,7 +22,7 @@ A time series is an example whose size is `(batch_size, seq_len)`.
 
 ```pycon
 >>> from startorch.compose import Merge, Periodic, VariableLength
->>> from startorch.example import Graph
+>>> from startorch.compose import Graph
 >>> from startorch.sequence import Sort
 >>> from startorch.tensor import Integer, Shaped, Uniform
 >>> series = Graph({"value": Shaped(Uniform(), 1), "time": Shaped(Sort(Uniform()), 1)})
@@ -42,7 +42,7 @@ The transformers of `startorch.transformer` work on the keys of a batch.
 ```pycon
 >>> import torch
 >>> from startorch.compose import Transform
->>> from startorch.example import Graph
+>>> from startorch.compose import Graph
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Eye
 >>> from startorch.op import Lut, SampleExponential
@@ -82,7 +82,7 @@ The other corruptions are `BlockMissing` (intervals of a time series), `Outliers
 
 ```pycon
 >>> from startorch.compose import Transform
->>> from startorch.example import Graph
+>>> from startorch.compose import Graph
 >>> from startorch.sequence import Arange
 >>> from startorch.tensor import Uniform
 >>> from startorch.transformer import Drift, Outliers, Quantize, Sequential

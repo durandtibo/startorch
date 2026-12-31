@@ -55,7 +55,7 @@ class Merge(Generator):
     ```pycon
 
     >>> from startorch.compose import Merge
-    >>> from startorch.example import Graph
+    >>> from startorch.compose import Graph
     >>> from startorch.sequence import Sort
     >>> from startorch.tensor import Shaped, Uniform
     >>> series = Graph({"time": Shaped(Sort(Uniform()), 1)})

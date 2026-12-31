@@ -20,8 +20,8 @@ if TYPE_CHECKING:
 #     Tests for the draws of the composites     #
 #################################################
 
-FIELDS = example.Graph({"a": tensor.Uniform()})
-NODES = {"a": tensor.Shaped(tensor.Uniform(), 2), "b": example.Node(["a"], op.Argmax())}
+FIELDS = compose.Graph({"a": tensor.Uniform()})
+NODES = {"a": tensor.Shaped(tensor.Uniform(), 2), "b": compose.Node(["a"], op.Argmax())}
 
 GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
     "law": (tensor.Normal, (2, 3)),
@@ -45,10 +45,10 @@ GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
     "markov": (lambda: sequence.Markov(torch.ones(3, 3)), (2, 3)),
     "periodic": (lambda: compose.Periodic(tensor.Uniform(), period=2), (2, 3)),
     "fields": (lambda: FIELDS, (2, 3)),
-    "dag": (lambda: example.Graph(NODES), (2, 3)),
+    "dag": (lambda: compose.Graph(NODES), (2, 3)),
     "example-choice": (lambda: compose.Choice([FIELDS]), (2, 3)),
     "merge": (
-        lambda: compose.Merge([example.Graph({"time": tensor.Uniform()})]),
+        lambda: compose.Merge([compose.Graph({"time": tensor.Uniform()})]),
         (2, 3, 1),
     ),
     "union": (lambda: compose.Union([FIELDS]), (2, 3)),
@@ -157,14 +157,14 @@ def generate(generator: object, size: tuple[int, ...] = (2, 3)) -> object:
 
 
 def test_fields_added_and_reordered_keys() -> None:
-    first = generate(example.Graph({"b": tensor.Normal()}))
-    second = generate(example.Graph({"a": tensor.Normal(), "b": tensor.Normal()}))
+    first = generate(compose.Graph({"b": tensor.Normal()}))
+    second = generate(compose.Graph({"a": tensor.Normal(), "b": tensor.Normal()}))
     assert objects_are_equal(first["b"], second["b"])
 
 
 def test_dag_added_node() -> None:
-    first = generate(example.Graph({"b": tensor.Normal()}))
-    second = generate(example.Graph({"a": tensor.Uniform(), "b": tensor.Normal()}))
+    first = generate(compose.Graph({"b": tensor.Normal()}))
+    second = generate(compose.Graph({"a": tensor.Uniform(), "b": tensor.Normal()}))
     assert objects_are_equal(first["b"], second["b"])
 
 
@@ -182,7 +182,7 @@ def test_add_appended_term() -> None:
 
 def test_union_appended_generator() -> None:
     first = generate(compose.Union([FIELDS]))
-    second = generate(compose.Union([FIELDS, example.Graph({"b": tensor.Normal()})]))
+    second = generate(compose.Union([FIELDS, compose.Graph({"b": tensor.Normal()})]))
     assert objects_are_equal(first["a"], second["a"])
 
 

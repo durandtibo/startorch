@@ -13,7 +13,7 @@ import torch
 from coola.equality import objects_are_allclose
 from coola.random import make_torch_generator
 
-from startorch import example as e, tensor as t
+from startorch import compose, example as e, tensor as t
 from startorch.compose import Choice, Periodic
 from startorch.core import Generator
 
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 GENERATORS = {
     "blobs": e.tabular.BlobsClassification([[0.0, 0.0], [5.0, 5.0]]),
-    "choice": Choice([e.Graph({"a": t.Uniform()}), e.Graph({"a": t.Normal()})]),
+    "choice": Choice([compose.Graph({"a": t.Uniform()}), compose.Graph({"a": t.Normal()})]),
     "circles": e.tabular.CirclesClassification(noise_std=0.1),
     "friedman1": e.tabular.Friedman1Regression(noise_std=0.1, feature_size=5),
     "friedman2": e.tabular.Friedman2Regression(noise_std=0.1),
@@ -30,7 +30,7 @@ GENERATORS = {
     "hypercube": e.tabular.HypercubeClassification(num_classes=2, feature_size=3),
     "linear": e.tabular.LinearRegression(weights=[1.0, 2.0], noise_std=0.1),
     "moons": e.tabular.MoonsClassification(noise_std=0.1),
-    "periodic": Periodic(e.Graph({"a": t.Uniform()}), period=2),
+    "periodic": Periodic(compose.Graph({"a": t.Uniform()}), period=2),
     "sparse": e.tabular.SparseUncorrelated(noise_std=0.1),
     "swissroll": e.tabular.SwissRoll(noise_std=0.1),
 }

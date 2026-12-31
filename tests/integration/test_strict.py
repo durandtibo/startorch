@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 NAN = math.nan
 UNIFORM = tensor.Uniform()
-FIELDS = example.Graph({"a": UNIFORM})
+FIELDS = compose.Graph({"a": UNIFORM})
 AR = {"value": 1.0, "coefficient": 1.0, "noise": 0.0, "order": 1, "max_abs_value": 1.0}
 
 # Each entry builds a generator with ``nan`` for one constant numeric argument.
@@ -324,7 +324,7 @@ CASES: dict[str, Callable[[], object]] = {
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
 WITHOUT_PARAMETER = {
-    "compose": {"Map", "Merge", "Transform", "Union", "Vanilla"},
+    "compose": {"Map", "Merge", "Transform", "Union", "Vanilla", "Graph", "Node"},
     "tensor": {"Eye", "Permutation"},
     "op": {
         "Abs",
@@ -364,7 +364,7 @@ WITHOUT_PARAMETER = {
         "Tanh",
     },
     "sequence": {"Arange", "Constant", "Cumsum", "Sort"},
-    "example": {"Graph", "Node"},
+    "example": set(),
     "example.tabular": {"FlatExampleGenerator"},
     "example.task": {"Adding"},
     "example.timeseries": set(),

@@ -3,9 +3,8 @@ from __future__ import annotations
 import pytest
 from coola.random import make_torch_generator
 
-from startorch.compose import VariableLength
+from startorch.compose import Graph, VariableLength
 from startorch.core import Field
-from startorch.example import Graph
 from startorch.example.tabular import SwissRoll
 from startorch.tensor import Integer, Uniform
 

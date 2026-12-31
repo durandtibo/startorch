@@ -5,8 +5,10 @@ from __future__ import annotations
 
 __all__ = [
     "Choice",
+    "Graph",
     "Map",
     "Merge",
+    "Node",
     "Periodic",
     "Transform",
     "Union",
@@ -15,6 +17,7 @@ __all__ = [
 ]
 
 from startorch.compose.choice import Choice
+from startorch.compose.graph import Graph, Node
 from startorch.compose.map import Map
 from startorch.compose.merge import Merge
 from startorch.compose.periodic import Periodic

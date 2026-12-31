@@ -7,7 +7,7 @@ real steps, which come first. The other steps are padding.
 
 from __future__ import annotations
 
-__all__ = ["make_mask"]
+__all__ = ["find_real_steps", "make_mask"]
 
 import torch
 
@@ -47,3 +47,50 @@ def make_mask(lengths: torch.Tensor, seq_len: int) -> torch.Tensor:
         msg = f"All the `lengths` values have to be lower or equal to {seq_len}"
         raise ValueError(msg)
     return torch.arange(seq_len, device=lengths.device) < lengths.unsqueeze(-1)
+
+
+def find_real_steps(mask: torch.Tensor, value: torch.Tensor, key: str) -> torch.Tensor | None:
+    r"""Find the real steps of a value in padded sequences.
+
+    A value with less than 2 dimensions has no time axis, so it has no
+    padding.
+
+    Args:
+        mask: The padding mask.
+        value: The value.
+        key: The key of the value, for the error message.
+
+    Returns:
+        A boolean tensor of shape ``(batch_size, seq_len, 1, ...)`` with
+            the number of dimensions of the value, or ``None`` if the
+            value has no time axis.
+
+    Raises:
+        TypeError: if the padding mask is not boolean.
+        ValueError: if the padding mask does not have the shape
+            ``(batch_size, seq_len)`` of the value.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.mask import find_real_steps
+    >>> find_real_steps(torch.tensor([[True, False]]), torch.zeros(1, 2, 1), "x")
+    tensor([[[ True],
+             [False]]])
+
+    ```
+    """
+    if mask.dtype != torch.bool:
+        msg = f"The padding mask has to be boolean (received {mask.dtype})"
+        raise TypeError(msg)
+    if mask.ndim == 2 and value.ndim < 2:
+        return None
+    if mask.ndim != 2 or value.shape[:2] != mask.shape:
+        msg = (
+            f"The padding mask has to have the shape (batch_size, seq_len) of the value of "
+            f"{key!r} (received {tuple(mask.shape)} for a value of shape {tuple(value.shape)})"
+        )
+        raise ValueError(msg)
+    return mask.to(value.device).view(*mask.shape, *[1] * (value.ndim - 2))

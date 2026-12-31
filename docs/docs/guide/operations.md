@@ -5,7 +5,7 @@ An operation of `startorch.op` computes a new tensor from one or several tensors
 
 ```pycon
 >>> from startorch.compose import Map, Transform
->>> from startorch.example import Graph, Node
+>>> from startorch.compose import Graph, Node
 >>> from startorch.op import Abs, Add, Affine
 >>> from startorch.tensor import Normal, Shaped
 >>> from startorch.transformer import Apply
