@@ -1,73 +1,14 @@
 r"""Contain the example generators: they create batches of examples as
-dictionaries of tensors."""
+dictionaries of tensors.
+
+``Graph`` creates the keys of a batch from a graph of variables. The
+datasets are in the sub-packages ``tabular``, ``task`` and
+``timeseries``.
+"""
 
 from __future__ import annotations
 
-__all__ = [
-    "Adding",
-    "Anomaly",
-    "Arithmetic",
-    "BlobsClassification",
-    "ChangePoints",
-    "CheckerboardClassification",
-    "CirclesClassification",
-    "Classification",
-    "Copy",
-    "FlatExampleGenerator",
-    "Friedman1Regression",
-    "Friedman2Regression",
-    "Friedman3Regression",
-    "Graph",
-    "HypercubeClassification",
-    "Interactions",
-    "KeyValueRecall",
-    "LinearRegression",
-    "Lorenz",
-    "MoonsClassification",
-    "MultiLabel",
-    "NGram",
-    "Node",
-    "Parentheses",
-    "Ranking",
-    "Reverse",
-    "SCurve",
-    "SortTask",
-    "SparseUncorrelated",
-    "SpiralsClassification",
-    "Survival",
-    "SwissRoll",
-    "VectorAutoRegressive",
-    "make_uniform_blobs",
-    "make_uniform_linear_regression",
-]
+__all__ = ["Graph", "Node", "tabular", "task", "timeseries"]
 
-from startorch.example.adding import Adding
-from startorch.example.anomaly import Anomaly
-from startorch.example.arithmetic import Arithmetic
-from startorch.example.base import FlatExampleGenerator
-from startorch.example.blobs import BlobsClassification, make_uniform_blobs
-from startorch.example.change_points import ChangePoints
-from startorch.example.checkerboard import CheckerboardClassification
-from startorch.example.classification import Classification
-from startorch.example.copy import Copy, Reverse, SortTask
-from startorch.example.friedman import Friedman1Regression, Friedman2Regression, Friedman3Regression
+from startorch.example import tabular, task, timeseries
 from startorch.example.graph import Graph, Node
-from startorch.example.hypercube import HypercubeClassification
-from startorch.example.interactions import Interactions
-from startorch.example.key_value import KeyValueRecall
-from startorch.example.lorenz import Lorenz
-from startorch.example.multilabel import MultiLabel
-from startorch.example.ngram import NGram
-from startorch.example.parentheses import Parentheses
-from startorch.example.ranking import Ranking
-from startorch.example.regression import LinearRegression, make_uniform_linear_regression
-from startorch.example.scurve import SCurve
-from startorch.example.sparse_uncorrelated import SparseUncorrelated
-from startorch.example.survival import Survival
-from startorch.example.swissroll import SwissRoll
-from startorch.example.two_classes import (
-    CirclesClassification,
-    MoonsClassification,
-    SpiralsClassification,
-)
-from startorch.example.var import VectorAutoRegressive

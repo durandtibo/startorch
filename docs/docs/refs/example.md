@@ -1,3 +1,11 @@
 ::: startorch.example
 
-::: startorch.example.base.NoisyRegression
+::: startorch.example.graph
+
+::: startorch.example.tabular
+
+::: startorch.example.tabular.base
+
+::: startorch.example.task
+
+::: startorch.example.timeseries

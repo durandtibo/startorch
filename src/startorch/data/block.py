@@ -60,7 +60,7 @@ class BlockDataset(Component, Dataset):
     ```pycon
 
     >>> from startorch.data import BlockDataset
-    >>> from startorch.example import Friedman1Regression
+    >>> from startorch.example.tabular import Friedman1Regression
     >>> dataset = BlockDataset(Friedman1Regression(), num_examples=10_000_000, seed=42)
     >>> len(dataset)
     10000000
@@ -138,7 +138,7 @@ class BlockDataset(Component, Dataset):
         ```pycon
 
         >>> from startorch.data import BlockDataset
-        >>> from startorch.example import SwissRoll
+        >>> from startorch.example.tabular import SwissRoll
         >>> dataset = BlockDataset(SwissRoll(), num_examples=100, block_size=4)
         >>> dataset.generate_block(2)["feature"].shape
         torch.Size([4, 3])

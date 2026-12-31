@@ -137,7 +137,7 @@ maps the cluster to the class.
 
 ```pycon
 >>> from startorch.compose import Transform
->>> from startorch.example import BlobsClassification
+>>> from startorch.example.tabular import BlobsClassification
 >>> from startorch.op import Lut
 >>> from startorch.transformer import Apply
 >>> blobs = BlobsClassification([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]], cluster_std=0.1)

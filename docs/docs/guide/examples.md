@@ -68,7 +68,7 @@ sets random values to `nan` and adds the mask of the missing values.
 
 ```pycon
 >>> from startorch.compose import Transform
->>> from startorch.example import Friedman1Regression
+>>> from startorch.example.tabular import Friedman1Regression
 >>> from startorch.transformer import MissingValues
 >>> generator = Transform(Friedman1Regression(), MissingValues("feature", rate=0.1))
 >>> sorted(generator.generate((8,)))
@@ -110,7 +110,7 @@ The datasets create independent examples, so `generate` accepts any leading dime
 | Others                     | `Anomaly`, `Interactions`, `Ranking`, `Survival`                                                                                                                          |
 
 ```pycon
->>> from startorch.example import SwissRoll
+>>> from startorch.example.tabular import SwissRoll
 >>> SwissRoll().generate((2, 5))["feature"].shape
 torch.Size([2, 5, 3])
 
@@ -128,7 +128,7 @@ These generators create time series, so their `size` is `(batch_size, seq_len)`:
 | Change point detection | `ChangePoints`                                            |
 
 ```pycon
->>> from startorch.example import Copy
+>>> from startorch.example.task import Copy
 >>> batch = Copy(num_symbols=8, min_length=2).generate((4, 11))
 >>> {key: tuple(value.shape) for key, value in batch.items()}
 {'input': (4, 11), 'target': (4, 11), 'mask': (4, 11)}

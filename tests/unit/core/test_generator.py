@@ -13,7 +13,7 @@ from typing_extensions import override
 
 from startorch.core import Full, Generator, generate_batch, generate_tensor
 from startorch.core.generator import _validate_data, _validate_fill_value
-from startorch.example import SwissRoll
+from startorch.example.tabular import SwissRoll
 from startorch.tensor import Uniform
 
 ###############################
@@ -101,7 +101,7 @@ def test_generator_resolve_number(value: float) -> None:
 
 
 def test_generator_resolve_dict() -> None:
-    generator = Generator.resolve({OBJECT_TARGET: "startorch.example.SwissRoll"})
+    generator = Generator.resolve({OBJECT_TARGET: "startorch.example.tabular.SwissRoll"})
     assert isinstance(generator, SwissRoll)
 
 

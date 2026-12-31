@@ -103,11 +103,11 @@ a generator with a large tensor, such as `Vanilla`, is large.
 
 ```pycon
 >>> from startorch.core import Generator
->>> from startorch.example import Friedman1Regression
+>>> from startorch.example.tabular import Friedman1Regression
 >>> generator = Friedman1Regression(feature_size=6)
 >>> config = generator.to_config()
 >>> config
-{'_target_': 'startorch.example.Friedman1Regression', 'feature_size': 6, 'noise_std': 0.0}
+{'_target_': 'startorch.example.tabular.Friedman1Regression', 'feature_size': 6, 'noise_std': 0.0}
 >>> repr(Generator.resolve_batch(config)) == repr(generator)
 True
 
@@ -125,7 +125,7 @@ structure varies too. It is not a generator, because two recipes can give differ
 >>> from startorch.core import Generator
 >>> from startorch.core import sample_recipe
 >>> template = {
-...     "_target_": "startorch.example.Friedman1Regression",
+...     "_target_": "startorch.example.tabular.Friedman1Regression",
 ...     "feature_size": {"_sample_": "int", "low": 5, "high": 100},
 ...     "noise_std": {"_sample_": "log_uniform", "low": 0.01, "high": 1.0},
 ... }

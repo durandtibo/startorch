@@ -13,7 +13,7 @@ sys.modules["numpy"] = None
 import startorch.data
 import startorch.op
 import startorch.plot
-from startorch.example import make_uniform_blobs
+from startorch.example.tabular import make_uniform_blobs
 from startorch.sequence import Markov
 from startorch.tensor import Multinomial
 

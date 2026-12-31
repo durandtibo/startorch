@@ -5,7 +5,7 @@ from coola.equality import objects_are_equal
 from torch.utils.data import DataLoader
 
 from startorch.data import BlockDataset
-from startorch.example import Friedman1Regression
+from startorch.example.tabular import Friedman1Regression
 
 ######################################
 #     Integration tests of data      #

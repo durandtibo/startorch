@@ -8,7 +8,8 @@ from coola.equality import objects_are_equal
 
 from startorch.core import Component
 from startorch.data import BlockDataset
-from startorch.example import Graph, SwissRoll
+from startorch.example import Graph
+from startorch.example.tabular import SwissRoll
 from startorch.tensor import Normal
 
 ##################################
