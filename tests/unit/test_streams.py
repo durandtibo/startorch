@@ -9,7 +9,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch import example, op, sequence, tensor, transformer
+from startorch import compose, example, op, sequence, tensor, transformer
 from startorch.core import split
 
 if TYPE_CHECKING:
@@ -28,11 +28,11 @@ GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
     "law": (tensor.Normal, (2, 3)),
     "law-random-parameter": (lambda: tensor.Normal(mean=tensor.Uniform()), (2, 3)),
     "integer": (lambda: tensor.Integer(0, 5), (2, 3)),
-    "add": (lambda: tensor.Add([tensor.Uniform(), tensor.Uniform()]), (2, 3)),
-    "linear": (lambda: tensor.Linear(tensor.Uniform(), 1.0, 0.0), (2, 3)),
-    "sine-wave": (lambda: tensor.SineWave(tensor.Uniform(), 1.0, 0.0, 1.0), (2, 3)),
-    "choice": (lambda: tensor.Choice([tensor.Uniform()]), (2, 3)),
-    "transform": (lambda: tensor.Transform(tensor.Uniform(), op.Round()), (2, 3)),
+    "add": (lambda: compose.Map(op.Add(), [tensor.Uniform(), tensor.Uniform()]), (2, 3)),
+    "linear": (lambda: compose.Map(op.Linear(), [tensor.Uniform(), 1.0, 0.0]), (2, 3)),
+    "sine-wave": (lambda: compose.Map(op.SineWave(), [tensor.Uniform(), 1.0, 0.0, 1.0]), (2, 3)),
+    "choice": (lambda: compose.Choice([tensor.Uniform()]), (2, 3)),
+    "transform": (lambda: compose.Transform(tensor.Uniform(), op.Round()), (2, 3)),
     "dirichlet": (tensor.Dirichlet, (2, 3)),
     "low-rank": (lambda: tensor.LowRank(tensor.Uniform(), rank=2), (2, 3)),
     "multivariate-normal": (tensor.MultivariateNormal, (2, 3)),
@@ -44,21 +44,21 @@ GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
     ),
     "cat": (lambda: sequence.Cat([tensor.Uniform(), 1.0], changepoints=[1]), (2, 3)),
     "markov": (lambda: sequence.Markov(torch.ones(3, 3)), (2, 3)),
-    "periodic": (lambda: sequence.Periodic(tensor.Uniform(), period=2), (2, 3)),
+    "periodic": (lambda: compose.Periodic(tensor.Uniform(), period=2), (2, 3)),
     "fields": (lambda: FIELDS, (2, 3)),
     "dag": (lambda: example.DAG(NODES), (2, 3)),
-    "example-choice": (lambda: example.Choice([FIELDS]), (2, 3)),
+    "example-choice": (lambda: compose.Choice([FIELDS]), (2, 3)),
     "merge": (
-        lambda: example.Merge([example.Fields({"time": tensor.Uniform()})]),
+        lambda: compose.Merge([example.Fields({"time": tensor.Uniform()})]),
         (2, 3, 1),
     ),
-    "union": (lambda: example.Union([FIELDS]), (2, 3)),
-    "example-periodic": (lambda: example.Periodic(FIELDS, period=2), (2, 3)),
+    "union": (lambda: compose.Union([FIELDS]), (2, 3)),
+    "example-periodic": (lambda: compose.Periodic(FIELDS, period=2), (2, 3)),
     "example-transform": (
-        lambda: example.Transform(FIELDS, transformer.Remove(["z"], missing_ok=True)),
+        lambda: compose.Transform(FIELDS, transformer.Remove(["z"], missing_ok=True)),
         (2, 3),
     ),
-    "variable-length": (lambda: example.VariableLength(FIELDS, seq_len=3), (2,)),
+    "variable-length": (lambda: compose.VariableLength(FIELDS, seq_len=3), (2,)),
     "adding": (example.Adding, (2, 4)),
     "anomaly": (example.Anomaly, (4,)),
     "arithmetic": (example.Arithmetic, (2, 9)),
@@ -162,14 +162,14 @@ def test_law_noise_with_random_parameter() -> None:
 
 
 def test_add_appended_term() -> None:
-    first = generate(tensor.Add([tensor.Normal()]))
-    second = generate(tensor.Add([tensor.Normal(), 0.0]))
+    first = generate(compose.Map(op.Add(), [tensor.Normal()]))
+    second = generate(compose.Map(op.Add(), [tensor.Normal(), 0.0]))
     assert objects_are_equal(first, second)
 
 
 def test_union_appended_generator() -> None:
-    first = generate(example.Union([FIELDS]))
-    second = generate(example.Union([FIELDS, example.Fields({"b": tensor.Normal()})]))
+    first = generate(compose.Union([FIELDS]))
+    second = generate(compose.Union([FIELDS, example.Fields({"b": tensor.Normal()})]))
     assert objects_are_equal(first["a"], second["a"])
 
 

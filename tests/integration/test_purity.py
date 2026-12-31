@@ -8,7 +8,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch import example, tensor
+from startorch import compose, op
 from startorch.core import Full
 
 if TYPE_CHECKING:
@@ -26,10 +26,10 @@ def modify(output: Any) -> None:
 @pytest.mark.parametrize(
     "make",
     [
-        tensor.Vanilla,
-        lambda data: tensor.Add([tensor.Vanilla(data), 1.0]),
-        lambda data: tensor.Mul([tensor.Vanilla(data), 2.0]),
-        lambda data: tensor.Fmod(tensor.Vanilla(data), 2.0),
+        compose.Vanilla,
+        lambda data: compose.Map(op.Add(), [compose.Vanilla(data), 1.0]),
+        lambda data: compose.Map(op.Mul(), [compose.Vanilla(data), 2.0]),
+        lambda data: compose.Map(op.Fmod(), [compose.Vanilla(data), 2.0]),
     ],
 )
 def test_sequence_generate_does_not_change_data(
@@ -45,11 +45,11 @@ def test_sequence_generate_does_not_change_data(
 @pytest.mark.parametrize(
     "make",
     [
-        lambda child: tensor.Add([child, 1.0]),
-        lambda child: tensor.Mul([child, 2.0]),
-        lambda child: tensor.Add([child, child]),
-        lambda child: tensor.Mul([child, child]),
-        lambda child: tensor.Fmod(child, 2.0),
+        lambda child: compose.Map(op.Add(), [child, 1.0]),
+        lambda child: compose.Map(op.Mul(), [child, 2.0]),
+        lambda child: compose.Map(op.Add(), [child, child]),
+        lambda child: compose.Map(op.Mul(), [child, child]),
+        lambda child: compose.Map(op.Fmod(), [child, 2.0]),
     ],
 )
 def test_tensor_generate_twice(
@@ -62,11 +62,11 @@ def test_tensor_generate_twice(
 
 
 def test_tensor_add_integer_and_float() -> None:
-    generator = tensor.Add([Full(1, dtype=torch.long), 0.5])
+    generator = compose.Map(op.Add(), [Full(1, dtype=torch.long), 0.5])
     assert torch.equal(generator.generate((2,)), torch.tensor([1.5, 1.5]))
 
 
 def test_example_vanilla_does_not_change_data() -> None:
     data = {"value": torch.ones(2, 3)}
-    modify(example.Vanilla(data).generate((2,)))
+    modify(compose.Vanilla(data).generate((2,)))
     assert objects_are_equal(data, {"value": torch.ones(2, 3)})

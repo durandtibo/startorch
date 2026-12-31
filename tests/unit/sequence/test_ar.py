@@ -7,8 +7,9 @@ from unittest.mock import patch
 import pytest
 import torch
 
+from startorch.compose import Vanilla
 from startorch.sequence import AutoRegressive
-from startorch.tensor import Uniform, Vanilla
+from startorch.tensor import Uniform
 
 ####################################
 #     Tests for AutoRegressive     #

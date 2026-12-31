@@ -133,7 +133,7 @@ from startorch.example import Graph, Node
 from startorch.tensor import Normal, Shaped, Uniform
 from startorch.transformer import Apply
 
-Map(ops.Add(), Normal(), Uniform())  # generator of tensors
+Map(ops.Add(), [Normal(), Uniform()])  # generator of tensors
 Transform(Graph({"a": Normal()}), Apply(ops.Abs(), ["a"], "b"))  # on a batch
 Graph(  # in a graph
     {"z": Shaped(Normal(), 4), "x": Node(["z"], ops.Affine(4, 8, seed=1), noise=Normal(std=0.1))}
@@ -171,7 +171,7 @@ The public signature does not change: callers still pass a `torch.Generator`.
 
 | Class                        | Replaces                                                  |
 | ---------------------------- | --------------------------------------------------------- |
-| `Map(op, *generators)`       | `Add`, `Sub`, `Mul`, `Div`, `Fmod`, `SineWave`, `Linear`  |
+| `Map(op, generators)`        | `Add`, `Sub`, `Mul`, `Div`, `Fmod`, `SineWave`, `Linear`  |
 | `Transform(generator, t)`    | the two `Transform` (`t` is an op or a transformer)       |
 | `Choice`                     | `tensor.Choice`, `example.Choice`                         |
 | `Periodic`                   | `sequence.Periodic`, `example.Periodic`                   |
@@ -233,7 +233,7 @@ names, so a new family does not grow a flat list (F7).
 | `TensorTransformer`, `Mechanism`                           | `core.Op`                                    |
 | `ExampleTransformer`                                       | `core.Transformer`                           |
 | `startorch.mechanism`, tensor transformers                 | `startorch.op`                               |
-| `tensor.Add(terms)`                                        | `compose.Map(op.Add(), *terms)`              |
+| `tensor.Add(terms)`                                        | `compose.Map(op.Add(), terms)`               |
 | `Apply(t, input_key="a", output_key="b")`, `Combine`       | `Apply(op, ["a"], "b")`                      |
 | `SamplePoisson`, `SampleExponential`                       | `Graph` node with an op that samples the law |
 | `example.Fields`, `example.DAG`                            | `example.Graph`                              |

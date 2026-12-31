@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 import torch
 
+from startorch.compose import Vanilla
 from startorch.sequence import Sort
-from startorch.tensor import Vanilla
 
 ##########################
 #     Tests for Sort     #

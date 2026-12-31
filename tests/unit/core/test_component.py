@@ -14,7 +14,7 @@ from coola.equality import objects_are_equal
 from coola.factory import OBJECT_TARGET
 
 import startorch
-from startorch import example, op, sequence, tensor, transformer
+from startorch import compose, example, op, sequence, tensor, transformer
 from startorch.core import Component, Full, Generator
 from startorch.core.component import (
     _decode_arguments,
@@ -391,10 +391,10 @@ def _make_children(annotation: str) -> Any:
 # The arguments that cannot be guessed from the annotations.
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "AdditiveNoise": {"generator": 1.0},
-    "example.choice.Choice": {"generators": [example.SwissRoll()]},
-    "example.merge.Merge": {"generators": [example.Fields({"time": tensor.Uniform()})]},
-    "example.periodic.Periodic": {"generator": example.SwissRoll(), "period": 2},
-    "example.transform.Transform": {
+    "Choice": {"generators": [example.SwissRoll()]},
+    "Merge": {"generators": [example.Fields({"time": tensor.Uniform()})]},
+    "Periodic": {"generator": example.SwissRoll(), "period": 2},
+    "Transform": {
         "generator": example.SwissRoll(),
         "transformer": transformer.Remove(["target"]),
     },
@@ -465,13 +465,13 @@ def test_build_under_meta_default_device(cls: type[Component]) -> None:
 @pytest.mark.parametrize(
     "factory",
     [
-        partial(tensor.Vanilla, [[1.0, 2.0]]),
+        partial(compose.Vanilla, [[1.0, 2.0]]),
         partial(tensor.Multinomial, [1.0, 2.0]),
-        partial(tensor.Choice, [1.0], weights=[1.0]),
+        partial(compose.Choice, [1.0], weights=[1.0]),
         partial(tensor.Pareto, max_value=3.0),
         partial(tensor.Cauchy, min_value=0.0, max_value=3.0),
         partial(tensor.MultivariateNormal, mean=[0.0], covariance=[[1.0]]),
-        partial(example.Vanilla, {"value": [1.0]}),
+        partial(compose.Vanilla, {"value": [1.0]}),
         partial(example.LinearRegression, weights=[1.0]),
         partial(example.BlobsClassification, [[0.0, 1.0]], cluster_std=[[1.0, 1.0]]),
         partial(example.Classification, weights=[1.0, 1.0]),
@@ -494,7 +494,7 @@ def test_build_from_data_under_meta_default_device(
 @pytest.mark.parametrize(
     "obj",
     [
-        tensor.Vanilla(torch.tensor([math.nan, math.inf, -math.inf, 1.0])),
+        compose.Vanilla(torch.tensor([math.nan, math.inf, -math.inf, 1.0])),
         tensor.Normal(min_value=-math.inf, max_value=math.inf),
         Full(math.nan),
         op.Clamp(min_value=-math.inf),

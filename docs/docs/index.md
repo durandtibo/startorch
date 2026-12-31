@@ -95,21 +95,21 @@ Generators can be combined to build more complex generators.
 The example below sums three sine waves.
 
 ```python
+from startorch.compose import Map
+from startorch.op import Add, SineWave
 from startorch.sequence import Arange, Constant
-from startorch.tensor import SineWave
-from startorch.tensor import Add, LogUniform, Uniform
+from startorch.tensor import LogUniform, Uniform
 
 
-def sine_wave() -> SineWave:
-    return SineWave(
-        value=Arange(),
-        frequency=Constant(LogUniform(0.01, 0.1)),
-        phase=Constant(Uniform(-1.0, 1.0)),
-        amplitude=Constant(LogUniform(0.1, 1.0)),
-    )
+def sine_wave() -> Map:
+    value = Arange()
+    frequency = Constant(LogUniform(0.01, 0.1))
+    phase = Constant(Uniform(-1.0, 1.0))
+    amplitude = Constant(LogUniform(0.1, 1.0))
+    return Map(SineWave(), [value, frequency, phase, amplitude])
 
 
-generator = Add([sine_wave(), sine_wave(), sine_wave()])
+generator = Map(Add(), [sine_wave(), sine_wave(), sine_wave()])
 batch = generator.generate((4, 128, 1))
 ```
 

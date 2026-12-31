@@ -8,6 +8,7 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
+from startorch.compose import Periodic
 from startorch.core import Generator
 from startorch.sequence import (
     Arange,
@@ -16,7 +17,6 @@ from startorch.sequence import (
     Constant,
     Cumsum,
     Markov,
-    Periodic,
     Sort,
     Wiener,
 )

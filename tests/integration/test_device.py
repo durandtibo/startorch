@@ -10,7 +10,7 @@ import torch
 from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
-from startorch import example, op, random, sequence, tensor
+from startorch import compose, example, op, random, sequence, tensor
 from startorch.transformer import (
     AdditiveNoise,
     BlockMissing,
@@ -45,7 +45,7 @@ GENERATORS = {
     "exponential": (lambda: tensor.Exponential(2.0), (2, 3)),
     "cauchy": (tensor.Cauchy, (2, 3)),
     "multinomial": (lambda: tensor.Multinomial(torch.ones(3)), (2, 3)),
-    "choice": (lambda: tensor.Choice([0.0, 1.0]), (4, 3)),
+    "choice": (lambda: compose.Choice([0.0, 1.0]), (4, 3)),
     "eye": (tensor.Eye, (3, 3)),
     "permutation": (tensor.Permutation, (3, 3)),
     "arange": (sequence.Arange, (2, 3)),

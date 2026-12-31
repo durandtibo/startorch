@@ -8,8 +8,10 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
+from startorch.compose import Map
 from startorch.core import Full
-from startorch.tensor import Add, AsinhUniform, Integer, LogUniform, Uniform
+from startorch.op import Add
+from startorch.tensor import AsinhUniform, Integer, LogUniform, Uniform
 from startorch.tensor.uniform import _UniformFamilyGenerator, _validate_integer_range
 
 #############################################
@@ -50,7 +52,7 @@ def test_uniform_infinite_bound(cls: type) -> None:
 
 
 def test_uniform_infinite_sampled_bound() -> None:
-    generator = Uniform(0.0, Add([math.inf]))
+    generator = Uniform(0.0, Map(Add(), [math.inf]))
     with pytest.raises(ValueError, match=r"`high` values have to be finite"):
         generator.generate((4,))
 
@@ -61,7 +63,7 @@ def test_uniform_range_overflow() -> None:
 
 
 def test_uniform_range_overflow_sampled_bound() -> None:
-    generator = Uniform(-3e38, Add([3e38]))
+    generator = Uniform(-3e38, Map(Add(), [3e38]))
     with pytest.raises(ValueError, match=r"`high - low` values have to be finite"):
         generator.generate((4,))
 
@@ -85,7 +87,7 @@ def test_integer_too_large_range(low: int, high: int) -> None:
 
 
 def test_integer_too_large_sampled_range() -> None:
-    generator = Integer(Add([0]), 2**62)
+    generator = Integer(Map(Add(), [0]), 2**62)
     with pytest.raises(ValueError, match=r"`high - low` values have to be lower or equal"):
         generator.generate((4,))
 

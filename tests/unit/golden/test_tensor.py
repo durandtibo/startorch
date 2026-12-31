@@ -12,7 +12,8 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
-from startorch import tensor as t
+from startorch import op, tensor as t
+from startorch.compose import Choice, Map
 from startorch.core import Generator
 
 if TYPE_CHECKING:
@@ -46,10 +47,13 @@ if TYPE_CHECKING:
             [[-0.837455392, 1.43035245], [-1.04676652, 0.500458419]],
         ),
         (
-            t.Choice([t.Uniform(), t.Normal()]),
+            Choice([t.Uniform(), t.Normal()]),
             [[0.589370906, -0.399894476], [0.356678545, 0.320112228]],
         ),
-        (t.Add([t.Normal(), 1.0]), [[2.50798774, -0.984233022], [0.564146042, 0.987783492]]),
+        (
+            Map(op.Add(), [t.Normal(), 1.0]),
+            [[2.50798774, -0.984233022], [0.564146042, 0.987783492]],
+        ),
         (t.Bernoulli(0.5), [[0.0, 1.0], [1.0, 0.0]]),
         (t.Binomial(10, 0.5), [[3.0, 4.0], [4.0, 7.0]]),
         (t.NegativeBinomial(3.0, 0.5), [[2.0, 4.0], [5.0, 4.0]]),

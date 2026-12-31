@@ -1,16 +1,18 @@
 # Operations
 
 An operation of `startorch.op` computes a new tensor from one or several tensors:
-`apply(*inputs, rng=None)`. The inputs are not modified. One object works in three places:
+`apply(*inputs, rng=None)`. The inputs are not modified. One object works everywhere:
 
 ```pycon
->>> from startorch.example import DAG, Node, Transform
->>> from startorch.op import Abs, Affine
+>>> from startorch.compose import Map, Transform
+>>> from startorch.example import DAG, Node
+>>> from startorch.op import Abs, Add, Affine
 >>> from startorch.tensor import Normal, Shaped
->>> from startorch.tensor import Transform as TensorTransform
 >>> from startorch.transformer import Apply
 >>> # on the values of a generator of tensors
->>> values = TensorTransform(Normal(), Abs()).generate((4,))
+>>> values = Transform(Normal(), Abs()).generate((4,))
+>>> # on the values of several generators
+>>> total = Map(Add(), [Normal(), 1.0]).generate((4,))
 >>> # on the values of the keys of a batch
 >>> batch = Transform(DAG({"a": Normal()}), Apply(Abs(), ["a"], "b")).generate((4,))
 >>> # in a graph of variables

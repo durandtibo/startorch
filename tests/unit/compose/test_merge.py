@@ -5,8 +5,9 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch import constants as ct
-from startorch.example import Fields, Merge, Vanilla
-from startorch.example.merge import _merge_by_time
+from startorch.compose import Merge, Vanilla
+from startorch.compose.merge import _merge_by_time
+from startorch.example import Fields
 from startorch.tensor import Shaped, Uniform
 
 ###########################

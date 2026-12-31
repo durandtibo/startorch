@@ -5,7 +5,8 @@ A time series is an example whose size is `(batch_size, seq_len)`.
 ## Build from tensor generators
 
 ```pycon
->>> from startorch.example import Fields, Union
+>>> from startorch.compose import Union
+>>> from startorch.example import Fields
 >>> from startorch.sequence import Arange
 >>> from startorch.tensor import Uniform
 >>> series = Union([Fields({"value": Uniform()}), Fields({"time": Arange()})])
@@ -20,7 +21,8 @@ A time series is an example whose size is `(batch_size, seq_len)`.
 ## Sequence length, periodicity and merging
 
 ```pycon
->>> from startorch.example import Fields, Merge, Periodic, VariableLength
+>>> from startorch.compose import Merge, Periodic, VariableLength
+>>> from startorch.example import Fields
 >>> from startorch.sequence import Sort
 >>> from startorch.tensor import Integer, Shaped, Uniform
 >>> series = Fields({"value": Shaped(Uniform(), 1), "time": Shaped(Sort(Uniform()), 1)})
@@ -39,7 +41,8 @@ The transformers of `startorch.transformer` work on the keys of a batch.
 
 ```pycon
 >>> import torch
->>> from startorch.example import Fields, Transform
+>>> from startorch.compose import Transform
+>>> from startorch.example import Fields
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Eye
 >>> from startorch.op import Lut, SampleExponential
@@ -64,7 +67,8 @@ The corruptions are transformers of batches, so each one applies to every datase
 sets random values to `nan` and adds the mask of the missing values.
 
 ```pycon
->>> from startorch.example import Friedman1Regression, Transform
+>>> from startorch.compose import Transform
+>>> from startorch.example import Friedman1Regression
 >>> from startorch.transformer import MissingValues
 >>> generator = Transform(Friedman1Regression(), MissingValues("feature", rate=0.1))
 >>> sorted(generator.generate((8,)))
@@ -77,7 +81,8 @@ The other corruptions are `BlockMissing` (intervals of a time series), `Outliers
 `Drift` (a slow change over time). Chain them with `Sequential`.
 
 ```pycon
->>> from startorch.example import Fields, Transform
+>>> from startorch.compose import Transform
+>>> from startorch.example import Fields
 >>> from startorch.sequence import Arange
 >>> from startorch.tensor import Uniform
 >>> from startorch.transformer import Drift, Outliers, Quantize, Sequential

@@ -32,6 +32,7 @@ nav:
       - Naming rules: guide/naming.md
       - List of generators: guide/generators.md
   - Reference:
+      - compose: refs/compose.md
       - core: refs/core.md
       - data: refs/data.md
       - example: refs/example.md
