@@ -1,4 +1,4 @@
-r"""Contain the example generator that merges the keys of several
+r"""Contain the generator that merges the keys of several
 generators."""
 
 from __future__ import annotations
@@ -21,14 +21,14 @@ if TYPE_CHECKING:
 
 
 class Union(Generator):
-    r"""Implement an example generator that merges the examples of several
+    r"""Implement a generator of batches that merges the examples of several
     generators.
 
     Args:
-        generators: The example generators or their configurations.
+        generators: The generators of batches or their configurations.
 
     Raises:
-        TypeError: if a generator is not an example generator.
+        TypeError: if a generator is not a generator of batches.
         ValueError: if there is no generator.
         KeyError: if two generators create the same key.
 
@@ -36,7 +36,8 @@ class Union(Generator):
 
     ```pycon
 
-    >>> from startorch.example import Fields, Union
+    >>> from startorch.compose import Union
+    >>> from startorch.example import Fields
     >>> generator = Union([Fields({"a": 1.0}), Fields({"b": 2.0})])
     >>> generator.generate((2,))
     {'a': tensor([1., 1.]), 'b': tensor([2., 2.])}

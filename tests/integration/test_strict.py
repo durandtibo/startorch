@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from startorch import example, op, sequence, tensor
+from startorch import compose, example, op, sequence, tensor
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -26,7 +26,7 @@ CASES: dict[str, Callable[[], object]] = {
     "tensor.Cauchy.scale": lambda: tensor.Cauchy(scale=NAN),
     "tensor.Cauchy.min_value": lambda: tensor.Cauchy(min_value=NAN),
     "tensor.Cauchy.max_value": lambda: tensor.Cauchy(max_value=NAN),
-    "tensor.Choice.weights": lambda: tensor.Choice([1.0], weights=[NAN]),
+    "compose.Choice.weights": lambda: compose.Choice([1.0], weights=[NAN]),
     "tensor.Exponential.rate": lambda: tensor.Exponential(rate=NAN),
     "tensor.Exponential.min_value": lambda: tensor.Exponential(min_value=NAN),
     "tensor.Exponential.max_value": lambda: tensor.Exponential(max_value=NAN),
@@ -38,8 +38,6 @@ CASES: dict[str, Callable[[], object]] = {
     "tensor.HalfNormal.max_value": lambda: tensor.HalfNormal(max_value=NAN),
     "tensor.Integer.low": lambda: tensor.Integer(NAN, 1),
     "tensor.Integer.high": lambda: tensor.Integer(0, NAN),
-    "tensor.Linear.slope": lambda: tensor.Linear(1.0, NAN, 0.0),
-    "tensor.Linear.intercept": lambda: tensor.Linear(1.0, 1.0, NAN),
     "tensor.LogNormal.mean": lambda: tensor.LogNormal(mean=NAN),
     "tensor.LogNormal.std": lambda: tensor.LogNormal(std=NAN),
     "tensor.LogNormal.min_value": lambda: tensor.LogNormal(min_value=NAN),
@@ -53,9 +51,6 @@ CASES: dict[str, Callable[[], object]] = {
     "tensor.Normal.max_value": lambda: tensor.Normal(max_value=NAN),
     "tensor.Poisson.rate": lambda: tensor.Poisson(rate=NAN),
     "tensor.Shaped.feature_size": lambda: tensor.Shaped(UNIFORM, NAN),
-    "tensor.SineWave.frequency": lambda: tensor.SineWave(1.0, NAN, 0.0, 1.0),
-    "tensor.SineWave.phase": lambda: tensor.SineWave(1.0, 1.0, NAN, 1.0),
-    "tensor.SineWave.amplitude": lambda: tensor.SineWave(1.0, 1.0, 0.0, NAN),
     "tensor.Uniform.low": lambda: tensor.Uniform(low=NAN),
     "tensor.Uniform.high": lambda: tensor.Uniform(high=NAN),
     "sequence.AutoRegressive.value": lambda: sequence.AutoRegressive(**AR | {"value": NAN}),
@@ -72,13 +67,13 @@ CASES: dict[str, Callable[[], object]] = {
     "sequence.Markov.transition": lambda: sequence.Markov([[NAN]]),
     "sequence.Markov.init": lambda: sequence.Markov([[1.0]], init=[NAN]),
     "sequence.Markov.num_states": lambda: sequence.Markov(UNIFORM, num_states=NAN),
-    "sequence.Periodic.period": lambda: sequence.Periodic(UNIFORM, period=NAN),
+    "compose.Periodic.period": lambda: compose.Periodic(UNIFORM, period=NAN),
     "sequence.Wiener.std": lambda: sequence.Wiener(std=NAN),
     "example.BlobsClassification.centers": lambda: example.BlobsClassification([[NAN]]),
     "example.BlobsClassification.cluster_std": lambda: example.BlobsClassification(
         [[0.0]], cluster_std=NAN
     ),
-    "example.Choice.weights": lambda: example.Choice([FIELDS], weights=[NAN]),
+    "compose.Choice.weights.batch": lambda: compose.Choice([FIELDS], weights=[NAN]),
     "example.CirclesClassification.noise_std": lambda: example.CirclesClassification(noise_std=NAN),
     "example.CirclesClassification.factor": lambda: example.CirclesClassification(factor=NAN),
     "example.CirclesClassification.ratio": lambda: example.CirclesClassification(ratio=NAN),
@@ -110,12 +105,12 @@ CASES: dict[str, Callable[[], object]] = {
     ),
     "example.MoonsClassification.noise_std": lambda: example.MoonsClassification(noise_std=NAN),
     "example.MoonsClassification.ratio": lambda: example.MoonsClassification(ratio=NAN),
-    "example.Periodic.period": lambda: example.Periodic(FIELDS, period=NAN),
+    "compose.Periodic.period.batch": lambda: compose.Periodic(FIELDS, period=NAN),
     "example.SparseUncorrelated.feature_size": lambda: example.SparseUncorrelated(feature_size=NAN),
     "example.SparseUncorrelated.noise_std": lambda: example.SparseUncorrelated(noise_std=NAN),
     "example.SwissRoll.noise_std": lambda: example.SwissRoll(noise_std=NAN),
     "example.SwissRoll.spin": lambda: example.SwissRoll(spin=NAN),
-    "example.VariableLength.seq_len": lambda: example.VariableLength(FIELDS, seq_len=NAN),
+    "compose.VariableLength.seq_len": lambda: compose.VariableLength(FIELDS, seq_len=NAN),
     "tensor.Bernoulli.prob": lambda: tensor.Bernoulli(prob=NAN),
     "tensor.Binomial.num_trials": lambda: tensor.Binomial(num_trials=NAN),
     "tensor.Binomial.prob": lambda: tensor.Binomial(prob=NAN),
@@ -259,7 +254,8 @@ CASES: dict[str, Callable[[], object]] = {
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
 WITHOUT_PARAMETER = {
-    "tensor": {"Add", "Div", "Eye", "Fmod", "Mul", "Permutation", "Sub", "Transform"} | {"Vanilla"},
+    "compose": {"Map", "Merge", "Transform", "Union", "Vanilla"},
+    "tensor": {"Eye", "Permutation"},
     "op": {
         "Abs",
         "Acosh",
@@ -301,13 +297,10 @@ WITHOUT_PARAMETER = {
     "example": {
         "Fields",
         "FlatExampleGenerator",
-        "Merge",
-        "Transform",
         "DAG",
         "Node",
         "Adding",
-    }
-    | {"Union", "Vanilla"},
+    },
 }
 
 
@@ -319,7 +312,7 @@ def test_nan_parameter_raises_at_construction(name: str) -> None:
         CASES[name]()
 
 
-@pytest.mark.parametrize("module", [op, tensor, sequence, example])
+@pytest.mark.parametrize("module", [compose, op, tensor, sequence, example])
 def test_every_generator_is_checked(module: object) -> None:
     package = module.__name__.rsplit(".", maxsplit=1)[-1]
     checked = {name.split(".")[1] for name in CASES if name.startswith(f"{package}.")}

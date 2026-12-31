@@ -8,14 +8,17 @@ Each recipe below runs as a test.
 A linear trend, a seasonal sine wave and some noise. The size is `(batch_size, seq_len)`.
 
 ```pycon
+>>> from startorch.compose import Map
+>>> from startorch.op import Add, Linear, SineWave
 >>> from startorch.sequence import Arange
->>> from startorch.tensor import Add, Linear, Normal, SineWave, Uniform
->>> series = Add(
+>>> from startorch.tensor import Normal, Uniform
+>>> series = Map(
+...     Add(),
 ...     [
-...         Linear(Arange(), slope=0.1, intercept=1.0),
-...         SineWave(Arange(), frequency=1 / 12, phase=Uniform(0.0, 6.28), amplitude=2.0),
+...         Map(Linear(), [Arange(), 0.1, 1.0]),  # value, slope, intercept
+...         Map(SineWave(), [Arange(), 1 / 12, Uniform(0.0, 6.28), 2.0]),
 ...         Normal(std=0.2),
-...     ]
+...     ],
 ... )
 >>> series.generate((4, 48)).shape
 torch.Size([4, 48])
@@ -26,10 +29,12 @@ The phase above is drawn for each step. Wrap it in `sequence.Constant` to draw o
 each sequence:
 
 ```pycon
+>>> from startorch.compose import Map
+>>> from startorch.op import SineWave
 >>> from startorch.sequence import Arange, Constant
->>> from startorch.tensor import SineWave, Uniform
+>>> from startorch.tensor import Uniform
 >>> phase = Constant(Uniform(0.0, 6.28))
->>> SineWave(Arange(), frequency=1 / 12, phase=phase, amplitude=2.0).generate((4, 48)).shape
+>>> Map(SineWave(), [Arange(), 1 / 12, phase, 2.0]).generate((4, 48)).shape
 torch.Size([4, 48])
 
 ```
@@ -41,7 +46,8 @@ minus half of the variance.
 
 ```pycon
 >>> from startorch.sequence import Cumsum
->>> from startorch.tensor import Normal, Transform
+>>> from startorch.compose import Transform
+>>> from startorch.tensor import Normal
 >>> from startorch.op import Exp
 >>> prices = Transform(Cumsum(Normal(mean=0.0005, std=0.02)), Exp())
 >>> bool((prices.generate((4, 100)) > 0).all())
@@ -55,7 +61,8 @@ A Markov chain gives the regime of each step, and each regime has its own mean a
 deviation. `Lut` looks them up, and the `Linear` operation computes `std * noise + mean`.
 
 ```pycon
->>> from startorch.example import Fields, Transform
+>>> from startorch.compose import Transform
+>>> from startorch.example import Fields
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Normal
 >>> from startorch.op import Linear, Lut
@@ -82,7 +89,8 @@ The states are hidden and the observations depend only on the current state. Her
 Gaussian values around its own level. Remove the `state` key to hide it from a model.
 
 ```pycon
->>> from startorch.example import Fields, Transform
+>>> from startorch.compose import Transform
+>>> from startorch.example import Fields
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Normal
 >>> from startorch.op import Lut
@@ -128,7 +136,8 @@ Four clusters on the corners of a square, where two opposite corners are in the 
 maps the cluster to the class.
 
 ```pycon
->>> from startorch.example import BlobsClassification, Transform
+>>> from startorch.compose import Transform
+>>> from startorch.example import BlobsClassification
 >>> from startorch.op import Lut
 >>> from startorch.transformer import Apply
 >>> blobs = BlobsClassification([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]], cluster_std=0.1)
@@ -145,7 +154,8 @@ maps the cluster to the class.
 `Choice` draws one component for each example. The weights give the proportions.
 
 ```pycon
->>> from startorch.example import Choice, Fields
+>>> from startorch.compose import Choice
+>>> from startorch.example import Fields
 >>> from startorch.core import Full
 >>> from startorch.tensor import Normal
 >>> mixture = Choice(

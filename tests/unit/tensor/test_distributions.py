@@ -10,9 +10,10 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
+from startorch.compose import Map
 from startorch.core import Generator, split
+from startorch.op import Add
 from startorch.tensor import (
-    Add,
     AsinhUniform,
     Bernoulli,
     Beta,
@@ -301,7 +302,7 @@ def test_distribution_nan_bound() -> None:
 
 
 def test_distribution_nan_sampled_parameter() -> None:
-    generator = Normal(mean=Add([math.nan]))
+    generator = Normal(mean=Map(Add(), [math.nan]))
     with pytest.raises(ValueError, match=r"`mean` values have to be finite"):
         generator.generate((4,))
 

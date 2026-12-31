@@ -21,8 +21,9 @@ A batch of sequences is a tensor of shape `(batch_size, seq_len, *features)`.
 
 ```pycon
 >>> from startorch.sequence import Arange
->>> from startorch.tensor import SineWave
->>> wave = SineWave(value=Arange(), frequency=0.25, phase=0.0, amplitude=2.0)
+>>> from startorch.compose import Map
+>>> from startorch.op import SineWave
+>>> wave = Map(SineWave(), [Arange(), 0.25, 0.0, 2.0])  # value, frequency, phase, amplitude
 >>> wave.generate((3, 8, 1)).shape
 torch.Size([3, 8, 1])
 
@@ -43,20 +44,15 @@ An example generator returns a dictionary of tensors.
 ## Recipe: a noisy wave
 
 ```pycon
+>>> from startorch.compose import Map
+>>> from startorch.op import Add, SineWave
 >>> from startorch.sequence import Arange, Constant
->>> from startorch.tensor import SineWave
->>> from startorch.tensor import Add, LogUniform, Normal, Uniform
->>> recipe = Add(
-...     [
-...         SineWave(
-...             value=Arange(),
-...             frequency=Constant(LogUniform(0.01, 0.1)),
-...             phase=Constant(Uniform(-1.0, 1.0)),
-...             amplitude=1.0,
-...         ),
-...         Normal(std=0.1),
-...     ]
+>>> from startorch.tensor import LogUniform, Normal, Uniform
+>>> wave = Map(
+...     SineWave(),
+...     [Arange(), Constant(LogUniform(0.01, 0.1)), Constant(Uniform(-1.0, 1.0)), 1.0],
 ... )
+>>> recipe = Map(Add(), [wave, Normal(std=0.1)])
 >>> recipe.generate((4, 128, 1)).shape
 torch.Size([4, 128, 1])
 

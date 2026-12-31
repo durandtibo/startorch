@@ -1,4 +1,4 @@
-r"""Contain the example generator that merges time series by time."""
+r"""Contain the generator that merges time series by time."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 
 class Merge(Generator):
-    r"""Implement an example generator that merges several time series along
+    r"""Implement a generator of batches that merges several time series along
     the sequence dimension, sorted by time, and keeps the first
     ``seq_len`` steps.
 
@@ -41,7 +41,7 @@ class Merge(Generator):
         time_key: The key of the time.
 
     Raises:
-        TypeError: if a generator is not an example generator.
+        TypeError: if a generator is not a generator of batches.
         ValueError: if there is no generator, or at generation if the
             generators create different feature shapes, the time does
             not have shape ``(batch_size, seq_len)`` or
@@ -53,7 +53,8 @@ class Merge(Generator):
 
     ```pycon
 
-    >>> from startorch.example import Fields, Merge
+    >>> from startorch.compose import Merge
+    >>> from startorch.example import Fields
     >>> from startorch.sequence import Sort
     >>> from startorch.tensor import Shaped, Uniform
     >>> series = Fields({"time": Shaped(Sort(Uniform()), 1)})
@@ -136,7 +137,7 @@ def _merge_by_time(
 
     >>> import torch
     >>> from startorch import constants as ct
-    >>> from startorch.example.merge import _merge_by_time
+    >>> from startorch.compose.merge import _merge_by_time
     >>> batch = _merge_by_time(
     ...     [
     ...         {

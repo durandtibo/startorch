@@ -8,3 +8,5 @@
 ::: startorch.utils.tensor
 ::: startorch.utils.typing
 ::: startorch.utils.validation
+
+::: startorch.utils.data

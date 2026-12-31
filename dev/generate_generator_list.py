@@ -12,6 +12,7 @@ from pathlib import Path
 
 PACKAGES = [
     "startorch.core",
+    "startorch.compose",
     "startorch.op",
     "startorch.data",
     "startorch.tensor",

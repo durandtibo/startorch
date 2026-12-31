@@ -24,8 +24,7 @@ SIZE = (64, 256)  # (batch_size, seq_len)
 SIZES = {
     "tensor.Eye": (256, 256),
     "tensor.Permutation": (256, 256),
-    "tensor.Vanilla": (4, 8),
-    "example.Vanilla": (4, 8),
+    "compose.Vanilla": (4, 8),
 }
 
 

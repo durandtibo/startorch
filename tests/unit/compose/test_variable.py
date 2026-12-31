@@ -3,7 +3,8 @@ from __future__ import annotations
 import pytest
 from coola.random import make_torch_generator
 
-from startorch.example import Fields, VariableLength
+from startorch.compose import VariableLength
+from startorch.example import Fields
 from startorch.tensor import Integer, Uniform
 
 ####################################
@@ -30,3 +31,7 @@ def test_variable_length_fractional_sampled_length() -> None:
     generator = VariableLength(Fields({"value": 1.0}), seq_len=Uniform(1.2, 1.8))
     with pytest.raises(ValueError, match=r"`seq_len` values have to be integers"):
         generator.generate((2,))
+
+
+def test_variable_length_tensor() -> None:
+    assert VariableLength(Uniform(), seq_len=3).generate((2,)).shape == (2, 3)

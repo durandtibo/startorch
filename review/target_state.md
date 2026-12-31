@@ -133,7 +133,7 @@ from startorch.example import Graph, Node
 from startorch.tensor import Normal, Shaped, Uniform
 from startorch.transformer import Apply
 
-Map(ops.Add(), Normal(), Uniform())  # generator of tensors
+Map(ops.Add(), [Normal(), Uniform()])  # generator of tensors
 Transform(Graph({"a": Normal()}), Apply(ops.Abs(), ["a"], "b"))  # on a batch
 Graph(  # in a graph
     {"z": Shaped(Normal(), 4), "x": Node(["z"], ops.Affine(4, 8, seed=1), noise=Normal(std=0.1))}
@@ -171,7 +171,7 @@ The public signature does not change: callers still pass a `torch.Generator`.
 
 | Class                        | Replaces                                                  |
 | ---------------------------- | --------------------------------------------------------- |
-| `Map(op, *generators)`       | `Add`, `Sub`, `Mul`, `Div`, `Fmod`, `SineWave`, `Linear`  |
+| `Map(op, generators)`        | `Add`, `Sub`, `Mul`, `Div`, `Fmod`, `SineWave`, `Linear`  |
 | `Transform(generator, t)`    | the two `Transform` (`t` is an op or a transformer)       |
 | `Choice`                     | `tensor.Choice`, `example.Choice`                         |
 | `Periodic`                   | `sequence.Periodic`, `example.Periodic`                   |
@@ -233,7 +233,7 @@ names, so a new family does not grow a flat list (F7).
 | `TensorTransformer`, `Mechanism`                           | `core.Op`                                    |
 | `ExampleTransformer`                                       | `core.Transformer`                           |
 | `startorch.mechanism`, tensor transformers                 | `startorch.op`                               |
-| `tensor.Add(terms)`                                        | `compose.Map(op.Add(), *terms)`              |
+| `tensor.Add(terms)`                                        | `compose.Map(op.Add(), terms)`               |
 | `Apply(t, input_key="a", output_key="b")`, `Combine`       | `Apply(op, ["a"], "b")`                      |
 | `SamplePoisson`, `SampleExponential`                       | `Graph` node with an op that samples the law |
 | `example.Fields`, `example.DAG`                            | `example.Graph`                              |
@@ -286,7 +286,7 @@ One branch and one pull request per step, stacked. Each step updates its tests a
 | 2    | `feat/add-random-streams`          | `split`, used by every composite. New golden values.                                          | F1          | #1148 |
 | 3    | `refactor/add-core-package`        | `core`: `Component`, `Generator` with `keys` and `ndim` bounds; remove the three bases.       | F2, F8      | #1150 |
 | 4    | `refactor/unify-ops`               | `op` package; remove mechanisms, tensor transformers, the two dictionaries, `Combine`.        | F4, F5      | #1151 |
-| 5    | `refactor/unify-combinators`       | `compose` package.                                                                            | F3          |     |
+| 5    | `refactor/unify-combinators`       | `compose` package.                                                                            | F3          | #1152 |
 | 6    | `feat/add-graph-generator`         | `Graph` replaces `Fields` and `DAG`.                                                          | F5          |     |
 | 7    | `refactor/declare-law-domains`     | Section 3.5.                                                                                  | F6          |     |
 | 8    | `refactor/split-example-packages`  | Dataset families.                                                                             | F7          |     |

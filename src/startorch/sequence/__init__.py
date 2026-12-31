@@ -19,7 +19,6 @@ __all__ = [
     "LogisticMap",
     "Markov",
     "OrnsteinUhlenbeck",
-    "Periodic",
     "PoissonProcess",
     "Sort",
     "Wiener",
@@ -34,7 +33,6 @@ from startorch.sequence.cumsum import Cumsum
 from startorch.sequence.joining import Cat
 from startorch.sequence.markov import Markov
 from startorch.sequence.ou import OrnsteinUhlenbeck
-from startorch.sequence.periodic import Periodic
 from startorch.sequence.process import HawkesProcess, PoissonProcess
 from startorch.sequence.range import Arange
 from startorch.sequence.sort import Sort

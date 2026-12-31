@@ -58,7 +58,7 @@ For an example generator, `size` is `(batch_size,)` for tabular data and
 
 Sequences of different lengths are padded to the length of `size`. A `mask` key of shape
 `(batch_size, seq_len)` is `True` on the real steps, which come first. `Merge` puts the padded
-steps after the real ones, and the corruptions neither change nor flag them. `example.Periodic`
+steps after the real ones, and the corruptions neither change nor flag them. `compose.Periodic`
 raises on a batch with a mask, because repeating it would put real steps after padding steps.
 
 ```pycon
