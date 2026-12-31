@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 NAN = math.nan
 UNIFORM = tensor.Uniform()
-FIELDS = example.Fields({"a": UNIFORM})
+FIELDS = example.Graph({"a": UNIFORM})
 AR = {"value": 1.0, "coefficient": 1.0, "noise": 0.0, "order": 1, "max_abs_value": 1.0}
 
 # Each entry builds a generator with ``nan`` for one constant numeric argument.
@@ -295,9 +295,8 @@ WITHOUT_PARAMETER = {
     },
     "sequence": {"Arange", "Constant", "Cumsum", "Sort"},
     "example": {
-        "Fields",
+        "Graph",
         "FlatExampleGenerator",
-        "DAG",
         "Node",
         "Adding",
     },

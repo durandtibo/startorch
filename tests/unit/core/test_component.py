@@ -392,7 +392,7 @@ def _make_children(annotation: str) -> Any:
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "AdditiveNoise": {"generator": 1.0},
     "Choice": {"generators": [example.SwissRoll()]},
-    "Merge": {"generators": [example.Fields({"time": tensor.Uniform()})]},
+    "Merge": {"generators": [example.Graph({"time": tensor.Uniform()})]},
     "Periodic": {"generator": example.SwissRoll(), "period": 2},
     "Transform": {
         "generator": example.SwissRoll(),
@@ -404,7 +404,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "Cat": {"generators": [tensor.Uniform(), tensor.Uniform()], "changepoints": [1]},
     "Clamp": {"min_value": 0.0},
     "Apply": {"op": op.Add(), "input_keys": ["a", "b"]},
-    "DAG": {"nodes": {"a": tensor.Uniform()}},
+    "Graph": {"nodes": {"a": tensor.Uniform()}},
     "Node": {"parents": ["a"], "op": op.Affine(1, 1)},
     "op.sequential.Sequential": {"ops": [op.Round()]},
     "Drift": {"generator": 1.0},

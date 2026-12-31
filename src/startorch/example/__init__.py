@@ -4,7 +4,6 @@ dictionaries of tensors."""
 from __future__ import annotations
 
 __all__ = [
-    "DAG",
     "Adding",
     "Anomaly",
     "Arithmetic",
@@ -14,11 +13,11 @@ __all__ = [
     "CirclesClassification",
     "Classification",
     "Copy",
-    "Fields",
     "FlatExampleGenerator",
     "Friedman1Regression",
     "Friedman2Regression",
     "Friedman3Regression",
+    "Graph",
     "HypercubeClassification",
     "Interactions",
     "KeyValueRecall",
@@ -51,9 +50,8 @@ from startorch.example.change_points import ChangePoints
 from startorch.example.checkerboard import CheckerboardClassification
 from startorch.example.classification import Classification
 from startorch.example.copy import Copy, Reverse, SortTask
-from startorch.example.dag import DAG, Node
-from startorch.example.fields import Fields
 from startorch.example.friedman import Friedman1Regression, Friedman2Regression, Friedman3Regression
+from startorch.example.graph import Graph, Node
 from startorch.example.hypercube import HypercubeClassification
 from startorch.example.interactions import Interactions
 from startorch.example.key_value import KeyValueRecall

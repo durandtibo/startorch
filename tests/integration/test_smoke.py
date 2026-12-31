@@ -40,7 +40,7 @@ def config(name: str, **kwargs: Any) -> dict:
 
 
 UNIFORM = config("tensor.Uniform")
-FIELDS = config("example.Fields", generators={"value": UNIFORM, "time": UNIFORM})
+FIELDS = config("example.Graph", nodes={"value": UNIFORM, "time": UNIFORM})
 
 TENSOR_GENERATORS = {
     "compose.Map": {"op": config("op.Add"), "generators": [UNIFORM, 1.0]},
@@ -120,7 +120,6 @@ EXAMPLE_GENERATORS = {
     "compose.VariableLength": {"generator": FIELDS, "seq_len": 2},
     "example.BlobsClassification": {"centers": [[0.0, 0.0], [1.0, 1.0]]},
     "example.CirclesClassification": {"noise_std": 0.1},
-    "example.Fields": {"generators": {"value": UNIFORM}},
     "example.Friedman1Regression": {},
     "example.Friedman2Regression": {},
     "example.Friedman3Regression": {},
@@ -129,7 +128,7 @@ EXAMPLE_GENERATORS = {
     "example.MoonsClassification": {"noise_std": 0.1},
     "example.SparseUncorrelated": {},
     "example.SwissRoll": {"hole": True},
-    "example.DAG": {
+    "example.Graph": {
         "nodes": {"z": config("tensor.Shaped", generator=UNIFORM, feature_size=3), "y": NODE}
     },
     "example.Classification": {},
@@ -648,7 +647,6 @@ POSITIONAL_PARAMETERS = {
     "sequence.Wiener": ["std"],
     "example.BlobsClassification": ["centers"],
     "example.CirclesClassification": [],
-    "example.Fields": ["generators"],
     "example.Friedman1Regression": [],
     "example.Friedman2Regression": [],
     "example.Friedman3Regression": [],
@@ -727,7 +725,7 @@ POSITIONAL_PARAMETERS = {
     "transformer.AdditiveNoise": ["key", "generator"],
     "transformer.Quantize": ["key", "step"],
     "transformer.Drift": ["key", "generator"],
-    "example.DAG": ["nodes"],
+    "example.Graph": ["nodes"],
     "example.Node": ["parents", "op", "noise"],
     "example.Classification": [],
     "sequence.Arma": [],

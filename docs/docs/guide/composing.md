@@ -46,16 +46,16 @@ tensor([2., 2., 2.])
 
 ## Keys that depend on each other
 
-`example.Fields` draws each key independently. In `example.DAG`, a key can be computed from other
-keys: a root is a tensor generator, and a `Node` gives the concatenated values of its parents to a
-[operation](operations.md), then adds an optional noise. A causal intervention is the same graph with one node
-replaced.
+`example.Graph` creates the keys of a batch. A node is a tensor generator (a root), which draws its
+key independently of the others, or a `Node`, which computes its key from other keys: it gives the
+values of its parents to an [operation](operations.md), then adds an optional noise. A causal
+intervention is the same graph with one node replaced.
 
 ```pycon
->>> from startorch.example import DAG, Node
+>>> from startorch.example import Graph, Node
 >>> from startorch.op import Affine
 >>> from startorch.tensor import Normal, Shaped
->>> generator = DAG(
+>>> generator = Graph(
 ...     {
 ...         "z": Shaped(Normal(), 4),
 ...         "x": Node(["z"], Affine(4, 8, seed=1), noise=Normal(std=0.1)),

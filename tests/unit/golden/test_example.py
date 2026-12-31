@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 GENERATORS = {
     "blobs": e.BlobsClassification([[0.0, 0.0], [5.0, 5.0]]),
-    "choice": Choice([e.Fields({"a": t.Uniform()}), e.Fields({"a": t.Normal()})]),
+    "choice": Choice([e.Graph({"a": t.Uniform()}), e.Graph({"a": t.Normal()})]),
     "circles": e.CirclesClassification(noise_std=0.1),
     "friedman1": e.Friedman1Regression(noise_std=0.1, feature_size=5),
     "friedman2": e.Friedman2Regression(noise_std=0.1),
@@ -30,7 +30,7 @@ GENERATORS = {
     "hypercube": e.HypercubeClassification(num_classes=2, feature_size=3),
     "linear": e.LinearRegression(weights=[1.0, 2.0], noise_std=0.1),
     "moons": e.MoonsClassification(noise_std=0.1),
-    "periodic": Periodic(e.Fields({"a": t.Uniform()}), period=2),
+    "periodic": Periodic(e.Graph({"a": t.Uniform()}), period=2),
     "sparse": e.SparseUncorrelated(noise_std=0.1),
     "swissroll": e.SwissRoll(noise_std=0.1),
 }

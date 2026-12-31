@@ -49,11 +49,11 @@ class Periodic(Generator):
     ```pycon
 
     >>> from startorch.compose import Periodic
-    >>> from startorch.example import Fields
+    >>> from startorch.example import Graph
     >>> from startorch.tensor import Uniform
     >>> Periodic(Uniform(), period=3).generate((2, 7)).shape
     torch.Size([2, 7])
-    >>> Periodic(Fields({"value": Uniform()}), period=3).generate((2, 7))
+    >>> Periodic(Graph({"value": Uniform()}), period=3).generate((2, 7))
     {'value': tensor([[...]])}
 
     ```

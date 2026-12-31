@@ -20,8 +20,8 @@ TEMPLATE = {
             "noise_std": {"_sample_": "log_uniform", "low": 0.01, "high": 1.0},
         },
         {
-            "_target_": "startorch.example.Fields",
-            "generators": {
+            "_target_": "startorch.example.Graph",
+            "nodes": {
                 "value": {
                     "_target_": "startorch.tensor.Normal",
                     "std": {"_sample_": "uniform", "low": 0.5, "high": 1.5},

@@ -3,7 +3,7 @@ graph."""
 
 from __future__ import annotations
 
-__all__ = ["DAG", "Node"]
+__all__ = ["Graph", "Node"]
 
 import heapq
 from collections.abc import Mapping, Sequence
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 
 class Node(Component):
-    r"""Define a node of a ``DAG`` that is computed from other nodes.
+    r"""Define a node of a ``Graph`` that is computed from other nodes.
 
     The values of the parents are given to the operation, in the order
     of ``parents``: an operation of one input receives their
@@ -124,16 +124,17 @@ class Node(Component):
         return output + noise.to(device=output.device, dtype=output.dtype)
 
 
-class DAG(Generator):
-    r"""Implement an example generator that creates the keys of a
+class Graph(Generator):
+    r"""Implement a generator of batches whose keys are the variables of a
     directed acyclic graph.
 
     A node is a tensor generator (a root), called with ``size``, or a
     ``Node``, computed from the values of its parents. The value of a
     parent has the shape ``(*size, d)``: use ``startorch.tensor.Shaped``
     to give a root a feature dimension. The nodes are generated in an
-    order where the parents come first, with ties broken by name, so
-    the order of the mapping does not change the data.
+    order where the parents come first, with ties broken by their
+    position in ``nodes``. Each one has its own random stream, named by
+    its key, so the order of the mapping does not change the data.
 
     A dependency on the previous time step is not supported: it needs a
     sequence generator. A latent key is removed with
@@ -154,10 +155,14 @@ class DAG(Generator):
 
     ```pycon
 
-    >>> from startorch.example import DAG, Node
+    >>> from startorch.example import Graph, Node
     >>> from startorch.op import Affine
-    >>> from startorch.tensor import Normal, Shaped
-    >>> generator = DAG(
+    >>> from startorch.tensor import Normal, Shaped, Uniform
+    >>> # independent keys
+    >>> Graph({"value": Shaped(Uniform(), 3), "time": Uniform()}).keys
+    ('value', 'time')
+    >>> # keys computed from other keys
+    >>> generator = Graph(
     ...     {
     ...         "z": Shaped(Normal(), 4),
     ...         "x": Node(["z"], Affine(4, 8, seed=1), noise=Normal(std=0.1)),
@@ -224,8 +229,8 @@ def _resolve_node(value: object) -> Generator | Node:
 def _sort_nodes(nodes: Mapping[str, Generator | Node]) -> list[str]:
     r"""Sort the names of the nodes so that the parents come first.
 
-    Among the nodes whose parents are sorted, the smallest name comes
-    first.
+    Among the nodes whose parents are sorted, the one that comes first
+    in ``nodes`` comes first.
 
     Args:
         nodes: The nodes by name.
@@ -239,23 +244,25 @@ def _sort_nodes(nodes: Mapping[str, Generator | Node]) -> list[str]:
     parents = {
         name: set(node.parents) if isinstance(node, Node) else set() for name, node in nodes.items()
     }
-    children = {name: [] for name in nodes}
-    for name, names in parents.items():
-        for parent in sorted(names):
+    names = list(nodes)
+    positions = {name: i for i, name in enumerate(names)}
+    children: dict[str, list[str]] = {name: [] for name in names}
+    for name, dependencies in parents.items():
+        for parent in sorted(dependencies):
             if parent not in nodes:
                 msg = f"The parent {parent!r} of {name!r} is not a node"
                 raise ValueError(msg)
             children[parent].append(name)
-    ready = [name for name, names in parents.items() if not names]
+    ready = [positions[name] for name, dependencies in parents.items() if not dependencies]
     heapq.heapify(ready)
     order = []
     while ready:
-        name = heapq.heappop(ready)
+        name = names[heapq.heappop(ready)]
         order.append(name)
         for child in children[name]:
             parents[child].discard(name)
             if not parents[child]:
-                heapq.heappush(ready, child)
+                heapq.heappush(ready, positions[child])
     if len(order) != len(nodes):
         cycle = sorted(set(nodes) - set(order))
         msg = f"The graph has a cycle. The nodes that cannot be sorted are {cycle}"

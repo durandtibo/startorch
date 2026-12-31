@@ -5,7 +5,7 @@ An operation of `startorch.op` computes a new tensor from one or several tensors
 
 ```pycon
 >>> from startorch.compose import Map, Transform
->>> from startorch.example import DAG, Node
+>>> from startorch.example import Graph, Node
 >>> from startorch.op import Abs, Add, Affine
 >>> from startorch.tensor import Normal, Shaped
 >>> from startorch.transformer import Apply
@@ -14,9 +14,9 @@ An operation of `startorch.op` computes a new tensor from one or several tensors
 >>> # on the values of several generators
 >>> total = Map(Add(), [Normal(), 1.0]).generate((4,))
 >>> # on the values of the keys of a batch
->>> batch = Transform(DAG({"a": Normal()}), Apply(Abs(), ["a"], "b")).generate((4,))
+>>> batch = Transform(Graph({"a": Normal()}), Apply(Abs(), ["a"], "b")).generate((4,))
 >>> # in a graph of variables
->>> generator = DAG(
+>>> generator = Graph(
 ...     {"z": Shaped(Normal(), 4), "x": Node(["z"], Affine(4, 8, seed=1), noise=Normal(std=0.1))}
 ... )
 

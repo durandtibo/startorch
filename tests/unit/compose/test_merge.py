@@ -7,7 +7,7 @@ from coola.equality import objects_are_equal
 from startorch import constants as ct
 from startorch.compose import Merge, Vanilla
 from startorch.compose.merge import _merge_by_time
-from startorch.example import Fields
+from startorch.example import Graph
 from startorch.tensor import Shaped, Uniform
 
 ###########################
@@ -195,8 +195,8 @@ def test_merge_by_time_different_keys() -> None:
 def test_merge_different_feature_shapes(feature_size: tuple[int, ...]) -> None:
     generator = Merge(
         [
-            Fields({"time": Shaped(Uniform(), 1), "value": Shaped(Uniform(), 3)}),
-            Fields({"time": Shaped(Uniform(), 1), "value": Shaped(Uniform(), feature_size)}),
+            Graph({"time": Shaped(Uniform(), 1), "value": Shaped(Uniform(), 3)}),
+            Graph({"time": Shaped(Uniform(), 1), "value": Shaped(Uniform(), feature_size)}),
         ]
     )
     with pytest.raises(ValueError, match=r"different feature shapes for 'value'"):
@@ -222,11 +222,11 @@ def test_merge_by_time_incorrect_mask() -> None:
 
 
 def test_merge_different_keys() -> None:
-    generators = [Fields({"time": Uniform()}), Fields({"time": Uniform(), "a": Uniform()})]
+    generators = [Graph({"time": Uniform()}), Graph({"time": Uniform(), "a": Uniform()})]
     with pytest.raises(KeyError, match=r"different keys"):
         Merge(generators)
 
 
 def test_merge_missing_time_key() -> None:
     with pytest.raises(KeyError, match=r"time"):
-        Merge([Fields({"a": Uniform()})])
+        Merge([Graph({"a": Uniform()})])
