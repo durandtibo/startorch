@@ -12,6 +12,8 @@ from startorch import laws, op
 from startorch.core import Apply, Expr, Model, Op
 
 X = laws.Normal(shape=(3, 3))
+SERIES = laws.Normal(shape=(3,), time=True)
+INT_SERIES = laws.Categorical(torch.ones(4), time=True)
 POSITIVE = laws.Uniform(0.1, 0.9, shape=(3, 3))
 LABELS = laws.Categorical(torch.ones(4), shape=(3,))
 
@@ -24,13 +26,13 @@ CASES: list[tuple[Op, list[Expr]]] = [
     (op.Argmax(), [X]),
     (op.Asinh(), [X]),
     (op.Atanh(), [POSITIVE]),
-    (op.BlockMissing(num_blocks=1, length=2), [X]),
+    (op.BlockMissing(num_blocks=1, length=2), [SERIES]),
     (op.Cast("long"), [X]),
     (op.Ceil(), [X]),
     (op.Clamp(min_value=0.0), [LABELS]),
     (op.Cos(), [X]),
     (op.Cosh(), [X]),
-    (op.Cumsum(), [LABELS]),
+    (op.Cumsum(), [INT_SERIES]),
     (op.Div(), [LABELS, LABELS]),
     (op.Exp(), [X]),
     (op.Expm1(), [X]),
@@ -63,7 +65,7 @@ CASES: list[tuple[Op, list[Expr]]] = [
     (op.Sinc(), [X]),
     (op.SineWave(), [X, X, X, X]),
     (op.Sinh(), [X]),
-    (op.Sort(), [LABELS]),
+    (op.Sort(), [INT_SERIES]),
     (op.Sqrt(), [POSITIVE]),
     (op.Sub(), [X, LABELS]),
     (op.Tan(), [X]),
@@ -83,6 +85,10 @@ def make_model(operation: Op, inputs: list[Expr]) -> Model:
     return Model({f"y{i}": output for i, output in enumerate(outputs)})
 
 
+def length_of(model: Model) -> int | None:
+    return 5 if any(var.time for var in model.schema.values()) else None
+
+
 def test_every_operation_has_a_case() -> None:
     public = {
         name
@@ -96,9 +102,9 @@ def test_every_operation_has_a_case() -> None:
 @pytest.mark.parametrize("case", CASES, ids=ids)
 def test_operation_matches_schema(case: tuple[Op, list[Expr]], num_examples: int) -> None:
     model = make_model(*case)
-    batch = model.sample(num_examples, rng=1)
+    batch = model.sample(num_examples, length=length_of(model), rng=1)
     assert [value.shape for value in batch.values()] == [
-        (num_examples, *var.shape) for var in model.schema.values()
+        (num_examples, *([5] if var.time else []), *var.shape) for var in model.schema.values()
     ]
 
 
@@ -106,4 +112,8 @@ def test_operation_matches_schema(case: tuple[Op, list[Expr]], num_examples: int
 def test_operation_configuration(case: tuple[Op, list[Expr]]) -> None:
     model = make_model(*case)
     resolved = Model.resolve(model.to_config())
-    assert objects_are_equal(resolved.sample(3, rng=1), model.sample(3, rng=1), equal_nan=True)
+    assert objects_are_equal(
+        resolved.sample(3, length=length_of(model), rng=1),
+        model.sample(3, length=length_of(model), rng=1),
+        equal_nan=True,
+    )

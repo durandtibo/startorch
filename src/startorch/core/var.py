@@ -24,12 +24,15 @@ class Var:
             ``'bool'``.
         shape: The event shape, the dimensions of the value of one
             example.
+        time: ``True`` if the values have a time axis: their shape is
+            then ``(num_examples, length, *shape)``.
         categories: The number of categories of integer values, such as
             class labels, states and tokens, or ``None``.
 
     Raises:
-        TypeError: if ``shape`` is not a tuple or a list of integers or
-            ``categories`` is not an integer.
+        TypeError: if ``shape`` is not a tuple or a list of integers,
+            ``time`` is not a ``bool`` or ``categories`` is not an
+            integer.
         ValueError: if ``kind`` is not a kind, a dimension is negative,
             ``categories`` is lower than 1 or is given for values that
             are not integers.
@@ -40,13 +43,14 @@ class Var:
 
     >>> from startorch.core import Var
     >>> Var("int", (), categories=3)
-    Var(kind='int', shape=(), categories=3)
+    Var(kind='int', shape=(), time=False, categories=3)
 
     ```
     """
 
     kind: Kind
     shape: tuple[int, ...] = ()
+    time: bool = False
     categories: int | None = None
 
     def __post_init__(self) -> None:
@@ -54,6 +58,7 @@ class Var:
         validate_isinstance(self.shape, (tuple, list), name="shape")
         # the dataclass is frozen
         object.__setattr__(self, "shape", validate_size(self.shape, name="shape"))
+        validate_isinstance(self.time, bool, name="time")
         if self.categories is not None:
             validate_int(self.categories, name="categories")
             validate_ge(self.categories, 1, name="categories")

@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 
 import torch
+from coola.validation import validate_isinstance
 from typing_extensions import override
 
 from startorch.core.expr import Constant, Context, Expr, as_expr
@@ -78,6 +79,8 @@ class Law(Expr, ABC):
     Args:
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
         **parameters: The parameters of the law.
 
     Raises:
@@ -124,9 +127,13 @@ class Law(Expr, ABC):
     r"""The number of dimensions of a parameter that are not event
     dimensions, 0 for the parameters that are not listed."""
 
-    def __init__(self, *, shape: tuple[int, ...] | None = None, **parameters: object) -> None:
+    def __init__(
+        self, *, shape: tuple[int, ...] | None = None, time: bool = False, **parameters: object
+    ) -> None:
         super().__init__()
         self._shape = None if shape is None else validate_size(shape, name="shape")
+        validate_isinstance(time, bool, name="time")
+        self._time = time
         for name in self.parameter_domains:
             setattr(self, f"_{name}", as_expr(parameters[name]))
         self._check_constants()
@@ -148,7 +155,8 @@ class Law(Expr, ABC):
             if var.kind == "bool":
                 msg = f"The parameter `{name}` of {type(self).__qualname__} cannot be boolean"
                 raise TypeError(msg)
-        return Var(self.kind, (*self.event_shape(variables), *self.core_shape(variables)))
+        shape = (*self.event_shape(variables), *self.core_shape(variables))
+        return Var(self.kind, shape, time=self._time)
 
     def core_shape(self, variables: Mapping[str, Var]) -> tuple[int, ...]:
         r"""Get the dimensions of a value that follow the event shape,

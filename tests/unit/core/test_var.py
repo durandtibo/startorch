@@ -10,7 +10,7 @@ from startorch.core import Var
 
 
 def test_var_default() -> None:
-    assert Var("float") == Var("float", (), None)
+    assert Var("float") == Var("float", (), False, None)
 
 
 def test_var_shape_list() -> None:
@@ -51,3 +51,12 @@ def test_var_zero_categories() -> None:
 def test_var_categories_of_floats() -> None:
     with pytest.raises(ValueError, match=r"Only integer values have categories"):
         Var("float", categories=2)
+
+
+def test_var_time() -> None:
+    assert Var("float", time=True).time
+
+
+def test_var_incorrect_time() -> None:
+    with pytest.raises(TypeError, match=r"time"):
+        Var("float", time=1)

@@ -8,7 +8,7 @@ from typing_extensions import override
 
 from startorch.core import Apply, Field, Model, Op, Stream, Var
 from startorch.laws import Normal
-from startorch.op import Abs, Add, Argmax, MissingValues
+from startorch.op import Abs, Add, Argmax, Cumsum, MissingValues
 
 ########################
 #     Tests for Op     #
@@ -213,3 +213,21 @@ def test_apply_output_out_of_range() -> None:
 def test_apply_incorrect_key() -> None:
     with pytest.raises(TypeError, match=r"key"):
         Apply(MissingValues(0.5), [1.0], output=0, key=1)
+
+
+def test_op_over_time() -> None:
+    assert not Abs().over_time
+
+
+def test_op_takes_mask() -> None:
+    assert not Op.takes_mask
+
+
+def test_apply_over_time() -> None:
+    assert Apply(Cumsum(), ["x"]).over_time
+
+
+def test_apply_over_time_needs_time() -> None:
+    expr = Apply(Cumsum(), ["x"])
+    with pytest.raises(ValueError, match=r"Cumsum needs a time axis"):
+        expr.infer({"0": Var("float", (3,))})

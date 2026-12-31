@@ -45,7 +45,10 @@ class Cumsum(Op):
     ```
     """
 
-    min_event_ndim: ClassVar[int] = 1
+    @property
+    @override
+    def over_time(self) -> bool:
+        return True
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
@@ -90,7 +93,7 @@ class Sort(Op):
     ```
     """
 
-    min_event_ndim: ClassVar[int] = 1
+    takes_mask: ClassVar[bool] = True
 
     num_inputs: ClassVar[int | None] = None
 
@@ -98,6 +101,11 @@ class Sort(Op):
         super().__init__()
         validate_isinstance(descending, bool, name="descending")
         self._descending = descending
+
+    @property
+    @override
+    def over_time(self) -> bool:
+        return True
 
     @override
     def check_num_inputs(self, num_inputs: int) -> None:

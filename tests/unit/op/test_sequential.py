@@ -5,8 +5,8 @@ import torch
 from coola.equality import objects_are_equal
 from coola.factory.config import OBJECT_TARGET
 
-from startorch.core import Field, Op, Var
-from startorch.op import Abs, Add, Argmax, Exp, MissingValues, Neg, Sequential, Sub
+from startorch.core import Field, Op, Stream, Var
+from startorch.op import Abs, Add, Argmax, Cumsum, Exp, MissingValues, Neg, Sequential, Sub
 
 ################################
 #     Tests for Sequential     #
@@ -65,3 +65,22 @@ def test_sequential_infer_var() -> None:
 def test_sequential_compute_batch() -> None:
     out = Sequential([Add(), Abs()]).compute_batch([-torch.ones(2), torch.zeros(2, 3)])
     assert objects_are_equal(out, torch.ones(2, 3))
+
+
+def test_sequential_over_time() -> None:
+    assert Sequential([Abs(), Cumsum()]).over_time
+
+
+def test_sequential_not_over_time() -> None:
+    assert not Sequential([Abs()]).over_time
+
+
+def test_sequential_compute_one_steps_as_examples() -> None:
+    op = Sequential([Add(), Cumsum()])
+    out = op.compute_batch([torch.ones(2, 3), torch.ones(2, 3)])
+    assert objects_are_equal(out, torch.tensor([[2.0, 4.0, 6.0], [2.0, 4.0, 6.0]]))
+
+
+def test_sequential_compute_one() -> None:
+    out = Sequential([Abs()])._compute_one(Abs(), [-torch.ones(2)], Stream(1))
+    assert objects_are_equal(out, torch.ones(2))

@@ -7,8 +7,10 @@ from coola.random import make_torch_generator
 
 from startorch import Model
 from startorch.core import Var
+from startorch.core.expr import make_context
 from startorch.core.model import _find_references, _sort_variables, _validate_outputs
 from startorch.laws import Categorical, Normal, Uniform
+from startorch.op import Sort
 
 ###########################
 #     Tests for Model     #
@@ -197,3 +199,64 @@ def test_find_references() -> None:
 def test_sort_variables() -> None:
     variables = make_model()._variables
     assert _sort_variables(variables) == ["x", "s", "y"]
+
+
+def make_series_model() -> Model:
+    return Model({"loc": 1.0, "x": Uniform("loc", 2.0, time=True)})
+
+
+def test_model_sample_length() -> None:
+    batch = make_series_model().sample(2, length=3)
+    assert {key: tuple(value.shape) for key, value in batch.items()} == {
+        "loc": (2,),
+        "x": (2, 3),
+    }
+
+
+def test_model_sample_hidden_time_variable_needs_length() -> None:
+    model = Model({"x": Normal(time=True), "y": 1.0}, outputs=["y"])
+    with pytest.raises(ValueError, match=r"`length` is required"):
+        model.sample(2)
+
+
+def test_model_sample_min_length_padding_is_zero() -> None:
+    batch = make_series_model().sample(20, length=4, min_length=1, rng=1)
+    assert objects_are_equal(batch["x"] != 0, batch["mask"])
+
+
+def test_model_sample_min_length_keeps_static_values() -> None:
+    batch = make_series_model().sample(3, length=4, min_length=0, rng=1)
+    assert objects_are_equal(batch["loc"], torch.ones(3))
+
+
+def test_model_sample_min_length_range() -> None:
+    lengths = make_series_model().sample(200, length=4, min_length=2, rng=1)["mask"].sum(dim=1)
+    assert objects_are_equal(lengths.unique(), torch.tensor([2, 3, 4]))
+
+
+def test_model_sample_min_length_without_time() -> None:
+    with pytest.raises(ValueError, match=r"no variable has a time axis"):
+        Model({"x": Normal()}).sample(2, min_length=1)
+
+
+def test_model_sample_min_length_too_large() -> None:
+    with pytest.raises(ValueError, match=r"min_length"):
+        make_series_model().sample(2, length=3, min_length=4)
+
+
+def test_model_sample_min_length_with_mask_variable() -> None:
+    model = Model({"mask": Normal(time=True)})
+    with pytest.raises(ValueError, match=r"already a variable"):
+        model.sample(2, length=3, min_length=1)
+
+
+def test_model_sample_mask() -> None:
+    model = make_series_model()
+    context = make_context(3, length=2, rng=1, device="cpu")
+    assert objects_are_equal(model._sample_mask(2, context), torch.ones(3, 2, dtype=torch.bool))
+
+
+def test_model_sample_min_length_is_given_to_non_causal_operations() -> None:
+    model = Model({"x": Sort(descending=True)(Uniform(1.0, 2.0, time=True))})
+    batch = model.sample(20, length=4, min_length=1, rng=1)
+    assert objects_are_equal(batch["x"] != 0, batch["mask"])

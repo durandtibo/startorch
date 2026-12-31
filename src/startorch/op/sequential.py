@@ -63,6 +63,11 @@ class Sequential(Op):
     def check_num_inputs(self, num_inputs: int) -> None:
         self._ops[0].check_num_inputs(num_inputs)
 
+    @property
+    @override
+    def over_time(self) -> bool:
+        return any(op.over_time for op in self._ops)
+
     @override
     def infer_var(self, *variables: Var) -> Any:
         output = self._ops[0].infer_var(*variables)
@@ -75,10 +80,28 @@ class Sequential(Op):
         self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
     ) -> Any:
         stream = Stream.from_rng(rng)
-        output = self._ops[0].compute_batch(values, rng=stream.child("0"))
+        output = self._compute_one(self._ops[0], values, stream.child("0"))
         for i, op in enumerate(self._ops[1:], start=1):
-            output = op.compute_batch([output], rng=stream.child(str(i)))
+            output = self._compute_one(op, [output], stream.child(str(i)))
         return output
+
+    def _compute_one(self, op: Op, inputs: Sequence[torch.Tensor], stream: Stream) -> torch.Tensor:
+        r"""Compute the values of one of the operations of an expression.
+
+        Args:
+            op: The operation.
+            inputs: The values of its inputs.
+            stream: The random stream of the operation.
+
+        Returns:
+            The output.
+        """
+        if self.over_time and not op.over_time:
+            # an operation that does not combine the steps receives them as examples
+            size = inputs[0].shape[:2]
+            flat = [value.flatten(0, 1) for value in inputs]
+            return op.compute_batch(flat, rng=stream).unflatten(0, size)
+        return op.compute_batch(inputs, rng=stream)
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:

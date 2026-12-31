@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __all__ = ["Bernoulli", "Categorical", "Permutation"]
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
@@ -33,6 +34,8 @@ class Categorical(Law):
             weight divided by the sum.
         shape: The event shape. ``None`` means the shape of ``weights``
             without its last dimension.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if ``weights`` does not give an expression.
@@ -61,8 +64,9 @@ class Categorical(Law):
         weights: Expr | str | torch.Tensor | dict,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, weights=weights)
+        super().__init__(shape=shape, time=time, weights=weights)
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
@@ -71,7 +75,7 @@ class Categorical(Law):
         if categories < 1:
             msg = "`weights` has to have at least 1 category"
             raise ValueError(msg)
-        return Var("int", var.shape, categories=categories)
+        return Var("int", var.shape, var.time, categories=categories)
 
     @override
     def noise(
@@ -104,6 +108,8 @@ class Bernoulli(Law):
         prob: The probability of 1, in ``[0, 1]``.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if ``prob`` does not give an expression.
@@ -128,12 +134,13 @@ class Bernoulli(Law):
         prob: Expr | str | float | torch.Tensor | list | dict = 0.5,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, prob=prob)
+        super().__init__(shape=shape, time=time, prob=prob)
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
-        return Var("int", super().infer(variables).shape, categories=2)
+        return replace(super().infer(variables), categories=2)
 
     @override
     def noise(
@@ -160,6 +167,8 @@ class Permutation(Law):
     Args:
         size: The number of rows, at least 1.
         shape: The event shape, before the matrix.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if ``size`` is not an integer.
@@ -179,11 +188,13 @@ class Permutation(Law):
 
     domains: ClassVar[dict[str, Domain]] = {}
 
-    def __init__(self, size: int, *, shape: tuple[int, ...] | None = None) -> None:
+    def __init__(
+        self, size: int, *, shape: tuple[int, ...] | None = None, time: bool = False
+    ) -> None:
         validate_int(size, name="size")
         validate_ge(size, 1, name="size")
         self._size = int(size)
-        super().__init__(shape=shape)
+        super().__init__(shape=shape, time=time)
 
     @override
     def core_shape(self, variables: Mapping[str, Var]) -> tuple[int, ...]:

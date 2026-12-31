@@ -15,7 +15,7 @@ from startorch.laws import HalfNormal, LogNormal, Normal
 
 
 def test_normal_repr() -> None:
-    assert repr(Normal()) == "Normal(mean=0.0, std=1.0, shape=None)"
+    assert repr(Normal()) == "Normal(mean=0.0, std=1.0, shape=None, time=False)"
 
 
 def test_normal_sample_moments() -> None:

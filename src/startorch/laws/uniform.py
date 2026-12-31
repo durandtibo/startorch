@@ -26,6 +26,8 @@ class Uniform(Law):
         high: The upper bound, at least ``low``.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -51,8 +53,9 @@ class Uniform(Law):
         high: Expr | str | float | torch.Tensor | dict = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, low=low, high=high)
+        super().__init__(shape=shape, time=time, low=low, high=high)
 
     @override
     def noise(
@@ -85,6 +88,8 @@ class LogUniform(Law):
         high: The upper bound, at least ``low``.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -109,8 +114,9 @@ class LogUniform(Law):
         high: Expr | str | float | torch.Tensor | list | dict,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, low=low, high=high)
+        super().__init__(shape=shape, time=time, low=low, high=high)
 
     @override
     def noise(
@@ -144,6 +150,8 @@ class AsinhUniform(Law):
         high: The upper bound, at least ``low``.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -168,8 +176,9 @@ class AsinhUniform(Law):
         high: Expr | str | float | torch.Tensor | list | dict,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, low=low, high=high)
+        super().__init__(shape=shape, time=time, low=low, high=high)
 
     @override
     def noise(
@@ -206,6 +215,8 @@ class Integer(Law):
             ``low``.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -233,8 +244,9 @@ class Integer(Law):
         high: Expr | str | float | torch.Tensor | list | dict,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, low=low, high=high)
+        super().__init__(shape=shape, time=time, low=low, high=high)
 
     @override
     def noise(

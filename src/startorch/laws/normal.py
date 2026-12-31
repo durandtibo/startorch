@@ -27,6 +27,8 @@ class Normal(Law):
         std: The standard deviation, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -51,8 +53,9 @@ class Normal(Law):
         std: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, mean=mean, std=std)
+        super().__init__(shape=shape, time=time, mean=mean, std=std)
 
     @override
     def noise(
@@ -84,6 +87,8 @@ class HalfNormal(Law):
         std: The standard deviation of the Normal law, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -107,8 +112,9 @@ class HalfNormal(Law):
         std: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, std=std)
+        super().__init__(shape=shape, time=time, std=std)
 
     @override
     def noise(
@@ -145,6 +151,8 @@ class LogNormal(Law):
         std: The standard deviation of the Normal law, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -169,8 +177,9 @@ class LogNormal(Law):
         std: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, mean=mean, std=std)
+        super().__init__(shape=shape, time=time, mean=mean, std=std)
 
     @override
     def noise(

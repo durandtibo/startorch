@@ -126,7 +126,7 @@ class Mixture(Expr):
             msg = f"The components have to have the same event shape (received {shapes})"
             raise ValueError(msg)
         same = all(var.categories == first.categories for var in others)
-        return Var(first.kind, first.shape, first.categories if same else None)
+        return Var(first.kind, first.shape, categories=first.categories if same else None)
 
     @override
     def compute(

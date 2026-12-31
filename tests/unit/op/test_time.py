@@ -129,3 +129,15 @@ def test_validate_time_axis_incorrect(shape: tuple[int, ...]) -> None:
 
 def test_sort_infer_categories() -> None:
     assert Sort().infer_categories(Var("int", (3,), categories=5)) == 5
+
+
+def test_cumsum_over_time() -> None:
+    assert Cumsum().over_time
+
+
+def test_sort_over_time() -> None:
+    assert Sort().over_time
+
+
+def test_sort_takes_mask() -> None:
+    assert Sort.takes_mask

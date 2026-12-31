@@ -3,15 +3,15 @@ are a reference to a variable or a constant."""
 
 from __future__ import annotations
 
-__all__ = ["OPERATORS", "Constant", "Context", "Expr", "Ref", "as_expr", "evaluate"]
+__all__ = ["OPERATORS", "Constant", "Context", "Expr", "Ref", "as_expr", "check_length", "evaluate"]
 
 import numbers
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 import torch
-from coola.validation import validate_int, validate_isinstance
+from coola.validation import validate_ge, validate_int, validate_isinstance
 from typing_extensions import override
 
 from startorch.core.component import Component
@@ -37,6 +37,10 @@ class Context:
         num_examples: The number of examples.
         device: The device of the values.
         stream: The random stream of the call.
+        length: The number of time steps, or ``None`` if no value has a
+            time axis.
+        mask: The padding mask of shape ``(num_examples, length)``, or
+            ``None`` if all the sequences have the same length.
 
     Example usage:
 
@@ -46,7 +50,7 @@ class Context:
     >>> from startorch.core import Stream
     >>> from startorch.core.expr import Context
     >>> Context(num_examples=2, device=torch.device("cpu"), stream=Stream(1))
-    Context(num_examples=2, device=device(type='cpu'), stream=Stream(seed=1, path=()))
+    Context(num_examples=2, device=device(type='cpu'), stream=Stream(seed=1, path=()), length=None, mask=None)
 
     ```
     """
@@ -54,6 +58,8 @@ class Context:
     num_examples: int
     device: torch.device
     stream: Stream
+    length: int | None = None
+    mask: torch.Tensor | None = None
 
 
 class Expr(Component, ABC):
@@ -61,8 +67,11 @@ class Expr(Component, ABC):
     example.
 
     The values of an expression have the shape
-    ``(num_examples, *event)``, where ``event`` is the event shape that
-    ``infer`` gives. An expression reads other expressions, its
+    ``(num_examples, *event)``, or ``(num_examples, length, *event)``
+    if it has a time axis, where ``event`` is the event shape that
+    ``infer`` gives. An expression has a time axis if it declares one or
+    if one of its inputs has one. An input without time axis is then
+    repeated over time. An expression reads other expressions, its
     ``inputs``, so expressions form a tree. A child class implements
     ``infer`` and ``compute``, and ``inputs`` if it reads other
     expressions.
@@ -129,6 +138,13 @@ class Expr(Component, ABC):
         return None
 
     @property
+    def over_time(self) -> bool:
+        r"""``True`` if the expression combines the time steps, so it
+        needs the time axis. The other expressions compute each step on
+        its own: ``compute`` receives the steps as examples."""
+        return False
+
+    @property
     def inputs(self) -> dict[str, Expr]:
         r"""The expressions that this expression reads, by argument
         name."""
@@ -177,6 +193,7 @@ class Expr(Component, ABC):
         self,
         num_examples: int,
         *,
+        length: int | None = None,
         rng: torch.Generator | Stream | int | None = None,
         device: torch.device | str | None = None,
     ) -> torch.Tensor:
@@ -184,18 +201,22 @@ class Expr(Component, ABC):
 
         Args:
             num_examples: The number of examples, at least 0.
+            length: The number of time steps, at least 0. It is required
+                if, and only if, the values have a time axis.
             rng: The source of randomness, see ``Stream.from_rng``.
             device: The device of the values. ``None`` means the device
                 of ``rng`` if it is a ``torch.Generator``, otherwise the
                 default device of ``torch``.
 
         Returns:
-            A new tensor of shape ``(num_examples, *event)``.
+            A new tensor of shape ``(num_examples, *event)``, or
+                ``(num_examples, length, *event)``.
 
         Raises:
-            TypeError: if ``num_examples`` is not an integer or ``rng``
-                is not a source of randomness.
-            ValueError: if ``num_examples`` is negative, or the
+            TypeError: if ``num_examples`` or ``length`` is not an
+                integer or ``rng`` is not a source of randomness.
+            ValueError: if ``num_examples`` or ``length`` is negative,
+                ``length`` does not match the time axis, or the
                 expression refers to a variable of a model.
 
         Example usage:
@@ -208,8 +229,9 @@ class Expr(Component, ABC):
 
         ```
         """
-        context = make_context(num_examples, rng=rng, device=device)
+        context = make_context(num_examples, length=length, rng=rng, device=device)
         variables = infer_tree(self, {})
+        check_length(length, variables[id(self)].time)
         return evaluate(self, {}, variables, context=context, stream=context.stream)[0]
 
     @classmethod
@@ -431,6 +453,7 @@ def unwrap(value: Any) -> Any:
 def make_context(
     num_examples: int,
     *,
+    length: int | None = None,
     rng: torch.Generator | Stream | int | None,
     device: torch.device | str | None,
 ) -> Context:
@@ -438,6 +461,7 @@ def make_context(
 
     Args:
         num_examples: The number of examples.
+        length: The number of time steps, or ``None``.
         rng: The source of randomness.
         device: The requested device, or ``None``.
 
@@ -445,8 +469,8 @@ def make_context(
         The context of the call.
 
     Raises:
-        TypeError: if ``num_examples`` is not an integer.
-        ValueError: if ``num_examples`` is negative.
+        TypeError: if ``num_examples`` or ``length`` is not an integer.
+        ValueError: if ``num_examples`` or ``length`` is negative.
 
     Example usage:
 
@@ -454,7 +478,7 @@ def make_context(
 
     >>> from startorch.core.expr import make_context
     >>> make_context(2, rng=1, device="cpu")
-    Context(num_examples=2, device=device(type='cpu'), stream=Stream(seed=1, path=()))
+    Context(num_examples=2, device=device(type='cpu'), stream=Stream(seed=1, path=()), length=None, mask=None)
 
     ```
     """
@@ -462,7 +486,13 @@ def make_context(
     if num_examples < 0:
         msg = f"`num_examples` has to be non-negative (received {num_examples})"
         raise ValueError(msg)
-    return Context(int(num_examples), resolve_device(rng, device), Stream.from_rng(rng))
+    if length is not None:
+        validate_int(length, name="length")
+        validate_ge(length, 0, name="length")
+        length = int(length)
+    return Context(
+        int(num_examples), resolve_device(rng, device), Stream.from_rng(rng), length=length
+    )
 
 
 def infer_tree(expr: Expr, env: Mapping[str, Var]) -> dict[int, Var]:
@@ -490,7 +520,7 @@ def infer_tree(expr: Expr, env: Mapping[str, Var]) -> dict[int, Var]:
     >>> from startorch.core.expr import infer_tree
     >>> expr = Constant(1.0)
     >>> infer_tree(expr, {})[id(expr)]
-    Var(kind='float', shape=(), categories=None)
+    Var(kind='float', shape=(), time=False, categories=None)
 
     ```
     """
@@ -501,7 +531,10 @@ def infer_tree(expr: Expr, env: Mapping[str, Var]) -> dict[int, Var]:
         if isinstance(node, Ref) and node.name in env:
             var = env[node.name]
         else:
-            var = node.infer({name: visit(child) for name, child in node.inputs.items()})
+            inputs = {name: visit(child) for name, child in node.inputs.items()}
+            var = node.infer(inputs)
+            if any(item.time for item in inputs.values()):
+                var = replace(var, time=True)
         found[id(node)] = var
         return var
 
@@ -569,8 +602,11 @@ def evaluate(
         values[name], inputs[name] = evaluate(
             child, env, variables, context=context, stream=stream.child(name)
         )
-    value = expr.compute(values, inputs, context=context, stream=stream)
-    _check_value(value, var, context.num_examples, expr)
+    if var.time:
+        value = _compute_over_time(expr, values, inputs, context=context, stream=stream)
+    else:
+        value = expr.compute(values, inputs, context=context, stream=stream)
+    _check_value(value, var, context, expr)
     return value, var
 
 
@@ -588,7 +624,83 @@ def _operate(name: str, *inputs: object, **kwargs: Any) -> Expr:
     return OPERATORS[name](**kwargs)(*inputs)
 
 
-def _check_value(value: torch.Tensor, var: Var, num_examples: int, expr: Expr) -> None:
+def check_length(length: int | None, time: bool) -> None:
+    r"""Check that a length is given if, and only if, there is a time
+    axis.
+
+    Args:
+        length: The number of time steps, or ``None``.
+        time: ``True`` if a value has a time axis.
+
+    Raises:
+        ValueError: if the length is missing or useless.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.expr import check_length
+    >>> check_length(5, time=True)
+
+    ```
+    """
+    if time and length is None:
+        msg = "`length` is required: a value has a time axis"
+        raise ValueError(msg)
+    if not time and length is not None:
+        msg = f"`length` cannot be given: no value has a time axis (received {length})"
+        raise ValueError(msg)
+
+
+def _compute_over_time(
+    expr: Expr,
+    values: Mapping[str, torch.Tensor],
+    variables: Mapping[str, Var],
+    *,
+    context: Context,
+    stream: Stream,
+) -> torch.Tensor:
+    r"""Compute the values of an expression with a time axis.
+
+    The inputs without time axis are repeated over time. Then, unless
+    the expression combines the time steps, the steps are computed as
+    examples, so no expression has to handle time.
+
+    Args:
+        expr: The expression.
+        values: The value of each input.
+        variables: The description of each input.
+        context: The context of the call.
+        stream: The random stream of the expression.
+
+    Returns:
+        A tensor of shape ``(num_examples, length, *event)``.
+    """
+    num_examples, length = context.num_examples, context.length
+    if length is None:
+        msg = "`length` is required: a value has a time axis"
+        raise ValueError(msg)
+    aligned = {
+        name: (
+            value
+            if variables[name].time
+            else value.unsqueeze(1).expand(num_examples, length, *value.shape[1:])
+        )
+        for name, value in values.items()
+    }
+    if expr.over_time:
+        return expr.compute(aligned, variables, context=context, stream=stream)
+    num_steps = num_examples * length
+    output = expr.compute(
+        {name: value.reshape(num_steps, *value.shape[2:]) for name, value in aligned.items()},
+        variables,
+        context=replace(context, num_examples=num_steps, length=None, mask=None),
+        stream=stream,
+    )
+    return output.reshape(num_examples, length, *output.shape[1:])
+
+
+def _check_value(value: torch.Tensor, var: Var, context: Context, expr: Expr) -> None:
     r"""Check that the value of an expression matches its description.
 
     Only the data type and the shape are checked, so no value is read
@@ -597,7 +709,7 @@ def _check_value(value: torch.Tensor, var: Var, num_examples: int, expr: Expr) -
     Args:
         value: The value.
         var: The description.
-        num_examples: The number of examples.
+        context: The context of the call.
         expr: The expression, for the error messages.
 
     Raises:
@@ -610,9 +722,11 @@ def _check_value(value: torch.Tensor, var: Var, num_examples: int, expr: Expr) -
             f"(received {value.dtype})"
         )
         raise TypeError(msg)
-    if value.shape != (num_examples, *var.shape):
+    time = (context.length,) if var.time else ()
+    shape = (context.num_examples, *time, *var.shape)
+    if value.shape != shape:
         msg = (
-            f"{type(expr).__qualname__} has to give values of shape "
-            f"{(num_examples, *var.shape)} (received {tuple(value.shape)})"
+            f"{type(expr).__qualname__} has to give values of shape {shape} "
+            f"(received {tuple(value.shape)})"
         )
         raise ValueError(msg)
