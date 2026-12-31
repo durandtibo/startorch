@@ -153,3 +153,7 @@ def test_block_dataset_incorrect_example_size() -> None:
 def test_block_dataset_incorrect_generator() -> None:
     with pytest.raises(TypeError, match=r"ExampleGenerator"):
         BlockDataset(Normal(), num_examples=1)
+
+
+def test_block_dataset_block_size() -> None:
+    assert make_dataset(block_size=3).block_size == 3

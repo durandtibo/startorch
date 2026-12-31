@@ -89,6 +89,11 @@ class BlockDataset(Configurable, Dataset):
         self._seed = int(seed)
         self._cache: tuple[int, dict[str, torch.Tensor]] | None = None
 
+    @property
+    def block_size(self) -> int:
+        r"""The number of examples of a block."""
+        return self._block_size
+
     def __len__(self) -> int:
         return self._num_examples
 
