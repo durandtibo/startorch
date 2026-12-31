@@ -4,6 +4,7 @@ import pytest
 import torch
 
 from startorch.core.field import Field
+from startorch.core.var import Var
 from startorch.op import Atan, Concat, LessEqual, Ndtr, Select, Stack, Sum, Where
 from startorch.op.array import _common_kind, _known_shape
 
@@ -88,6 +89,10 @@ def test_select() -> None:
 
 def test_select_infer() -> None:
     assert Select(0).infer(Field("int", (3, 2))) == Field("int", (3,))
+
+
+def test_select_infer_categories() -> None:
+    assert Select(0).infer_categories(Var("int", (2,), categories=5)) == 5
 
 
 def test_select_infer_unknown_shape() -> None:

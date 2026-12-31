@@ -1,0 +1,22 @@
+r"""Contain the datasets of sequence tasks: a model reads tokens or
+values and has to give the answer."""
+
+from __future__ import annotations
+
+__all__ = [
+    "Adding",
+    "Arithmetic",
+    "Copy",
+    "KeyValueRecall",
+    "NGram",
+    "Parentheses",
+    "Reverse",
+    "SortTask",
+]
+
+from startorch.datasets.sequence.adding import Adding
+from startorch.datasets.sequence.arithmetic import Arithmetic
+from startorch.datasets.sequence.copy import Copy, Reverse, SortTask
+from startorch.datasets.sequence.key_value import KeyValueRecall
+from startorch.datasets.sequence.ngram import NGram
+from startorch.datasets.sequence.parentheses import Parentheses
