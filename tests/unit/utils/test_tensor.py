@@ -8,12 +8,14 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.utils.tensor import (
+    _decode_floats,
     add_gaussian_noise,
     compute_cholesky,
     linear,
     make_tensor,
     shuffle_batch,
     sine_wave,
+    to_data_tensor,
 )
 
 ############################
@@ -164,3 +166,49 @@ def test_make_tensor_scalar() -> None:
 def test_make_tensor_incorrect_dtype() -> None:
     with pytest.raises(TypeError, match=r"Incorrect data type"):
         make_tensor([1], dtype="abc", shape=[1])
+
+
+def test_make_tensor_non_finite_names() -> None:
+    assert objects_are_equal(
+        make_tensor([["inf", "-inf"]], dtype="float32", shape=[1, 2]),
+        torch.tensor([[math.inf, -math.inf]]),
+    )
+
+
+####################################
+#     Tests for _decode_floats     #
+####################################
+
+
+def test_decode_floats() -> None:
+    assert _decode_floats([["inf", 1.0], ["-inf"]]) == [[math.inf, 1.0], [-math.inf]]
+
+
+def test_decode_floats_does_not_modify_input() -> None:
+    data = [["inf"]]
+    _decode_floats(data)
+    assert data == [["inf"]]
+
+
+####################################
+#     Tests for to_data_tensor     #
+####################################
+
+
+def test_to_data_tensor_tensor() -> None:
+    value = torch.ones(2)
+    assert to_data_tensor(value) is value
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [(1.0, torch.tensor(1.0)), ([1, 2], torch.tensor([1, 2])), ([], torch.tensor([]))],
+)
+def test_to_data_tensor_data(data: float | list, expected: torch.Tensor) -> None:
+    assert objects_are_equal(to_data_tensor(data), expected)
+
+
+def test_to_data_tensor_meta_default_device() -> None:
+    with torch.device("meta"):
+        value = to_data_tensor([1.0])
+    assert value.device == torch.device("cpu")

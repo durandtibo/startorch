@@ -3,8 +3,6 @@ sampled from a categorical distribution."""
 
 from __future__ import annotations
 
-from coola.utils.tensor import to_tensor
-
 __all__ = ["Multinomial"]
 
 import math
@@ -15,6 +13,7 @@ import torch
 from startorch.tensor.base import TensorGenerator
 from startorch.utils.device import get_device
 from startorch.utils.mixture import to_probabilities
+from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_ndim
 
 if TYPE_CHECKING:
@@ -55,7 +54,7 @@ class Multinomial(TensorGenerator):
 
     def __init__(self, weights: torch.Tensor | Sequence[float]) -> None:
         super().__init__()
-        self._weights = to_tensor(weights).clone()
+        self._weights = to_data_tensor(weights).clone()
         validate_ndim(self._weights, 1, "weights")
         self._probabilities = to_probabilities(self._weights)
 

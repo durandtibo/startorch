@@ -5,6 +5,7 @@ from __future__ import annotations
 __all__ = ["Configurable"]
 
 import inspect
+import math
 import sys
 from typing import Any, Self
 
@@ -12,10 +13,13 @@ import torch
 from coola.factory import resolve_object
 from coola.formatting.structure import str_indent
 
+from startorch.utils.number import make_float
 from startorch.utils.tensor import make_tensor
 
 # the target of the configuration of a tensor
 _TENSOR_TARGET = "startorch.utils.tensor.make_tensor"
+# the target of the configuration of a float that is not finite
+_FLOAT_TARGET = "startorch.utils.number.make_float"
 
 
 class Configurable:
@@ -79,9 +83,10 @@ class Configurable:
         The configuration has the key ``_target_``, the import path of
         the class, and one key per constructor argument. It contains
         only dictionaries, lists, strings, numbers, booleans and
-        ``None``. A tensor is written with its values, data type and
-        shape, so the configuration of an object with a large tensor is
-        large. The device of a tensor is not kept.
+        ``None``, so it is standard JSON: a float that is not finite is
+        written by its name. A tensor is written with its values, data
+        type and shape, so the configuration of an object with a large
+        tensor is large. The device of a tensor is not kept.
 
         Returns:
             The configuration. ``resolve`` builds an equivalent object
@@ -219,13 +224,13 @@ def _to_config_value(value: Any) -> Any:
         TypeError: if the value cannot be written in a configuration.
     """
     if value is None or isinstance(value, (bool, int, float, str)):
-        return value
+        return _scalar_to_config(value)
     if isinstance(value, Configurable):
         return value.to_config()
     if isinstance(value, torch.Tensor):
         return {
             "_target_": _TENSOR_TARGET,
-            "data": value.tolist(),
+            "data": _encode_tensor_data(value.tolist()),
             "dtype": _to_config_value(value.dtype),
             "shape": list(value.shape),
         }
@@ -239,14 +244,46 @@ def _to_config_value(value: Any) -> Any:
     raise TypeError(msg)
 
 
+def _scalar_to_config(value: float | str | None) -> Any:
+    r"""Convert a scalar argument to its configuration.
+
+    Args:
+        value: A number, a ``bool``, a string or ``None``.
+
+    Returns:
+        The value itself, or the configuration of a float that is not
+            finite, which standard JSON cannot write.
+    """
+    if isinstance(value, float) and not math.isfinite(value):
+        return {"_target_": _FLOAT_TARGET, "value": str(float(value))}
+    return value
+
+
+def _encode_tensor_data(data: Any) -> Any:
+    r"""Write the values of a tensor that are not finite by their name.
+
+    Args:
+        data: The values, as nested lists or a single value.
+
+    Returns:
+        The values, standard JSON.
+    """
+    if isinstance(data, list):
+        return [_encode_tensor_data(item) for item in data]
+    if isinstance(data, float) and not math.isfinite(data):
+        return str(data)
+    return data
+
+
 def _decode_arguments(value: Any) -> Any:
-    r"""Build the tensors written in the arguments of a configuration.
+    r"""Build the tensors and the non-finite floats written in the
+    arguments of a configuration.
 
     Args:
         value: An object or a configuration with the key ``_target_``.
 
     Returns:
-        The configuration with tensors in its arguments, or ``value``
+        The configuration with the values in its arguments, or ``value``
             if it is not a configuration. The input is not modified.
     """
     if not isinstance(value, dict) or "_target_" not in value:
@@ -255,7 +292,8 @@ def _decode_arguments(value: Any) -> Any:
 
 
 def _decode_tensors(value: Any) -> Any:
-    r"""Build the tensors written in a configuration.
+    r"""Build the tensors and the non-finite floats written in a
+    configuration.
 
     The configurations of other objects are not built: their
     constructor arguments are decoded when they are resolved.
@@ -265,12 +303,14 @@ def _decode_tensors(value: Any) -> Any:
             without ``_target_`` are searched recursively.
 
     Returns:
-        The value with tensors instead of their configurations. The
-            input is not modified.
+        The value with tensors and floats instead of their
+            configurations. The input is not modified.
     """
     if isinstance(value, dict):
         if value.get("_target_") == _TENSOR_TARGET:
             return make_tensor(**{key: item for key, item in value.items() if key != "_target_"})
+        if value.get("_target_") == _FLOAT_TARGET:
+            return make_float(value["value"])
         if "_target_" in value:
             return value
         return {key: _decode_tensors(item) for key, item in value.items()}

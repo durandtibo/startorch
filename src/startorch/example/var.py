@@ -13,7 +13,13 @@ from coola.validation import validate_finite, validate_ge, validate_int
 from startorch import constants as ct
 from startorch.example.base import ExampleGenerator
 from startorch.utils.device import get_device
-from startorch.utils.validation import validate_all_finite, validate_ndim, validate_noise_std
+from startorch.utils.tensor import to_data_tensor
+from startorch.utils.validation import (
+    validate_all_finite,
+    validate_ndim,
+    validate_noise_std,
+    validate_stationary,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -30,8 +36,9 @@ class VectorAutoRegressive(ExampleGenerator):
     first ``warmup`` steps are computed and discarded. The key ``value``
     has the shape ``(batch_size, seq_len, num_features)``. ``size`` is
     ``(batch_size, seq_len)``. The time steps are computed one by one in
-    a Python loop. The process diverges if the coefficients are not
-    stationary (an eigenvalue of modulus 1 or more).
+    a Python loop. The coefficients have to give a stationary process:
+    all their eigenvalues have a modulus lower than 1, otherwise the
+    process diverges.
 
     Args:
         coefficients: The matrix of shape
@@ -45,9 +52,10 @@ class VectorAutoRegressive(ExampleGenerator):
     Raises:
         TypeError: if ``noise_std`` is not a number or ``warmup`` is not
             an integer.
-        ValueError: if ``coefficients`` is not a finite square matrix,
-            ``noise_std`` or ``warmup`` is negative, or at generation if
-            ``size`` does not have 2 dimensions.
+        ValueError: if ``coefficients`` is not a finite square matrix
+            of a stationary process, ``noise_std`` or ``warmup`` is
+            negative, or at generation if ``size`` does not have 2
+            dimensions.
 
     Example usage:
 
@@ -71,12 +79,13 @@ class VectorAutoRegressive(ExampleGenerator):
         warmup: int = 100,
     ) -> None:
         super().__init__()
-        matrix = torch.as_tensor(coefficients, dtype=torch.float32).cpu().clone()
+        matrix = to_data_tensor(coefficients).to(dtype=torch.float32, device="cpu", copy=True)
         validate_ndim(matrix, 2, "coefficients")
         if matrix.shape[0] != matrix.shape[1]:
             msg = f"`coefficients` has to be a square matrix (received {tuple(matrix.shape)})"
             raise ValueError(msg)
         validate_all_finite(matrix, "coefficients")
+        validate_stationary(matrix, "coefficients")
         validate_finite(noise_std, name="noise_std")
         validate_int(warmup, name="warmup")
         validate_ge(warmup, 0, name="warmup")

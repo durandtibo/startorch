@@ -3,7 +3,6 @@ uncorrelated features."""
 
 from __future__ import annotations
 
-from coola.utils.tensor import to_tensor
 from coola.validation import validate_finite, validate_ge, validate_int, validate_range
 
 __all__ = ["LinearRegression", "make_uniform_linear_regression"]
@@ -17,7 +16,7 @@ from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.number import to_python_number
-from startorch.utils.tensor import add_gaussian_noise
+from startorch.utils.tensor import add_gaussian_noise, to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim, validate_noise_std
 
 if TYPE_CHECKING:
@@ -83,7 +82,7 @@ class LinearRegression(FlatExampleGenerator):
         noise_std: float = 0.0,
     ) -> None:
         super().__init__()
-        self._weights = to_tensor(weights).clone()
+        self._weights = to_data_tensor(weights).clone()
         validate_ndim(self._weights, 1, "weights")
         validate_all_finite(self._weights, "weights")
         validate_finite(bias, name="bias")

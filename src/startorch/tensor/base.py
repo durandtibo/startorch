@@ -33,11 +33,11 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar, Self, overload
 
 import torch
-from coola.utils.tensor import to_tensor
 from coola.validation import validate_isinstance
 
 from startorch.base import Configurable
 from startorch.utils.device import get_device
+from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -305,7 +305,7 @@ class BoundedGenerator(TensorGenerator):
         self._parameters = tuple(parameters)
         self._min_value, self._max_value = resolve_bounds(min_value, max_value)
         if self._positive and isinstance(self._max_value, Full):
-            validate_positive(torch.as_tensor(self._max_value._value), "max_value")
+            validate_positive(torch.as_tensor(self._max_value._value, device="cpu"), "max_value")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         parameters = [sample_float(parameter, size, rng) for parameter in self._parameters]
@@ -347,7 +347,7 @@ def resolve_parameter(value: object, name: str, *, positive: bool = False) -> Te
     """
     generator = TensorGenerator.resolve(value)
     if isinstance(generator, Full):
-        tensor = torch.as_tensor(generator._value)
+        tensor = torch.as_tensor(generator._value, device="cpu")
         if positive:
             validate_positive(tensor, name)
         validate_all_finite(tensor, name)
@@ -386,7 +386,7 @@ def resolve_probability(value: object, name: str, *, positive: bool = False) -> 
     """
     generator = resolve_parameter(value, name, positive=positive)
     if isinstance(generator, Full):
-        validate_probability(torch.as_tensor(generator._value), name)
+        validate_probability(torch.as_tensor(generator._value, device="cpu"), name)
     return generator
 
 
@@ -431,8 +431,8 @@ def resolve_bounds(
     low = TensorGenerator.resolve_optional(min_value)
     high = TensorGenerator.resolve_optional(max_value)
     validate_ordered(
-        torch.as_tensor(low._value if isinstance(low, Full) else -math.inf),
-        torch.as_tensor(high._value if isinstance(high, Full) else math.inf),
+        torch.as_tensor(low._value if isinstance(low, Full) else -math.inf, device="cpu"),
+        torch.as_tensor(high._value if isinstance(high, Full) else math.inf, device="cpu"),
         min_name,
         max_name,
     )
@@ -470,7 +470,7 @@ def resolve_data(
     ```
     """
     if isinstance(value, (torch.Tensor, list, tuple)):
-        data = to_tensor(value)
+        data = to_data_tensor(value)
         if not data.is_floating_point():
             data = data.to(torch.get_default_dtype())
         return data.clone()
@@ -508,7 +508,7 @@ def resolve_int(value: object, name: str, *, low: int) -> TensorGenerator:
     """
     generator = TensorGenerator.resolve(value)
     if isinstance(generator, Full):
-        validate_integer(torch.as_tensor(generator._value), name, low=low)
+        validate_integer(torch.as_tensor(generator._value, device="cpu"), name, low=low)
     return generator
 
 

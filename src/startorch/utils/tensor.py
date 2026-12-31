@@ -9,14 +9,17 @@ __all__ = [
     "make_tensor",
     "shuffle_batch",
     "sine_wave",
+    "to_data_tensor",
 ]
 
 import math
 from typing import Any
 
 import torch
+from coola.utils.tensor import to_tensor
 
 from startorch.utils.device import get_device
+from startorch.utils.number import make_float
 from startorch.utils.validation import resolve_dtype, validate_all_finite
 
 
@@ -191,7 +194,8 @@ def make_tensor(data: Any, dtype: str, shape: list[int]) -> torch.Tensor:
     a configuration.
 
     Args:
-        data: The values, as nested lists or a number.
+        data: The values, as nested lists or a number. A non-finite
+            value can be written as its name, such as ``"nan"``.
         dtype: The name of the data type, such as ``"float64"``.
         shape: The shape, which is needed for tensors without values.
 
@@ -211,4 +215,47 @@ def make_tensor(data: Any, dtype: str, shape: list[int]) -> torch.Tensor:
 
     ```
     """
-    return torch.tensor(data, dtype=resolve_dtype(dtype), device="cpu").reshape(shape)
+    values = _decode_floats(data)
+    return torch.tensor(values, dtype=resolve_dtype(dtype), device="cpu").reshape(shape)
+
+
+def _decode_floats(data: Any) -> Any:
+    r"""Replace the names of floats by the floats in nested lists.
+
+    Args:
+        data: The values, as nested lists or a single value.
+
+    Returns:
+        The values without names. The input is not modified.
+    """
+    if isinstance(data, list):
+        return [_decode_floats(item) for item in data]
+    return make_float(data) if isinstance(data, str) else data
+
+
+def to_data_tensor(data: Any) -> torch.Tensor:
+    r"""Convert stored data, such as weights, to a tensor.
+
+    Data that is not a tensor is put on the CPU, so that an object can be
+    built under any default device of ``torch``.
+
+    Args:
+        data: A tensor, a number, nested lists or a NumPy array.
+
+    Returns:
+        The tensor. A tensor is returned as is, so it keeps its device.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.utils.tensor import to_data_tensor
+    >>> to_data_tensor([1, 2])
+    tensor([1, 2])
+
+    ```
+    """
+    if isinstance(data, torch.Tensor):
+        return data
+    with torch.device("cpu"):
+        return to_tensor(data)

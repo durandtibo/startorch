@@ -2,7 +2,6 @@ r"""Contain the example generator that mixes several generators."""
 
 from __future__ import annotations
 
-from coola.utils.tensor import to_tensor
 from coola.validation import validate_not_empty
 
 __all__ = ["Choice"]
@@ -11,6 +10,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from startorch.example.base import ExampleGenerator
 from startorch.utils.mixture import combine_rows, sample_rows, to_probabilities
+from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -67,7 +67,7 @@ class Choice(ExampleGenerator):
         super().__init__()
         validate_not_empty(generators, name="generators")
         self._generators = tuple(ExampleGenerator.resolve(generator) for generator in generators)
-        self._weights = None if weights is None else to_tensor(weights).clone()
+        self._weights = None if weights is None else to_data_tensor(weights).clone()
         self._probabilities = to_probabilities(self._weights, len(self._generators))
 
     def _generate(
