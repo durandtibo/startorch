@@ -473,9 +473,11 @@ class Constant(Expr):
     Args:
         value: A number, a ``bool`` or a tensor. The shape of a tensor
             is the event shape. A tensor is copied.
+        time: If ``True``, the expression has a time axis, and the value
+            is the one of all the steps.
 
     Raises:
-        TypeError: if ``value`` is not a number or a tensor.
+        TypeError: if ``value`` is not a number or a tensor, or\n            ``time`` is not a boolean.
 
     Example usage:
 
@@ -490,8 +492,12 @@ class Constant(Expr):
     ```
     """
 
-    def __init__(self, value: bool | float | numbers.Real | torch.Tensor) -> None:
+    def __init__(
+        self, value: bool | float | numbers.Real | torch.Tensor, *, time: bool = False
+    ) -> None:
         super().__init__()
+        validate_isinstance(time, bool, name="time")
+        self._time = time
         validate_isinstance(value, (numbers.Real, torch.Tensor), name="value")
         if isinstance(value, torch.Tensor):
             self._value = value.detach().clone()
@@ -507,12 +513,12 @@ class Constant(Expr):
 
     @override
     def _get_repr_args(self) -> dict[str, Any]:
-        return {"value": self._value}
+        return {"value": self._value, "time": self._time}
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         value = self.tensor
-        return Var(kind_of(value.dtype), tuple(value.shape))
+        return Var(kind_of(value.dtype), tuple(value.shape), time=self._time)
 
     @override
     def compute(
@@ -548,7 +554,7 @@ def as_expr(value: object) -> Expr:
 
     >>> from startorch.core.expr import as_expr
     >>> as_expr(2.0)
-    Constant(value=2.0)
+    Constant(value=2.0, time=False)
 
     ```
     """
@@ -747,7 +753,7 @@ def evaluate(
         value = expr.compute_over_time(values, inputs, context=context, stream=stream)
     else:
         value = expr.compute(values, inputs, context=context, stream=stream)
-    _check_value(value, var, context, expr)
+    check_value(value, var, context, expr)
     return value, var
 
 
@@ -924,7 +930,7 @@ def compile_tree(
     return function
 
 
-def _check_value(value: torch.Tensor, var: Var, context: Context, expr: Expr) -> None:
+def check_value(value: torch.Tensor, var: Var, context: Context, expr: Expr) -> None:
     r"""Check that the value of an expression matches its description.
 
     Only the data type and the shape are checked, so no value is read

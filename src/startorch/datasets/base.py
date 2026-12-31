@@ -84,4 +84,5 @@ def add_noise(value: Expr, noise_std: float, shape: tuple[int, ...] = ()) -> Exp
     """
     if noise_std == 0:
         return value
-    return value + float(noise_std) * Normal(shape=shape)
+    # a law, so that the model has a density
+    return Normal(mean=value, std=float(noise_std), shape=shape)

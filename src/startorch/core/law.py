@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __all__ = ["Law", "RejectionLaw", "Truncation"]
 
+import math
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 
@@ -11,7 +12,7 @@ import torch
 from coola.validation import validate_isinstance
 from typing_extensions import override
 
-from startorch.core.expr import Constant, Context, Expr, as_expr
+from startorch.core.expr import Constant, Context, Expr, as_expr, repeat_over_time
 from startorch.core.var import Var
 from startorch.utils.validation import validate_size
 
@@ -274,6 +275,68 @@ class Law(Expr, ABC):
         ]
         generator = context.generator(stream)
         return lambda _: self.draw(shape, parameters, generator=generator, device=context.device)
+
+    def log_density(
+        self,
+        value: torch.Tensor,
+        values: Mapping[str, torch.Tensor],
+        variables: Mapping[str, Var],
+        *,
+        context: Context,
+    ) -> torch.Tensor:
+        r"""Compute the log density of values from the values of the
+        parameters.
+
+        Args:
+            value: The values, of shape ``(num_examples, *event)``, or
+                ``(num_examples, length, *event)`` if the context has a
+                length.
+            values: The value of each parameter, by name.
+            variables: The description of each parameter.
+            context: The context of the call. Its ``length`` is ``None``
+                if the values have no time axis.
+
+        Returns:
+            The log densities, of shape ``(num_examples, ...)``.
+
+        Raises:
+            NotImplementedError: if the law has no density.
+            ValueError: if a parameter is not valid.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch.core import Stream, Var
+        >>> from startorch.core.expr import Context
+        >>> from startorch.laws import Uniform
+        >>> Uniform(0.0, 2.0).log_density(
+        ...     torch.tensor([1.0]),
+        ...     {"low": torch.tensor([0.0]), "high": torch.tensor([2.0])},
+        ...     {"low": Var("float"), "high": Var("float")},
+        ...     context=Context(1, torch.device("cpu"), Stream(1)),
+        ... )
+        tensor([-0.6931])
+
+        ```
+        """
+        event = self.event_shape(variables)
+        leading = value.shape[:1]
+        if context.length is not None:
+            leading = value.shape[:2]
+            aligned = repeat_over_time(values, variables, context)
+            values = {
+                name: item.reshape(math.prod(leading), *item.shape[2:])
+                for name, item in aligned.values.items()
+            }
+            value = value.reshape(math.prod(leading), *value.shape[2:])
+        parameters = [
+            self.cast(self._align(name, values[name], event)) for name in self.parameter_domains
+        ]
+        self._check_values(parameters)
+        output = self.log_prob(value, *parameters)
+        return output.reshape(*leading, *output.shape[1:])
 
     def cast(self, value: torch.Tensor) -> torch.Tensor:
         r"""Convert the value of a parameter to the data type that the law

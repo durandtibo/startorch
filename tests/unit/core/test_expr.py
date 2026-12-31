@@ -205,7 +205,7 @@ def test_constant_infer(value: object, expected: Var) -> None:
 
 
 def test_constant_repr() -> None:
-    assert repr(Constant(2.0)) == "Constant(value=2.0)"
+    assert repr(Constant(2.0)) == "Constant(value=2.0, time=False)"
 
 
 def test_constant_incorrect_value() -> None:
@@ -219,7 +219,7 @@ def test_constant_incorrect_value() -> None:
 
 
 def test_as_expr() -> None:
-    assert repr(as_expr(2.0)) == "Constant(value=2.0)"
+    assert repr(as_expr(2.0)) == "Constant(value=2.0, time=False)"
 
 
 ############################
@@ -454,3 +454,12 @@ def test_compile_tree_draws_new_values_in_a_loop() -> None:
 def test_expr_input_context_is_the_context() -> None:
     context = make_context(2, length=3, rng=1, device="cpu")
     assert Constant(torch.tensor(1.0)).input_context(context) is context
+
+
+def test_constant_time() -> None:
+    assert Constant(1.0, time=True).sample(2, length=2).tolist() == [[1.0, 1.0], [1.0, 1.0]]
+
+
+def test_constant_incorrect_time() -> None:
+    with pytest.raises(TypeError, match=r"time"):
+        Constant(1.0, time=1)

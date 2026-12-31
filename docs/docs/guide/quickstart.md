@@ -60,6 +60,29 @@ Var(kind='float', shape=(8,), time=False, categories=None)
 
 ```
 
+## Querying a model
+
+`do` sets variables and `update` changes them after they are computed, for example to corrupt
+them. With the same `rng`, the models share the noise, so they give paired data.
+
+```pycon
+>>> from startorch.op import Quantize
+>>> model = Model({"x": Normal(), "y": Normal(mean="x", std=0.1)})
+>>> factual = model.sample(256, rng=7)
+>>> counterfactual = model.do(x=1.0).sample(256, rng=7)
+>>> noisy = model.update(x=Quantize(step=0.5)("x")).sample(256, rng=7)
+
+```
+
+`log_prob` gives the log density of examples when the random variables are laws, and
+`keep="all"` returns the latent variables too.
+
+```pycon
+>>> model.log_prob(model.sample(4, rng=1, keep="all")).shape
+torch.Size([4])
+
+```
+
 ## Datasets
 
 The ready-made datasets are models, in `startorch.datasets.tabular`,

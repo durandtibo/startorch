@@ -9,6 +9,7 @@ from typing_extensions import override
 
 from startorch.core import Law, Model, RejectionLaw, Stream, Truncation, Var
 from startorch.core.expr import Context
+from startorch.laws import Uniform
 from startorch.utils.domain import REAL, Domain
 from startorch.utils.standard import NORMAL
 
@@ -220,3 +221,29 @@ def test_law_prepare_generated_parameters() -> None:
         {"loc": Var("float")}, context=Context(3, CPU, Stream(1)), stream=Stream(1)
     )
     assert function({"loc": torch.zeros(3)}).shape == (3,)
+
+
+#################################
+#     Tests for log_density     #
+#################################
+
+
+def test_law_log_density() -> None:
+    law = Uniform(0.0, 2.0, time=True)
+    density = law.log_density(
+        torch.ones(1, 2),
+        {"low": torch.zeros(1), "high": torch.full((1,), 2.0)},
+        {"low": Var("float"), "high": Var("float")},
+        context=Context(1, CPU, Stream(1), length=2),
+    )
+    assert density.shape == (1, 2)
+
+
+def test_law_log_density_no_density() -> None:
+    with pytest.raises(NotImplementedError, match=r"Shift has no density"):
+        Shift().log_density(
+            torch.ones(1),
+            {"loc": torch.zeros(1)},
+            {"loc": Var("float")},
+            context=Context(1, CPU, Stream(1)),
+        )
