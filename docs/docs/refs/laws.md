@@ -23,3 +23,5 @@
 ::: startorch.laws.zero_inflated
 
 ::: startorch.laws.von_mises
+
+::: startorch.laws.zipf
