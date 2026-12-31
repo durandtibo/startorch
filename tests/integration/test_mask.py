@@ -1,4 +1,4 @@
-r"""Contract test of the padding mask: every combinator and transformer,
+r"""Contract test of the padding mask: every combinator and corruption,
 given a padded batch, keeps the mask ``True`` on the first steps or
 raises."""
 
@@ -10,11 +10,10 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
-from startorch import compose, tensor, transformer
-from tests.integration.test_smoke import EXAMPLE_TRANSFORMERS, make
+from startorch import compose, op, sequence, tensor
 
 if TYPE_CHECKING:
-    from startorch.core import Generator
+    from startorch.core import Generator, Op
 
 SIZE = (8, 6)
 
@@ -39,8 +38,9 @@ def is_prefix(mask: torch.Tensor) -> bool:
         masked(),
         compose.Choice([masked(), masked()]),
         compose.Merge([masked(), masked()]),
-        compose.Transform(masked(), transformer.Remove(["a"])),
-        compose.Union([masked(), compose.Graph({"c": tensor.Uniform()})]),
+        compose.Graph(sources=[masked()], outputs=["b", "mask"]),
+        compose.Graph({"c": tensor.Uniform()}, sources=[masked()]),
+        compose.Graph({"a": compose.Node(["a"], op.Neg())}, sources=[masked()]),
     ],
     ids=lambda generator: type(generator).__name__,
 )
@@ -60,12 +60,20 @@ def test_periodic_raises_with_mask() -> None:
         compose.Periodic(masked(), period=2)
 
 
-@pytest.mark.parametrize("name", EXAMPLE_TRANSFORMERS)
-def test_transformer_keeps_mask_a_prefix(name: str) -> None:
-    mask = torch.tensor([[True, True, True, True], [True, True, False, False]])
-    data = {"a": torch.ones(2, 4), "b": torch.ones(2, 4), "mask": mask}
-    if name == "transformer.LabelNoise":
-        data["a"] = torch.ones(2, 4, dtype=torch.long)
-    output = make(EXAMPLE_TRANSFORMERS, name).transform(data, rng=make_torch_generator(1))
-    # a transformer that removes the mask keeps no promise on it
-    assert is_prefix(output.get("mask", mask))
+@pytest.mark.parametrize(
+    "operation",
+    [op.MissingValues(1.0), op.Outliers(1.0, 5.0), op.BlockMissing(1, 1), op.Quantize(3.0)],
+    ids=lambda operation: type(operation).__name__,
+)
+def test_corruption_keeps_padding(operation: Op) -> None:
+    extra = ["flag"] if operation.num_outputs == 2 else []
+    graph = compose.Graph({"a": compose.Node(["a"], operation, extra=extra)}, sources=[masked()])
+    batch = graph.generate(SIZE, rng=1)
+    assert torch.equal(batch["a"][~batch["mask"]], batch["b"][~batch["mask"]])
+
+
+@pytest.mark.parametrize("noise", [1.0, sequence.Cumsum(1.0)])
+def test_noise_keeps_padding(noise: float | Generator) -> None:
+    graph = compose.Graph({"a": compose.Node(["a"], op.Add(), noise=noise)}, sources=[masked()])
+    batch = graph.generate(SIZE, rng=1)
+    assert torch.equal(batch["a"][~batch["mask"]], batch["b"][~batch["mask"]])

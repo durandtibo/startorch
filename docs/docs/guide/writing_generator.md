@@ -112,8 +112,3 @@ Two more base classes hold what several generators share:
   law.
 - `startorch.example.tabular.base.NoisyRegression`, for a regression dataset: a child implements
   `_make_data`, which creates the features and the targets without noise.
-
-## Transformers of batches
-
-A transformer of batches subclasses `startorch.core.Transformer` and implements `transform`, which
-does not modify its input. A transformer that adds or removes keys also implements `out_keys`.

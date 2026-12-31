@@ -287,7 +287,6 @@ source_modules = [
   "startorch.random",
   "startorch.sequence",
   "startorch.tensor",
-  "startorch.transformer",
   "startorch.utils",
 ]
 forbidden_modules = ["startorch.testing"]
@@ -306,7 +305,6 @@ forbidden_modules = [
   "startorch.random",
   "startorch.sequence",
   "startorch.tensor",
-  "startorch.transformer",
   "startorch.testing",
 ]
 
@@ -319,8 +317,7 @@ layers = [
   "example | plot",
   "compose",
   "sequence",
-  "tensor | transformer",
-  "op",
+  "tensor | op",
   "core",
   "random",
   "utils",

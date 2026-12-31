@@ -58,6 +58,12 @@ class Map(Generator):
         self._op = Op.resolve(op)
         validate_not_empty(generators, name="generators")
         self._op.check_num_inputs(len(generators))
+        if self._op.num_outputs != 1:
+            msg = (
+                f"`op` has to have one output (received {type(self._op).__qualname__} with "
+                f"{self._op.num_outputs})"
+            )
+            raise ValueError(msg)
         self._generators = tuple(Generator.resolve_tensor(generator) for generator in generators)
         output = self._op.infer(*[as_field(generator.spec) for generator in self._generators])
         self.spec = replace(output, shape=())  # the values have the shape ``size``

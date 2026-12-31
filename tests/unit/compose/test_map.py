@@ -10,7 +10,7 @@ from coola.random import make_torch_generator
 from startorch.compose import Map
 from startorch.core import Field, Full
 from startorch.example.tabular import SwissRoll
-from startorch.op import Abs, Add, Argmax, Div, Exp, SineWave, Sub
+from startorch.op import Abs, Add, Argmax, Div, Exp, MissingValues, SineWave, Sub
 from startorch.sequence import Arange
 from startorch.tensor import Normal
 
@@ -88,3 +88,8 @@ def test_map_infinite_input(value: float) -> None:
 
 def test_map_spec() -> None:
     assert Map(Exp(), [1]).spec == Field("float", ())
+
+
+def test_map_op_with_several_outputs() -> None:
+    with pytest.raises(ValueError, match=r"has to have one output"):
+        Map(MissingValues(0.5), [1.0])

@@ -9,7 +9,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch import compose, example, op, sequence, tensor, transformer
+from startorch import compose, example, op, sequence, tensor
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -31,7 +31,6 @@ GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
     "linear": (lambda: compose.Map(op.Linear(), [tensor.Uniform(), 1.0, 0.0]), (2, 3)),
     "sine-wave": (lambda: compose.Map(op.SineWave(), [tensor.Uniform(), 1.0, 0.0, 1.0]), (2, 3)),
     "choice": (lambda: compose.Choice([tensor.Uniform()]), (2, 3)),
-    "transform": (lambda: compose.Transform(tensor.Uniform(), op.Round()), (2, 3)),
     "dirichlet": (tensor.Dirichlet, (2, 3)),
     "low-rank": (lambda: tensor.LowRank(tensor.Uniform(), rank=2), (2, 3)),
     "multivariate-normal": (tensor.MultivariateNormal, (2, 3)),
@@ -51,12 +50,8 @@ GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
         lambda: compose.Merge([compose.Graph({"time": tensor.Uniform()})]),
         (2, 3, 1),
     ),
-    "union": (lambda: compose.Union([FIELDS]), (2, 3)),
     "example-periodic": (lambda: compose.Periodic(FIELDS, period=2), (2, 3)),
-    "example-transform": (
-        lambda: compose.Transform(FIELDS, transformer.Remove(["z"], missing_ok=True)),
-        (2, 3),
-    ),
+    "example-sources": (lambda: compose.Graph(sources=[FIELDS], outputs=["a"]), (2, 3)),
     "variable-length": (lambda: compose.VariableLength(FIELDS, seq_len=3), (2,)),
     "adding": (example.task.Adding, (2, 4)),
     "anomaly": (lambda: example.tabular.Anomaly(seed=1), (4,)),
@@ -81,23 +76,12 @@ GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
     "swissroll": (example.tabular.SwissRoll, (4,)),
 }
 
-TRANSFORMERS: dict[str, tuple[Callable[[], object], object]] = {
-    "sequential": (
-        lambda: transformer.Sequential([transformer.Outliers("x", rate=0.5, scale=1.0)]),
-        {"x": torch.ones(2, 3)},
-    ),
-    "outliers": (
-        lambda: transformer.Outliers("x", rate=0.5, scale=1.0),
-        {"x": torch.ones(2, 3)},
-    ),
-    "label-noise": (
-        lambda: transformer.LabelNoise("x", num_classes=2, rate=0.5),
-        {"x": torch.ones(2, 3, dtype=torch.long)},
-    ),
-}
-
-
 OPS: dict[str, tuple[Callable[[], Op], torch.Tensor]] = {
+    "outliers": (lambda: op.Outliers(rate=0.5, scale=1.0), torch.ones(2, 3)),
+    "label-noise": (
+        lambda: op.LabelNoise(num_classes=2, rate=0.5),
+        torch.ones(2, 3, dtype=torch.long),
+    ),
     "sequential": (lambda: op.Sequential([op.MaskSquare(1)]), torch.ones(2, 3, 3)),
     "mask-square": (lambda: op.MaskSquare(1), torch.ones(2, 3, 3)),
 }
@@ -114,14 +98,6 @@ def test_generator_consumes_one_draw(name: str) -> None:
     factory, size = GENERATORS[name]
     rng = make_torch_generator(1)
     factory().generate(size, rng=rng)
-    assert objects_are_equal(torch.rand(4, generator=rng), draw_after_seed())
-
-
-@pytest.mark.parametrize("name", TRANSFORMERS)
-def test_transformer_consumes_one_draw(name: str) -> None:
-    factory, data = TRANSFORMERS[name]
-    rng = make_torch_generator(1)
-    factory().transform(data, rng=rng)
     assert objects_are_equal(torch.rand(4, generator=rng), draw_after_seed())
 
 
@@ -180,9 +156,9 @@ def test_add_appended_term() -> None:
     assert objects_are_equal(first, second)
 
 
-def test_union_appended_generator() -> None:
-    first = generate(compose.Union([FIELDS]))
-    second = generate(compose.Union([FIELDS, compose.Graph({"b": tensor.Normal()})]))
+def test_graph_appended_source() -> None:
+    first = generate(compose.Graph(sources=[FIELDS]))
+    second = generate(compose.Graph(sources=[FIELDS, compose.Graph({"b": tensor.Normal()})]))
     assert objects_are_equal(first["a"], second["a"])
 
 

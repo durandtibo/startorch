@@ -27,7 +27,7 @@ randomness draws nothing.
 - A generator returns values on `device` if it is given, else on the device of `rng` if it is a
   `torch.Generator`, else on the default device of `torch`. This includes stored data (`Vanilla`),
   which is moved there.
-- An operation and a transformer return values on the device of their input, and a stochastic one
+- An operation returns values on the device of its input, and a stochastic one
   draws on that device.
 - The classes with random weights (`Affine`, `MLP`, `Classification`, ...), `BlockDataset` and
   the seeded factories have no default seed: you give it.
@@ -42,7 +42,7 @@ randomness draws nothing.
 A composite gives each of its children its own random stream, so the values of a child depend on
 the seed and on its **name** in its parent, not on its siblings. The name is the key (`Graph`,
 a dictionary of `sample_recipe`), the name of the parameter (`mean`, `std`) or the
-position (the terms of `Add`, the generators of `Choice`, the transformers of `Sequential`).
+position (the terms of `Add`, the generators of `Choice`, the operations of `Sequential`).
 Adding, removing or reordering a key, or changing how a parameter is generated, does not change
 the other values. A position is a name too: inserting an item changes the following ones.
 

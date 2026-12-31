@@ -11,15 +11,6 @@ from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch import compose, example, op, random, sequence, tensor
-from startorch.transformer import (
-    AdditiveNoise,
-    BlockMissing,
-    Drift,
-    LabelNoise,
-    MissingValues,
-    Outliers,
-    Quantize,
-)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -143,12 +134,10 @@ def test_random_function_parameters_on_another_device(
 
 
 CORRUPTIONS = {
-    "outliers": lambda: Outliers("x", rate=0.5, scale=2.0),
-    "additive_noise": lambda: AdditiveNoise("x", tensor.Normal()),
-    "quantize": lambda: Quantize("x", step=0.5),
-    "drift": lambda: Drift("x", tensor.Normal()),
-    "missing_values": lambda: MissingValues("x", rate=0.5),
-    "block_missing": lambda: BlockMissing("x", num_blocks=2, length=2),
+    "outliers": lambda: op.Outliers(rate=0.5, scale=2.0),
+    "quantize": lambda: op.Quantize(step=0.5),
+    "missing_values": lambda: op.MissingValues(rate=0.5),
+    "block_missing": lambda: op.BlockMissing(num_blocks=2, length=2),
 }
 
 
@@ -158,18 +147,19 @@ CORRUPTIONS = {
 def test_corruption_keeps_the_device_of_its_input(
     name: str, device: str, rng_device: str | None
 ) -> None:
-    data = {"x": torch.ones(4, 8, device=device)}
+    values = torch.ones(4, 8, device=device)
     rng = None
     if rng_device is not None:
         rng = make_torch_generator(1, device=device if rng_device == "same" else rng_device)
-    out = CORRUPTIONS[name]().transform(data, rng=rng)
-    assert {value.device.type for value in out.values()} == {device}
+    out = CORRUPTIONS[name]().apply(values, rng=rng)
+    out = out if isinstance(out, tuple) else (out,)
+    assert {value.device.type for value in out} == {device}
 
 
 @pytest.mark.parametrize("device", DEVICES)
 def test_label_noise_keeps_the_device_of_its_input(device: str) -> None:
-    data = {"y": torch.zeros(8, dtype=torch.long, device=device)}
-    out = LabelNoise("y", num_classes=3, rate=0.5).transform(
-        data, rng=make_torch_generator(1, device="cpu")
+    labels = torch.zeros(8, dtype=torch.long, device=device)
+    out = op.LabelNoise(num_classes=3, rate=0.5).apply(
+        labels, rng=make_torch_generator(1, device="cpu")
     )
-    assert {value.device.type for value in out.values()} == {device}
+    assert {value.device.type for value in out} == {device}

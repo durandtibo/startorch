@@ -46,10 +46,10 @@ minus half of the variance.
 
 ```pycon
 >>> from startorch.sequence import Cumsum
->>> from startorch.compose import Transform
+>>> from startorch.compose import Map
 >>> from startorch.tensor import Normal
 >>> from startorch.op import Exp
->>> prices = Transform(Cumsum(Normal(mean=0.0005, std=0.02)), Exp())
+>>> prices = Map(Exp(), [Cumsum(Normal(mean=0.0005, std=0.02))])
 >>> bool((prices.generate((4, 100)) > 0).all())
 True
 
@@ -61,25 +61,22 @@ A Markov chain gives the regime of each step, and each regime has its own mean a
 deviation. `Lut` looks them up, and the `Linear` operation computes `std * noise + mean`.
 
 ```pycon
->>> from startorch.compose import Transform
->>> from startorch.compose import Graph
+>>> from startorch.compose import Graph, Node
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Normal
 >>> from startorch.op import Linear, Lut
->>> from startorch.transformer import Apply, Sequential
->>> series = Transform(
-...     Graph({"regime": Markov([[0.95, 0.05], [0.10, 0.90]]), "noise": Normal()}),
-...     Sequential(
-...         [
-...             Apply(Lut([0.0, 3.0]), ["regime"], "mean"),
-...             Apply(Lut([0.5, 2.0]), ["regime"], "std"),
-...             Apply(Linear(), ["noise", "std", "mean"], "value"),
-...         ]
-...     ),
+>>> series = Graph(
+...     {
+...         "regime": Markov([[0.95, 0.05], [0.10, 0.90]]),
+...         "noise": Normal(),
+...         "mean": Node(["regime"], Lut([0.0, 3.0])),
+...         "std": Node(["regime"], Lut([0.5, 2.0])),
+...         "value": Node(["noise", "std", "mean"], Linear()),
+...     }
 ... )
 >>> batch = series.generate((4, 100))
 >>> batch["value"].shape
-torch.Size([4, 100])
+torch.Size([4, 100, 1])
 
 ```
 
@@ -89,20 +86,15 @@ The states are hidden and the observations depend only on the current state. Her
 Gaussian values around its own level. Remove the `state` key to hide it from a model.
 
 ```pycon
->>> from startorch.compose import Transform
->>> from startorch.compose import Graph
+>>> from startorch.compose import Graph, Node
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Normal
 >>> from startorch.op import Lut
->>> from startorch.transformer import AdditiveNoise, Apply, Sequential
->>> series = Transform(
-...     Graph({"state": Markov([[0.8, 0.1, 0.1], [0.1, 0.8, 0.1], [0.1, 0.1, 0.8]])}),
-...     Sequential(
-...         [
-...             Apply(Lut([-4.0, 0.0, 4.0]), ["state"], "observation"),
-...             AdditiveNoise("observation", Normal(std=0.5)),
-...         ]
-...     ),
+>>> series = Graph(
+...     {
+...         "state": Markov([[0.8, 0.1, 0.1], [0.1, 0.8, 0.1], [0.1, 0.1, 0.8]]),
+...         "observation": Node(["state"], Lut([-4.0, 0.0, 4.0]), noise=Normal(std=0.5)),
+...     }
 ... )
 >>> sorted(series.generate((4, 100)))
 ['observation', 'state']
@@ -136,12 +128,11 @@ Four clusters on the corners of a square, where two opposite corners are in the 
 maps the cluster to the class.
 
 ```pycon
->>> from startorch.compose import Transform
+>>> from startorch.compose import Graph, Node
 >>> from startorch.example.tabular import BlobsClassification
 >>> from startorch.op import Lut
->>> from startorch.transformer import Apply
 >>> blobs = BlobsClassification([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]], cluster_std=0.1)
->>> xor = Transform(blobs, Apply(Lut([0, 1, 1, 0]), ["target"], "target", exist_ok=True))
+>>> xor = Graph({"target": Node(["target"], Lut([0, 1, 1, 0]))}, sources=[blobs])
 >>> xor.generate((8,))["target"].unique().tolist()
 [0, 1]
 

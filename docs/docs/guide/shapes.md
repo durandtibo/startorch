@@ -58,16 +58,20 @@ For an example generator, `size` is `(batch_size,)` for tabular data and
 
 Sequences of different lengths are padded to the length of `size`. A `mask` key of shape
 `(batch_size, seq_len)` is `True` on the real steps, which come first. `Merge` puts the padded
-steps after the real ones, and the corruptions neither change nor flag them. A corruption raises
+steps after the real ones, and a node that overwrites a key neither changes nor flags them. It raises
 if a value with 2 dimensions or more does not start with the shape of the mask. `compose.Periodic`
 raises on a batch with a mask, because repeating it would put real steps after padding steps.
 
 ```pycon
 >>> import torch
->>> from startorch.transformer import MissingValues
+>>> from startorch.compose import Graph, Node, Vanilla
+>>> from startorch.op import MissingValues
 >>> from startorch.utils.mask import make_mask
 >>> data = {"x": torch.ones(2, 3), "mask": make_mask(torch.tensor([1, 3]), 3)}
->>> MissingValues("x", rate=1.0).transform(data)["x"]
+>>> generator = Graph(
+...     {"x": Node(["x"], MissingValues(rate=1.0), extra=["missing"])}, sources=[Vanilla(data)]
+... )
+>>> generator.generate((2, 3))["x"]
 tensor([[nan, 1., 1.],
         [nan, nan, nan]])
 

@@ -5,18 +5,17 @@ A time series is an example whose size is `(batch_size, seq_len)`.
 ## Build from tensor generators
 
 ```pycon
->>> from startorch.compose import Union
 >>> from startorch.compose import Graph
 >>> from startorch.sequence import Arange
 >>> from startorch.tensor import Uniform
->>> series = Union([Graph({"value": Uniform()}), Graph({"time": Arange()})])
+>>> series = Graph({"value": Uniform(), "time": Arange()})
 >>> batch = series.generate((2, 5))
 >>> {key: tuple(value.shape) for key, value in batch.items()}
 {'value': (2, 5), 'time': (2, 5)}
 
 ```
 
-`Union` raises a `KeyError` if two generators create the same key.
+A [graph](composing.md) also reads the keys of other generators of batches, given as `sources`.
 
 ## Sequence length, periodicity and merging
 
@@ -35,26 +34,21 @@ torch.Size([2, 10, 1])
 
 ```
 
-## Transform the examples
+## Compute keys from other keys
 
-The transformers of `startorch.transformer` work on the keys of a batch.
+A [`Graph`](composing.md) computes a key from other keys with an operation.
 
 ```pycon
->>> import torch
->>> from startorch.compose import Transform
->>> from startorch.compose import Graph
+>>> from startorch.compose import Graph, Node
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Eye
 >>> from startorch.op import Lut, SampleExponential
->>> from startorch.transformer import Apply, Sequential
->>> events = Transform(
-...     Graph({"action": Markov(Eye(), num_states=3)}),
-...     Sequential(
-...         [
-...             Apply(Lut([1.0, 2.0, 3.0]), ["action"], "rate"),
-...             Apply(SampleExponential(), ["rate"], "time"),
-...         ]
-...     ),
+>>> events = Graph(
+...     {
+...         "action": Markov(Eye(), num_states=3),
+...         "rate": Node(["action"], Lut([1.0, 2.0, 3.0])),
+...         "time": Node(["rate"], SampleExponential()),
+...     }
 ... )
 >>> sorted(events.generate((2, 6)))
 ['action', 'rate', 'time']
@@ -63,39 +57,48 @@ The transformers of `startorch.transformer` work on the keys of a batch.
 
 ## Corrupt the data
 
-The corruptions are transformers of batches, so each one applies to every dataset. `MissingValues`
-sets random values to `nan` and adds the mask of the missing values.
+The corruptions are [operations](operations.md), so each one applies to every dataset. A node of a
+graph that has its own name as parent overwrites the key. `MissingValues` sets random values to
+`nan` and has a second output, the mask of the missing values, named by `extra`.
 
 ```pycon
->>> from startorch.compose import Transform
+>>> from startorch.compose import Graph, Node
 >>> from startorch.example.tabular import Friedman1Regression
->>> from startorch.transformer import MissingValues
->>> generator = Transform(Friedman1Regression(), MissingValues("feature", rate=0.1))
+>>> from startorch.op import MissingValues
+>>> generator = Graph(
+...     {"feature": Node(["feature"], MissingValues(rate=0.1), extra=["feature_missing"])},
+...     sources=[Friedman1Regression()],
+... )
 >>> sorted(generator.generate((8,)))
 ['feature', 'feature_missing', 'target']
 
 ```
 
-The other corruptions are `BlockMissing` (intervals of a time series), `Outliers`, `LabelNoise`,
-`AdditiveNoise` (noise of any tensor generator), `Quantize` (a sensor of finite resolution) and
-`Drift` (a slow change over time). Chain them with `Sequential`.
+The other corruptions are `BlockMissing` (intervals of a time series), `Outliers`, `LabelNoise` and
+`Quantize` (a sensor of finite resolution). Noise is added with `Add` and the `noise` of a node:
+the values of any tensor generator, or their cumulative sum over time for a slow drift.
 
 ```pycon
->>> from startorch.compose import Transform
->>> from startorch.compose import Graph
->>> from startorch.sequence import Arange
+>>> from startorch.compose import Graph, Node
+>>> from startorch.op import Add, Outliers, Quantize, Sequential
+>>> from startorch.sequence import Arange, Cumsum
 >>> from startorch.tensor import Uniform
->>> from startorch.transformer import Drift, Outliers, Quantize, Sequential
->>> sensor = Transform(
-...     Graph({"value": Uniform(), "time": Arange()}),
-...     Sequential(
-...         [Drift("value", 0.01), Outliers("value", rate=0.05, scale=5.0), Quantize("value", 0.1)]
-...     ),
+>>> drifted = Graph(
+...     {"value": Node(["value"], Add(), noise=Cumsum(0.01))},
+...     sources=[Graph({"value": Uniform(), "time": Arange()})],
 ... )
+>>> corrupted = Graph(
+...     {"value": Node(["value"], Outliers(rate=0.05, scale=5.0), extra=["value_outlier"])},
+...     sources=[drifted],
+... )
+>>> sensor = Graph({"value": Node(["value"], Quantize(0.1))}, sources=[corrupted])
 >>> sorted(sensor.generate((4, 100)))
 ['time', 'value', 'value_outlier']
 
 ```
+
+A graph overwrites a key once, so successive corruptions of one key are graphs that read each
+other, or an `op.Sequential` of operations with one output.
 
 ## Datasets
 

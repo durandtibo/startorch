@@ -10,8 +10,6 @@
 
 ::: startorch.core.op
 
-::: startorch.core.transformer
-
 ::: startorch.core.recipe
 
 ::: startorch.core.stream

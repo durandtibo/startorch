@@ -5,7 +5,7 @@ import torch
 from coola.factory.config import OBJECT_TARGET
 
 from startorch.core import Field, Op
-from startorch.op import Abs, Add, Exp, Neg, Sequential, Sub
+from startorch.op import Abs, Add, Exp, MissingValues, Neg, Sequential, Sub
 
 ################################
 #     Tests for Sequential     #
@@ -49,3 +49,8 @@ def test_sequential_empty() -> None:
 )
 def test_sequential_infer(operation: Op, inputs: list[Field], output: Field) -> None:
     assert operation.infer(*inputs) == output
+
+
+def test_sequential_op_with_several_outputs() -> None:
+    with pytest.raises(ValueError, match=r"have to have one output"):
+        Sequential([MissingValues(0.5)])

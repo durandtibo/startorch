@@ -14,7 +14,7 @@ from coola.equality import objects_are_equal
 from coola.factory import OBJECT_TARGET
 
 import startorch
-from startorch import compose, example, op, sequence, tensor, transformer
+from startorch import compose, example, op, sequence, tensor
 from startorch.core import Component, Full, Generator
 from startorch.core.component import (
     _decode_arguments,
@@ -341,7 +341,6 @@ def _make_child(annotation: str) -> Component:
     factories = {
         "Op": op.Round,
         "Generator": tensor.Uniform,
-        "Transformer": partial(transformer.Remove, ["a"]),
     }
     name = next(part.strip() for part in annotation.split("|") if part.strip() in factories)
     return factories[name]()
@@ -371,7 +370,7 @@ def _make_argument(parameter: inspect.Parameter) -> Any:
     }
     if parameter.name == "data" and annotation == "torch.Tensor":
         return torch.ones(2, 3)
-    if not any(name in annotation for name in ("Generator", "Transformer", "Op |")):
+    if not any(name in annotation for name in ("Generator", "Op |")):
         return values.get(parameter.name, "key")
     return _make_children(annotation)
 
@@ -390,24 +389,16 @@ def _make_children(annotation: str) -> Any:
 
 # The arguments that cannot be guessed from the annotations.
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
-    "AdditiveNoise": {"generator": 1.0},
     "Choice": {"generators": [example.tabular.SwissRoll()]},
     "Merge": {"generators": [compose.Graph({"time": tensor.Uniform()})]},
     "Periodic": {"generator": example.task.Copy(), "period": 2},
-    "Transform": {
-        "generator": example.tabular.SwissRoll(),
-        "transformer": transformer.Remove(["target"]),
-    },
-    "Union": {"generators": [example.tabular.SwissRoll()]},
     "VariableLength": {"generator": example.task.Copy(), "seq_len": 2},
     "BlockMissing": {"num_blocks": 1, "length": 2},
     "Cat": {"generators": [tensor.Uniform(), tensor.Uniform()], "changepoints": [1]},
     "Clamp": {"min_value": 0.0},
-    "Apply": {"op": op.Add(), "input_keys": ["a", "b"]},
     "Graph": {"nodes": {"a": tensor.Uniform()}},
     "Node": {"parents": ["a"], "op": op.Affine(1, 1, seed=1)},
     "op.sequential.Sequential": {"ops": [op.Round()]},
-    "Drift": {"generator": 1.0},
     "Affine": {"in_size": 2, "out_size": 2, "seed": 1},
     "LabelNoise": {"num_classes": 3, "rate": 0.5},
     "LowRank": {"factor": torch.ones(3, 2)},
