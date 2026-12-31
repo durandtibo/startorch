@@ -11,6 +11,7 @@ import torch
 from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.mask import make_mask
@@ -88,12 +89,19 @@ class Arithmetic(ExampleGenerator):
             msg = f"`seq_len` has to be at least {required} (received {seq_len})"
             raise ValueError(msg)
         device = get_device(rng)
-        digits = torch.randint(10, (2, batch_size, max_digits), generator=rng, device=device)
+        streams = split(rng, ["digits", "lengths"])
+        digits = torch.randint(
+            10, (2, batch_size, max_digits), generator=streams["digits"], device=device
+        )
         if self._min_digits is None:
             lengths = torch.full((batch_size,), max_digits, device=device)
         else:
             lengths = torch.randint(
-                min_digits, max_digits + 1, (batch_size,), generator=rng, device=device
+                min_digits,
+                max_digits + 1,
+                (batch_size,),
+                generator=streams["lengths"],
+                device=device,
             )
         data = _make_addition(digits[0], digits[1], lengths, seq_len)
         if self._min_digits is not None:

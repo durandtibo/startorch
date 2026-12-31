@@ -10,6 +10,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
+from startorch.core.rng import split
 from startorch.tensor import (
     Cauchy,
     Exponential,
@@ -31,6 +32,7 @@ from startorch.tensor.base import (
     resolve_probability,
     sample_float,
     sample_int,
+    sample_parameters,
 )
 
 #####################################
@@ -353,33 +355,28 @@ def test_tensor_generator_resolve_not_real_number(value: object) -> None:
 
 def test_bounded_generator_calls_the_law() -> None:
     law = Mock(return_value=torch.ones(2))
-    BoundedGenerator(law, [Full(3.0)], min_value=1.0, max_value=None).generate((2,))
+    generator = BoundedGenerator(law, {"rate": Full(3.0)}, min_value=1.0, max_value=None)
+    generator.generate((2,), rng=make_torch_generator(1))
     assert objects_are_equal(
-        (law.call_args.args, law.call_args.kwargs),
-        (
-            (torch.full((2,), 3.0),),
-            {"min_value": torch.ones(2), "max_value": None, "rng": None},
-        ),
+        (law.call_args.args, law.call_args.kwargs["min_value"], law.call_args.kwargs["max_value"]),
+        ((torch.full((2,), 3.0),), torch.ones(2), None),
     )
 
 
-def test_bounded_generator_draw_order() -> None:
-    calls = Mock()
-    calls.parameter.return_value = torch.ones(2)
-    calls.low.return_value = torch.zeros(2)
-    calls.high.return_value = torch.ones(2)
-    calls.law.return_value = torch.ones(2)
-    generators = [Mock(spec=TensorGenerator, generate=calls.parameter)]
-    generator = BoundedGenerator(calls.law, generators, min_value=None, max_value=None)
-    generator._min_value = Mock(spec=TensorGenerator, generate=calls.low)
-    generator._max_value = Mock(spec=TensorGenerator, generate=calls.high)
-    generator.generate((2,))
-    assert [name for name, _, _ in calls.mock_calls] == ["parameter", "low", "high", "law"]
+def test_bounded_generator_law_uses_the_values_stream() -> None:
+    law = Mock(return_value=torch.ones(2))
+    BoundedGenerator(law, {}, min_value=None, max_value=None).generate(
+        (2,), rng=make_torch_generator(1)
+    )
+    expected = split(make_torch_generator(1), ["values"])["values"]
+    assert objects_are_equal(
+        torch.rand(3, generator=law.call_args.kwargs["rng"]), torch.rand(3, generator=expected)
+    )
 
 
 def test_bounded_generator_incorrect_bounds() -> None:
     with pytest.raises(ValueError, match=r"`min_value` that is higher"):
-        BoundedGenerator(Mock(), [], min_value=2.0, max_value=1.0)
+        BoundedGenerator(Mock(), {}, min_value=2.0, max_value=1.0)
 
 
 @pytest.mark.parametrize("cls", [Exponential, HalfCauchy, HalfNormal, LogNormal])
@@ -452,3 +449,37 @@ def test_resolve_data_number() -> None:
 def test_resolve_data_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"TensorGenerator"):
         resolve_data("abc")
+
+
+#######################################
+#     Tests for sample_parameters     #
+#######################################
+
+
+def test_sample_parameters_values() -> None:
+    values, _ = sample_parameters((2,), make_torch_generator(1), a=Full(1), b=None)
+    assert objects_are_equal(values, [torch.ones(2), None])
+
+
+def test_sample_parameters_stream_of_values() -> None:
+    _, rng = sample_parameters((2,), make_torch_generator(1), a=Full(1.0))
+    expected = split(make_torch_generator(1), ["values"])["values"]
+    assert objects_are_equal(torch.rand(3, generator=rng), torch.rand(3, generator=expected))
+
+
+def test_sample_parameters_stream_of_parameter() -> None:
+    (value,), _ = sample_parameters((3,), make_torch_generator(1), a=Uniform())
+    expected = Uniform().generate((3,), rng=split(make_torch_generator(1), ["a"])["a"])
+    assert objects_are_equal(value, expected)
+
+
+def test_sample_parameters_independent_of_other_parameters() -> None:
+    (first, _), _ = sample_parameters((3,), make_torch_generator(1), a=Uniform(), b=Full(1.0))
+    (second, _), _ = sample_parameters((3,), make_torch_generator(1), a=Uniform(), b=Uniform())
+    assert objects_are_equal(first, second)
+
+
+def test_sample_parameters_law_stream_independent_of_parameters() -> None:
+    _, first = sample_parameters((3,), make_torch_generator(1), a=Full(1.0))
+    _, second = sample_parameters((3,), make_torch_generator(1), a=Uniform())
+    assert objects_are_equal(torch.rand(3, generator=first), torch.rand(3, generator=second))

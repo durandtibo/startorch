@@ -7,7 +7,7 @@ __all__ = ["Gamma"]
 from typing import TYPE_CHECKING
 
 from startorch.random import gamma
-from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_float
+from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -56,6 +56,7 @@ class Gamma(TensorGenerator):
         self._rate = resolve_parameter(rate, "rate", positive=True)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        concentration = sample_float(self._concentration, size, rng)
-        rate = sample_float(self._rate, size, rng)
+        (concentration, rate), rng = sample_parameters(
+            size, rng, concentration=self._concentration, rate=self._rate
+        )
         return gamma(concentration, rate, rng=rng)

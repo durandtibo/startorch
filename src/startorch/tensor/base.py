@@ -6,6 +6,7 @@ from __future__ import annotations
 import math
 import numbers
 
+from startorch.core.rng import split
 from startorch.utils.validation import (
     resolve_dtype,
     validate_all_finite,
@@ -27,6 +28,7 @@ __all__ = [
     "resolve_probability",
     "sample_float",
     "sample_int",
+    "sample_parameters",
 ]
 
 from abc import ABC, abstractmethod
@@ -40,7 +42,7 @@ from startorch.utils.device import get_device
 from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from startorch.utils.typing import Size
 
@@ -254,8 +256,9 @@ class BoundedGenerator(TensorGenerator):
     r"""Define the base class of the tensor generators of a law that can
     be truncated to an interval.
 
-    At each call, the parameters are sampled in the order of
-    ``parameters``, then the bounds, then the values of the law. A child
+    At each call, the parameters, the bounds and the values of the law
+    are drawn from separate random streams (``sample_parameters``), so
+    how one of them is generated does not change the others. A child
     class stores its parameters in the attributes of the same names as
     the arguments of its constructor, as ``repr`` needs them. A child
     class of a law that only has positive values sets ``_positive`` to
@@ -265,7 +268,8 @@ class BoundedGenerator(TensorGenerator):
         law: The function that samples the law. It takes the parameters
             and the keyword arguments ``min_value``, ``max_value`` and
             ``rng``.
-        parameters: The generators of the parameters of the law.
+        parameters: The generators of the parameters of the law, by
+            name, in the order of the arguments of ``law``.
         min_value: The optional minimum value, a number, a tensor
             generator or its configuration.
         max_value: The optional maximum value.
@@ -282,7 +286,7 @@ class BoundedGenerator(TensorGenerator):
 
     >>> from startorch.random import exponential
     >>> from startorch.tensor.base import BoundedGenerator, Full
-    >>> generator = BoundedGenerator(exponential, [Full(1.0)], min_value=None, max_value=2.0)
+    >>> generator = BoundedGenerator(exponential, {"rate": Full(1.0)}, min_value=None, max_value=2.0)
     >>> generator.generate((2, 3)).shape
     torch.Size([2, 3])
 
@@ -295,22 +299,22 @@ class BoundedGenerator(TensorGenerator):
     def __init__(
         self,
         law: Callable[..., torch.Tensor],
-        parameters: Sequence[TensorGenerator],
+        parameters: Mapping[str, TensorGenerator],
         *,
         min_value: TensorGenerator | dict | float | None,
         max_value: TensorGenerator | dict | float | None,
     ) -> None:
         super().__init__()
         self._law = law
-        self._parameters = tuple(parameters)
+        self._parameters = dict(parameters)
         self._min_value, self._max_value = resolve_bounds(min_value, max_value)
         if self._positive and isinstance(self._max_value, Full):
             validate_positive(torch.as_tensor(self._max_value._value, device="cpu"), "max_value")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        parameters = [sample_float(parameter, size, rng) for parameter in self._parameters]
-        min_value = sample_float(self._min_value, size, rng)
-        max_value = sample_float(self._max_value, size, rng)
+        (*parameters, min_value, max_value), rng = sample_parameters(
+            size, rng, **self._parameters, min_value=self._min_value, max_value=self._max_value
+        )
         return self._law(*parameters, min_value=min_value, max_value=max_value, rng=rng)
 
 
@@ -590,3 +594,62 @@ def sample_int(
     value = generator.generate((1,), rng=rng)
     validate_integer(value, name, low=low)
     return int(value.item())
+
+
+@overload
+def sample_parameters(
+    size: Size, rng: torch.Generator | None, **parameters: TensorGenerator
+) -> tuple[Sequence[torch.Tensor], torch.Generator]: ...
+
+
+@overload
+def sample_parameters(
+    size: Size, rng: torch.Generator | None, **parameters: TensorGenerator | None
+) -> tuple[Sequence[torch.Tensor | None], torch.Generator]: ...
+
+
+def sample_parameters(
+    size: Size, rng: torch.Generator | None, **parameters: TensorGenerator | None
+) -> tuple[Sequence[torch.Tensor | None], torch.Generator]:
+    r"""Sample the parameters of a law, each from its own random stream.
+
+    The stream of a parameter is named by its keyword argument, so the
+    values of a parameter, and the values of the law, do not depend on
+    how the other parameters are generated.
+
+    Args:
+        size: The shape of the parameters.
+        rng: An optional random number generator. One integer is drawn
+            from it.
+        **parameters: The generator of each parameter, or ``None``. The
+            name ``values`` is reserved.
+
+    Returns:
+        The values of the parameters, in the order of the arguments
+            (``None`` for a ``None`` generator), with the default
+            floating data type, and the random number generator of the
+            values of the law.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.tensor.base import Full, sample_parameters
+    >>> (mean, std), rng = sample_parameters((3,), None, mean=Full(1.0), std=None)
+    >>> mean
+    tensor([1., 1., 1.])
+
+    ```
+    """
+    # ``Full`` draws no random number, so it does not need a stream.
+    names = [
+        name
+        for name, generator in parameters.items()
+        if generator is not None and not isinstance(generator, Full)
+    ]
+    streams = split(rng, [*names, "values"])
+    values = [
+        sample_float(generator, size, streams.get(name, rng))
+        for name, generator in parameters.items()
+    ]
+    return values, streams["values"]

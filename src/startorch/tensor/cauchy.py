@@ -53,7 +53,12 @@ class Cauchy(BoundedGenerator):
     ) -> None:
         self._loc = resolve_parameter(loc, "loc")
         self._scale = resolve_parameter(scale, "scale", positive=True)
-        super().__init__(cauchy, (self._loc, self._scale), min_value=min_value, max_value=max_value)
+        super().__init__(
+            cauchy,
+            {"loc": self._loc, "scale": self._scale},
+            min_value=min_value,
+            max_value=max_value,
+        )
 
 
 class HalfCauchy(BoundedGenerator):
@@ -95,4 +100,6 @@ class HalfCauchy(BoundedGenerator):
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
         self._scale = resolve_parameter(scale, "scale", positive=True)
-        super().__init__(half_cauchy, (self._scale,), min_value=min_value, max_value=max_value)
+        super().__init__(
+            half_cauchy, {"scale": self._scale}, min_value=min_value, max_value=max_value
+        )

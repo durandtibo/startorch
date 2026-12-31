@@ -7,6 +7,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
+from startorch.core import split
 from startorch.tensor import Dirichlet, Full, LowRank, MultivariateNormal, Uniform
 from startorch.tensor.multivariate import _resolve_mean, _sample_mean
 
@@ -26,12 +27,13 @@ def test_multivariate_normal_generate_shape(size: tuple[int, ...]) -> None:
 
 def test_multivariate_normal_generate_default_is_standard_normal() -> None:
     values = MultivariateNormal().generate((4, 3), rng=make_torch_generator(1))
-    assert objects_are_equal(values, torch.randn(4, 3, generator=make_torch_generator(1)))
+    expected = torch.randn(4, 3, generator=split(make_torch_generator(1), ["values"])["values"])
+    assert objects_are_equal(values, expected)
 
 
 def test_multivariate_normal_generate_mean_and_covariance() -> None:
     generator = MultivariateNormal([1.0, 2.0], [[4.0, 0.0], [0.0, 9.0]])
-    noise = torch.randn(5, 2, generator=make_torch_generator(1))
+    noise = torch.randn(5, 2, generator=split(make_torch_generator(1), ["values"])["values"])
     assert generator.generate((5, 2), rng=make_torch_generator(1)).allclose(
         noise * torch.tensor([2.0, 3.0]) + torch.tensor([1.0, 2.0])
     )
@@ -205,7 +207,7 @@ def test_low_rank_generate_noise_fills_the_space() -> None:
 
 def test_low_rank_generate_data_and_mean() -> None:
     generator = LowRank([[1.0], [2.0]], mean=[10.0, 20.0])
-    latent = torch.randn(4, 1, generator=make_torch_generator(1))
+    latent = torch.randn(4, 1, generator=split(make_torch_generator(1), ["values"])["values"])
     values = generator.generate((4, 2), rng=make_torch_generator(1))
     assert values.allclose(latent * torch.tensor([1.0, 2.0]) + torch.tensor([10.0, 20.0]))
 

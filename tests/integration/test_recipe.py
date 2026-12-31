@@ -4,8 +4,8 @@ import pytest
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
+from startorch.core import sample_recipe
 from startorch.example import ExampleGenerator
-from startorch.utils.recipe import sample_recipe
 
 ########################################
 #     Integration tests of recipes     #

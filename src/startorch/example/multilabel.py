@@ -12,6 +12,7 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
 
@@ -82,7 +83,12 @@ class MultiLabel(FlatExampleGenerator):
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
         device = get_device(rng)
-        features = torch.randn(num_examples, self._feature_size, generator=rng, device=device)
+        streams = split(rng, ["features", "target"])
+        features = torch.randn(
+            num_examples, self._feature_size, generator=streams["features"], device=device
+        )
         logits = features @ self._weights.to(features) + self._bias.to(features)
-        uniform = torch.rand(num_examples, self._num_labels, generator=rng, device=device)
+        uniform = torch.rand(
+            num_examples, self._num_labels, generator=streams["target"], device=device
+        )
         return {ct.TARGET: (uniform < logits.sigmoid()).long(), ct.FEATURE: features}

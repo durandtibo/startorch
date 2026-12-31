@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, ClassVar
 import torch
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 from startorch.utils.device import get_device
 
@@ -50,8 +51,9 @@ class Adding(ExampleGenerator):
             raise ValueError(msg)
         batch_size, seq_len = size
         device = get_device(rng)
-        values = torch.rand(batch_size, seq_len, generator=rng, device=device)
-        uniform = torch.rand(batch_size, 2, generator=rng, device=device)
+        streams = split(rng, ["values", "positions"])
+        values = torch.rand(batch_size, seq_len, generator=streams["values"], device=device)
+        uniform = torch.rand(batch_size, 2, generator=streams["positions"], device=device)
         half = seq_len // 2
         lengths = uniform.new_tensor([half, seq_len - half])
         positions = (uniform * lengths).long() + torch.tensor([0, half], device=device)

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import torch
 
+from startorch.core.rng import split
 from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import Full, TensorGenerator, resolve_int, sample_int
 
@@ -22,8 +23,8 @@ class Cat(SequenceGenerator):
     r"""Implement a sequence generator that concatenates over time the
     segments of several generators.
 
-    The change points are drawn first, once per call, and shared by the
-    whole batch. The segment ``i`` ends at the change point ``i``, which
+    The change points are drawn once per call and shared by the whole
+    batch. The segment ``i`` ends at the change point ``i``, which
     has to be between the previous change point and ``seq_len``.
 
     Args:
@@ -75,10 +76,13 @@ class Cat(SequenceGenerator):
             raise ValueError(msg)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+        point_names = [f"changepoints.{i}" for i in range(len(self._changepoints))]
+        names = [f"generators.{i}" for i in range(len(self._generators))]
+        streams = split(rng, [*point_names, *names])
         ends = []
         start = 0
-        for changepoint in self._changepoints:
-            value = sample_int(changepoint, rng, name="changepoints", low=0)
+        for name, changepoint in zip(point_names, self._changepoints, strict=True):
+            value = sample_int(changepoint, streams[name], name="changepoints", low=0)
             if not start <= value <= size[1]:
                 msg = (
                     f"A change point has to be in [{start}, {size[1]}], between the previous "
@@ -90,7 +94,9 @@ class Cat(SequenceGenerator):
         ends.append(size[1])
         segments = []
         start = 0
-        for generator, end in zip(self._generators, ends, strict=True):
-            segments.append(generator.generate((size[0], end - start, *size[2:]), rng=rng))
+        for name, generator, end in zip(names, self._generators, ends, strict=True):
+            segments.append(
+                generator.generate((size[0], end - start, *size[2:]), rng=streams[name])
+            )
             start = end
         return torch.cat(segments, dim=1)

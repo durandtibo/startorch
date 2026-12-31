@@ -7,6 +7,7 @@ __all__ = ["Transform"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.rng import split
 from startorch.tensor.base import TensorGenerator
 from startorch.transformer.base import TensorTransformer
 
@@ -54,7 +55,10 @@ class Transform(TensorGenerator):
         self._transformer = TensorTransformer.resolve(transformer)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        output = self._transformer.transform(self._generator.generate(size, rng=rng), rng=rng)
+        streams = split(rng, ["generator", "transformer"])
+        output = self._transformer.transform(
+            self._generator.generate(size, rng=streams["generator"]), rng=streams["transformer"]
+        )
         if output.shape != size:
             msg = (
                 f"The transformer changed the shape: expected {size} but received "

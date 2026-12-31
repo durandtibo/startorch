@@ -10,6 +10,7 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
+from startorch.core import split
 from startorch.tensor import (
     Add,
     AsinhUniform,
@@ -216,7 +217,7 @@ def test_normal_repr() -> None:
 def test_normal_generate_constant_parameters() -> None:
     assert torch.equal(
         Normal(mean=1.0, std=2.0).generate((5,), rng=make_torch_generator(1)),
-        torch.randn(5, generator=make_torch_generator(1)) * 2.0 + 1.0,
+        torch.randn(5, generator=split(make_torch_generator(1), ["values"])["values"]) * 2.0 + 1.0,
     )
 
 

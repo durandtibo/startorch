@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 import torch
 
+from startorch.core.rng import split
 from startorch.tensor.base import TensorGenerator
 
 if TYPE_CHECKING:
@@ -39,9 +40,10 @@ class _ReduceGenerator(TensorGenerator):
         self._op = op
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        output = self._operands[0].generate(size, rng=rng)
-        for operand in self._operands[1:]:
-            output = self._op(output, operand.generate(size, rng=rng))
+        streams = split(rng, [str(i) for i in range(len(self._operands))])
+        output = self._operands[0].generate(size, rng=streams["0"])
+        for i, operand in enumerate(self._operands[1:], start=1):
+            output = self._op(output, operand.generate(size, rng=streams[str(i)]))
         return output
 
 

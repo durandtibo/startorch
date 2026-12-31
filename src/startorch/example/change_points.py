@@ -10,6 +10,7 @@ import torch
 from coola.validation import validate_finite, validate_ge, validate_number, validate_range
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.validation import validate_noise_std
@@ -71,9 +72,10 @@ class ChangePoints(ExampleGenerator):
             msg = f"`size` has to be (batch_size, seq_len) (received {tuple(size)})"
             raise ValueError(msg)
         device = get_device(rng)
-        change = torch.rand(size, generator=rng, device=device) < self._rate
+        streams = split(rng, ["changes", "levels", "noise"])
+        change = torch.rand(size, generator=streams["changes"], device=device) < self._rate
         change[:, :1] = False
         segment = change.long().cumsum(dim=1)
-        levels = self._level_std * torch.randn(size, generator=rng, device=device)
-        noise = self._noise_std * torch.randn(size, generator=rng, device=device)
+        levels = self._level_std * torch.randn(size, generator=streams["levels"], device=device)
+        noise = self._noise_std * torch.randn(size, generator=streams["noise"], device=device)
         return {ct.VALUE: levels.gather(1, segment) + noise, ct.TARGET: change.long()}

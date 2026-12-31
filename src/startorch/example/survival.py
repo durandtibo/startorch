@@ -11,6 +11,7 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
 
@@ -91,14 +92,17 @@ class Survival(FlatExampleGenerator):
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
         device = get_device(rng)
-        features = torch.randn(num_examples, self._feature_size, generator=rng, device=device)
+        streams = split(rng, ["features", "time", "censoring"])
+        features = torch.randn(
+            num_examples, self._feature_size, generator=streams["features"], device=device
+        )
         # -log(1 - U) is a standard exponential value
-        hazard = -torch.log1p(-torch.rand(num_examples, generator=rng, device=device))
+        hazard = -torch.log1p(-torch.rand(num_examples, generator=streams["time"], device=device))
         risk = features @ self._coefficients.to(features)
         time = self._scale * (hazard * torch.exp(-risk)).pow(1.0 / self._shape)
         event = torch.ones(num_examples, dtype=torch.long, device=device)
         if self._censoring_scale is not None:
-            uniform = torch.rand(num_examples, generator=rng, device=device)
+            uniform = torch.rand(num_examples, generator=streams["censoring"], device=device)
             censoring = -self._censoring_scale * torch.log1p(-uniform)
             event = (time <= censoring).long()
             time = torch.minimum(time, censoring)

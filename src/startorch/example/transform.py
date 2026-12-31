@@ -6,6 +6,7 @@ __all__ = ["Transform"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 from startorch.transformer.example.base import ExampleTransformer
 
@@ -58,8 +59,9 @@ class Transform(ExampleGenerator):
         *,
         rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
-        data = self._generator.generate(size, rng=rng)
-        output = self._transformer.transform(data, rng=rng)
+        streams = split(rng, ["generator", "transformer"])
+        data = self._generator.generate(size, rng=streams["generator"])
+        output = self._transformer.transform(data, rng=streams["transformer"])
         for key, value in output.items():
             if value.shape[: len(size)] != size:
                 msg = (

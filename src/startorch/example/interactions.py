@@ -11,6 +11,7 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
 
@@ -86,9 +87,14 @@ class Interactions(FlatExampleGenerator):
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
         device = get_device(rng)
-        user = torch.randint(self._num_users, (num_examples,), generator=rng, device=device)
-        item = torch.randint(self._num_items, (num_examples,), generator=rng, device=device)
-        noise = torch.randn(num_examples, generator=rng, device=device)
+        streams = split(rng, ["user", "item", "noise"])
+        user = torch.randint(
+            self._num_users, (num_examples,), generator=streams["user"], device=device
+        )
+        item = torch.randint(
+            self._num_items, (num_examples,), generator=streams["item"], device=device
+        )
+        noise = torch.randn(num_examples, generator=streams["noise"], device=device)
         rating = (self._user_factors.to(device)[user] * self._item_factors.to(device)[item]).sum(
             dim=1
         )

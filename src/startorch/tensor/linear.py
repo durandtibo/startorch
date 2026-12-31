@@ -6,6 +6,7 @@ __all__ = ["Linear"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.rng import split
 from startorch.tensor.base import TensorGenerator, resolve_parameter
 from startorch.utils.tensor import linear
 
@@ -56,6 +57,7 @@ class Linear(TensorGenerator):
         self._intercept = resolve_parameter(intercept, "intercept")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        value = self._value.generate(size, rng=rng)
-        slope = self._slope.generate(size, rng=rng)
-        return linear(value, slope, self._intercept.generate(size, rng=rng))
+        streams = split(rng, ["value", "slope", "intercept"])
+        value = self._value.generate(size, rng=streams["value"])
+        slope = self._slope.generate(size, rng=streams["slope"])
+        return linear(value, slope, self._intercept.generate(size, rng=streams["intercept"]))

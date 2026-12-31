@@ -7,7 +7,7 @@ __all__ = ["Poisson"]
 from typing import TYPE_CHECKING
 
 from startorch.random import poisson
-from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_float
+from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -46,4 +46,5 @@ class Poisson(TensorGenerator):
         self._rate = resolve_parameter(rate, "rate", positive=True)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        return poisson(sample_float(self._rate, size, rng), rng=rng)
+        (rate,), rng = sample_parameters(size, rng, rate=self._rate)
+        return poisson(rate, rng=rng)

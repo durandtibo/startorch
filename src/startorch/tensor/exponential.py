@@ -50,4 +50,6 @@ class Exponential(BoundedGenerator):
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
         self._rate = resolve_parameter(rate, "rate", positive=True)
-        super().__init__(exponential, (self._rate,), min_value=min_value, max_value=max_value)
+        super().__init__(
+            exponential, {"rate": self._rate}, min_value=min_value, max_value=max_value
+        )
