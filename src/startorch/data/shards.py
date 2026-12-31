@@ -11,12 +11,15 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_ge, validate_int, validate_isinstance
 
+from startorch import __version__
 from startorch.data.block import BlockDataset
 
 if TYPE_CHECKING:
     import os
 
 _CONFIG_FILE = "dataset.json"
+# the version of the layout of ``dataset.json``
+_FORMAT = 1
 
 
 def write_shards(
@@ -27,8 +30,12 @@ def write_shards(
 
     The directory contains ``shard-00000.pt``, ``shard-00001.pt``, etc.,
     each one a dictionary of tensors saved with ``torch.save``, and
-    ``dataset.json``, the configuration of the dataset. The last shard
-    can have fewer examples.
+    ``dataset.json``. The last shard can have fewer examples.
+
+    ``dataset.json`` has the keys ``format`` (the version of its
+    layout, 1), ``startorch`` and ``torch`` (the versions that generated
+    the values, which are only stable for a given pair of versions) and
+    ``dataset`` (the configuration of the dataset).
 
     Args:
         dataset: The dataset.
@@ -67,7 +74,13 @@ def write_shards(
     if (path / _CONFIG_FILE).exists() or any(path.glob("shard-*.pt")):
         msg = f"The directory {path} already contains a dataset"
         raise FileExistsError(msg)
-    config = json.dumps(dataset.to_config(), allow_nan=False)
+    metadata = {
+        "format": _FORMAT,
+        "startorch": __version__,
+        "torch": str(torch.__version__),
+        "dataset": dataset.to_config(),
+    }
+    content = json.dumps(metadata, allow_nan=False)
     path.mkdir(parents=True, exist_ok=True)
     num_examples = len(dataset)
     block_size = dataset.block_size
@@ -85,5 +98,5 @@ def write_shards(
         file = path / f"shard-{len(shards):05d}.pt"
         torch.save(shard, file)
         shards.append(file)
-    (path / _CONFIG_FILE).write_text(config)
+    (path / _CONFIG_FILE).write_text(content)
     return shards

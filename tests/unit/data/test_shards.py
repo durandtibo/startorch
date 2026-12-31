@@ -8,6 +8,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch import __version__
 from startorch.core import Component, Full
 from startorch.data import BlockDataset, write_shards
 from startorch.example import Graph
@@ -45,8 +46,19 @@ def test_write_shards_values(tmp_path: Path) -> None:
 def test_write_shards_configuration(tmp_path: Path) -> None:
     dataset = make_dataset()
     write_shards(dataset, tmp_path)
-    config = json.loads((tmp_path / "dataset.json").read_text())
-    assert repr(Component.resolve(config)) == repr(dataset)
+    metadata = json.loads((tmp_path / "dataset.json").read_text())
+    assert repr(Component.resolve(metadata["dataset"])) == repr(dataset)
+
+
+def test_write_shards_metadata(tmp_path: Path) -> None:
+    dataset = make_dataset()
+    write_shards(dataset, tmp_path)
+    assert json.loads((tmp_path / "dataset.json").read_text()) == {
+        "format": 1,
+        "startorch": __version__,
+        "torch": str(torch.__version__),
+        "dataset": dataset.to_config(),
+    }
 
 
 def test_write_shards_creates_directory(tmp_path: Path) -> None:
