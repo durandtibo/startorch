@@ -311,3 +311,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | BlockDataset         | #1131 |
 | write_shards         | #1132 |
 | Benchmarks           | #1133 |
+| Markov speed         | #1134 |

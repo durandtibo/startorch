@@ -8,6 +8,7 @@ from coola.random import make_torch_generator
 
 from startorch.sequence import Markov
 from startorch.sequence.markov import (
+    _make_cdf,
     _make_markov_chain,
     _validate_transition,
 )
@@ -173,3 +174,28 @@ def test_validate_transition_incorrect_values() -> None:
 def test_markov_numpy_array_is_not_supported(kwargs: dict) -> None:
     with pytest.raises(TypeError, match=r"is not a TensorGenerator instance"):
         Markov(**kwargs)
+
+
+###############################
+#     Tests for _make_cdf     #
+###############################
+
+
+def test_make_cdf() -> None:
+    assert objects_are_equal(
+        _make_cdf(torch.tensor([[1, 0, 3], [2, 2, 0]])),
+        torch.tensor([[0.25, 0.25, 1.0], [0.5, 1.0, 1.0]]),
+    )
+
+
+def test_markov_generate_skips_states_of_zero_probability() -> None:
+    generator = Markov([[0.0, 1.0, 0.0]] * 3, init=[0.0, 0.0, 1.0])
+    values = generator.generate((100, 5), rng=make_torch_generator(1))
+    assert objects_are_equal(values, torch.tensor([[2, 1, 1, 1, 1]] * 100))
+
+
+def test_markov_generate_transition_frequencies() -> None:
+    generator = Markov([[0.9, 0.1], [0.3, 0.7]])
+    values = generator.generate((1000, 100), rng=make_torch_generator(1))
+    after_first = values[:, 1:][values[:, :-1] == 0]
+    assert 0.08 < after_first.float().mean().item() < 0.12

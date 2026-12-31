@@ -34,7 +34,7 @@ if TYPE_CHECKING:
                 [5.0, -5.0, 5.0, -5.0],
             ],
         ),
-        (s.Markov(torch.ones(3, 3)), [[0, 2, 2, 2], [0, 0, 1, 2]]),
+        (s.Markov(torch.ones(3, 3)), [[2, 1, 1, 0], [2, 2, 1, 2]]),
         (
             s.Wiener(),
             [
