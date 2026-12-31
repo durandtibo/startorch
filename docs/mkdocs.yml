@@ -24,6 +24,7 @@ nav:
       - Properties: guide/properties.md
       - Shapes and the size contract: guide/shapes.md
       - Composing generators: guide/composing.md
+      - Operations: guide/operations.md
       - Reproducibility: guide/reproducibility.md
       - Writing a generator: guide/writing_generator.md
       - Examples and time series: guide/examples.md
@@ -34,7 +35,7 @@ nav:
       - core: refs/core.md
       - data: refs/data.md
       - example: refs/example.md
-      - mechanism: refs/mechanism.md
+      - op: refs/op.md
       - plot: refs/plot.md
       - random: refs/random.md
       - sequence: refs/sequence.md

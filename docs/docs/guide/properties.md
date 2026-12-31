@@ -6,7 +6,7 @@ PyTorch, from recipes that you compose. The properties below hold for every publ
 | Property                   | Statement                                                                                                                                                                                                                                                                                                                   |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Caller-owned shape         | A generator fills the `size` it is given: a tensor of shape `size`, or a dictionary whose values start with `size`. A sequence is `(batch, seq, *feature)`. This holds through every combinator: a transformer that changes the shape raises. A dimension of length 0 is valid. A negative or non-integer dimension raises, and so does a number of dimensions that the generator does not support (`min_ndim`, `max_ndim`). |
-| Batch-independent          | No object fixes a batch size, a sequence length or a feature shape, except stored data (`Vanilla`), which bounds them. A tensor transformer accepts any leading batch dimensions.                                                                                                                                           |
+| Batch-independent          | No object fixes a batch size, a sequence length or a feature shape, except stored data (`Vanilla`), which bounds them. An operation accepts any leading batch dimensions.                                                                                                                                           |
 | Composable                 | Every parameter of a law and every child of a combinator accepts a generator, a configuration `dict` or a number (Python or NumPy real). Options of datasets, transformers and processes (`noise_std`, `ratio`, `eps`, ...) are plain numbers.                                                                              |
 | Configurable               | Every object is built from `{"_target_": ...}` with plain data only (numbers, strings, lists, dictionaries), and `to_config` gives it back as standard JSON. The wrong kind of object raises `TypeError` and is not built. `repr` lists the constructor arguments. Every object can be pickled. A composition of generators of batches with a missing or a duplicated key raises at construction (`keys`).                                                                             |
 | Reproducible               | Randomness comes only from `rng` (`None` means the global `torch` generator). The same seed, size, release, `torch` version and device give the same values.                                                                                                                |
@@ -23,7 +23,7 @@ PyTorch, from recipes that you compose. The properties below hold for every publ
 | Lazy optional libraries    | `matplotlib` and `numpy` are optional and only `plot` uses them. Importing `startorch`, or any of its subpackages, needs neither.                                                                                                                                                                                           |
 | PyTorch first              | Data is a `torch.Tensor`, a number or a (nested) list. Only `plot` accepts NumPy arrays.                                                                                                                                                                                                                                    |
 
-A tensor that `generate` returns belongs to the caller. An example transformer returns a new
+A tensor that `generate` returns belongs to the caller. A transformer of batches returns a new
 dictionary, but the values that it does not compute are the tensors of its input.
 
 ```pycon
@@ -49,7 +49,7 @@ ValueError: All the `size` dimensions have to be non-negative (received (2, -1))
 - **Per-element structure.** A _structural_ parameter (period, order, change point, sequence
   length) is drawn once per call and shared by the batch. A _value_ parameter is drawn per element.
   A mixture is per row.
-- **The domain of an elementwise operation.** `Unary`, `Pow` and `Logit` behave like the `torch`
+- **The domain of an elementwise operation.** The elementwise operations (`Log`, `Pow`, `Logit`, ...) behave like the `torch`
   operation: `log` of a negative value is `nan`, and an unsupported data type raises the `torch`
   error.
 - **Meaning of the keys under repetition.** `example.Periodic` repeats every value, the time

@@ -1,67 +1,132 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-from unittest.mock import Mock
-
 import pytest
 import torch
+from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.transformer import SampleExponential, SamplePoisson
-from startorch.transformer.noise import _sample
+from startorch.core import Full, Transformer
+from startorch.tensor import Uniform
+from startorch.transformer import AdditiveNoise, Drift
+from startorch.transformer.noise import _generate_like
 
-if TYPE_CHECKING:
-    from startorch.transformer import TensorTransformer
-
-############################################
-#     Tests for the noise transformers     #
-############################################
-
-
-@pytest.mark.parametrize("transformer", [SampleExponential(), SamplePoisson()])
-def test_noise_transform_shape(transformer: TensorTransformer) -> None:
-    assert transformer.transform(torch.ones(2, 3)).shape == (2, 3)
+#####################################
+#     Tests for _generate_like     #
+#####################################
 
 
-@pytest.mark.parametrize("transformer", [SampleExponential(), SamplePoisson()])
-def test_noise_transform_same_random_seed(transformer: TensorTransformer) -> None:
-    rate = torch.full((4, 5), 3.0)
-    assert torch.equal(
-        transformer.transform(rate, rng=make_torch_generator(1)),
-        transformer.transform(rate, rng=make_torch_generator(1)),
+def test_generate_like() -> None:
+    values = _generate_like(Full(1), torch.zeros(2, 3, dtype=torch.float64), None)
+    assert objects_are_equal(values, torch.ones(2, 3, dtype=torch.float64))
+
+
+def test_generate_like_rng() -> None:
+    values = _generate_like(Uniform(), torch.zeros(4), make_torch_generator(1))
+    assert objects_are_equal(values, Uniform().generate((4,), rng=make_torch_generator(1)))
+
+
+###################################
+#     Tests for AdditiveNoise     #
+###################################
+
+
+def test_additive_noise_repr() -> None:
+    assert str(AdditiveNoise("x", 1.0)).startswith("AdditiveNoise(")
+
+
+def test_additive_noise_transform() -> None:
+    out = AdditiveNoise("x", 2.0).transform({"x": torch.ones(2, 3)})
+    assert objects_are_equal(out, {"x": torch.full((2, 3), 3.0)})
+
+
+def test_additive_noise_transform_configuration() -> None:
+    transformer = AdditiveNoise("x", {"_target_": "startorch.core.Full", "value": 1.0})
+    assert objects_are_equal(transformer.transform({"x": torch.zeros(2)})["x"], torch.ones(2))
+
+
+def test_additive_noise_transform_same_seed() -> None:
+    transformer = AdditiveNoise("x", Uniform())
+    data = {"x": torch.zeros(4)}
+    assert objects_are_equal(
+        transformer.transform(data, rng=make_torch_generator(1)),
+        transformer.transform(data, rng=make_torch_generator(1)),
     )
 
 
-@pytest.mark.parametrize("transformer", [SampleExponential(), SamplePoisson()])
-def test_noise_transform_different_random_seeds(transformer: TensorTransformer) -> None:
-    rate = torch.full((4, 5), 3.0)
-    assert not torch.equal(
-        transformer.transform(rate, rng=make_torch_generator(1)),
-        transformer.transform(rate, rng=make_torch_generator(2)),
-    )
+def test_additive_noise_transform_does_not_change_data() -> None:
+    data = {"x": torch.ones(2)}
+    AdditiveNoise("x", 1.0).transform(data)
+    assert objects_are_equal(data, {"x": torch.ones(2)})
 
 
-#############################
-#     Tests for _sample     #
-#############################
+def test_additive_noise_transform_integer_value() -> None:
+    with pytest.raises(TypeError, match=r"floating data type"):
+        AdditiveNoise("x", 1.0).transform({"x": torch.ones(2, dtype=torch.long)})
 
 
-def test_sample_passes_rng() -> None:
-    rng = make_torch_generator(1)
-    law = Mock(return_value=torch.ones(2))
-    _sample(law, torch.full((2,), 3.0), rng)
-    assert law.call_args.kwargs == {"rng": rng}
+def test_additive_noise_transform_missing_key() -> None:
+    with pytest.raises(KeyError, match=r"Missing key: x"):
+        AdditiveNoise("x", 1.0).transform({})
 
 
-def test_sample_draws_on_rate_device_without_rng() -> None:
-    law = Mock(side_effect=lambda rate, **_: torch.empty(rate.shape))
-    out = _sample(law, torch.ones(2, device="meta"), None)
-    assert out.device.type == "meta"
+def test_additive_noise_incorrect_generator() -> None:
+    with pytest.raises(TypeError, match=r"Generator"):
+        AdditiveNoise("x", "noise")
 
 
-@pytest.mark.parametrize("transformer", [SampleExponential(), SamplePoisson()])
-@pytest.mark.parametrize("dtype", [torch.long, torch.float32, torch.float64])
-def test_sample_transformer_default_dtype(
-    transformer: TensorTransformer, dtype: torch.dtype
-) -> None:
-    assert transformer.transform(torch.ones(3, dtype=dtype)).dtype == torch.float32
+###########################
+#     Tests for Drift     #
+###########################
+
+
+def test_drift_repr() -> None:
+    assert str(Drift("x", 1.0)).startswith("Drift(")
+
+
+def test_drift_transform_linear() -> None:
+    out = Drift("x", 2.0).transform({"x": torch.ones(2, 3)})
+    assert objects_are_equal(out, {"x": torch.tensor([[3.0, 5.0, 7.0], [3.0, 5.0, 7.0]])})
+
+
+def test_drift_transform_accumulates_over_time_only() -> None:
+    out = Drift("x", 1.0).transform({"x": torch.zeros(2, 3, 2)})
+    assert objects_are_equal(out["x"][:, -1], torch.full((2, 2), 3.0))
+
+
+def test_drift_transform_random_increments() -> None:
+    out = Drift("x", Uniform()).transform({"x": torch.zeros(2, 4)}, rng=make_torch_generator(1))
+    values = Uniform().generate((2, 4), rng=make_torch_generator(1))
+    assert objects_are_equal(out["x"], values.cumsum(1))
+
+
+@pytest.mark.parametrize("shape", [(0, 3), (2, 0)])
+def test_drift_transform_empty(shape: tuple[int, ...]) -> None:
+    assert Drift("x", 1.0).transform({"x": torch.ones(shape)})["x"].shape == shape
+
+
+def test_drift_transform_does_not_change_data() -> None:
+    data = {"x": torch.ones(2, 3)}
+    Drift("x", 1.0).transform(data)
+    assert objects_are_equal(data, {"x": torch.ones(2, 3)})
+
+
+def test_drift_transform_one_dimension() -> None:
+    with pytest.raises(ValueError, match=r"\(batch, seq, \*feature\)"):
+        Drift("x", 1.0).transform({"x": torch.ones(3)})
+
+
+def test_drift_transform_integer_value() -> None:
+    with pytest.raises(TypeError, match=r"floating data type"):
+        Drift("x", 1.0).transform({"x": torch.ones(2, 3, dtype=torch.long)})
+
+
+def test_drift_incorrect_generator() -> None:
+    with pytest.raises(TypeError, match=r"Generator"):
+        Drift("x", "drift")
+
+
+@pytest.mark.parametrize("transformer", [AdditiveNoise("x", 1.0), Drift("x", 1.0)])
+def test_noise_transform_keeps_padding(transformer: Transformer) -> None:
+    mask = torch.tensor([[True, False, False]])
+    out = transformer.transform({"x": torch.zeros(1, 3), "mask": mask})
+    assert objects_are_equal(out["x"], torch.tensor([[1.0, 0.0, 0.0]]))

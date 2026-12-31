@@ -1,0 +1,65 @@
+r"""Contain the sequential operation."""
+
+from __future__ import annotations
+
+__all__ = ["Sequential"]
+
+from typing import TYPE_CHECKING
+
+from coola.validation import validate_not_empty
+from typing_extensions import override
+
+from startorch.core.op import Op
+from startorch.core.rng import split
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    import torch
+
+
+class Sequential(Op):
+    r"""Implement an operation that applies operations in order.
+
+    The first operation receives the inputs, and each other one the
+    output of the previous one, so it has to accept one input.
+
+    Args:
+        ops: The operations or their configurations.
+
+    Raises:
+        TypeError: if an element of ``ops`` is not an operation.
+        ValueError: if there is no operation, or one after the first
+            does not accept one input.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.op import Abs, Sequential, Sqrt
+    >>> op = Sequential([Abs(), Sqrt()])
+    >>> op.apply(torch.tensor([-4.0, 9.0]))
+    tensor([2., 3.])
+
+    ```
+    """
+
+    def __init__(self, ops: Sequence[Op | dict]) -> None:
+        super().__init__()
+        validate_not_empty(ops, name="ops")
+        self._ops = [Op.resolve(item) for item in ops]
+        for op in self._ops[1:]:
+            op.check_num_inputs(1)
+
+    @override
+    def check_num_inputs(self, num_inputs: int) -> None:
+        self._ops[0].check_num_inputs(num_inputs)
+
+    @override
+    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+        streams = split(rng, [str(i) for i in range(len(self._ops))])
+        output = self._ops[0].apply(*inputs, rng=streams["0"])
+        for i, op in enumerate(self._ops[1:], start=1):
+            output = op.apply(output, rng=streams[str(i)])
+        return output

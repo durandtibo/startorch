@@ -42,8 +42,8 @@ minus half of the variance.
 ```pycon
 >>> from startorch.sequence import Cumsum
 >>> from startorch.tensor import Normal, Transform
->>> from startorch.transformer import Unary
->>> prices = Transform(Cumsum(Normal(mean=0.0005, std=0.02)), Unary("exp"))
+>>> from startorch.op import Exp
+>>> prices = Transform(Cumsum(Normal(mean=0.0005, std=0.02)), Exp())
 >>> bool((prices.generate((4, 100)) > 0).all())
 True
 
@@ -52,21 +52,21 @@ True
 ## Regime switching
 
 A Markov chain gives the regime of each step, and each regime has its own mean and standard
-deviation. `Lut` looks them up, and `Combine` computes `std * noise + mean`.
+deviation. `Lut` looks them up, and the `Linear` operation computes `std * noise + mean`.
 
 ```pycon
 >>> from startorch.example import Fields, Transform
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Normal
->>> from startorch.transformer import Lut
->>> from startorch.transformer.example import Apply, Combine, Sequential
+>>> from startorch.op import Linear, Lut
+>>> from startorch.transformer import Apply, Sequential
 >>> series = Transform(
 ...     Fields({"regime": Markov([[0.95, 0.05], [0.10, 0.90]]), "noise": Normal()}),
 ...     Sequential(
 ...         [
-...             Apply(Lut([0.0, 3.0]), input_key="regime", output_key="mean"),
-...             Apply(Lut([0.5, 2.0]), input_key="regime", output_key="std"),
-...             Combine("linear", input_keys=["noise", "std", "mean"], output_key="value"),
+...             Apply(Lut([0.0, 3.0]), ["regime"], "mean"),
+...             Apply(Lut([0.5, 2.0]), ["regime"], "std"),
+...             Apply(Linear(), ["noise", "std", "mean"], "value"),
 ...         ]
 ...     ),
 ... )
@@ -85,13 +85,13 @@ Gaussian values around its own level. Remove the `state` key to hide it from a m
 >>> from startorch.example import Fields, Transform
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Normal
->>> from startorch.transformer import Lut
->>> from startorch.transformer.example import AdditiveNoise, Apply, Sequential
+>>> from startorch.op import Lut
+>>> from startorch.transformer import AdditiveNoise, Apply, Sequential
 >>> series = Transform(
 ...     Fields({"state": Markov([[0.8, 0.1, 0.1], [0.1, 0.8, 0.1], [0.1, 0.1, 0.8]])}),
 ...     Sequential(
 ...         [
-...             Apply(Lut([-4.0, 0.0, 4.0]), input_key="state", output_key="observation"),
+...             Apply(Lut([-4.0, 0.0, 4.0]), ["state"], "observation"),
 ...             AdditiveNoise("observation", Normal(std=0.5)),
 ...         ]
 ...     ),
@@ -101,14 +101,14 @@ Gaussian values around its own level. Remove the `state` key to hide it from a m
 
 ```
 
-## Regimes with a mechanism for each state
+## Regimes with a table for each state
 
 In a `DAG`, a root can be a Markov chain and the next nodes can read a table for each state. The
 states need a feature dimension, which `Shaped` adds.
 
 ```pycon
 >>> from startorch.example import DAG, Node
->>> from startorch.mechanism import Lookup
+>>> from startorch.op import Lookup
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Normal, Shaped
 >>> series = DAG(
@@ -129,11 +129,11 @@ maps the cluster to the class.
 
 ```pycon
 >>> from startorch.example import BlobsClassification, Transform
->>> from startorch.transformer import Lut
->>> from startorch.transformer.example import Apply
+>>> from startorch.op import Lut
+>>> from startorch.transformer import Apply
 >>> blobs = BlobsClassification([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]], cluster_std=0.1)
 >>> xor = Transform(
-...     blobs, Apply(Lut([0, 1, 1, 0]), input_key="target", output_key="target", exist_ok=True)
+...     blobs, Apply(Lut([0, 1, 1, 0]), ["target"], "target", exist_ok=True)
 ... )
 >>> xor.generate((8,))["target"].unique().tolist()
 [0, 1]

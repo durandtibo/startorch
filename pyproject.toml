@@ -281,7 +281,7 @@ source_modules = [
   "startorch.core",
   "startorch.data",
   "startorch.example",
-  "startorch.mechanism",
+  "startorch.op",
   "startorch.plot",
   "startorch.random",
   "startorch.sequence",
@@ -299,7 +299,7 @@ forbidden_modules = [
   "startorch.core",
   "startorch.data",
   "startorch.example",
-  "startorch.mechanism",
+  "startorch.op",
   "startorch.plot",
   "startorch.random",
   "startorch.sequence",
@@ -316,15 +316,9 @@ layers = [
   "data",
   "example | plot",
   "sequence",
-  "tensor",
-  "mechanism | transformer",
+  "tensor | transformer",
+  "op",
   "core",
   "random",
   "utils",
 ]
-
-[[tool.importlinter.contracts]]
-name = "Tensors and sequences must not import the example transformers"
-type = "forbidden"
-source_modules = ["startorch.sequence", "startorch.tensor"]
-forbidden_modules = ["startorch.transformer.example"]
