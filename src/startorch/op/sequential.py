@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
     import torch
 
+    from startorch.core.field import Field
     from startorch.core.stream import Stream
 
 
@@ -62,4 +63,11 @@ class Sequential(Op):
         output = self._ops[0].apply(*inputs, rng=stream.child("0"))
         for i, op in enumerate(self._ops[1:], start=1):
             output = op.apply(output, rng=stream.child(str(i)))
+        return output
+
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        output = self._ops[0].infer(*fields)
+        for op in self._ops[1:]:
+            output = op.infer(output)
         return output

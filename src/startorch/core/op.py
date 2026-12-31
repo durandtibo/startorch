@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, ClassVar
 
 from startorch.core.component import Component
+from startorch.core.field import Field
 from startorch.core.stream import Stream
 
 if TYPE_CHECKING:
@@ -72,6 +73,34 @@ class Op(Component, ABC):
         self.check_num_inputs(len(inputs))
         return self._apply(*inputs, stream=Stream.from_rng(rng))
 
+    def infer(self, *fields: Field) -> Field:
+        r"""Describe the output from the description of the inputs.
+
+        Args:
+            *fields: The description of each input.
+
+        Returns:
+            The description of the output.
+
+        Raises:
+            ValueError: if the number of inputs is not the one of the
+                operation, or a shape is not supported.
+            TypeError: if a kind is not supported.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.core import Field
+        >>> from startorch.op import Affine
+        >>> Affine(4, 2, seed=1).infer(Field("float", (4,)))
+        Field(kind='float', shape=(2,), time=None)
+
+        ```
+        """
+        self.check_num_inputs(len(fields))
+        return self._infer(*fields)
+
     def check_num_inputs(self, num_inputs: int) -> None:
         r"""Check that the operation accepts a number of inputs.
 
@@ -111,3 +140,18 @@ class Op(Component, ABC):
         Returns:
             A new tensor.
         """
+
+    def _infer(self, *fields: Field) -> Field:
+        r"""Describe the output of a checked number of inputs.
+
+        A child class describes its output, and raises on inputs that it
+        does not support. By default, nothing is known.
+
+        Args:
+            *fields: The description of each input.
+
+        Returns:
+            The description of the output.
+        """
+        del fields  # nothing is known by default
+        return Field()

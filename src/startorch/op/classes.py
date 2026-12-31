@@ -4,13 +4,15 @@ from __future__ import annotations
 
 __all__ = ["Argmax", "Threshold"]
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from coola.validation import validate_finite
 from typing_extensions import override
 
+from startorch.core.field import Field
 from startorch.core.op import Op
-from startorch.op.utils import validate_has_dimension
+from startorch.op.utils import keep_time, validate_has_dimension
 
 if TYPE_CHECKING:
     import torch
@@ -52,6 +54,12 @@ class Argmax(Op):
             raise ValueError(msg)
         return scores.argmax(dim=-1, keepdim=True)
 
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        (field,) = fields
+        shape = (*field.shape[:-1], 1) if field.shape else (1,)
+        return Field("int", shape, keep_time(field))
+
 
 class Threshold(Op):
     r"""Implement the operation that compares values to a threshold.
@@ -90,3 +98,8 @@ class Threshold(Op):
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (values,) = inputs
         return (values > self._threshold).long()
+
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        (field,) = fields
+        return replace(field, kind="int")

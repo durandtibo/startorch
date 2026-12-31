@@ -5,6 +5,7 @@ from __future__ import annotations
 __all__ = ["Add", "Div", "Fmod", "Linear", "Mul", "SineWave", "Sub"]
 
 import functools
+from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
@@ -12,9 +13,11 @@ from coola.validation import validate_in
 from typing_extensions import override
 
 from startorch.core.op import Op
+from startorch.op.utils import combine_fields
 from startorch.utils.tensor import linear, sine_wave
 
 if TYPE_CHECKING:
+    from startorch.core.field import Field
     from startorch.core.stream import Stream
 
 
@@ -41,6 +44,10 @@ class Add(Op):
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return functools.reduce(torch.add, inputs[1:], inputs[0].clone())
 
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        return combine_fields(fields)
+
 
 class Mul(Op):
     r"""Implement the operation that computes the product of its inputs.
@@ -65,6 +72,10 @@ class Mul(Op):
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return functools.reduce(torch.mul, inputs[1:], inputs[0].clone())
 
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        return combine_fields(fields)
+
 
 class Sub(Op):
     r"""Implement the operation that computes ``left - right``.
@@ -86,6 +97,10 @@ class Sub(Op):
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return torch.sub(*inputs)
+
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        return combine_fields(fields)
 
 
 class Div(Op):
@@ -121,6 +136,11 @@ class Div(Op):
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return torch.div(*inputs, rounding_mode=self._rounding_mode)
 
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        output = combine_fields(fields)
+        return replace(output, kind="float") if self._rounding_mode is None else output
+
 
 class Fmod(Op):
     r"""Implement the operation that computes the remainder of ``left /
@@ -143,6 +163,10 @@ class Fmod(Op):
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return torch.fmod(*inputs)
+
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        return combine_fields(fields)
 
 
 class Linear(Op):
@@ -169,6 +193,10 @@ class Linear(Op):
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return linear(*inputs)
 
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        return combine_fields(fields)
+
 
 class SineWave(Op):
     r"""Implement the operation that computes ``amplitude * sin(2 * pi *
@@ -194,3 +222,7 @@ class SineWave(Op):
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return sine_wave(*inputs)
+
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        return replace(combine_fields(fields), kind="float")

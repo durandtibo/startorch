@@ -11,6 +11,7 @@ import torch
 from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 from startorch.utils.mask import make_mask
 
@@ -76,8 +77,10 @@ class Arithmetic(Generator):
             validate_ge(min_digits, 1, name="min_digits")
             min_digits = int(min_digits)
         self._min_digits = min_digits
-        mask = () if self._min_digits is None else (ct.MASK,)
-        self.keys = (ct.INPUT, ct.TARGET, *mask)
+        field = Field("int", (), time=True)
+        self.spec = {ct.INPUT: field, ct.TARGET: field}
+        if self._min_digits is not None:
+            self.spec[ct.MASK] = Field("bool", (), time=True)
 
     def _generate(
         self, size: Size, *, stream: Stream, device: torch.device

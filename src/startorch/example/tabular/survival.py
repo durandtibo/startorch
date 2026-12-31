@@ -13,6 +13,7 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.example.tabular.base import FlatExampleGenerator
 
 if TYPE_CHECKING:
@@ -62,8 +63,6 @@ class Survival(FlatExampleGenerator):
     ```
     """
 
-    keys = (ct.FEATURE, ct.TIME, ct.EVENT)
-
     def __init__(
         self,
         *,
@@ -92,6 +91,11 @@ class Survival(FlatExampleGenerator):
         self._coefficients = torch.randn(
             self._feature_size, generator=make_torch_generator(self._seed), device="cpu"
         ) / math.sqrt(self._feature_size)
+        self.spec = {
+            ct.FEATURE: Field("float", (self._feature_size,), time=False),
+            ct.TIME: Field("float", (), time=False),
+            ct.EVENT: Field("int", (), time=False),
+        }
 
     def _generate_flat(
         self, num_examples: int, *, stream: Stream, device: torch.device

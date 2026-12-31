@@ -7,6 +7,7 @@ __all__ = ["Beta"]
 from typing import TYPE_CHECKING
 
 from startorch.core.domain import resolve
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 from startorch.random import kernels
 from startorch.random.domains import DOMAINS
@@ -49,6 +50,8 @@ class Beta(Generator):
 
     ```
     """
+
+    spec = Field("float", ())
 
     def __init__(
         self,

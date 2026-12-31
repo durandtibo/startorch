@@ -13,6 +13,7 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.example.tabular.base import FlatExampleGenerator
 
 if TYPE_CHECKING:
@@ -53,8 +54,6 @@ class Interactions(FlatExampleGenerator):
     ```
     """
 
-    keys = (ct.USER, ct.ITEM, ct.TARGET)
-
     def __init__(
         self,
         *,
@@ -87,6 +86,11 @@ class Interactions(FlatExampleGenerator):
         self._item_factors = torch.randn(
             self._num_items, self._num_factors, generator=generator, device="cpu"
         )
+        self.spec = {
+            ct.USER: Field("int", (), time=False),
+            ct.ITEM: Field("int", (), time=False),
+            ct.TARGET: Field("float", (), time=False),
+        }
 
     def _generate_flat(
         self, num_examples: int, *, stream: Stream, device: torch.device

@@ -20,6 +20,7 @@ from coola.validation import (
 )
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.example.tabular.base import FlatExampleGenerator
 from startorch.utils.tensor import add_gaussian_noise, shuffle_batch
 from startorch.utils.validation import validate_noise_std
@@ -47,8 +48,6 @@ class _TwoCurvesClassification(FlatExampleGenerator, ABC):
         ValueError: if one of the parameters has an invalid value.
     """
 
-    keys = (ct.TARGET, ct.FEATURE)
-
     def __init__(self, *, shuffle: bool = True, noise_std: float = 0.0, ratio: float = 0.5) -> None:
         super().__init__()
         validate_isinstance(shuffle, bool, name="shuffle")
@@ -57,6 +56,10 @@ class _TwoCurvesClassification(FlatExampleGenerator, ABC):
         validate_number(ratio, name="ratio")
         validate_range(ratio, 0.0, 1.0, name="ratio")
         self._ratio = float(ratio)
+        self.spec = {
+            ct.TARGET: Field("int", (), time=False),
+            ct.FEATURE: Field("float", (2,), time=False),
+        }
 
     def _generate_flat(
         self, num_examples: int, *, stream: Stream, device: torch.device

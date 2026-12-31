@@ -17,6 +17,7 @@ from batchtensor.nested import (
 )
 
 from startorch import constants as ct
+from startorch.core.field import add_time, as_fields, merge_specs
 from startorch.core.generator import Generator, generate_batch
 from startorch.utils.keys import find_common_keys, validate_keys
 
@@ -71,8 +72,12 @@ class Merge(Generator):
         super().__init__()
         validate_not_empty(generators, name="generators")
         self._generators = tuple(Generator.resolve_batch(generator) for generator in generators)
-        self.keys = find_common_keys([generator.keys or () for generator in self._generators])
-        validate_keys(data=dict.fromkeys(self.keys), keys=[time_key])
+        keys = find_common_keys([generator.keys or () for generator in self._generators])
+        validate_keys(data=dict.fromkeys(keys), keys=[time_key])
+        specs = [as_fields(generator.spec) for generator in self._generators]
+        self.spec = add_time(
+            merge_specs([{key: spec[key] for key in keys} for spec in specs]), "Merge"
+        )
         self._time_key = time_key
 
     def _generate(

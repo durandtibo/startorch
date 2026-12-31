@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from typing_extensions import override
 
 from startorch.core.domain import resolve
+from startorch.core.field import add_time
 from startorch.core.generator import Generator
 from startorch.tensor.base import sample_int
 from startorch.utils.domain import NON_NEGATIVE_INTEGER
@@ -57,7 +58,7 @@ class VariableLength(Generator):
         super().__init__()
         self._generator = Generator.resolve(generator)
         self._seq_len = resolve(seq_len, "seq_len", NON_NEGATIVE_INTEGER)
-        self.keys = self._generator.keys
+        self.spec = add_time(self._generator.spec, "VariableLength")
 
     @override
     def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> Data:

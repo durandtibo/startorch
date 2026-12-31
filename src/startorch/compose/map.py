@@ -4,10 +4,12 @@ from __future__ import annotations
 
 __all__ = ["Map"]
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from coola.validation import validate_not_empty
 
+from startorch.core.field import as_field
 from startorch.core.generator import Generator, generate_tensor
 from startorch.core.op import Op
 
@@ -57,6 +59,8 @@ class Map(Generator):
         validate_not_empty(generators, name="generators")
         self._op.check_num_inputs(len(generators))
         self._generators = tuple(Generator.resolve_tensor(generator) for generator in generators)
+        output = self._op.infer(*[as_field(generator.spec) for generator in self._generators])
+        self.spec = replace(output, shape=())  # the values have the shape ``size``
 
     def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         names = [str(i) for i in range(len(self._generators))]

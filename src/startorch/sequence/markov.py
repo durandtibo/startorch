@@ -12,6 +12,7 @@ import math
 
 import torch
 
+from startorch.core.field import Field
 from startorch.core.generator import Generator, generate_tensor
 from startorch.tensor.base import resolve_data
 from startorch.utils.device import get_device
@@ -68,6 +69,8 @@ class Markov(Generator):
 
     ```
     """
+
+    spec = Field("int", (), time=True)
 
     min_ndim = 2
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from typing import TYPE_CHECKING, ClassVar
 from unittest.mock import patch
 
 import numpy as np
@@ -11,7 +12,7 @@ from coola.factory.config import OBJECT_TARGET
 from coola.random import make_torch_generator
 from typing_extensions import override
 
-from startorch.core import Full, Generator, Stream, generate_batch, generate_tensor
+from startorch.core import Field, Full, Generator, Stream, generate_batch, generate_tensor
 from startorch.core.generator import _validate_data, _validate_fill_value
 from startorch.example.tabular import SwissRoll
 from startorch.tensor import Uniform
@@ -20,9 +21,12 @@ from startorch.tensor import Uniform
 #     Tests for Generator     #
 ###############################
 
+if TYPE_CHECKING:
+    from startorch.core.field import Spec
+
 
 class Echo(Generator):
-    keys = ("a",)
+    spec: ClassVar[dict[str, Field]] = {"a": Field()}
     min_ndim = 1
     max_ndim = 2
 
@@ -190,27 +194,42 @@ def test_generate_batch_tensor_generator() -> None:
 
 
 @pytest.mark.parametrize(
-    ("data", "keys"),
-    [(torch.ones(1), None), ({"a": 1, "b": 2}, ("b", "a")), ({}, ())],
+    ("data", "spec"),
+    [
+        (torch.ones(1), Field()),
+        (torch.ones(2, 3), Field("float", (3,))),
+        ({"a": torch.ones(1), "b": torch.ones(1)}, {"b": Field(), "a": Field("float")}),
+        ({}, {}),
+    ],
 )
-def test_validate_data(data: object, keys: tuple[str, ...] | None) -> None:
-    _validate_data(data, keys)
+def test_validate_data(data: object, spec: Spec) -> None:
+    _validate_data(data, spec)
 
 
 def test_validate_data_not_a_tensor() -> None:
     with pytest.raises(TypeError, match=r"has to generate a tensor"):
-        _validate_data({}, None)
+        _validate_data({}, Field())
 
 
 def test_validate_data_not_a_dict() -> None:
     with pytest.raises(TypeError, match=r"has to generate a dict"):
-        _validate_data(torch.ones(1), ("a",))
+        _validate_data(torch.ones(1), {"a": Field()})
 
 
 @pytest.mark.parametrize("data", [{}, {"b": 1}, {"a": 1, "b": 2}])
 def test_validate_data_wrong_keys(data: dict) -> None:
     with pytest.raises(KeyError, match=r"are not the declared keys"):
-        _validate_data(data, ("a",))
+        _validate_data(data, {"a": Field()})
+
+
+def test_validate_data_wrong_kind() -> None:
+    with pytest.raises(TypeError, match=r"The generated tensor has to be of kind 'int'"):
+        _validate_data(torch.ones(1), Field("int"))
+
+
+def test_validate_data_wrong_shape_of_key() -> None:
+    with pytest.raises(ValueError, match=r"The value of 'a' has to end with the shape \(2,\)"):
+        _validate_data({"a": torch.ones(1)}, {"a": Field(shape=(2,))})
 
 
 ##########################
@@ -326,3 +345,19 @@ def test_generator_generate_device() -> None:
     with patch.object(Zeros, "_generate", return_value=torch.zeros(2)) as generate:
         Zeros().generate((2,), device="meta")
     assert generate.call_args.kwargs["device"] == torch.device("meta")
+
+
+def test_generator_keys_of_batch() -> None:
+    assert Echo().keys == ("a",)
+
+
+def test_generator_keys_of_tensor() -> None:
+    assert Full(1.0).keys is None
+
+
+@pytest.mark.parametrize(
+    ("value", "dtype", "kind"),
+    [(True, None, "bool"), (1, None, "int"), (1.0, None, "float"), (1, torch.float32, "float")],
+)
+def test_full_spec(value: float, dtype: torch.dtype | None, kind: str) -> None:
+    assert Full(value, dtype=dtype).spec == Field(kind, ())

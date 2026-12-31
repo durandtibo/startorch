@@ -7,6 +7,7 @@ __all__ = ["Poisson"]
 from typing import TYPE_CHECKING
 
 from startorch.core.domain import resolve
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 from startorch.random import kernels
 from startorch.random.domains import DOMAINS
@@ -44,6 +45,8 @@ class Poisson(Generator):
 
     ```
     """
+
+    spec = Field("float", ())
 
     def __init__(self, rate: Generator | dict | float = 1.0) -> None:
         super().__init__()

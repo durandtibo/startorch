@@ -6,8 +6,10 @@ from coola.validation import validate_isinstance
 
 __all__ = ["Sort"]
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from startorch.core.field import as_field
 from startorch.core.generator import Generator, generate_tensor
 
 if TYPE_CHECKING:
@@ -47,6 +49,7 @@ class Sort(Generator):
     def __init__(self, generator: Generator | dict | float, *, descending: bool = False) -> None:
         super().__init__()
         self._generator = Generator.resolve_tensor(generator)
+        self.spec = replace(as_field(self._generator.spec), time=True)
         validate_isinstance(descending, bool, name="descending")
         self._descending = descending
 

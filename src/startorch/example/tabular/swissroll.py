@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from coola.validation import validate_finite, validate_ge, validate_isinstance
 
+from startorch.core.field import Field
 from startorch.utils.tensor import add_gaussian_noise
 
 __all__ = ["SwissRoll"]
@@ -58,8 +59,6 @@ class SwissRoll(FlatExampleGenerator):
     ```
     """
 
-    keys = (ct.TARGET, ct.FEATURE)
-
     def __init__(
         self,
         *,
@@ -80,6 +79,10 @@ class SwissRoll(FlatExampleGenerator):
                 raise ValueError(msg)
             spin = float(spin)
         self._spin = spin
+        self.spec = {
+            ct.TARGET: Field("float", (), time=False),
+            ct.FEATURE: Field("float", (3,), time=False),
+        }
 
     def _generate_flat(
         self, num_examples: int, *, stream: Stream, device: torch.device

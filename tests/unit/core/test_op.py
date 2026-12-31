@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.factory.config import OBJECT_TARGET
 
-from startorch.core import Op
+from startorch.core import Field, Op
 from startorch.op import Abs
 
 ########################
@@ -53,3 +53,12 @@ def test_op_resolve_incorrect_type() -> None:
 def test_op_abstract() -> None:
     with pytest.raises(TypeError, match=r"abstract"):
         Op()
+
+
+def test_op_infer_default_is_unknown() -> None:
+    assert Double().infer(Field("float", (2,))) == Field()
+
+
+def test_op_infer_incorrect_number_of_inputs() -> None:
+    with pytest.raises(ValueError, match=r"takes 1 input"):
+        Double().infer(Field(), Field())

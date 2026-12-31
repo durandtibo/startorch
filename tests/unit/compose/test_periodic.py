@@ -6,7 +6,9 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.compose import Periodic
+from startorch.core import Field
 from startorch.example import Graph
+from startorch.example.tabular import SwissRoll
 from startorch.example.task import Copy
 from startorch.sequence import Arange
 from startorch.tensor import Uniform
@@ -80,3 +82,12 @@ def test_periodic_keys_tensor() -> None:
 
 def test_periodic_tensor_has_no_mask_check() -> None:
     assert Periodic(1.0, period=2).generate((2, 3)).shape == (2, 3)
+
+
+def test_periodic_spec() -> None:
+    assert Periodic(1.0, period=2).spec == Field("float", (), time=True)
+
+
+def test_periodic_data_without_time() -> None:
+    with pytest.raises(ValueError, match=r"Periodic needs a time axis"):
+        Periodic(SwissRoll(), period=2)

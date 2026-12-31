@@ -13,6 +13,7 @@ import torch
 from coola.random import make_torch_generator
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.core.stream import Stream
 from startorch.example.tabular.base import FlatExampleGenerator
 from startorch.utils.device import get_device
@@ -75,8 +76,6 @@ class LinearRegression(FlatExampleGenerator):
     ```
     """
 
-    keys = (ct.TARGET, ct.FEATURE)
-
     def __init__(
         self,
         *,
@@ -92,6 +91,10 @@ class LinearRegression(FlatExampleGenerator):
         self._bias = to_python_number(bias)
 
         self._noise_std = validate_noise_std(noise_std)
+        self.spec = {
+            ct.TARGET: Field("float", (), time=False),
+            ct.FEATURE: Field("float", (self._weights.shape[0],), time=False),
+        }
 
     def _generate_flat(
         self, num_examples: int, *, stream: Stream, device: torch.device

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 __all__ = ["Constant"]
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from startorch.core.field import as_field
 from startorch.core.generator import Generator, generate_tensor
 
 if TYPE_CHECKING:
@@ -45,6 +47,7 @@ class Constant(Generator):
     def __init__(self, generator: Generator | dict | float) -> None:
         super().__init__()
         self._generator = Generator.resolve_tensor(generator)
+        self.spec = replace(as_field(self._generator.spec), time=True)
 
     def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         values = generate_tensor(

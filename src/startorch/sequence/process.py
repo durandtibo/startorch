@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_finite, validate_gt, validate_range
 
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 
 if TYPE_CHECKING:
@@ -42,6 +43,8 @@ class PoissonProcess(Generator):
 
     ```
     """
+
+    spec = Field("float", (), time=True)
 
     min_ndim = 2
 
@@ -89,6 +92,8 @@ class HawkesProcess(Generator):
 
     ```
     """
+
+    spec = Field("float", (), time=True)
 
     min_ndim = 2
 

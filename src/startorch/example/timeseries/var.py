@@ -11,6 +11,7 @@ import torch
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import (
@@ -71,7 +72,6 @@ class VectorAutoRegressive(Generator):
 
     min_ndim = 2
     max_ndim = 2
-    keys = (ct.VALUE,)
 
     def __init__(
         self,
@@ -92,6 +92,7 @@ class VectorAutoRegressive(Generator):
         validate_int(warmup, name="warmup")
         validate_ge(warmup, 0, name="warmup")
         self._coefficients = matrix
+        self.spec = {ct.VALUE: Field("float", (self._coefficients.shape[-1],), time=True)}
         self._noise_std = validate_noise_std(noise_std)
         self._warmup = int(warmup)
 

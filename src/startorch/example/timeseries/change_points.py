@@ -10,6 +10,7 @@ import torch
 from coola.validation import validate_finite, validate_ge, validate_number, validate_range
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 from startorch.utils.validation import validate_noise_std
 
@@ -54,7 +55,6 @@ class ChangePoints(Generator):
 
     min_ndim = 2
     max_ndim = 2
-    keys = (ct.VALUE, ct.TARGET)
 
     def __init__(
         self, *, rate: float = 0.05, level_std: float = 2.0, noise_std: float = 0.5
@@ -67,6 +67,10 @@ class ChangePoints(Generator):
         self._rate = float(rate)
         self._level_std = float(level_std)
         self._noise_std = validate_noise_std(noise_std)
+        self.spec = {
+            ct.VALUE: Field("float", (), time=True),
+            ct.TARGET: Field("int", (), time=True),
+        }
 
     def _generate(
         self, size: Size, *, stream: Stream, device: torch.device

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import ClassVar
 from unittest.mock import patch
 
 import pytest
@@ -8,7 +9,7 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from typing_extensions import override
 
-from startorch.core import Stream
+from startorch.core import Field, Stream
 from startorch.example.tabular import FlatExampleGenerator
 from startorch.example.tabular.base import NoisyRegression
 
@@ -18,7 +19,7 @@ from startorch.example.tabular.base import NoisyRegression
 
 
 class Count(FlatExampleGenerator):
-    keys = ("a", "b")
+    spec: ClassVar[dict[str, Field]] = {"a": Field(), "b": Field()}
 
     @override
     def _generate_flat(

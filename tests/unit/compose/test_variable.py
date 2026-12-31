@@ -4,7 +4,9 @@ import pytest
 from coola.random import make_torch_generator
 
 from startorch.compose import VariableLength
+from startorch.core import Field
 from startorch.example import Graph
+from startorch.example.tabular import SwissRoll
 from startorch.tensor import Integer, Uniform
 
 ####################################
@@ -35,3 +37,12 @@ def test_variable_length_fractional_sampled_length() -> None:
 
 def test_variable_length_tensor() -> None:
     assert VariableLength(Uniform(), seq_len=3).generate((2,)).shape == (2, 3)
+
+
+def test_variable_length_spec() -> None:
+    assert VariableLength(1.0, seq_len=2).spec == Field("float", (), time=True)
+
+
+def test_variable_length_data_without_time() -> None:
+    with pytest.raises(ValueError, match=r"VariableLength needs a time axis"):
+        VariableLength(SwissRoll(), seq_len=2)

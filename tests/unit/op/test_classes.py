@@ -4,6 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch.core import Field, Op
 from startorch.op import Argmax, Threshold
 
 ############################
@@ -66,3 +67,15 @@ def test_threshold_incorrect_value(threshold: float) -> None:
 def test_threshold_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"threshold"):
         Threshold("0")
+
+
+@pytest.mark.parametrize(
+    ("operation", "inputs", "output"),
+    [
+        (Argmax(), [Field("float", (3,), time=True)], Field("int", (1,), time=True)),
+        (Argmax(), [Field()], Field("int", (1,))),
+        (Threshold(), [Field("float", (3,), time=True)], Field("int", (3,), time=True)),
+    ],
+)
+def test_classes_infer(operation: Op, inputs: list[Field], output: Field) -> None:
+    assert operation.infer(*inputs) == output

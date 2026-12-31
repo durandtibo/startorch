@@ -10,6 +10,7 @@ import torch
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch.core.domain import resolve
+from startorch.core.field import Field
 from startorch.core.generator import Generator, generate_tensor
 from startorch.utils.domain import REAL
 from startorch.utils.validation import validate_stationary
@@ -66,6 +67,8 @@ class Arma(Generator):
 
     ```
     """
+
+    spec = Field("float", (), time=True)
 
     min_ndim = 2
 

@@ -7,7 +7,7 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
-from startorch.core import Stream
+from startorch.core import Field, Op, Stream
 from startorch.op import SampleExponential, SamplePoisson
 from startorch.op.sample import _sample
 
@@ -64,3 +64,14 @@ def test_sample_draws_on_rate_device() -> None:
 @pytest.mark.parametrize("dtype", [torch.long, torch.float32, torch.float64])
 def test_sample_transformer_default_dtype(transformer: Op, dtype: torch.dtype) -> None:
     assert transformer.apply(torch.ones(3, dtype=dtype)).dtype == torch.float32
+
+
+@pytest.mark.parametrize(
+    ("operation", "inputs", "output"),
+    [
+        (SampleExponential(), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
+        (SamplePoisson(), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
+    ],
+)
+def test_sample_infer(operation: Op, inputs: list[Field], output: Field) -> None:
+    assert operation.infer(*inputs) == output

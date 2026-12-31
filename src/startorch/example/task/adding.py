@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import torch
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 
 if TYPE_CHECKING:
@@ -44,7 +45,13 @@ class Adding(Generator):
 
     min_ndim = 2
     max_ndim = 2
-    keys = (ct.INPUT, ct.TARGET)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.spec = {
+            ct.INPUT: Field("float", (2,), time=True),
+            ct.TARGET: Field("float", (), time=False),
+        }
 
     def _generate(
         self, size: Size, *, stream: Stream, device: torch.device

@@ -8,6 +8,7 @@ from startorch import constants as ct
 from startorch.compose import Merge, Vanilla
 from startorch.compose.merge import _merge_by_time
 from startorch.example import Graph
+from startorch.example.tabular import Survival
 from startorch.tensor import Shaped, Uniform
 
 ###########################
@@ -230,3 +231,8 @@ def test_merge_different_keys() -> None:
 def test_merge_missing_time_key() -> None:
     with pytest.raises(KeyError, match=r"time"):
         Merge([Graph({"a": Uniform()})])
+
+
+def test_merge_data_without_time() -> None:
+    with pytest.raises(ValueError, match=r"Merge needs a time axis"):
+        Merge([Survival(seed=1)])

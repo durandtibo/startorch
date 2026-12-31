@@ -11,6 +11,7 @@ import torch
 from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.example.tabular.base import FlatExampleGenerator
 from startorch.utils.tensor import add_gaussian_noise
 from startorch.utils.validation import validate_noise_std
@@ -51,14 +52,16 @@ class CheckerboardClassification(FlatExampleGenerator):
     ```
     """
 
-    keys = (ct.TARGET, ct.FEATURE)
-
     def __init__(self, *, num_squares: int = 4, noise_std: float = 0.0) -> None:
         super().__init__()
         validate_int(num_squares, name="num_squares")
         validate_ge(num_squares, 2, name="num_squares")
         self._num_squares = int(num_squares)
         self._noise_std = validate_noise_std(noise_std)
+        self.spec = {
+            ct.TARGET: Field("int", (), time=False),
+            ct.FEATURE: Field("float", (2,), time=False),
+        }
 
     def _generate_flat(
         self, num_examples: int, *, stream: Stream, device: torch.device

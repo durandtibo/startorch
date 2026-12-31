@@ -11,6 +11,7 @@ import torch
 
 from startorch import random
 from startorch.core.domain import resolve
+from startorch.core.field import Field
 from startorch.core.generator import Full, Generator, generate_tensor
 from startorch.random import asinh_uniform, kernels, log_uniform, uniform
 from startorch.random.domains import DOMAINS
@@ -48,6 +49,8 @@ class _UniformFamilyGenerator(Generator):
         ValueError: if both bounds are constant and ``high`` is lower
             than ``low``.
     """
+
+    spec = Field("float", ())
 
     def __init__(
         self,
@@ -233,6 +236,8 @@ class Integer(Generator):
 
     ```
     """
+
+    spec = Field("int", ())
 
     def __init__(
         self,

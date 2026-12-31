@@ -11,6 +11,7 @@ __all__ = ["AutoRegressive"]
 import torch
 
 from startorch.core.domain import resolve
+from startorch.core.field import Field
 from startorch.core.generator import Generator, generate_tensor
 from startorch.tensor.base import sample_int
 from startorch.utils.domain import POSITIVE_INTEGER, REAL
@@ -70,6 +71,8 @@ class AutoRegressive(Generator):
 
     ```
     """
+
+    spec = Field("float", (), time=True)
 
     min_ndim = 2
 

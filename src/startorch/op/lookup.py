@@ -9,8 +9,9 @@ from typing import TYPE_CHECKING
 import torch
 from typing_extensions import override
 
+from startorch.core.field import Field, kind_of
 from startorch.core.op import Op
-from startorch.op.utils import validate_has_dimension
+from startorch.op.utils import check_feature_size, keep_time, validate_has_dimension
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim
 
@@ -74,6 +75,18 @@ class Lookup(Op):
             raise ValueError(msg)
         return self._table.to(states.device)[states.squeeze(-1).long()].clone()
 
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        (field,) = fields
+        if field.kind not in (None, "int"):
+            msg = f"The states have to be integers (received the kind {field.kind!r})"
+            raise TypeError(msg)
+        check_feature_size(field, 1)
+        shape = (
+            (*field.shape[:-1], self._table.shape[1]) if field.shape else (self._table.shape[1],)
+        )
+        return Field(kind_of(self._table.dtype), shape, keep_time(field))
+
 
 class Lut(Op):
     r"""Implement a operation that reads values in a lookup
@@ -122,3 +135,13 @@ class Lut(Op):
             raise ValueError(msg)
         # A 0-d index gives a view of the table, so the result is copied.
         return self._weights.to(indices.device)[indices.long()].clone()
+
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        (field,) = fields
+        if field.kind not in (None, "int"):
+            msg = f"The indices have to be integers (received the kind {field.kind!r})"
+            raise TypeError(msg)
+        entry = tuple(self._weights.shape[1:])
+        shape = (*field.shape, *entry) if field.shape is not None else entry or None
+        return Field(kind_of(self._weights.dtype), shape, field.time)

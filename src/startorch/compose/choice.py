@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from coola.validation import validate_not_empty
 from typing_extensions import override
 
+from startorch.core.field import merge_specs
 from startorch.core.generator import Generator
 from startorch.utils.data import map_data
 from startorch.utils.keys import find_common_keys
@@ -76,11 +77,12 @@ class Choice(Generator):
         self._generators = tuple(Generator.resolve(generator) for generator in generators)
         keys = [generator.keys for generator in self._generators]
         batches = [item for item in keys if item is not None]
+        if batches and len(batches) != len(keys):
+            msg = "`generators` cannot mix generators of tensors and of batches"
+            raise TypeError(msg)
         if batches:
-            if len(batches) != len(keys):
-                msg = "`generators` cannot mix generators of tensors and of batches"
-                raise TypeError(msg)
-            self.keys = find_common_keys(batches)
+            find_common_keys(batches)  # the batches have the same keys
+        self.spec = merge_specs([generator.spec for generator in self._generators])
         self._weights = None if weights is None else to_data_tensor(weights).clone()
         self._probabilities = to_probabilities(self._weights, len(self._generators))
 

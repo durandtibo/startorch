@@ -11,6 +11,7 @@ import torch
 from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 from startorch.utils.mask import make_mask
 
@@ -74,8 +75,10 @@ class Parentheses(Generator):
             validate_ge(min_pairs, 1, name="min_pairs")
             min_pairs = int(min_pairs)
         self._min_pairs = min_pairs
-        mask = () if self._min_pairs is None else (ct.MASK,)
-        self.keys = (ct.INPUT, ct.TARGET, *mask)
+        field = Field("int", (), time=True)
+        self.spec = {ct.INPUT: field, ct.TARGET: field}
+        if self._min_pairs is not None:
+            self.spec[ct.MASK] = Field("bool", (), time=True)
 
     def _generate(
         self, size: Size, *, stream: Stream, device: torch.device

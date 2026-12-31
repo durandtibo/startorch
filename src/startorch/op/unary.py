@@ -27,6 +27,7 @@ __all__ = [
     "Tanh",
 ]
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
@@ -37,6 +38,7 @@ from startorch.core.op import Op
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from startorch.core.field import Field
     from startorch.core.stream import Stream
 
 
@@ -47,12 +49,20 @@ class _Elementwise(Op):
     A child class sets ``_function``.
     """
 
+    # ``True`` if the output has the kind of the input, not always floating
+    _keeps_kind: ClassVar[bool] = False
+
     _function: ClassVar[Callable[[torch.Tensor], torch.Tensor]]
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (value,) = inputs
         return self._function(value)
+
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        (field,) = fields
+        return field if self._keeps_kind else replace(field, kind="float")
 
 
 class Abs(_Elementwise):
@@ -70,6 +80,8 @@ class Abs(_Elementwise):
 
     ```
     """
+
+    _keeps_kind = True
 
     _function = staticmethod(torch.abs)
 
@@ -145,6 +157,8 @@ class Ceil(_Elementwise):
 
     ```
     """
+
+    _keeps_kind = True
 
     _function = staticmethod(torch.ceil)
 
@@ -238,6 +252,8 @@ class Floor(_Elementwise):
     ```
     """
 
+    _keeps_kind = True
+
     _function = staticmethod(torch.floor)
 
 
@@ -256,6 +272,8 @@ class Frac(_Elementwise):
 
     ```
     """
+
+    _keeps_kind = True
 
     _function = staticmethod(torch.frac)
 
@@ -312,6 +330,8 @@ class Neg(_Elementwise):
 
     ```
     """
+
+    _keeps_kind = True
 
     _function = staticmethod(torch.neg)
 

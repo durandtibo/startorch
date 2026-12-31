@@ -15,8 +15,11 @@ from coola.validation import (
 
 __all__ = ["Cast", "Clamp", "Logit", "Pow", "Round"]
 
+from dataclasses import replace
+
 from typing_extensions import override
 
+from startorch.core.field import kind_of
 from startorch.core.op import Op
 from startorch.utils.number import to_python_number
 from startorch.utils.validation import resolve_dtype
@@ -24,6 +27,7 @@ from startorch.utils.validation import resolve_dtype
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.field import Field
     from startorch.core.stream import Stream
 
 
@@ -72,6 +76,12 @@ class Clamp(Op):
         (tensor,) = inputs
         return tensor.clamp(self._min_value, self._max_value)
 
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        (field,) = fields
+        floating = isinstance(self._min_value, float) or isinstance(self._max_value, float)
+        return replace(field, kind="float") if floating else field
+
 
 class Pow(Op):
     r"""Implement a operation that computes a power.
@@ -106,6 +116,11 @@ class Pow(Op):
         (tensor,) = inputs
         return tensor.pow(self._exponent)
 
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        (field,) = fields
+        return replace(field, kind="float") if isinstance(self._exponent, float) else field
+
 
 class Round(Op):
     r"""Implement a operation that rounds the values.
@@ -138,6 +153,10 @@ class Round(Op):
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.round(decimals=self._decimals)
+
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        return fields[0]
 
 
 class Logit(Op):
@@ -176,6 +195,10 @@ class Logit(Op):
         (tensor,) = inputs
         return tensor.logit(self._eps)
 
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        return replace(fields[0], kind="float")
+
 
 class Cast(Op):
     r"""Implement a operation that changes the data type.
@@ -208,3 +231,7 @@ class Cast(Op):
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.to(self._dtype, copy=True)
+
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        return replace(fields[0], kind=kind_of(self._dtype))
