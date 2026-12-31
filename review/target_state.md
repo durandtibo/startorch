@@ -292,7 +292,7 @@ One branch and one pull request per step, stacked. Each step updates its tests a
 | 6    | `feat/add-graph-generator`         | `Graph` replaces `Fields` and `DAG`.                                                          | F5          | #1153 |
 | 7    | `refactor/declare-law-domains`     | Section 3.5.                                                                                  | F6          | #1154 |
 | 8    | `refactor/split-example-packages`  | Dataset families.                                                                             | F7          | #1155 |
-| 9    | `docs/update-properties`           | Properties of section 1, guides, README, notebooks.                                           |             |     |
+| 9    | `docs/update-properties`           | Properties of section 1, guides, README, notebooks.                                           |             | #1156 |
 
 Step 1 stands alone and is worth doing even if the redesign is not accepted. Step 2 does not depend
 on the refactors and gives the largest gain for the smallest change.
