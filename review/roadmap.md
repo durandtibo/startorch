@@ -2,8 +2,9 @@
 
 The goal is to generate as many synthetic datasets as possible, for tabular data, time series and
 sequences. This document proposes how to get there. All its phases are merged (section 7).
-The design was then changed by [`target_state.md`](target_state.md), and the sketches below use the
-names of that design. The status table keeps the names of the time.
+The design was then changed by a previous version of [`target_state.md`](target_state.md)
+(pull requests 1147 to 1156), and the sketches below use the names of that design. The status table
+keeps the names of the time.
 
 The API sketches are proposals. **None of them exists or has been prototyped.**
 
@@ -152,7 +153,7 @@ dataset[5_000_000]  # generates one block, not the five million examples before 
 ### 3.2 Speed
 
 Add benchmarks first. `Markov` and `AutoRegressive` loop over time in Python (18 ms and 11 ms for
-`(64, 1000)` on CPU, against 0.7 ms for `Wiener`; see `target_state.md`).
+`(64, 1000)` on CPU, against 0.7 ms for `Wiener`).
 
 ### 3.3 Variable lengths
 
