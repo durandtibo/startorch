@@ -9,9 +9,8 @@ __all__ = ["Fields"]
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
+from startorch.core.generator import Generator, generate_tensor
 from startorch.core.rng import split
-from startorch.example.base import ExampleGenerator
-from startorch.tensor.base import TensorGenerator
 
 if TYPE_CHECKING:
     import torch
@@ -19,7 +18,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Fields(ExampleGenerator):
+class Fields(Generator):
     r"""Implement an example generator that generates each value with a
     tensor generator.
 
@@ -46,13 +45,14 @@ class Fields(ExampleGenerator):
     ```
     """
 
-    def __init__(self, generators: Mapping[str, TensorGenerator | dict | float]) -> None:
+    def __init__(self, generators: Mapping[str, Generator | dict | float]) -> None:
         super().__init__()
         validate_isinstance(generators, Mapping, name="generators")
         validate_not_empty(generators, name="generators")
         self._generators = {
-            key: TensorGenerator.resolve(generator) for key, generator in generators.items()
+            key: Generator.resolve_tensor(generator) for key, generator in generators.items()
         }
+        self.keys = tuple(self._generators)
 
     def _generate(
         self,
@@ -62,6 +62,6 @@ class Fields(ExampleGenerator):
     ) -> dict[str, torch.Tensor]:
         streams = split(rng, list(self._generators))
         return {
-            key: generator.generate(size, rng=streams[key])
+            key: generate_tensor(generator, size, rng=streams[key])
             for key, generator in self._generators.items()
         }

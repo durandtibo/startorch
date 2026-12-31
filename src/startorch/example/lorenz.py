@@ -4,20 +4,20 @@ from __future__ import annotations
 
 __all__ = ["Lorenz"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 
 from startorch import constants as ct
-from startorch.example.base import ExampleGenerator
+from startorch.core.generator import Generator
 from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Lorenz(ExampleGenerator):
+class Lorenz(Generator):
     r"""Implement an example generator of trajectories of the chaotic
     Lorenz system.
 
@@ -55,7 +55,9 @@ class Lorenz(ExampleGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 2
+    min_ndim = 2
+    max_ndim = 2
+    keys = (ct.VALUE,)
 
     def __init__(
         self,
@@ -79,9 +81,6 @@ class Lorenz(ExampleGenerator):
         self._warmup = int(warmup)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
-        if len(size) != 2:
-            msg = f"`size` has to be (batch_size, seq_len) (received {tuple(size)})"
-            raise ValueError(msg)
         batch_size, seq_len = size
         state = torch.randn(batch_size, 3, generator=rng, device=get_device(rng))
         state = state + state.new_tensor([0.0, 1.0, 1.0])

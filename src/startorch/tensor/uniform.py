@@ -8,16 +8,10 @@ __all__ = ["AsinhUniform", "Integer", "LogUniform", "Uniform"]
 
 import torch
 
+from startorch.core.generator import Full, Generator, generate_tensor
 from startorch.core.rng import split
 from startorch.random import asinh_uniform, log_uniform, uniform
-from startorch.tensor.base import (
-    Full,
-    TensorGenerator,
-    resolve_bounds,
-    resolve_parameter,
-    sample_float,
-    sample_parameters,
-)
+from startorch.tensor.base import resolve_bounds, resolve_parameter, sample_float, sample_parameters
 from startorch.utils.device import get_device
 from startorch.utils.validation import validate_finite_width, validate_integer
 
@@ -27,7 +21,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class _UniformFamilyGenerator(TensorGenerator):
+class _UniformFamilyGenerator(Generator):
     r"""Define the base class of the generators of values sampled between
     two bounds.
 
@@ -49,8 +43,8 @@ class _UniformFamilyGenerator(TensorGenerator):
     def __init__(
         self,
         law: Callable[..., torch.Tensor],
-        low: TensorGenerator,
-        high: TensorGenerator,
+        low: Generator,
+        high: Generator,
     ) -> None:
         super().__init__()
         resolve_bounds(low, high, min_name="low", max_name="high")
@@ -93,8 +87,8 @@ class Uniform(_UniformFamilyGenerator):
 
     def __init__(
         self,
-        low: TensorGenerator | dict | float = 0.0,
-        high: TensorGenerator | dict | float = 1.0,
+        low: Generator | dict | float = 0.0,
+        high: Generator | dict | float = 1.0,
     ) -> None:
         low = resolve_parameter(low, "low")
         high = resolve_parameter(high, "high")
@@ -138,8 +132,8 @@ class LogUniform(_UniformFamilyGenerator):
 
     def __init__(
         self,
-        low: TensorGenerator | dict | float,
-        high: TensorGenerator | dict | float,
+        low: Generator | dict | float,
+        high: Generator | dict | float,
     ) -> None:
         low = resolve_parameter(low, "low", positive=True)
         high = resolve_parameter(high, "high")
@@ -176,15 +170,15 @@ class AsinhUniform(_UniformFamilyGenerator):
 
     def __init__(
         self,
-        low: TensorGenerator | dict | float,
-        high: TensorGenerator | dict | float,
+        low: Generator | dict | float,
+        high: Generator | dict | float,
     ) -> None:
         low = resolve_parameter(low, "low")
         high = resolve_parameter(high, "high")
         super().__init__(asinh_uniform, low, high)
 
 
-class Integer(TensorGenerator):
+class Integer(Generator):
     r"""Implement a tensor generator that samples integers uniformly.
 
     A range cannot have more than ``2**53`` integers, the number of
@@ -217,21 +211,23 @@ class Integer(TensorGenerator):
 
     def __init__(
         self,
-        low: TensorGenerator | dict | int,
-        high: TensorGenerator | dict | int,
+        low: Generator | dict | int,
+        high: Generator | dict | int,
     ) -> None:
         super().__init__()
-        self._low = TensorGenerator.resolve(low)
-        self._high = TensorGenerator.resolve(high)
+        self._low = Generator.resolve_tensor(low)
+        self._high = Generator.resolve_tensor(high)
         if isinstance(self._low, Full) and isinstance(self._high, Full):
             # A constant generator draws no random number.
             with torch.device("cpu"):
-                _validate_integer_range(self._low.generate((1,)), self._high.generate((1,)))
+                _validate_integer_range(
+                    generate_tensor(self._low, (1,)), generate_tensor(self._high, (1,))
+                )
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         streams = split(rng, ["low", "high", "values"])
-        low = self._low.generate(size, rng=streams["low"])
-        high = self._high.generate(size, rng=streams["high"])
+        low = generate_tensor(self._low, size, rng=streams["low"])
+        high = generate_tensor(self._high, size, rng=streams["high"])
         _validate_integer_range(low, high)
         low, high = low.long(), high.long()
         values = torch.rand(

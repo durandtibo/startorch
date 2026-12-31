@@ -32,6 +32,5 @@ def test_periodic_incorrect_sampled_period() -> None:
 
 
 def test_periodic_batch_with_mask() -> None:
-    generator = Periodic(Copy(min_length=1), period=5)
     with pytest.raises(ValueError, match=r"A batch with a padding mask cannot be repeated"):
-        generator.generate((2, 12))
+        Periodic(Copy(min_length=1), period=5)

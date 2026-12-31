@@ -48,6 +48,8 @@ class CheckerboardClassification(FlatExampleGenerator):
     ```
     """
 
+    keys = (ct.TARGET, ct.FEATURE)
+
     def __init__(self, *, num_squares: int = 4, noise_std: float = 0.0) -> None:
         super().__init__()
         validate_int(num_squares, name="num_squares")

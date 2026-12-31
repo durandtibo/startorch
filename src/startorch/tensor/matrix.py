@@ -8,14 +8,14 @@ __all__ = ["Eye", "Permutation"]
 
 import torch
 
-from startorch.tensor.base import TensorGenerator
+from startorch.core.generator import Generator
 from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Eye(TensorGenerator):
+class Eye(Generator):
     r"""Implement a tensor generator of identity matrices.
 
     The size is ``(*, n, n)``.
@@ -39,7 +39,7 @@ class Eye(TensorGenerator):
         return eye.expand(size).clone()
 
 
-class Permutation(TensorGenerator):
+class Permutation(Generator):
     r"""Implement a tensor generator of random permutation matrices.
 
     The size is ``(*, n, n)``; each matrix has its own permutation.

@@ -2,13 +2,16 @@ r"""Contain the tensor generators of the Normal family."""
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 __all__ = ["HalfNormal", "LogNormal", "Normal"]
 
 
 from startorch.random import half_normal, log_normal, normal
-from startorch.tensor.base import BoundedGenerator, TensorGenerator, resolve_parameter
+from startorch.tensor.base import BoundedGenerator, resolve_parameter
+
+if TYPE_CHECKING:
+    from startorch.core.generator import Generator
 
 
 class Normal(BoundedGenerator):
@@ -44,11 +47,11 @@ class Normal(BoundedGenerator):
 
     def __init__(
         self,
-        mean: TensorGenerator | dict | float = 0.0,
-        std: TensorGenerator | dict | float = 1.0,
+        mean: Generator | dict | float = 0.0,
+        std: Generator | dict | float = 1.0,
         *,
-        min_value: TensorGenerator | dict | float | None = None,
-        max_value: TensorGenerator | dict | float | None = None,
+        min_value: Generator | dict | float | None = None,
+        max_value: Generator | dict | float | None = None,
     ) -> None:
         self._mean = resolve_parameter(mean, "mean")
         self._std = resolve_parameter(std, "std", positive=True)
@@ -90,10 +93,10 @@ class HalfNormal(BoundedGenerator):
 
     def __init__(
         self,
-        std: TensorGenerator | dict | float = 1.0,
+        std: Generator | dict | float = 1.0,
         *,
-        min_value: TensorGenerator | dict | float | None = None,
-        max_value: TensorGenerator | dict | float | None = None,
+        min_value: Generator | dict | float | None = None,
+        max_value: Generator | dict | float | None = None,
     ) -> None:
         self._std = resolve_parameter(std, "std", positive=True)
         super().__init__(half_normal, {"std": self._std}, min_value=min_value, max_value=max_value)
@@ -135,11 +138,11 @@ class LogNormal(BoundedGenerator):
 
     def __init__(
         self,
-        mean: TensorGenerator | dict | float = 0.0,
-        std: TensorGenerator | dict | float = 1.0,
+        mean: Generator | dict | float = 0.0,
+        std: Generator | dict | float = 1.0,
         *,
-        min_value: TensorGenerator | dict | float | None = None,
-        max_value: TensorGenerator | dict | float | None = None,
+        min_value: Generator | dict | float | None = None,
+        max_value: Generator | dict | float | None = None,
     ) -> None:
         self._mean = resolve_parameter(mean, "mean")
         self._std = resolve_parameter(std, "std", positive=True)

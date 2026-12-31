@@ -59,6 +59,8 @@ class Survival(FlatExampleGenerator):
     ```
     """
 
+    keys = (ct.FEATURE, ct.TIME, ct.EVENT)
+
     def __init__(
         self,
         *,

@@ -8,7 +8,8 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.tensor import Add, AsinhUniform, Full, Integer, LogUniform, Uniform
+from startorch.core import Full
+from startorch.tensor import Add, AsinhUniform, Integer, LogUniform, Uniform
 from startorch.tensor.uniform import _UniformFamilyGenerator, _validate_integer_range
 
 #############################################

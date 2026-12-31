@@ -11,6 +11,7 @@ import importlib
 from pathlib import Path
 
 PACKAGES = [
+    "startorch.core",
     "startorch.mechanism",
     "startorch.data",
     "startorch.tensor",

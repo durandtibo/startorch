@@ -7,9 +7,10 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
+from startorch.core import Full
 from startorch.sequence import Arma
 from startorch.sequence.arma import _make_companion_matrix, _validate_coefficients
-from startorch.tensor import Full, Normal
+from startorch.tensor import Normal
 
 ############################################
 #     Tests for _validate_coefficients     #

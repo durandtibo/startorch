@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from coola.validation import validate_not_empty
 
 from startorch.core.rng import split
-from startorch.transformer.example.base import ExampleTransformer
+from startorch.core.transformer import Transformer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     import torch
 
 
-class Sequential(ExampleTransformer):
+class Sequential(Transformer):
     r"""Implement a transformer that applies transformers in order.
 
     Args:
@@ -41,10 +41,10 @@ class Sequential(ExampleTransformer):
     ```
     """
 
-    def __init__(self, transformers: Sequence[ExampleTransformer | dict]) -> None:
+    def __init__(self, transformers: Sequence[Transformer | dict]) -> None:
         super().__init__()
         validate_not_empty(transformers, name="transformers")
-        self._transformers = [ExampleTransformer.resolve(item) for item in transformers]
+        self._transformers = [Transformer.resolve(item) for item in transformers]
 
     def transform(
         self,
@@ -56,3 +56,8 @@ class Sequential(ExampleTransformer):
         for i, transformer in enumerate(self._transformers):
             data = transformer.transform(data, rng=streams[str(i)])
         return data
+
+    def out_keys(self, keys: tuple[str, ...]) -> tuple[str, ...]:
+        for transformer in self._transformers:
+            keys = transformer.out_keys(keys)
+        return keys

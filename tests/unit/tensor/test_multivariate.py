@@ -7,8 +7,8 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.core import split
-from startorch.tensor import Dirichlet, Full, LowRank, MultivariateNormal, Uniform
+from startorch.core import Full, split
+from startorch.tensor import Dirichlet, LowRank, MultivariateNormal, Uniform
 from startorch.tensor.multivariate import _resolve_mean, _sample_mean
 
 ########################################

@@ -9,14 +9,14 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_finite, validate_ge, validate_int, validate_range
 
-from startorch.sequence.base import SequenceGenerator
+from startorch.core.generator import Generator
 from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class LogisticMap(SequenceGenerator):
+class LogisticMap(Generator):
     r"""Implement a sequence generator of the logistic map
     ``x[t+1] = r * x[t] * (1 - x[t])``, which is chaotic for most values
     of ``r`` above 3.57.
@@ -47,6 +47,8 @@ class LogisticMap(SequenceGenerator):
 
     ```
     """
+
+    min_ndim = 2
 
     def __init__(self, *, r: float = 4.0, warmup: int = 100) -> None:
         super().__init__()

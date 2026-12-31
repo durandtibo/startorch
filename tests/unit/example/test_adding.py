@@ -37,7 +37,7 @@ def test_adding_generate_target() -> None:
 
 
 @pytest.mark.parametrize(
-    ("size", "match"), [((4,), "at least 2"), ((2, 1), "seq_len"), ((2, 4, 1), "seq_len")]
+    ("size", "match"), [((4,), "at least 2"), ((2, 1), "seq_len"), ((2, 4, 1), "at most 2")]
 )
 def test_adding_generate_incorrect_size(size: tuple[int, ...], match: str) -> None:
     with pytest.raises(ValueError, match=match):

@@ -9,14 +9,14 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_finite, validate_gt, validate_range
 
-from startorch.sequence.base import SequenceGenerator
+from startorch.core.generator import Generator
 from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class PoissonProcess(SequenceGenerator):
+class PoissonProcess(Generator):
     r"""Implement a sequence generator of the event times of homogeneous
     Poisson processes.
 
@@ -43,6 +43,8 @@ class PoissonProcess(SequenceGenerator):
     ```
     """
 
+    min_ndim = 2
+
     def __init__(self, *, rate: float = 1.0) -> None:
         super().__init__()
         validate_finite(rate, name="rate")
@@ -54,7 +56,7 @@ class PoissonProcess(SequenceGenerator):
         return (-torch.log1p(-uniform) / self._rate).cumsum(dim=1)
 
 
-class HawkesProcess(SequenceGenerator):
+class HawkesProcess(Generator):
     r"""Implement a sequence generator of the event times of Hawkes
     processes with an exponential kernel, whose events make other events
     more likely.
@@ -87,6 +89,8 @@ class HawkesProcess(SequenceGenerator):
 
     ```
     """
+
+    min_ndim = 2
 
     def __init__(
         self, *, baseline: float = 1.0, branching: float = 0.5, decay: float = 1.0

@@ -6,10 +6,11 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from typing_extensions import override
 
+from startorch.core import Full
 from startorch.example import DAG, Node
 from startorch.example.dag import _resolve_node, _sort_nodes
 from startorch.mechanism import Linear, Mechanism
-from startorch.tensor import Full, Normal, Shaped, Uniform
+from startorch.tensor import Normal, Shaped, Uniform
 
 
 class Total(Mechanism):
@@ -204,7 +205,7 @@ def test_resolve_node_incorrect_configuration() -> None:
 
 
 def test_resolve_node_incorrect_type() -> None:
-    with pytest.raises(TypeError, match=r"TensorGenerator"):
+    with pytest.raises(TypeError, match=r"Generator"):
         _resolve_node("abc")
 
 

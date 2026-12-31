@@ -16,11 +16,10 @@ from coola.random import make_torch_generator
 from startorch import example, sequence, tensor
 
 if TYPE_CHECKING:
-    from startorch.example import ExampleGenerator
-    from startorch.tensor import TensorGenerator
+    from startorch.core import Generator
 
 
-def make_generators() -> dict[str, TensorGenerator | ExampleGenerator]:
+def make_generators() -> dict[str, Generator]:
     r"""Make the generators to measure.
 
     ``Wiener`` has no loop over time: it is the reference.

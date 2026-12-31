@@ -6,7 +6,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.base import Configurable
+from startorch.core import Component
 from startorch.data import BlockDataset
 from startorch.example import Fields, SwissRoll
 from startorch.tensor import Normal
@@ -97,7 +97,7 @@ def test_block_dataset_pickle_keeps_data() -> None:
 
 def test_block_dataset_to_config() -> None:
     dataset = BlockDataset(SwissRoll(), num_examples=5, block_size=2)
-    assert objects_are_equal(Configurable.resolve(dataset.to_config())[4], dataset[4])
+    assert objects_are_equal(Component.resolve(dataset.to_config())[4], dataset[4])
 
 
 def test_block_dataset_generate_block_size() -> None:
@@ -135,7 +135,7 @@ def test_block_dataset_incorrect_example_size() -> None:
 
 
 def test_block_dataset_incorrect_generator() -> None:
-    with pytest.raises(TypeError, match=r"ExampleGenerator"):
+    with pytest.raises(TypeError, match=r"Expected a generator of batches"):
         BlockDataset(Normal(), num_examples=1)
 
 

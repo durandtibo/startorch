@@ -8,8 +8,9 @@ __all__ = ["Pareto"]
 
 import torch
 
+from startorch.core.generator import Full, Generator
 from startorch.random import pareto
-from startorch.tensor.base import BoundedGenerator, Full, TensorGenerator, resolve_parameter
+from startorch.tensor.base import BoundedGenerator, resolve_parameter
 from startorch.utils.validation import validate_ordered
 
 
@@ -52,11 +53,11 @@ class Pareto(BoundedGenerator):
 
     def __init__(
         self,
-        concentration: TensorGenerator | dict | float = 1.0,
-        scale: TensorGenerator | dict | float = 1.0,
+        concentration: Generator | dict | float = 1.0,
+        scale: Generator | dict | float = 1.0,
         *,
-        min_value: TensorGenerator | dict | float | None = None,
-        max_value: TensorGenerator | dict | float | None = None,
+        min_value: Generator | dict | float | None = None,
+        max_value: Generator | dict | float | None = None,
     ) -> None:
         self._concentration = resolve_parameter(concentration, "concentration", positive=True)
         self._scale = resolve_parameter(scale, "scale", positive=True)

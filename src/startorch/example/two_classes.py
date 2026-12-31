@@ -44,6 +44,8 @@ class _TwoCurvesClassification(FlatExampleGenerator, ABC):
         ValueError: if one of the parameters has an invalid value.
     """
 
+    keys = (ct.TARGET, ct.FEATURE)
+
     def __init__(self, *, shuffle: bool = True, noise_std: float = 0.0, ratio: float = 0.5) -> None:
         super().__init__()
         validate_isinstance(shuffle, bool, name="shuffle")

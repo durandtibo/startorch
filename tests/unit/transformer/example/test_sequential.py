@@ -20,3 +20,10 @@ def test_sequential_transform_order() -> None:
 def test_sequential_empty() -> None:
     with pytest.raises(ValueError, match=r"transformers must not be empty"):
         Sequential([])
+
+
+def test_sequential_out_keys() -> None:
+    transformer = Sequential(
+        [Combine("add", input_keys=["a", "b"], output_key="c"), Remove(["a", "b"])]
+    )
+    assert transformer.out_keys(("a", "b")) == ("c",)

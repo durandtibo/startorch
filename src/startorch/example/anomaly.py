@@ -61,6 +61,8 @@ class Anomaly(FlatExampleGenerator):
     ```
     """
 
+    keys = (ct.TARGET, ct.FEATURE)
+
     def __init__(
         self,
         *,

@@ -8,14 +8,15 @@ from __future__ import annotations
 
 __all__ = ["Dirichlet", "LowRank", "MultivariateNormal"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
 from coola.validation import validate_ge, validate_int
 
+from startorch.core.generator import Generator, generate_tensor
 from startorch.core.rng import split
 from startorch.random import dirichlet, multivariate_normal
-from startorch.tensor.base import TensorGenerator, resolve_data, resolve_parameter
+from startorch.tensor.base import resolve_data, resolve_parameter
 from startorch.utils.device import get_device
 from startorch.utils.tensor import add_gaussian_noise, compute_cholesky
 from startorch.utils.validation import (
@@ -31,7 +32,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Dirichlet(TensorGenerator):
+class Dirichlet(Generator):
     r"""Implement a tensor generator that samples vectors from a
     Dirichlet distribution.
 
@@ -66,15 +67,15 @@ class Dirichlet(TensorGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 1
+    min_ndim = 1
 
     def __init__(
         self,
-        concentration: torch.Tensor | Sequence | TensorGenerator | dict | float = 1.0,
+        concentration: torch.Tensor | Sequence | Generator | dict | float = 1.0,
     ) -> None:
         super().__init__()
         self._concentration = resolve_data(concentration)
-        if isinstance(self._concentration, TensorGenerator):
+        if isinstance(self._concentration, Generator):
             resolve_parameter(self._concentration, "concentration", positive=True)
         else:
             validate_ndim(self._concentration, 1, "concentration")
@@ -85,8 +86,10 @@ class Dirichlet(TensorGenerator):
         num_features = size[-1]
         concentration = self._concentration
         streams = split(rng, ["concentration", "values"])
-        if isinstance(concentration, TensorGenerator):
-            concentration = concentration.generate((num_features,), rng=streams["concentration"])
+        if isinstance(concentration, Generator):
+            concentration = generate_tensor(
+                concentration, (num_features,), rng=streams["concentration"]
+            )
         elif concentration.shape != (num_features,):
             msg = (
                 f"`concentration` has {concentration.numel()} values but `size` asks for "
@@ -96,7 +99,7 @@ class Dirichlet(TensorGenerator):
         return dirichlet(concentration.expand(size), rng=streams["values"])
 
 
-class LowRank(TensorGenerator):
+class LowRank(Generator):
     r"""Implement a tensor generator of vectors that lie close to a
     subspace of low dimension.
 
@@ -141,13 +144,13 @@ class LowRank(TensorGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 1
+    min_ndim = 1
 
     def __init__(
         self,
-        factor: torch.Tensor | Sequence | TensorGenerator | dict | float,
+        factor: torch.Tensor | Sequence | Generator | dict | float,
         *,
-        mean: torch.Tensor | Sequence | TensorGenerator | dict | float = 0.0,
+        mean: torch.Tensor | Sequence | Generator | dict | float = 0.0,
         noise_std: float = 0.0,
         rank: int | None = None,
     ) -> None:
@@ -155,7 +158,7 @@ class LowRank(TensorGenerator):
         self._factor = resolve_data(factor)
         self._mean = _resolve_mean(mean)
         self._noise_std = validate_noise_std(noise_std)
-        if isinstance(self._factor, TensorGenerator):
+        if isinstance(self._factor, Generator):
             resolve_parameter(self._factor, "factor")
             if rank is None:
                 msg = "`rank` is required if `factor` is not a tensor"
@@ -178,8 +181,8 @@ class LowRank(TensorGenerator):
         num_features = size[-1]
         streams = split(rng, ["factor", "mean", "values", "noise"])
         factor = self._factor
-        if isinstance(factor, TensorGenerator):
-            factor = factor.generate((num_features, self._rank), rng=streams["factor"])
+        if isinstance(factor, Generator):
+            factor = generate_tensor(factor, (num_features, self._rank), rng=streams["factor"])
         elif factor.shape[0] != num_features:
             msg = f"`factor` has {factor.shape[0]} rows but `size` asks for {num_features} features"
             raise ValueError(msg)
@@ -194,7 +197,7 @@ class LowRank(TensorGenerator):
         return add_gaussian_noise(values, self._noise_std, rng=streams["noise"])
 
 
-class MultivariateNormal(TensorGenerator):
+class MultivariateNormal(Generator):
     r"""Implement a tensor generator that samples vectors from a
     multivariate Normal distribution.
 
@@ -232,19 +235,19 @@ class MultivariateNormal(TensorGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 1
+    min_ndim = 1
 
     def __init__(
         self,
-        mean: torch.Tensor | Sequence | TensorGenerator | dict | float = 0.0,
-        covariance: torch.Tensor | Sequence | TensorGenerator | dict | None = None,
+        mean: torch.Tensor | Sequence | Generator | dict | float = 0.0,
+        covariance: torch.Tensor | Sequence | Generator | dict | None = None,
     ) -> None:
         super().__init__()
         self._mean = _resolve_mean(mean)
         self._covariance = None
         if covariance is not None:
             self._covariance = resolve_data(covariance)
-            if isinstance(self._covariance, TensorGenerator):
+            if isinstance(self._covariance, Generator):
                 resolve_parameter(self._covariance, "covariance")
             else:
                 size = compute_cholesky(self._covariance).shape[0]
@@ -262,16 +265,16 @@ class MultivariateNormal(TensorGenerator):
         covariance = self._covariance
         if covariance is None:
             covariance = torch.eye(num_features, device="cpu")
-        elif isinstance(covariance, TensorGenerator):
-            covariance = covariance.generate(
-                (num_features, num_features), rng=streams["covariance"]
+        elif isinstance(covariance, Generator):
+            covariance = generate_tensor(
+                covariance, (num_features, num_features), rng=streams["covariance"]
             )
         return multivariate_normal(mean.expand(size), covariance, rng=streams["values"])
 
 
 def _resolve_mean(
-    mean: torch.Tensor | Sequence | TensorGenerator | dict | float,
-) -> torch.Tensor | TensorGenerator:
+    mean: torch.Tensor | Sequence | Generator | dict | float,
+) -> torch.Tensor | Generator:
     r"""Get the mean vector of a multivariate law.
 
     Args:
@@ -286,7 +289,7 @@ def _resolve_mean(
         ValueError: if the data are not a finite vector.
     """
     value = resolve_data(mean)
-    if isinstance(value, TensorGenerator):
+    if isinstance(value, Generator):
         return resolve_parameter(value, "mean")
     validate_ndim(value, 1, "mean")
     validate_all_finite(value, "mean")
@@ -294,7 +297,7 @@ def _resolve_mean(
 
 
 def _sample_mean(
-    mean: torch.Tensor | TensorGenerator, num_features: int, rng: torch.Generator | None
+    mean: torch.Tensor | Generator, num_features: int, rng: torch.Generator | None
 ) -> torch.Tensor:
     r"""Get the mean vector of one call.
 
@@ -310,8 +313,8 @@ def _sample_mean(
         ValueError: if the stored vector does not have
             ``num_features`` values.
     """
-    if isinstance(mean, TensorGenerator):
-        return mean.generate((num_features,), rng=rng)
+    if isinstance(mean, Generator):
+        return generate_tensor(mean, (num_features,), rng=rng)
     if mean.shape != (num_features,):
         msg = f"`mean` has {mean.numel()} values but `size` asks for {num_features} features"
         raise ValueError(msg)

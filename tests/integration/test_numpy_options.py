@@ -17,7 +17,7 @@ if module_available("numpy"):
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from startorch.base import Configurable
+    from startorch.core import Component
 
 numpy_available = pytest.mark.skipif(not module_available("numpy"), reason="Requires numpy")
 
@@ -35,7 +35,7 @@ numpy_available = pytest.mark.skipif(not module_available("numpy"), reason="Requ
         lambda: Classification(weights=np.array([1.0, 3.0], dtype=np.float32)),
     ],
 )
-def test_numpy_option_configuration(factory: Callable[[], Configurable]) -> None:
+def test_numpy_option_configuration(factory: Callable[[], Component]) -> None:
     obj = factory()
     config = json.loads(json.dumps(obj.to_config()))
     assert repr(type(obj).resolve(config)) == repr(obj)

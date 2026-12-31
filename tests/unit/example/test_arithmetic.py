@@ -5,6 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
+from startorch import constants as ct
 from startorch.example import Arithmetic
 from startorch.example.arithmetic import _make_addition
 
@@ -66,7 +67,7 @@ def test_arithmetic_generate_too_short(min_digits: int | None, seq_len: int, req
         Arithmetic(min_digits=min_digits).generate((2, seq_len))
 
 
-@pytest.mark.parametrize(("size", "match"), [((8,), "at least 2"), ((2, 9, 1), "batch_size")])
+@pytest.mark.parametrize(("size", "match"), [((8,), "at least 2"), ((2, 9, 1), "at most 2")])
 def test_arithmetic_generate_incorrect_size(size: tuple[int, ...], match: str) -> None:
     with pytest.raises(ValueError, match=match):
         Arithmetic().generate(size)
@@ -80,3 +81,11 @@ def test_arithmetic_incorrect_value() -> None:
 def test_arithmetic_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"min_digits"):
         Arithmetic(min_digits=1.5)
+
+
+def test_arithmetic_keys() -> None:
+    assert Arithmetic().keys == (ct.INPUT, ct.TARGET)
+
+
+def test_arithmetic_keys_variable_length() -> None:
+    assert Arithmetic(min_digits=1).keys == (ct.INPUT, ct.TARGET, ct.MASK)

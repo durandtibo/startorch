@@ -10,21 +10,16 @@ __all__ = ["AutoRegressive"]
 
 import torch
 
+from startorch.core.generator import Generator, generate_tensor
 from startorch.core.rng import split
-from startorch.sequence.base import SequenceGenerator
-from startorch.tensor.base import (
-    TensorGenerator,
-    resolve_int,
-    resolve_parameter,
-    sample_int,
-)
+from startorch.tensor.base import resolve_int, resolve_parameter, sample_int
 from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class AutoRegressive(SequenceGenerator):
+class AutoRegressive(Generator):
     r"""Implement a sequence generator of auto-regressive processes.
 
     ``x[t] = clamp(sum(coefficient * x[t-order:t]) + noise[t])`` where
@@ -75,13 +70,15 @@ class AutoRegressive(SequenceGenerator):
     ```
     """
 
+    min_ndim = 2
+
     def __init__(
         self,
         *,
-        value: TensorGenerator | dict | float,
-        coefficient: TensorGenerator | dict | float,
-        noise: TensorGenerator | dict | float,
-        order: TensorGenerator | dict | int,
+        value: Generator | dict | float,
+        coefficient: Generator | dict | float,
+        noise: Generator | dict | float,
+        order: Generator | dict | int,
         max_abs_value: float,
         warmup: int = 10,
     ) -> None:
@@ -104,11 +101,13 @@ class AutoRegressive(SequenceGenerator):
         full_size = (size[0], total, *size[2:])
         x = torch.empty(full_size, device=get_device(rng))
         # Only the first ``order`` values are used (fewer if the output is shorter).
-        value = self._value.generate((size[0], order, *size[2:]), rng=streams["value"])[:, :total]
+        value = generate_tensor(self._value, (size[0], order, *size[2:]), rng=streams["value"])[
+            :, :total
+        ]
         x[:, :order] = value.to(x.dtype).clamp(min=-self._max_abs_value, max=self._max_abs_value)
-        noise = self._noise.generate(full_size, rng=streams["noise"])
-        coefficients = self._coefficient.generate(
-            (size[0], order, *size[2:]), rng=streams["coefficient"]
+        noise = generate_tensor(self._noise, full_size, rng=streams["noise"])
+        coefficients = generate_tensor(
+            self._coefficient, (size[0], order, *size[2:]), rng=streams["coefficient"]
         )
         for i in range(order, total):
             x[:, i] = torch.clamp(

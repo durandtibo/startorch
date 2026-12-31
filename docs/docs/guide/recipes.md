@@ -146,7 +146,8 @@ maps the cluster to the class.
 
 ```pycon
 >>> from startorch.example import Choice, Fields
->>> from startorch.tensor import Full, Normal
+>>> from startorch.core import Full
+>>> from startorch.tensor import Normal
 >>> mixture = Choice(
 ...     [
 ...         Fields({"value": Normal(mean=-2.0, std=0.5), "component": Full(0)}),

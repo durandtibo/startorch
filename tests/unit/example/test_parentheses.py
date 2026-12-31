@@ -5,6 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
+from startorch import constants as ct
 from startorch.example import Parentheses
 from startorch.example.parentheses import _make_brackets, _make_dyck_tokens
 
@@ -87,7 +88,7 @@ def test_parentheses_generate_too_short(min_pairs: int | None, seq_len: int, req
         Parentheses(min_pairs=min_pairs).generate((2, seq_len))
 
 
-@pytest.mark.parametrize(("size", "match"), [((4,), "at least 2"), ((2, 4, 1), "batch_size")])
+@pytest.mark.parametrize(("size", "match"), [((4,), "at least 2"), ((2, 4, 1), "at most 2")])
 def test_parentheses_generate_incorrect_size(size: tuple[int, ...], match: str) -> None:
     with pytest.raises(ValueError, match=match):
         Parentheses().generate(size)
@@ -103,3 +104,11 @@ def test_parentheses_incorrect_value(name: str) -> None:
 def test_parentheses_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
         Parentheses(**{name: 1.5})
+
+
+def test_parentheses_keys() -> None:
+    assert Parentheses().keys == (ct.INPUT, ct.TARGET)
+
+
+def test_parentheses_keys_variable_length() -> None:
+    assert Parentheses(min_pairs=1).keys == (ct.INPUT, ct.TARGET, ct.MASK)

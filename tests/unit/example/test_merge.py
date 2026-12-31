@@ -218,3 +218,14 @@ def test_merge_by_time_incorrect_mask() -> None:
     series = {"time": torch.tensor([[2, 0]]), "mask": torch.tensor([[1, 0]])}
     with pytest.raises(ValueError, match=r"padding mask has to be boolean"):
         _merge_by_time([series])
+
+
+def test_merge_different_keys() -> None:
+    generators = [Fields({"time": Uniform()}), Fields({"time": Uniform(), "a": Uniform()})]
+    with pytest.raises(KeyError, match=r"different keys"):
+        Merge(generators)
+
+
+def test_merge_missing_time_key() -> None:
+    with pytest.raises(KeyError, match=r"time"):
+        Merge([Fields({"a": Uniform()})])

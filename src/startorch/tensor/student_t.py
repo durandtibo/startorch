@@ -6,8 +6,9 @@ __all__ = ["StudentT"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.generator import Generator
 from startorch.random import student_t
-from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_parameters
+from startorch.tensor.base import resolve_parameter, sample_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class StudentT(TensorGenerator):
+class StudentT(Generator):
     r"""Implement a tensor generator that samples values from a
     Student's t distribution.
 
@@ -49,9 +50,9 @@ class StudentT(TensorGenerator):
 
     def __init__(
         self,
-        df: TensorGenerator | dict | float = 1.0,
-        loc: TensorGenerator | dict | float = 0.0,
-        scale: TensorGenerator | dict | float = 1.0,
+        df: Generator | dict | float = 1.0,
+        loc: Generator | dict | float = 0.0,
+        scale: Generator | dict | float = 1.0,
     ) -> None:
         super().__init__()
         self._df = resolve_parameter(df, "df", positive=True)

@@ -306,3 +306,12 @@ def test_validate_stationary_empty() -> None:
 def test_validate_stationary_incorrect(matrix: list[list[float]]) -> None:
     with pytest.raises(ValueError, match=r"`coefficients` have to give a stationary process"):
         validate_stationary(torch.tensor(matrix), "coefficients")
+
+
+def test_validate_size_max_ndim() -> None:
+    validate_size((2, 3), max_ndim=2)
+
+
+def test_validate_size_too_many_dimensions() -> None:
+    with pytest.raises(ValueError, match=r"at most 1 dimension"):
+        validate_size((2, 3), max_ndim=1)

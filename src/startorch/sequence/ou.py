@@ -10,14 +10,14 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_finite, validate_ge, validate_gt
 
-from startorch.sequence.base import SequenceGenerator
+from startorch.core.generator import Generator
 from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class OrnsteinUhlenbeck(SequenceGenerator):
+class OrnsteinUhlenbeck(Generator):
     r"""Implement a sequence generator of Ornstein-Uhlenbeck processes,
     which revert to a mean.
 
@@ -47,6 +47,8 @@ class OrnsteinUhlenbeck(SequenceGenerator):
 
     ```
     """
+
+    min_ndim = 2
 
     def __init__(
         self, *, mean: float = 0.0, theta: float = 1.0, sigma: float = 1.0, dt: float = 0.1
