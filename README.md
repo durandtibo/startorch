@@ -69,6 +69,25 @@ generator = Normal(mean=0.0, std=1.0)
 batch = generator.generate((4, 128, 1))  # (batch_size, seq_len, features)
 ```
 
+A batch is a dictionary of tensors, whose keys can depend on each other:
+
+```python
+from startorch.example import Graph, Node
+from startorch.op import Affine
+from startorch.tensor import Normal, Shaped
+
+generator = Graph(
+    {
+        "z": Shaped(Normal(), 4),
+        "x": Node(["z"], Affine(4, 8, seed=1), noise=Normal(std=0.1)),
+    }
+)
+batch = generator.generate((128,))  # {"z": (128, 4), "x": (128, 8)}
+```
+
+Ready-made datasets are in `startorch.example.tabular`, `startorch.example.task` and
+`startorch.example.timeseries`.
+
 The [user guide](https://durandtibo.github.io/startorch/guide/quickstart/) explains how to compose
 generators, create examples and time series, and control the randomness.
 The [properties](https://durandtibo.github.io/startorch/guide/properties/) that the package

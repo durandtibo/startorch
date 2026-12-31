@@ -2,8 +2,8 @@
 
 The goal is to generate as many synthetic datasets as possible, for tabular data, time series and
 sequences. This document proposes how to get there. All its phases are merged (section 7).
-The next changes of the design are in [`target_state.md`](target_state.md), which renames several of
-the classes used below.
+The design was then changed by [`target_state.md`](target_state.md), and the sketches below use the
+names of that design. The status table keeps the names of the time.
 
 The API sketches are proposals. **None of them exists or has been prototyped.**
 
@@ -31,24 +31,23 @@ from `rng`, objects are stateless and built from plain data, and the device and 
 
 ### 2.1 Keys that depend on each other
 
-`example.Fields` draws each key independently. Links between keys need `Transform` and `Combine`,
-which has a fixed list of operations. `example.DAG` creates the keys of a directed acyclic graph:
+`example.Graph` creates the keys of a directed acyclic graph: a node draws its key on its own, or
 each node can use the keys of its parents.
 
 ```python
-from startorch import example, mechanism, tensor
+from startorch import example, op, tensor
 
-generator = example.DAG(
+generator = example.Graph(
     {
         "z": tensor.Shaped(tensor.Normal(), 4),
         "x": example.Node(
             parents=["z"],
-            mechanism=mechanism.Linear(in_size=4, out_size=8, seed=1),
+            op=op.Affine(in_size=4, out_size=8, seed=1),
             noise=tensor.Normal(std=0.1),
         ),
         "y": example.Node(
             parents=["x", "z"],
-            mechanism=mechanism.MLP(in_size=12, hidden_size=16, out_size=1, seed=2),
+            op=op.MLP(in_size=12, hidden_size=16, out_size=1, seed=2),
         ),
     }
 )
@@ -58,18 +57,18 @@ batch = generator.generate((128,))
 - A node is a tensor generator (a root) or a `Node`.
 - Trees and chains are special cases. A node can have several children and several parents, so two
   keys can share a cause (here `z` is a parent of both `x` and `y`).
-- The nodes are sorted by their parents, with ties broken by name. The order of the mapping does not
-  matter, so a configuration whose keys were sorted by a YAML or JSON tool gives the same data.
+- The parents are generated first. Each node has its own random stream, named by its key, so the
+  order of the mapping does not change the values, and a configuration whose keys were sorted by a
+  YAML or JSON tool gives the same data.
 - A cycle or an unknown parent raises `ValueError` at construction. A feedback over time
   (`x[t-1]` to `y[t]` to `x[t+1]`) is not supported: it would need a separate sequence generator.
 - A parent value has the shape `(*size, d)`. The inputs are concatenated on the last dimension.
-- A `Mechanism` is a new kind of object with one method, `apply(inputs, *, rng)`. First ones:
-  `Linear`, `MLP`, `Argmax` (classes from scores), `Threshold`, `Lookup` (a table per state).
-- The weights of a mechanism are drawn from its `seed` at construction. They describe the dataset,
+- An `Op` has one method, `apply(*inputs, rng=None)`: `Affine`, `MLP`, `Argmax` (classes from
+  scores), `Threshold`, `Lookup` (a table per state), ...
+- The weights of an operation are drawn from its `seed` at construction. They describe the dataset,
   so they do not change between calls.
-- The draws follow the sorted order of the nodes. For each node: the mechanism, then the noise.
-- A latent key is removed with `transformer.example.Remove`.
-- A causal intervention is the same DAG with one node replaced.
+- A latent key is removed with `transformer.Remove`.
+- A causal intervention is the same graph with one node replaced.
 
 This covers regression, classification, latent-variable and causal datasets with one class. It does
 not cover a dependency on the previous time step: that stays in the sequence generators.
@@ -89,9 +88,9 @@ Example transformers, so that each one applies to every dataset:
 | `Drift(key, generator)`                 | adds a slow change over time         | no          |
 
 ```python
-generator = example.Transform(
-    example.Friedman1Regression(),
-    transformer.example.MissingValues("feature", rate=0.1),
+generator = compose.Transform(
+    example.tabular.Friedman1Regression(),
+    transformer.MissingValues("feature", rate=0.1),
 )
 ```
 
@@ -105,12 +104,12 @@ that are plain numbers, such as `feature_size` and `noise_std`.
 
 ```python
 template = {
-    "_target_": "startorch.example.Friedman1Regression",
+    "_target_": "startorch.example.tabular.Friedman1Regression",
     "feature_size": {"_sample_": "int", "low": 5, "high": 100},
     "noise_std": {"_sample_": "log_uniform", "low": 0.01, "high": 1.0},
 }
 config = sample_recipe(template, rng=rng)  # a plain configuration
-generator = example.ExampleGenerator.resolve(config)
+generator = core.Generator.resolve(config)
 ```
 
 - `sample_recipe` is a pure function from a template to a configuration. It is not a generator,
@@ -120,12 +119,12 @@ generator = example.ExampleGenerator.resolve(config)
 
 ### 2.4 Export to a configuration
 
-`Configurable.to_config()` returns the plain configuration of an object, so that a dataset can be
+`Component.to_config()` returns the plain configuration of an object, so that a dataset can be
 saved with its data and rebuilt:
 
 ```python
 config = generator.to_config()
-assert repr(ExampleGenerator.resolve(config)) == repr(generator)
+assert repr(Generator.resolve(config)) == repr(generator)
 ```
 
 It uses the arguments that `repr` already collects. Stored tensors become nested lists, which is
@@ -213,11 +212,11 @@ Each one returns `input`, `target` and, if lengths vary, `mask`.
 
 | Dataset                   | Composition                                              |
 | ------------------------- | -------------------------------------------------------- |
-| Trend and seasonality     | `Add` of `Linear(Arange())`, `SineWave` and noise        |
-| Geometric Brownian motion | `Transform(Cumsum(Normal(...)), Unary("exp"))`           |
-| Regime switching          | `Markov` for the state, a mechanism for each state (2.1) |
+| Trend and seasonality     | `Map(Add(), ...)` of a trend, a sine wave and noise      |
+| Geometric Brownian motion | `Transform(Cumsum(Normal(...)), Exp())`                  |
+| Regime switching          | `Markov` for the state, an operation for each state (2.1) |
 | Hidden Markov model       | `Markov` for the state, then `Lookup` (2.1)              |
-| XOR, Gaussian mixtures    | `DAG`, or `Choice` of `Fields`                           |
+| XOR, Gaussian mixtures    | `Graph`, or `Choice` of two `Graph`                      |
 
 A gallery page with one tested recipe for each helps users more than more classes.
 
