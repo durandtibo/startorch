@@ -16,6 +16,7 @@ SCRIPT = Path(__file__).parents[2] / "tasks.py"
 @pytest.mark.parametrize(
     ("name", "command"),
     [
+        ("test.benchmark-import", "test_import_benchmark.py"),
         ("test.notebooks", "python -m pytest --nbmake"),
         ("doc.generate-generator-list", "python dev/generate_generator_list.py"),
     ],

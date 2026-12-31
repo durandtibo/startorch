@@ -8,6 +8,7 @@ build-backend = "hatchling.build"
 # out.
 only-include = ["src", "tests"]
 exclude = [
+  "tests/integration/test_benchmark_trends.py",
   "tests/integration/test_benchmarks.py",
   "tests/integration/test_docs.py",
   "tests/integration/test_tasks.py",
@@ -77,6 +78,7 @@ dev = [
   "pre-commit>=4.7,<5.0",
   "pygments>=2.21,<3.0",
   "pyright>=1.1.414,<2.0",
+  "pytest-benchmark>=5.1,<6.0",
   "pytest-cov>=7.1,<8.0",
   "pytest-timeout>=2.4,<3.0",
   "pytest>=9.2,<10.0",
