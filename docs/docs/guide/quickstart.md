@@ -107,6 +107,18 @@ torch.Size([3])
 
 ```
 
+`split` gives independent examples of the same model, and `IterableDataset` gives batches
+without end, which never repeat between processes and workers.
+
+```pycon
+>>> from startorch.data import IterableDataset
+>>> test = Dataset(SwissRoll(), num_examples=1000, seed=42, split="test")
+>>> batches = IterableDataset(SwissRoll(), batch_size=256, seed=42)
+>>> next(iter(batches))["feature"].shape
+torch.Size([256, 3])
+
+```
+
 ## Configurations
 
 Every object can be written as plain data and built back.
