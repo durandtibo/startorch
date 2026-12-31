@@ -25,3 +25,5 @@
 ::: startorch.laws.von_mises
 
 ::: startorch.laws.zipf
+
+::: startorch.laws.copula

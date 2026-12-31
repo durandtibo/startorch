@@ -10,3 +10,5 @@
 ::: startorch.utils.validation
 
 ::: startorch.utils.standard
+
+::: startorch.utils.linalg

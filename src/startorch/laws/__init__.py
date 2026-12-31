@@ -12,6 +12,7 @@ __all__ = [
     "Dirichlet",
     "Exponential",
     "Gamma",
+    "GaussianCopula",
     "HalfCauchy",
     "HalfNormal",
     "Integer",
@@ -37,6 +38,7 @@ __all__ = [
 
 from startorch.laws.categorical import Bernoulli, Categorical, Permutation
 from startorch.laws.cauchy import Cauchy, HalfCauchy
+from startorch.laws.copula import GaussianCopula
 from startorch.laws.counts import Binomial, NegativeBinomial, Poisson
 from startorch.laws.exponential import Exponential, Laplace, Pareto, Weibull
 from startorch.laws.gamma import Beta, Dirichlet, Gamma, InverseGamma, StudentT
