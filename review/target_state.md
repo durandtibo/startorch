@@ -365,7 +365,7 @@ which are removed once nothing uses them, so `main` works after each step.
 | 7    | `refactor/port-processes`    | `temporal` over `Scan`, `Periodic`, `Segments`, `Interleave`.            | F4     | #1178 |
 | 8a   | `refactor/port-datasets`     | `datasets.tabular` as models.                                            | F5     | #1179 |
 | 8b   | `refactor/port-sequences`    | `datasets.sequence` and `datasets.timeseries` as models.                 | F5     | #1180 |
-| 8c   | `refactor/remove-generators` | Remove `example`, `tensor`, `random`, `sequence`, `compose` and `Field`. | F5, F8 |       |
+| 8c   | `refactor/remove-generators` | Remove `example`, `tensor`, `random`, `sequence`, `compose` and `Field`. | F5, F8 | #1181 |
 | 9    | `feat/add-model-queries`     | `do`, `update`, `keep`, `log_prob`.                                      | F7     |       |
 | 10   | `feat/add-streaming-data`    | Splits, `IterableDataset`, device.                                       | F9     |       |
 | 11   | `docs/rewrite-user-guide`    | Properties, guides, recipes, references, README, notebooks.              |        |       |
