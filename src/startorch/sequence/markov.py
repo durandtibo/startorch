@@ -172,18 +172,32 @@ def _make_markov_chain(
 
     ```
     """
-    num_states = transition.shape[0]
     device = get_device(rng)
-    transition = transition.to(device=device)
-    init = None if init is None else init.to(device=device)
+    cdf = _make_cdf(transition.to(device=device))
+    num_states = cdf.shape[0]
+    init = torch.ones(num_states, device=device) if init is None else init.to(device=device)
+    # one column per step: ``searchsorted`` needs contiguous values
+    uniform = torch.rand(seq_len, batch_size, 1, generator=rng, device=device)
     out = torch.zeros(batch_size, seq_len, dtype=torch.long, device=device)
-    init = torch.ones(num_states, device=device) if init is None else init
-    init = init.expand(batch_size, -1)
-    if batch_size == 0:
-        return out
+    rows = _make_cdf(init).expand(batch_size, num_states).contiguous()
     for i in range(seq_len):
-        weights = init if i == 0 else transition[out[:, i - 1]]
-        out[:, i] = torch.multinomial(
-            weights, num_samples=1, replacement=True, generator=rng
-        ).flatten()
+        # the first state whose cumulative probability is greater than the uniform value
+        state = torch.searchsorted(rows, uniform[i], right=True)
+        out[:, i : i + 1] = state
+        rows = cdf[state.squeeze(1)]
     return out
+
+
+def _make_cdf(weights: torch.Tensor) -> torch.Tensor:
+    r"""Make cumulative probabilities from weights.
+
+    Args:
+        weights: The weights, non-negative with a positive sum along the
+            last dimension.
+
+    Returns:
+        The cumulative probabilities along the last dimension, whose
+            last value is exactly 1.
+    """
+    cdf = weights.to(torch.get_default_dtype()).cumsum(dim=-1)
+    return cdf / cdf[..., -1:]
