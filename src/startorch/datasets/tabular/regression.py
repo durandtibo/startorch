@@ -1,0 +1,341 @@
+r"""Contain the regression datasets."""
+
+from __future__ import annotations
+
+__all__ = [
+    "Friedman1Regression",
+    "Friedman2Regression",
+    "Friedman3Regression",
+    "LinearRegression",
+    "SparseUncorrelated",
+    "make_uniform_linear_regression",
+]
+
+import math
+from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING
+
+import torch
+from coola.random import make_torch_generator
+from coola.validation import validate_finite, validate_ge, validate_int
+from typing_extensions import override
+
+from startorch import constants as ct
+from startorch.core.expr import Constant, Ref
+from startorch.datasets.base import DatasetModel, add_noise
+from startorch.laws import Normal, Uniform
+from startorch.op import Atan, Clamp, Select, Sin, Sqrt
+from startorch.utils.number import to_python_number
+from startorch.utils.tensor import to_data_tensor
+from startorch.utils.validation import validate_all_finite, validate_ndim, validate_noise_std
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from startorch.core.expr import Expr
+
+
+class LinearRegression(DatasetModel):
+    r"""Implement a linear regression dataset:
+    ``target = feature @ weights + bias + noise``, with standard Normal
+    features.
+
+    The batch has the keys ``'target'`` and ``'feature'``.
+
+    Args:
+        weights: The weights, of shape ``(feature_size,)``.
+        bias: The bias.
+        noise_std: The standard deviation of the noise of the target.
+
+    Raises:
+        TypeError: if an argument has not the right type.
+        ValueError: if an argument is not valid.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.datasets.tabular import LinearRegression
+    >>> batch = LinearRegression(weights=[1.0, 2.0]).sample(4, rng=1)
+    >>> batch["feature"].shape
+    torch.Size([4, 2])
+
+    ```
+    """
+
+    def __init__(
+        self,
+        *,
+        weights: torch.Tensor | Sequence[float],
+        bias: float = 0.0,
+        noise_std: float = 0.0,
+    ) -> None:
+        weights = to_data_tensor(weights).clone()
+        validate_ndim(weights, 1, "weights")
+        validate_all_finite(weights, "weights")
+        bias = to_python_number(bias)
+        validate_finite(bias, name="bias")
+        super().__init__(weights=weights, bias=bias, noise_std=validate_noise_std(noise_std))
+
+    @override
+    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
+        weights = self._args["weights"].to(torch.get_default_dtype())
+        target = Ref(ct.FEATURE) @ Constant(weights) + float(self._args["bias"])
+        variables = {
+            ct.FEATURE: Normal(shape=(len(weights),)),
+            ct.TARGET: add_noise(target, self._args["noise_std"]),
+        }
+        return variables, [ct.TARGET, ct.FEATURE]
+
+
+def make_uniform_linear_regression(
+    *,
+    feature_size: int = 100,
+    informative_feature_size: int | None = None,
+    bias: float = 0.0,
+    noise_std: float = 0.0,
+    random_seed: int,
+) -> LinearRegression:
+    r"""Make a linear regression whose informative weights are uniform in
+    ``[0, 100)`` and at random positions. The other weights are 0.
+
+    Args:
+        feature_size: The number of features, at least 1.
+        informative_feature_size: The number of informative features.
+            ``None`` means ``min(10, feature_size)``.
+        bias: The bias.
+        noise_std: The standard deviation of the noise of the target.
+        random_seed: The seed of the weights.
+
+    Returns:
+        The dataset.
+
+    Raises:
+        ValueError: if a size is not valid.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.datasets.tabular import make_uniform_linear_regression
+    >>> model = make_uniform_linear_regression(feature_size=20, random_seed=1)
+    >>> model.sample(4, rng=1)["feature"].shape
+    torch.Size([4, 20])
+
+    ```
+    """
+    validate_int(feature_size, name="feature_size")
+    validate_ge(feature_size, 1, name="feature_size")
+    if informative_feature_size is None:
+        informative_feature_size = min(10, feature_size)
+    validate_int(informative_feature_size, name="informative_feature_size")
+    validate_ge(informative_feature_size, 0, name="informative_feature_size")
+    if informative_feature_size > feature_size:
+        msg = (
+            f"`informative_feature_size` ({informative_feature_size}) has to be lower or equal "
+            f"to `feature_size` ({feature_size})"
+        )
+        raise ValueError(msg)
+    generator = make_torch_generator(random_seed)
+    weights = torch.zeros(feature_size, device="cpu")
+    weights[:informative_feature_size] = 100 * torch.rand(
+        informative_feature_size, generator=generator, device="cpu"
+    )
+    weights = weights[torch.randperm(feature_size, generator=generator, device="cpu")]
+    return LinearRegression(weights=weights, bias=bias, noise_std=noise_std)
+
+
+class _NoisyRegression(DatasetModel, ABC):
+    r"""Define the base class of the regression datasets with a given
+    number of features.
+
+    Args:
+        feature_size: The number of features.
+        noise_std: The standard deviation of the noise of the target.
+        min_feature_size: The minimum number of features.
+
+    Raises:
+        TypeError: if an argument has not the right type.
+        ValueError: if an argument is not valid.
+    """
+
+    def __init__(self, *, feature_size: int, noise_std: float, min_feature_size: int) -> None:
+        validate_int(feature_size, name="feature_size")
+        validate_ge(feature_size, min_feature_size, name="feature_size")
+        super().__init__(feature_size=int(feature_size), noise_std=validate_noise_std(noise_std))
+
+    @override
+    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
+        feature, target = self._make_variables(self._args["feature_size"])
+        variables = {
+            ct.FEATURE: feature,
+            ct.TARGET: add_noise(target, self._args["noise_std"]),
+        }
+        return variables, [ct.TARGET, ct.FEATURE]
+
+    @abstractmethod
+    def _make_variables(self, feature_size: int) -> tuple[Expr, Expr]:
+        r"""Make the expressions of the features and of the target.
+
+        Args:
+            feature_size: The number of features.
+
+        Returns:
+            The expressions of the features and of the target without
+                noise, which reads the variable of the features.
+        """
+
+
+class Friedman1Regression(_NoisyRegression):
+    r"""Implement the Friedman #1 regression dataset:
+    ``10 sin(pi x0 x1) + 20 (x2 - 0.5)^2 + 10 x3 + 5 x4``, with features
+    uniform in ``[0, 1)``.
+
+    Args:
+        feature_size: The number of features, at least 5.
+        noise_std: The standard deviation of the noise of the target.
+
+    Raises:
+        TypeError: if an argument has not the right type.
+        ValueError: if an argument is not valid.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.datasets.tabular import Friedman1Regression
+    >>> Friedman1Regression().sample(4, rng=1)["feature"].shape
+    torch.Size([4, 10])
+
+    ```
+    """
+
+    def __init__(self, *, feature_size: int = 10, noise_std: float = 0.0) -> None:
+        super().__init__(feature_size=feature_size, noise_std=noise_std, min_feature_size=5)
+
+    @override
+    def _make_variables(self, feature_size: int) -> tuple[Expr, Expr]:
+        x0, x1, x2, x3, x4 = (Select(i)(ct.FEATURE) for i in range(5))
+        target = 10.0 * Sin()(math.pi * x0 * x1) + 20.0 * (x2 - 0.5) ** 2 + 10.0 * x3 + 5.0 * x4
+        return Uniform(shape=(feature_size,)), target
+
+
+class Friedman2Regression(_NoisyRegression):
+    r"""Implement the Friedman #2 regression dataset:
+    ``sqrt(x0^2 + (x1 x2 - 1 / (x1 x3))^2)``.
+
+    Args:
+        feature_size: The number of features, at least 4.
+        noise_std: The standard deviation of the noise of the target.
+
+    Raises:
+        TypeError: if an argument has not the right type.
+        ValueError: if an argument is not valid.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.datasets.tabular import Friedman2Regression
+    >>> Friedman2Regression().sample(4, rng=1)["feature"].shape
+    torch.Size([4, 4])
+
+    ```
+    """
+
+    def __init__(self, *, feature_size: int = 4, noise_std: float = 0.0) -> None:
+        super().__init__(feature_size=feature_size, noise_std=noise_std, min_feature_size=4)
+
+    @override
+    def _make_variables(self, feature_size: int) -> tuple[Expr, Expr]:
+        x0, x1, x2, x3 = (Select(i)(ct.FEATURE) for i in range(4))
+        target = Sqrt()(x0**2 + (x1 * x2 - 1.0 / (x1 * x3)) ** 2)
+        return _friedman_features(feature_size), target
+
+
+class Friedman3Regression(_NoisyRegression):
+    r"""Implement the Friedman #3 regression dataset:
+    ``arctan((x1 x2 - 1 / (x1 x3)) / x0)``.
+
+    Args:
+        feature_size: The number of features, at least 4.
+        noise_std: The standard deviation of the noise of the target.
+
+    Raises:
+        TypeError: if an argument has not the right type.
+        ValueError: if an argument is not valid.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.datasets.tabular import Friedman3Regression
+    >>> Friedman3Regression().sample(4, rng=1)["feature"].shape
+    torch.Size([4, 4])
+
+    ```
+    """
+
+    def __init__(self, *, feature_size: int = 4, noise_std: float = 0.0) -> None:
+        super().__init__(feature_size=feature_size, noise_std=noise_std, min_feature_size=4)
+
+    @override
+    def _make_variables(self, feature_size: int) -> tuple[Expr, Expr]:
+        x0, x1, x2, x3 = (Select(i)(ct.FEATURE) for i in range(4))
+        x0 = Clamp(min_value=torch.finfo(torch.float32).tiny)(x0)
+        target = Atan()((x1 * x2 - 1.0 / (x1 * x3)) / x0)
+        return _friedman_features(feature_size), target
+
+
+class SparseUncorrelated(_NoisyRegression):
+    r"""Implement a regression whose target depends on 4 of the standard
+    Normal features: ``x0 + 2 x1 - 2 x2 - 1.5 x3``.
+
+    Args:
+        feature_size: The number of features, at least 4.
+        noise_std: The standard deviation of the noise of the target.
+
+    Raises:
+        TypeError: if an argument has not the right type.
+        ValueError: if an argument is not valid.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.datasets.tabular import SparseUncorrelated
+    >>> SparseUncorrelated().sample(4, rng=1)["feature"].shape
+    torch.Size([4, 4])
+
+    ```
+    """
+
+    def __init__(self, *, feature_size: int = 4, noise_std: float = 0.0) -> None:
+        super().__init__(feature_size=feature_size, noise_std=noise_std, min_feature_size=4)
+
+    @override
+    def _make_variables(self, feature_size: int) -> tuple[Expr, Expr]:
+        weights = torch.zeros(feature_size, device="cpu")
+        weights[:4] = torch.tensor([1.0, 2.0, -2.0, -1.5], device="cpu")
+        return Normal(shape=(feature_size,)), Ref(ct.FEATURE) @ Constant(weights)
+
+
+def _friedman_features(feature_size: int) -> Expr:
+    r"""Make the expression of the features of the Friedman #2 and #3
+    datasets.
+
+    The first four features are uniform in ``[0, 100)``,
+    ``[40 pi, 560 pi)``, ``[0, 1)`` and ``[1, 11)``, the others in
+    ``[0, 1)``.
+
+    Args:
+        feature_size: The number of features, at least 4.
+
+    Returns:
+        The expression.
+    """
+    low = torch.zeros(feature_size, device="cpu")
+    width = torch.ones(feature_size, device="cpu")
+    low[1], low[3] = 40 * math.pi, 1.0
+    width[0], width[1], width[3] = 100.0, 520 * math.pi, 10.0
+    return Constant(low) + Constant(width) * Uniform(shape=(feature_size,))

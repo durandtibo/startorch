@@ -192,6 +192,7 @@ CASES: dict[str, Callable[[], object]] = {
     "op.MLP.out_size": lambda: op.MLP(1, 1, NAN, seed=1),
     "op.MLP.seed": lambda: op.MLP(1, 1, 1, seed=NAN),
     "op.Threshold.threshold": lambda: op.Threshold(NAN),
+    "op.Select.index": lambda: op.Select(NAN),
     "op.Lookup.table": lambda: op.Lookup([[NAN]]),
     "example.tabular.Classification.num_classes": lambda: example.tabular.Classification(
         num_classes=NAN, seed=1
@@ -374,6 +375,13 @@ WITHOUT_PARAMETER = {
         "BroadcastOp",
         "Tan",
         "Tanh",
+        "Atan",
+        "Concat",
+        "LessEqual",
+        "Ndtr",
+        "Stack",
+        "Sum",
+        "Where",
     },
     "sequence": {"Arange", "Constant"},
     "example": set(),

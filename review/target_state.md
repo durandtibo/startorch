@@ -363,7 +363,9 @@ which are removed once nothing uses them, so `main` works after each step.
 | 5    | `feat/add-lengths`           | `length`, `min_length`, the mask rule.                                       | F6     | #1176 |
 | 6    | `feat/add-scan`              | `Scan`, `prev`, `lags`; benchmark against the current processes.             | F4     | #1177 |
 | 7    | `refactor/port-processes`    | `temporal` over `Scan`, `Periodic`, `Segments`, `Interleave`.                | F4     | #1178 |
-| 8    | `refactor/port-datasets`     | `datasets` as models; then remove `tensor`, `random`, `sequence`, `compose`. | F5, F8 |       |
+| 8a   | `refactor/port-datasets`     | `datasets.tabular` as models.                                                | F5     |       |
+| 8b   | `refactor/port-sequences`    | `datasets.sequence` and `datasets.timeseries` as models.                     | F5     |       |
+| 8c   | `refactor/remove-generators` | Remove `example`, `tensor`, `random`, `sequence`, `compose` and `Field`.     | F5, F8 |       |
 | 9    | `feat/add-model-queries`     | `do`, `update`, `keep`, `log_prob`.                                          | F7     |       |
 | 10   | `feat/add-streaming-data`    | Splits, `IterableDataset`, device.                                           | F9     |       |
 | 11   | `docs/rewrite-user-guide`    | Properties, guides, recipes, references, README, notebooks.                  |        |       |
