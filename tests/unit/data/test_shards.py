@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from typing import TYPE_CHECKING
 
 import pytest
@@ -10,7 +11,7 @@ from coola.equality import objects_are_equal
 from startorch.base import Configurable
 from startorch.data import BlockDataset, write_shards
 from startorch.example import Fields
-from startorch.tensor import Normal
+from startorch.tensor import Full, Normal
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -73,3 +74,9 @@ def test_write_shards_incorrect_blocks_per_shard(tmp_path: Path) -> None:
 def test_write_shards_incorrect_dataset(tmp_path: Path) -> None:
     with pytest.raises(TypeError, match=r"dataset"):
         write_shards([1, 2], tmp_path)
+
+
+def test_write_shards_configuration_non_finite(tmp_path: Path) -> None:
+    dataset = BlockDataset(Fields({"x": Full(math.nan)}), num_examples=1)
+    write_shards(dataset, tmp_path)
+    assert "NaN" not in (tmp_path / "dataset.json").read_text()

@@ -65,8 +65,8 @@ class Pareto(BoundedGenerator):
         )
         if isinstance(self._scale, Full) and isinstance(self._max_value, Full):
             validate_ordered(
-                torch.as_tensor(self._scale._value),
-                torch.as_tensor(self._max_value._value),
+                torch.as_tensor(self._scale._value, device="cpu"),
+                torch.as_tensor(self._max_value._value, device="cpu"),
                 "scale",
                 "max_value",
             )

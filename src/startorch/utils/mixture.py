@@ -8,9 +8,9 @@ __all__ = ["combine_rows", "rescale_weights", "sample_rows", "to_probabilities"]
 from typing import TYPE_CHECKING
 
 import torch
-from coola.utils.tensor import to_tensor
 
 from startorch.utils.device import get_device
+from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -83,8 +83,8 @@ def to_probabilities(
         if num is None:
             msg = f"`num` is required if `{name}` is None"
             raise ValueError(msg)
-        weights = torch.ones(num)
-    weights = to_tensor(weights).float()
+        weights = torch.ones(num, device="cpu")
+    weights = to_data_tensor(weights).float()
     if num is not None and weights.shape != (num,):
         msg = f"Expected {num} {name} but received a tensor of shape {tuple(weights.shape)}"
         raise ValueError(msg)

@@ -8,7 +8,7 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.sequence import Arma
-from startorch.sequence.arma import _validate_coefficients
+from startorch.sequence.arma import _make_companion_matrix, _validate_coefficients
 from startorch.tensor import Full, Normal
 
 ############################################
@@ -50,8 +50,8 @@ def test_arma_generate_noise_only() -> None:
 
 
 def test_arma_generate_ar_order() -> None:
-    values = Arma(ar=[0.0, 1.0], noise=1.0, warmup=0).generate((1, 5))
-    assert objects_are_equal(values, torch.tensor([[1.0, 1.0, 2.0, 2.0, 3.0]]))
+    values = Arma(ar=[0.0, 0.5], noise=1.0, warmup=0).generate((1, 5))
+    assert objects_are_equal(values, torch.tensor([[1.0, 1.0, 1.5, 1.5, 1.75]]))
 
 
 def test_arma_generate_ma_order() -> None:
@@ -60,8 +60,8 @@ def test_arma_generate_ma_order() -> None:
 
 
 def test_arma_generate_ar_and_ma() -> None:
-    values = Arma(ar=[1.0], ma=[1.0], noise=1.0, warmup=0).generate((1, 4))
-    assert objects_are_equal(values, torch.tensor([[1.0, 3.0, 5.0, 7.0]]))
+    values = Arma(ar=[0.5], ma=[1.0], noise=1.0, warmup=0).generate((1, 4))
+    assert objects_are_equal(values, torch.tensor([[1.0, 2.5, 3.25, 3.625]]))
 
 
 def test_arma_generate_ma_longer_than_sequence() -> None:
@@ -70,8 +70,8 @@ def test_arma_generate_ma_longer_than_sequence() -> None:
 
 
 def test_arma_generate_warmup() -> None:
-    values = Arma(ar=[1.0], noise=1.0, warmup=3).generate((1, 2))
-    assert objects_are_equal(values, torch.tensor([[4.0, 5.0]]))
+    values = Arma(ar=[0.5], noise=1.0, warmup=3).generate((1, 2))
+    assert objects_are_equal(values, torch.tensor([[1.875, 1.9375]]))
 
 
 def test_arma_generate_noise_generator() -> None:
@@ -98,3 +98,27 @@ def test_arma_incorrect_noise() -> None:
 def test_arma_incorrect_coefficient(name: str) -> None:
     with pytest.raises(ValueError, match=name):
         Arma(**{name: [math.inf]})
+
+
+@pytest.mark.parametrize("ar", [[1.0], [3.0], [-1.0], [0.5, 0.5], [2.0, -1.0]])
+def test_arma_non_stationary(ar: list[float]) -> None:
+    with pytest.raises(ValueError, match=r"`ar` have to give a stationary process"):
+        Arma(ar=ar)
+
+
+############################################
+#     Tests for _make_companion_matrix     #
+############################################
+
+
+def test_make_companion_matrix() -> None:
+    assert objects_are_equal(
+        _make_companion_matrix([1.0, 2.0, 3.0]),
+        torch.tensor([[1.0, 2.0, 3.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], dtype=torch.float64),
+    )
+
+
+def test_make_companion_matrix_one_coefficient() -> None:
+    assert objects_are_equal(
+        _make_companion_matrix([0.5]), torch.tensor([[0.5]], dtype=torch.float64)
+    )

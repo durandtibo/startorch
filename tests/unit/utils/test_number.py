@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import math
 from fractions import Fraction
 
 import pytest
 
-from startorch.utils.number import to_python_number
+from startorch.utils.number import make_float, to_python_number
 
 ######################################
 #     Tests for to_python_number     #
@@ -23,3 +24,22 @@ def test_to_python_number_float(value: float) -> None:
 
 def test_to_python_number_value() -> None:
     assert to_python_number(Fraction(1, 4)) == 0.25
+
+
+################################
+#     Tests for make_float     #
+################################
+
+
+@pytest.mark.parametrize(("name", "value"), [("inf", math.inf), ("-inf", -math.inf), ("1.5", 1.5)])
+def test_make_float(name: str, value: float) -> None:
+    assert make_float(name) == value
+
+
+def test_make_float_nan() -> None:
+    assert math.isnan(make_float("nan"))
+
+
+def test_make_float_incorrect() -> None:
+    with pytest.raises(ValueError, match=r"could not convert string to float"):
+        make_float("abc")

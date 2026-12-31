@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import importlib
 import inspect
+import json
+import math
 import pkgutil
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 import torch
@@ -12,18 +14,23 @@ from coola.equality import objects_are_equal
 from coola.factory import OBJECT_TARGET
 
 import startorch
-from startorch import example, mechanism, tensor, transformer
+from startorch import example, mechanism, sequence, tensor, transformer
 from startorch.base import (
     Configurable,
     _decode_arguments,
     _decode_tensors,
+    _encode_tensor_data,
     _find_target,
     _format_value,
     _has_configurable,
+    _scalar_to_config,
     _to_config_value,
 )
 from startorch.tensor import TensorGenerator, Uniform
 from startorch.transformer import example as example_transformer
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 CALLS: list[str] = []
 
@@ -410,8 +417,8 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
 }
 
 
-def _make_object(cls: type[Configurable]) -> Configurable:
-    r"""Make an object with the required constructor arguments."""
+def _make_arguments(cls: type[Configurable]) -> dict[str, Any]:
+    r"""Make the required constructor arguments of a class."""
     parameters = list(inspect.signature(cls.__init__).parameters.values())[1:]
     kwargs = {
         parameter.name: _make_argument(parameter)
@@ -421,7 +428,12 @@ def _make_object(cls: type[Configurable]) -> Configurable:
     }
     qualified_name = f"{cls.__module__.removeprefix('startorch.')}.{cls.__name__}"
     kwargs.update(SPECIAL_ARGUMENTS.get(qualified_name, SPECIAL_ARGUMENTS.get(cls.__name__, {})))
-    return cls(**kwargs)
+    return kwargs
+
+
+def _make_object(cls: type[Configurable]) -> Configurable:
+    r"""Make an object with the required constructor arguments."""
+    return cls(**_make_arguments(cls))
 
 
 @pytest.mark.parametrize("cls", _find_classes(), ids=lambda cls: cls.__name__)
@@ -433,3 +445,96 @@ def test_repr_mentions_every_argument(cls: type[Configurable]) -> None:
         if parameter.kind not in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD)
     ]
     assert [name for name in names if f"{name}=" not in text and f"({name}):" not in text] == []
+
+
+@pytest.mark.parametrize("cls", _find_classes(), ids=lambda cls: cls.__name__)
+def test_build_under_meta_default_device(cls: type[Configurable]) -> None:
+    kwargs = _make_arguments(cls)
+    expected = repr(cls(**kwargs))
+    with torch.device("meta"):
+        obj = cls(**kwargs)
+    assert repr(obj) == expected
+
+
+@pytest.mark.parametrize(
+    "factory",
+    [
+        partial(tensor.Vanilla, [[1.0, 2.0]]),
+        partial(tensor.Multinomial, [1.0, 2.0]),
+        partial(tensor.Choice, [1.0], weights=[1.0]),
+        partial(tensor.Pareto, max_value=3.0),
+        partial(tensor.Cauchy, min_value=0.0, max_value=3.0),
+        partial(tensor.MultivariateNormal, mean=[0.0], covariance=[[1.0]]),
+        partial(example.Vanilla, {"value": [1.0]}),
+        partial(example.LinearRegression, weights=[1.0]),
+        partial(example.BlobsClassification, [[0.0, 1.0]], cluster_std=[[1.0, 1.0]]),
+        partial(example.Classification, weights=[1.0, 1.0]),
+        partial(example.VectorAutoRegressive, [[0.5]]),
+        partial(sequence.Arma, ar=[0.5]),
+        partial(sequence.Markov, [[1.0, 1.0], [1.0, 1.0]], init=[1.0, 1.0]),
+        partial(transformer.Lut, [1.0, 2.0]),
+        partial(mechanism.Lookup, [[1.0]]),
+    ],
+)
+def test_build_from_data_under_meta_default_device(
+    factory: Callable[[], Configurable],
+) -> None:
+    expected = repr(factory())
+    with torch.device("meta"):
+        obj = factory()
+    assert repr(obj) == expected
+
+
+@pytest.mark.parametrize(
+    "obj",
+    [
+        tensor.Vanilla(torch.tensor([math.nan, math.inf, -math.inf, 1.0])),
+        tensor.Normal(min_value=-math.inf, max_value=math.inf),
+        tensor.Full(math.nan),
+        transformer.Clamp(min_value=-math.inf),
+    ],
+    ids=lambda obj: type(obj).__name__,
+)
+def test_to_config_non_finite_values_standard_json(obj: Configurable) -> None:
+    config = json.loads(json.dumps(obj.to_config(), allow_nan=False))
+    assert repr(type(obj).resolve(config)) == repr(obj)
+
+
+#######################################
+#     Tests for _scalar_to_config     #
+#######################################
+
+
+@pytest.mark.parametrize("value", [None, True, 1, 1.5, "a"])
+def test_scalar_to_config_unchanged(value: float | str | None) -> None:
+    assert _scalar_to_config(value) is value
+
+
+@pytest.mark.parametrize(
+    ("value", "name"), [(math.nan, "nan"), (math.inf, "inf"), (-math.inf, "-inf")]
+)
+def test_scalar_to_config_non_finite(value: float, name: str) -> None:
+    assert _scalar_to_config(value) == {
+        "_target_": "startorch.utils.number.make_float",
+        "value": name,
+    }
+
+
+#########################################
+#     Tests for _encode_tensor_data     #
+#########################################
+
+
+def test_encode_tensor_data() -> None:
+    data = [[math.nan, math.inf], [-math.inf, 1.0]]
+    assert _encode_tensor_data(data) == [["nan", "inf"], ["-inf", 1.0]]
+
+
+@pytest.mark.parametrize("value", [1, 1.5, True, []])
+def test_encode_tensor_data_unchanged(value: Any) -> None:
+    assert _encode_tensor_data(value) == value
+
+
+def test_decode_tensors_float() -> None:
+    value = {"a": [{"_target_": "startorch.utils.number.make_float", "value": "inf"}]}
+    assert _decode_tensors(value) == {"a": [math.inf]}

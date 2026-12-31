@@ -3,7 +3,6 @@ data are generated from isotropic Gaussian blobs."""
 
 from __future__ import annotations
 
-from coola.utils.tensor import to_tensor
 from coola.validation import validate_ge, validate_int
 
 __all__ = ["BlobsClassification", "make_uniform_blobs"]
@@ -17,6 +16,7 @@ from coola.random import make_torch_generator
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
+from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim, validate_positive
 
 if TYPE_CHECKING:
@@ -77,7 +77,7 @@ class BlobsClassification(FlatExampleGenerator):
         cluster_std: torch.Tensor | Sequence | float = 1.0,
     ) -> None:
         super().__init__()
-        centers = to_tensor(centers)
+        centers = to_data_tensor(centers)
         if not centers.is_floating_point():
             centers = centers.to(torch.get_default_dtype())
         self._centers = centers.clone()
@@ -92,7 +92,7 @@ class BlobsClassification(FlatExampleGenerator):
         if isinstance(cluster_std, (int, float, numbers.Real)):
             self._cluster_std = torch.full_like(self._centers, float(cluster_std))
         else:
-            self._cluster_std = to_tensor(cluster_std).clone()
+            self._cluster_std = to_data_tensor(cluster_std).clone()
 
         if self._centers.shape != self._cluster_std.shape:
             msg = (

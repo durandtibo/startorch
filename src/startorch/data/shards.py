@@ -67,7 +67,7 @@ def write_shards(
     if (path / _CONFIG_FILE).exists() or any(path.glob("shard-*.pt")):
         msg = f"The directory {path} already contains a dataset"
         raise FileExistsError(msg)
-    config = json.dumps(dataset.to_config())
+    config = json.dumps(dataset.to_config(), allow_nan=False)
     path.mkdir(parents=True, exist_ok=True)
     num_examples = len(dataset)
     block_size = dataset.block_size

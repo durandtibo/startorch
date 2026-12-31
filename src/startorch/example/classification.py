@@ -153,7 +153,11 @@ def _make_cdf(weights: Sequence[float] | None, num_classes: int) -> torch.Tensor
         ValueError: if there is not one finite, non-negative weight per
             class, or all the weights are zero.
     """
-    values = torch.ones(num_classes) if weights is None else torch.tensor(weights)
+    values = (
+        torch.ones(num_classes, device="cpu")
+        if weights is None
+        else torch.tensor(weights, device="cpu")
+    )
     values = values.to(torch.float32).cpu()
     if values.shape != (num_classes,):
         msg = f"`weights` has to have {num_classes} values (received {tuple(values.shape)})"

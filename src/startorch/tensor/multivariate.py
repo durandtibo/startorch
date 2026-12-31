@@ -255,7 +255,7 @@ class MultivariateNormal(TensorGenerator):
         mean = _sample_mean(self._mean, num_features, rng)
         covariance = self._covariance
         if covariance is None:
-            covariance = torch.eye(num_features)
+            covariance = torch.eye(num_features, device="cpu")
         elif isinstance(covariance, TensorGenerator):
             covariance = covariance.generate((num_features, num_features), rng=rng)
         return multivariate_normal(mean.expand(size), covariance, rng=rng)

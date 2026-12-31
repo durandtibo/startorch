@@ -64,3 +64,9 @@ def test_vector_auto_regressive_incorrect_coefficients(coefficients: list, match
 def test_vector_auto_regressive_incorrect_value(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
         VectorAutoRegressive([[0.5]], **{name: value})
+
+
+@pytest.mark.parametrize("coefficients", [[[1.0]], [[3.0]], [[0.5, 0.5], [0.5, 0.5]]])
+def test_vector_auto_regressive_non_stationary(coefficients: list[list[float]]) -> None:
+    with pytest.raises(ValueError, match=r"`coefficients` have to give a stationary process"):
+        VectorAutoRegressive(coefficients)

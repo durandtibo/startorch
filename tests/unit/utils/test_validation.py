@@ -18,6 +18,7 @@ from startorch.utils.validation import (
     validate_probability,
     validate_same_shape,
     validate_size,
+    validate_stationary,
 )
 
 #########################################
@@ -266,3 +267,42 @@ def test_validate_probability_valid(value: list[float]) -> None:
 def test_validate_probability_invalid(value: float) -> None:
     with pytest.raises(ValueError, match=r"All the `prob` values have to be in \[0, 1\]"):
         validate_probability(torch.tensor([0.5, value]), "prob")
+
+
+#########################################
+#     Tests for validate_stationary     #
+#########################################
+
+
+@pytest.mark.parametrize(
+    "matrix",
+    [
+        [[0.5]],
+        [[-0.99]],
+        [[0.5, 0.4], [0.0, 0.5]],
+        [[0.0, 100.0], [0.0, 0.0]],
+        [[0.999]],
+    ],
+)
+def test_validate_stationary(matrix: list[list[float]]) -> None:
+    validate_stationary(torch.tensor(matrix), "coefficients")
+
+
+def test_validate_stationary_empty() -> None:
+    validate_stationary(torch.zeros(0, 0), "coefficients")
+
+
+@pytest.mark.parametrize(
+    "matrix",
+    [
+        [[1.0]],
+        [[-1.0]],
+        [[3.0]],
+        [[0.5, 0.5], [1.0, 0.0]],
+        [[2.0, -1.0], [1.0, 0.0]],
+        [[0.0, -1.0], [1.0, 0.0]],
+    ],
+)
+def test_validate_stationary_incorrect(matrix: list[list[float]]) -> None:
+    with pytest.raises(ValueError, match=r"`coefficients` have to give a stationary process"):
+        validate_stationary(torch.tensor(matrix), "coefficients")

@@ -7,10 +7,10 @@ __all__ = ["Lut"]
 from typing import TYPE_CHECKING
 
 import torch
-from coola.utils.tensor import to_tensor
 from typing_extensions import override
 
 from startorch.transformer.base import TensorTransformer
+from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -46,7 +46,7 @@ class Lut(TensorTransformer):
 
     def __init__(self, weights: torch.Tensor | Sequence[float]) -> None:
         super().__init__()
-        self._weights = to_tensor(weights).clone()
+        self._weights = to_data_tensor(weights).clone()
         if self._weights.ndim == 0:
             msg = "`weights` has to be a tensor with at least 1 dimension (received a scalar)"
             raise ValueError(msg)

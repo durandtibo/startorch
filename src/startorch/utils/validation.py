@@ -19,6 +19,7 @@ __all__ = [
     "validate_probability",
     "validate_same_shape",
     "validate_size",
+    "validate_stationary",
 ]
 
 import torch
@@ -358,3 +359,37 @@ def validate_size(size: object, *, min_ndim: int = 0, name: str = "size") -> tup
         msg = f"`{name}` has to have at least {min_ndim} dimension(s) (received {tuple(size)})"
         raise ValueError(msg)
     return tuple(int(dim) for dim in size)
+
+
+def validate_stationary(matrix: torch.Tensor, name: str) -> None:
+    r"""Check that a linear recursion ``x[t] = matrix @ x[t-1]`` is
+    stationary.
+
+    The spectral radius of the matrix, the largest modulus of its
+    eigenvalues, has to be lower than 1. A radius within ``1e-6`` of 1
+    counts as 1, because of the precision of the eigenvalues.
+
+    Args:
+        matrix: A finite square matrix.
+        name: The variable name.
+
+    Raises:
+        ValueError: if the spectral radius is 1 or more.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.validation import validate_stationary
+    >>> validate_stationary(torch.tensor([[0.5, 0.4], [0.0, 0.5]]), name="coefficients")
+
+    ```
+    """
+    moduli = torch.linalg.eigvals(matrix.cpu().double()).abs()
+    if torch.any(moduli > 1.0 - 1e-6):
+        msg = (
+            f"The `{name}` have to give a stationary process: the spectral radius has to be "
+            f"lower than 1 (received {moduli.max().item():.6g})"
+        )
+        raise ValueError(msg)

@@ -100,9 +100,10 @@ class Uniform(_UniformFamilyGenerator):
         super().__init__(uniform, low, high)
         if isinstance(low, Full) and isinstance(high, Full):
             # A constant generator draws no random number.
-            validate_finite_width(
-                sample_float(low, (1,), None), sample_float(high, (1,), None), "low", "high"
-            )
+            with torch.device("cpu"):
+                validate_finite_width(
+                    sample_float(low, (1,), None), sample_float(high, (1,), None), "low", "high"
+                )
 
 
 class LogUniform(_UniformFamilyGenerator):
@@ -223,7 +224,8 @@ class Integer(TensorGenerator):
         self._high = TensorGenerator.resolve(high)
         if isinstance(self._low, Full) and isinstance(self._high, Full):
             # A constant generator draws no random number.
-            _validate_integer_range(self._low.generate((1,)), self._high.generate((1,)))
+            with torch.device("cpu"):
+                _validate_integer_range(self._low.generate((1,)), self._high.generate((1,)))
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         low = self._low.generate(size, rng=rng)

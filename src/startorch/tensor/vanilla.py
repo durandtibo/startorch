@@ -2,14 +2,13 @@ r"""Contain the generator that returns stored data."""
 
 from __future__ import annotations
 
-from coola.utils.tensor import to_tensor
-
 __all__ = ["Vanilla"]
 
 from typing import TYPE_CHECKING
 
 from startorch.tensor.base import TensorGenerator
 from startorch.utils.device import get_device
+from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
     import torch
@@ -47,7 +46,7 @@ class Vanilla(TensorGenerator):
 
     def __init__(self, data: torch.Tensor) -> None:
         super().__init__()
-        self._data = to_tensor(data).clone()
+        self._data = to_data_tensor(data).clone()
 
     def _generate(
         self,

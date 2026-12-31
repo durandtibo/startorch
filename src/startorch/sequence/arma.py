@@ -11,6 +11,7 @@ from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import TensorGenerator, resolve_parameter
+from startorch.utils.validation import validate_stationary
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -29,8 +30,9 @@ class Arma(SequenceGenerator):
     coefficients are the same for all the sequences and features.
 
     With auto-regressive coefficients, the time steps are computed one
-    by one in a Python loop. The process is not clamped: it diverges if
-    the auto-regressive part is not stationary.
+    by one in a Python loop. The auto-regressive part has to be
+    stationary: the spectral radius of its companion matrix has to be
+    lower than 1, otherwise the process diverges.
 
     Args:
         ar: The auto-regressive coefficients, finite numbers. An empty
@@ -46,7 +48,8 @@ class Arma(SequenceGenerator):
         TypeError: if a coefficient is not a number or ``warmup`` is not
             an integer.
         ValueError: if a coefficient or a constant ``noise`` is not
-            finite, or ``warmup`` is negative.
+            finite, ``ar`` does not give a stationary process, or
+            ``warmup`` is negative.
 
     Example usage:
 
@@ -73,6 +76,8 @@ class Arma(SequenceGenerator):
         super().__init__()
         self._ar = _validate_coefficients(ar, "ar")
         self._ma = _validate_coefficients(ma, "ma")
+        if self._ar:
+            validate_stationary(_make_companion_matrix(self._ar), "ar")
         self._noise = resolve_parameter(
             {"_target_": "startorch.tensor.Normal"} if noise is None else noise, "noise"
         )
@@ -112,3 +117,22 @@ def _validate_coefficients(values: Sequence[float], name: str) -> tuple[float, .
     for value in values:
         validate_finite(value, name=name)
     return tuple(float(value) for value in values)
+
+
+def _make_companion_matrix(coefficients: Sequence[float]) -> torch.Tensor:
+    r"""Make the companion matrix of auto-regressive coefficients.
+
+    Args:
+        coefficients: The coefficients, at least one. The first one is
+            the one of the previous step.
+
+    Returns:
+        The square matrix, on the CPU with the data type ``float64``.
+            Its first row is the coefficients and the values below the
+            diagonal are 1.
+    """
+    size = len(coefficients)
+    matrix = torch.zeros(size, size, dtype=torch.float64, device="cpu")
+    matrix[0] = torch.tensor(coefficients, dtype=torch.float64, device="cpu")
+    matrix[1:, :-1] = torch.eye(size - 1, dtype=torch.float64, device="cpu")
+    return matrix

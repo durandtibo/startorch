@@ -10,6 +10,7 @@ import torch
 from typing_extensions import override
 
 from startorch.mechanism.base import Mechanism
+from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim
 
 if TYPE_CHECKING:
@@ -50,7 +51,7 @@ class Lookup(Mechanism):
 
     def __init__(self, table: torch.Tensor | Sequence[Sequence[float]]) -> None:
         super().__init__()
-        self._table = torch.as_tensor(table).clone()
+        self._table = to_data_tensor(table).clone()
         validate_ndim(self._table, 2, "table")
         validate_all_finite(self._table, "table")
 
