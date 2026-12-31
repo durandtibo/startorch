@@ -27,4 +27,4 @@ jobs:
 
       - name: Run the notebooks
         run: |
-          pytest --nbmake --nbmake-timeout=600 notebooks
+          inv test.notebooks
