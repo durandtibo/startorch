@@ -81,6 +81,7 @@ LAWS: dict[str, Callable[[], Expr]] = {
     "ZeroInflated": lambda: laws.ZeroInflated(laws.Poisson(2.0), 0.3),
     "VonMises": lambda: laws.VonMises(1.0, 2.0),
     "Zipf": lambda: laws.Zipf(2.0),
+    "InverseGamma": lambda: laws.InverseGamma(3.0, 2.0),
 }
 
 TEMPORAL: dict[str, Callable[[], Expr]] = {
