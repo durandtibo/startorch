@@ -322,7 +322,7 @@ Status of the items:
 | Laws | `VonMises` | #1189 |
 | Laws | `Zipf` | #1190 |
 | Laws | `InverseGamma` | #1192 |
-| Laws | `GaussianCopula` | <!-- gaussian-copula --> |
+| Laws | `GaussianCopula` | #1193 |
 | Laws | `GaussianProcess` and its kernels | <!-- gaussian-process --> |
 | Processes | SDE, GBM, CIR, Heston, jump-diffusion | <!-- sde --> |
 | Processes | regime switching | <!-- regime-switching --> |
