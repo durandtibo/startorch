@@ -1,0 +1,517 @@
+r"""Contain the recurrence, and the expressions that read the previous
+steps."""
+
+from __future__ import annotations
+
+__all__ = ["Lags", "Prev", "Scan", "lags", "prev"]
+
+from collections import deque
+from collections.abc import Mapping
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any, NamedTuple
+
+import torch
+from coola.validation import (
+    validate_ge,
+    validate_int,
+    validate_isinstance,
+    validate_not_empty,
+)
+from typing_extensions import override
+
+from startorch.core.expr import Constant, Expr, Ref, as_expr, compile_tree, infer_tree, unwrap
+from startorch.core.model import _sort_variables
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from startorch.core.expr import Context
+    from startorch.core.stream import Stream
+    from startorch.core.var import Var
+
+
+class Prev(Ref):
+    r"""Implement the value of a variable at the previous step, in the
+    step of a ``Scan``.
+
+    Args:
+        name: The name of a variable of the step.
+
+    Raises:
+        TypeError: if ``name`` is not a string.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.temporal import Scan, prev
+    >>> Scan(init={"x": 0.0}, step={"x": prev("x") + 1}, output="x").sample(1, length=3)
+    tensor([[1., 2., 3.]])
+
+    ```
+    """
+
+    @property
+    @override
+    def key(self) -> str:
+        return f"prev:{self._name}"
+
+    @override
+    def infer(self, variables: Mapping[str, Var]) -> Var:
+        msg = f"The previous value of {self._name!r} can only be read in the step of a Scan"
+        raise ValueError(msg)
+
+
+class Lags(Ref):
+    r"""Implement the last values of a variable, in the step of a
+    ``Scan``.
+
+    The values have the shape ``(num, *event)``: the previous value
+    first, then the older ones.
+
+    Args:
+        name: The name of a variable of the step.
+        num: The number of values, at least 1.
+
+    Raises:
+        TypeError: if ``name`` is not a string or ``num`` is not an
+            integer.
+        ValueError: if ``num`` is lower than 1.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.temporal import Scan, lags
+    >>> fibonacci = lags("x", 2) @ torch.ones(2)
+    >>> Scan(init={"x": 1.0}, step={"x": fibonacci}, output="x").sample(1, length=5)
+    tensor([[ 2.,  3.,  5.,  8., 13.]])
+
+    ```
+    """
+
+    def __init__(self, name: str, num: int) -> None:
+        super().__init__(name)
+        validate_int(num, name="num")
+        validate_ge(num, 1, name="num")
+        self._num = int(num)
+
+    @property
+    def num(self) -> int:
+        r"""The number of values."""
+        return self._num
+
+    @property
+    @override
+    def key(self) -> str:
+        return f"lags:{self._num}:{self._name}"
+
+    @override
+    def _get_repr_args(self) -> dict[str, Any]:
+        return {"name": self._name, "num": self._num}
+
+    @override
+    def infer(self, variables: Mapping[str, Var]) -> Var:
+        msg = f"The lags of {self._name!r} can only be read in the step of a Scan"
+        raise ValueError(msg)
+
+
+def prev(name: str) -> Prev:
+    r"""Get the value of a variable at the previous step, see ``Prev``.
+
+    Args:
+        name: The name of the variable.
+
+    Returns:
+        The expression.
+
+    Raises:
+        TypeError: if ``name`` is not a string.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.temporal import prev
+    >>> prev("x")
+    Prev(name='x')
+
+    ```
+    """
+    return Prev(name)
+
+
+def lags(name: str, num: int) -> Lags:
+    r"""Get the last values of a variable, see ``Lags``.
+
+    Args:
+        name: The name of the variable.
+        num: The number of values.
+
+    Returns:
+        The expression.
+
+    Raises:
+        TypeError: if ``name`` is not a string or ``num`` is not an
+            integer.
+        ValueError: if ``num`` is lower than 1.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.temporal import lags
+    >>> lags("x", 2).num
+    2
+
+    ```
+    """
+    return Lags(name, num)
+
+
+class _Graph(NamedTuple):
+    r"""Describe the step of a ``Scan`` for given inputs.
+
+    Args:
+        variables: The description of each variable of the step.
+        trees: The description of each expression of the step of each
+            variable, see ``infer_tree``.
+    """
+
+    variables: dict[str, Var]
+    trees: dict[str, dict[int, Var]]
+
+
+class Scan(Expr):
+    r"""Implement a recurrence: a step that is computed for each time step
+    from the values of the previous ones.
+
+    The step is a graph of named expressions, like a ``Model``. In the
+    step, a name is the value of a variable at the current step,
+    ``prev(name)`` the one at the previous step and ``lags(name, p)``
+    the last ``p`` ones. A name that is not a variable of the step is a
+    variable of the model that contains the ``Scan``: a value with a
+    time axis is read at the current step.
+
+    The laws of the step draw new values at each step, in order, so the
+    values of a step depend only on the noise of this step and of the
+    earlier ones, and a shorter recurrence is the start of a longer one.
+
+    Args:
+        init: The value, before the first step, of each variable that
+            ``prev`` or ``lags`` reads. It has no time axis, and its
+            event shape broadcasts to the one of the variable. All the
+            lags of a variable start with this value.
+        step: The expression of each variable of the step.
+        output: The variable that the recurrence gives.
+        warmup: The number of steps that are computed and discarded
+            before the first one.
+
+    Raises:
+        TypeError: if an argument has not the right type, or a kind is
+            not the same in ``init`` and in ``step``.
+        ValueError: if the step is empty, has a cycle or reads the past
+            of a value without ``init``, ``output`` is not a variable of
+            the step, ``warmup`` is negative, a variable of the step has
+            a time axis, shapes do not match, or at sampling if the
+            values diverge.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.laws import Normal
+    >>> from startorch.temporal import Scan, prev
+    >>> walk = Scan(init={"x": 0.0}, step={"x": prev("x") + Normal()}, output="x")
+    >>> walk.sample(4, length=10, rng=1).shape
+    torch.Size([4, 10])
+
+    ```
+    """
+
+    def __init__(
+        self,
+        init: Mapping[str, object],
+        step: Mapping[str, object],
+        *,
+        output: str,
+        warmup: int = 0,
+    ) -> None:
+        super().__init__()
+        validate_isinstance(init, Mapping, name="init")
+        validate_isinstance(step, Mapping, name="step")
+        validate_not_empty(step, name="step")
+        for name in [*init, *step]:
+            validate_isinstance(name, str, name="name")
+        self._init = {name: as_expr(value) for name, value in init.items()}
+        self._step = {name: as_expr(value) for name, value in step.items()}
+        validate_isinstance(output, str, name="output")
+        if output not in self._step:
+            msg = f"`output` has to be a variable of the step (received {output!r})"
+            raise ValueError(msg)
+        self._output = output
+        validate_int(warmup, name="warmup")
+        validate_ge(warmup, 0, name="warmup")
+        self._warmup = int(warmup)
+
+        references = [ref for expr in self._step.values() for ref in _find_step_references(expr)]
+        self._lags: dict[str, int] = {}
+        for ref in references:
+            if not isinstance(ref, (Prev, Lags)):
+                continue
+            if ref.name not in self._step or ref.name not in self._init:
+                msg = f"The past of {ref.name!r} is read, so it has to be in `init` and `step`"
+                raise ValueError(msg)
+            num = ref.num if isinstance(ref, Lags) else 1
+            self._lags[ref.name] = max(num, self._lags.get(ref.name, 1))
+        unused = [name for name in self._init if name not in self._lags]
+        if unused:
+            msg = f"The past of the variables {unused} of `init` is never read"
+            raise ValueError(msg)
+        self._reads = list(dict.fromkeys((type(ref), ref.key, ref.name) for ref in references))
+        self._external = list(
+            dict.fromkeys(
+                ref.name for ref in references if type(ref) is Ref and ref.name not in self._step
+            )
+        )
+        # the same objects at each call: the descriptions are found by their ``id``
+        self._inputs = {
+            **{f"init.{name}": expr for name, expr in self._init.items()},
+            **{f"external.{name}": Ref(name) for name in self._external},
+        }
+        # the external variables are known before the variables of the step
+        placeholders = {name: Constant(0) for name in self._external}
+        order = _sort_variables({**placeholders, **self._step})
+        self._order = [name for name in order if name in self._step]
+
+    @property
+    @override
+    def inputs(self) -> dict[str, Expr]:
+        return dict(self._inputs)
+
+    @override
+    def _get_repr_args(self) -> dict[str, Any]:
+        return {
+            "init": unwrap(self._init),
+            "step": unwrap(self._step),
+            "output": self._output,
+            "warmup": self._warmup,
+        }
+
+    @override
+    def infer(self, variables: Mapping[str, Var]) -> Var:
+        graph = self._describe(variables)
+        return replace(graph.variables[self._output], time=True)
+
+    @override
+    def compute(
+        self,
+        values: Mapping[str, torch.Tensor],
+        variables: Mapping[str, Var],
+        *,
+        context: Context,
+        stream: Stream,
+    ) -> torch.Tensor:
+        msg = "A Scan has a time axis: it is computed with compute_over_time"
+        raise ValueError(msg)
+
+    @override
+    def compute_over_time(
+        self,
+        values: Mapping[str, torch.Tensor],
+        variables: Mapping[str, Var],
+        *,
+        context: Context,
+        stream: Stream,
+    ) -> torch.Tensor:
+        if context.length is None:
+            msg = "`length` is required: a value has a time axis"
+            raise ValueError(msg)
+        graph = self._describe(variables)
+        var = graph.variables[self._output]
+        num_steps = self._warmup + context.length
+        steps = self._run(values, variables, graph, num_steps, context=context, stream=stream)
+        outputs = list(steps)[self._warmup :]
+        if not outputs:
+            dtype = {"float": torch.get_default_dtype(), "int": torch.int64, "bool": torch.bool}
+            return torch.empty(
+                (context.num_examples, 0, *var.shape), dtype=dtype[var.kind], device=context.device
+            )
+        output = torch.stack(outputs, dim=1)
+        if output.is_floating_point() and not torch.isfinite(output).all():
+            msg = f"The recurrence diverges: the values of {self._output!r} are not finite"
+            raise ValueError(msg)
+        return output
+
+    def _describe(self, variables: Mapping[str, Var]) -> _Graph:
+        r"""Describe the variables of the step.
+
+        The description of a variable and the one of its past depend on
+        each other, so the step is described twice.
+
+        Args:
+            variables: The description of each input.
+
+        Returns:
+            The description of the step.
+
+        Raises:
+            TypeError: if a kind of ``init`` is not the one of ``step``.
+            ValueError: if an input or a variable of the step is not
+                supported.
+        """
+        init = {name: variables[f"init.{name}"] for name in self._init}
+        for name, var in init.items():
+            if var.time:
+                msg = f"The `init` of {name!r} cannot have a time axis"
+                raise ValueError(msg)
+        external = {name: variables[f"external.{name}"] for name in self._external}
+        temporal = [name for name, var in external.items() if var.time]
+        if temporal and self._warmup:
+            msg = f"`warmup` needs values before the first step of {temporal}"
+            raise ValueError(msg)
+        external = {name: replace(var, time=False) for name, var in external.items()}
+        first = self._describe_step(init, external)
+        past = {name: first.variables[name] for name in init}
+        graph = self._describe_step(past, external)
+        for name, var in init.items():
+            described = graph.variables[name]
+            if var.kind != described.kind:
+                msg = (
+                    f"The `init` of {name!r} has the kind {var.kind!r} and its step the kind "
+                    f"{described.kind!r}"
+                )
+                raise TypeError(msg)
+            if described != past[name] or not _broadcasts_to(var.shape, described.shape):
+                msg = (
+                    f"The `init` of {name!r} of event shape {var.shape} does not broadcast to a "
+                    f"stable event shape of its step (received {described.shape})"
+                )
+                raise ValueError(msg)
+        return graph
+
+    def _describe_step(self, past: Mapping[str, Var], external: Mapping[str, Var]) -> _Graph:
+        r"""Describe the variables of the step from the description of
+        their past.
+
+        Args:
+            past: The description of the variables that have a past.
+            external: The description of the external variables at one
+                step.
+
+        Returns:
+            The description of the step.
+
+        Raises:
+            TypeError: if a kind is not supported.
+            ValueError: if a shape is not supported or a variable has a
+                time axis.
+        """
+        env = dict(external)
+        for kind, key, name in self._reads:
+            if kind is Prev:
+                env[key] = past[name]
+            elif kind is Lags:
+                num = int(key.split(":")[1])
+                env[key] = replace(past[name], shape=(num, *past[name].shape))
+        described: dict[str, Var] = {}
+        trees: dict[str, dict[int, Var]] = {}
+        for name in self._order:
+            expr = self._step[name]
+            trees[name] = infer_tree(expr, env)
+            var = trees[name][id(expr)]
+            if var.time:
+                msg = f"The variable {name!r} of the step cannot have a time axis"
+                raise ValueError(msg)
+            env[name] = described[name] = var
+        return _Graph(described, trees)
+
+    def _run(
+        self,
+        values: Mapping[str, torch.Tensor],
+        variables: Mapping[str, Var],
+        graph: _Graph,
+        num_steps: int,
+        *,
+        context: Context,
+        stream: Stream,
+    ) -> Iterator[torch.Tensor]:
+        r"""Compute the steps.
+
+        Args:
+            values: The value of each input.
+            variables: The description of each input.
+            graph: The description of the step.
+            num_steps: The number of steps, with the warmup.
+            context: The context of the call.
+            stream: The random stream of the recurrence.
+
+        Yields:
+            The output of each step, including the ones of the warmup.
+        """
+        num_examples = context.num_examples
+        step_context = replace(context, length=None, mask=None, generators={})
+        history = {}
+        for name, num in self._lags.items():
+            value = values[f"init.{name}"]
+            shape = graph.variables[name].shape
+            missing = len(shape) - (value.ndim - 1)
+            value = value.reshape(num_examples, *[1] * missing, *value.shape[1:])
+            history[name] = deque([value.expand(num_examples, *shape)] * num, maxlen=num)
+        functions = {
+            name: compile_tree(
+                self._step[name], graph.trees[name], context=step_context, stream=stream.child(name)
+            )
+            for name in self._order
+        }
+        for t in range(num_steps):
+            env = {
+                name: (
+                    values[f"external.{name}"][:, t]
+                    if variables[f"external.{name}"].time
+                    else values[f"external.{name}"]
+                )
+                for name in self._external
+            }
+            for kind, key, name in self._reads:
+                if kind is Prev:
+                    env[key] = history[name][0]
+                elif kind is Lags:
+                    num = int(key.split(":")[1])
+                    env[key] = torch.stack(list(history[name])[:num], dim=1)
+            for name in self._order:
+                env[name] = functions[name](env)
+            for name, past in history.items():
+                past.appendleft(env[name])
+            yield env[self._output]
+
+
+def _find_step_references(expr: Expr) -> list[Ref]:
+    r"""Find the references of a tree of expressions.
+
+    Args:
+        expr: The root of the tree.
+
+    Returns:
+        The references, which can be repeated.
+    """
+    if isinstance(expr, Ref):
+        return [expr]
+    return [ref for child in expr.inputs.values() for ref in _find_step_references(child)]
+
+
+def _broadcasts_to(shape: tuple[int, ...], target: tuple[int, ...]) -> bool:
+    r"""Check that a shape broadcasts to another one.
+
+    Args:
+        shape: The shape.
+        target: The other shape.
+
+    Returns:
+        ``True`` if the broadcast of the two shapes is ``target``.
+    """
+    try:
+        return tuple(torch.broadcast_shapes(shape, target)) == target
+    except RuntimeError:
+        return False

@@ -198,9 +198,8 @@ garch = Scan(
 garch.sample(64, length=1000, rng=0)
 ```
 
-- The noise of the laws of a step is drawn **before** the loop, with a time axis, and the step only
-  transforms it. This gives causality, counterfactuals and no stream per step.
-- A law sampled by rejection draws inside the loop from one `torch.Generator` per variable.
+- Each law of a step draws inside the loop from its own `torch.Generator`, which the steps share.
+  This gives causality, counterfactuals and no stream per step.
 - AR, ARMA, GARCH, OU, logistic, Lorenz, VAR, Markov, Hawkes, n-gram and any user state-space model
   become short factories over `Scan`. The public names stay.
 - A recurrence is not faster than a hand-written loop (section 7). `torch.compile` of the step is a
@@ -336,6 +335,11 @@ A 60-line prototype of expressions, a model and a scan **[verified]**:
 | Ornstein-Uhlenbeck `(64, 1000)`, scan with noise drawn before        | 8.0 to 8.2 ms                                        |
 | the same, `sequence.OrnsteinUhlenbeck` of `main`                     | 7.4 ms                                               |
 
+Measured on the implementation of `Scan` (step 6), for `(64, 1000)`: Ornstein-Uhlenbeck 19 ms
+against 7.5 ms for `sequence.OrnsteinUhlenbeck`, GARCH 26 ms against 11 ms for `sequence.Garch`. The
+"no slowdown" constraint is **not met** for recurrences; step 7 has to decide whether this is
+acceptable or whether the step has to be compiled.
+
 The prototype does not prototype the schema, `log_prob`, configurations, a law sampled by rejection,
 MPS or CUDA. The expression tree adds overhead in each step, so step 6 has a benchmark gate.
 
@@ -351,7 +355,7 @@ which are removed once nothing uses them, so `main` works after each step.
 | 3    | `feat/port-laws`             | All laws with domains and `log_prob`; `Truncated`, `Mixture`.                | F8     | #1173 |
 | 4    | `feat/port-ops`              | Ops as expressions, operators, event shapes in `infer`.                      | F5     | #1174 |
 | 5    | `feat/add-lengths`           | `length`, `min_length`, the mask rule.                                       | F6     | #1176 |
-| 6    | `feat/add-scan`              | `Scan`, `prev`, `lags`; benchmark against the current processes.             | F4     |       |
+| 6    | `feat/add-scan`              | `Scan`, `prev`, `lags`; benchmark against the current processes.             | F4     | #1177 |
 | 7    | `refactor/port-processes`    | `temporal` over `Scan`, `Periodic`, `Segments`, `Interleave`.                | F4     |       |
 | 8    | `refactor/port-datasets`     | `datasets` as models; then remove `tensor`, `random`, `sequence`, `compose`. | F5, F8 |       |
 | 9    | `feat/add-model-queries`     | `do`, `update`, `keep`, `log_prob`.                                          | F7     |       |

@@ -11,14 +11,16 @@ from typing_extensions import override
 from startorch.core import Apply, Constant, Expr, Model, Ref, Stream, Var
 from startorch.core.arithmetic import Pow
 from startorch.core.expr import (
+    Aligned,
     Context,
-    _compute_over_time,
     _operate,
     as_expr,
     check_length,
+    compile_tree,
     evaluate,
     infer_tree,
     make_context,
+    repeat_over_time,
     unwrap,
 )
 from startorch.laws import Normal, Uniform
@@ -329,10 +331,6 @@ def test_expr_sample_useless_length() -> None:
         Normal().sample(2, length=3)
 
 
-def test_expr_over_time() -> None:
-    assert not Constant(1.0).over_time
-
-
 def test_make_context_length() -> None:
     assert make_context(2, length=3, rng=1, device="cpu").length == 3
 
@@ -367,20 +365,87 @@ def test_check_length_useless() -> None:
         check_length(0, time=False)
 
 
-########################################
-#     Tests for _compute_over_time     #
-########################################
+######################################
+#     Tests for repeat_over_time     #
+######################################
 
 
-def test_compute_over_time_steps_as_examples() -> None:
-    value = _compute_over_time(
-        Constant(2.0), {}, {}, context=Context(2, CPU, Stream(1), length=3), stream=Stream(1)
+def test_repeat_over_time_static_and_temporal() -> None:
+    values = {"a": torch.tensor([1, 2]), "b": torch.zeros(2, 3)}
+    variables = {"a": Var("int"), "b": Var("float", time=True)}
+    aligned = repeat_over_time(values, variables, Context(2, CPU, Stream(1), length=3))
+    assert objects_are_equal(
+        aligned.values, {"a": torch.tensor([[1, 1, 1], [2, 2, 2]]), "b": torch.zeros(2, 3)}
+    )
+
+
+def test_repeat_over_time_without_length() -> None:
+    with pytest.raises(ValueError, match=r"`length` is required"):
+        repeat_over_time({}, {}, Context(2, CPU, Stream(1)))
+
+
+def test_aligned_length() -> None:
+    assert Aligned({}, 3).length == 3
+
+
+def test_expr_compute_over_time() -> None:
+    value = Constant(2.0).compute_over_time(
+        {}, {}, context=Context(2, CPU, Stream(1), length=3), stream=Stream(1)
     )
     assert objects_are_equal(value, torch.full((2, 3), 2.0))
 
 
-def test_compute_over_time_without_length() -> None:
-    with pytest.raises(ValueError, match=r"`length` is required"):
-        _compute_over_time(
-            Constant(2.0), {}, {}, context=Context(2, CPU, Stream(1)), stream=Stream(1)
-        )
+def test_expr_prepare() -> None:
+    function = Constant(2.0).prepare({}, context=Context(2, CPU, Stream(1)), stream=Stream(1))
+    assert objects_are_equal(function({}), torch.full((2,), 2.0))
+
+
+#############################
+#     Tests for Context     #
+#############################
+
+
+def test_context_rng_outside_a_loop() -> None:
+    assert Context(1, CPU, Stream(1)).rng(Stream(2)) == Stream(2)
+
+
+def test_context_rng_in_a_loop_keeps_the_generator() -> None:
+    context = Context(1, CPU, Stream(1), generators={})
+    assert context.rng(Stream(2)) is context.rng(Stream(2))
+
+
+def test_context_generator() -> None:
+    generator = Context(1, CPU, Stream(1)).generator(Stream(2))
+    assert generator.initial_seed() == Stream(2).torch(CPU).initial_seed()
+
+
+def test_context_generator_in_a_loop() -> None:
+    context = Context(1, CPU, Stream(1), generators={})
+    assert context.generator(Stream(2)) is context.generator(Stream(2))
+
+
+##################################
+#     Tests for compile_tree     #
+##################################
+
+
+def test_compile_tree_value() -> None:
+    expr = Ref("x") * 2 + 1
+    function = compile_tree(
+        expr,
+        infer_tree(expr, {"x": Var("float")}),
+        context=Context(1, CPU, Stream(1)),
+        stream=Stream(1),
+    )
+    assert objects_are_equal(function({"x": torch.tensor([3.0])}), torch.tensor([7.0]))
+
+
+def test_compile_tree_draws_new_values_in_a_loop() -> None:
+    expr = Normal()
+    function = compile_tree(
+        expr,
+        infer_tree(expr, {}),
+        context=Context(4, CPU, Stream(1), generators={}),
+        stream=Stream(1),
+    )
+    assert not torch.equal(function({}), function({}))

@@ -7,7 +7,8 @@ import torch
 from coola.equality import objects_are_equal
 from typing_extensions import override
 
-from startorch.core import Law, Model, RejectionLaw, Truncation, Var
+from startorch.core import Law, Model, RejectionLaw, Stream, Truncation, Var
+from startorch.core.expr import Context
 from startorch.random.laws import NORMAL
 from startorch.utils.domain import REAL, Domain
 
@@ -200,3 +201,22 @@ def test_rejection_law_noise() -> None:
 def test_rejection_law_transform() -> None:
     with pytest.raises(NotImplementedError, match=r"it has no transform"):
         Zeros().transform(torch.zeros(1))
+
+
+def test_law_prepare_constant_parameters() -> None:
+    context = Context(3, CPU, Stream(1), generators={})
+    function = Shift(loc=1.0).prepare({"loc": Var("float")}, context=context, stream=Stream(1))
+    expected = Shift(loc=1.0).compute(
+        {"loc": torch.ones(3)},
+        {"loc": Var("float")},
+        context=Context(3, CPU, Stream(1)),
+        stream=Stream(1),
+    )
+    assert objects_are_equal(function({}), expected)
+
+
+def test_law_prepare_generated_parameters() -> None:
+    function = Shift(loc="x").prepare(
+        {"loc": Var("float")}, context=Context(3, CPU, Stream(1)), stream=Stream(1)
+    )
+    assert function({"loc": torch.zeros(3)}).shape == (3,)
