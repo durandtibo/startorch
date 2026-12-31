@@ -17,8 +17,8 @@ if TYPE_CHECKING:
 
 
 class SampleExponential(Op):
-    r"""Implement a operation that samples values from
-    exponential distributions whose rates are the input values.
+    r"""Implement a operation that samples values from exponential
+    distributions whose rates are the input values.
 
     The values have the default floating data type. They are drawn on
     the device of ``rng`` (the device of the input if ``rng`` is

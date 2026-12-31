@@ -93,8 +93,8 @@ class Lorenz(Generator):
         return {ct.VALUE: values}
 
     def _step(self, state: torch.Tensor) -> torch.Tensor:
-        r"""Compute the state after a time step with the 4th order
-        Runge-Kutta method.
+        r"""Compute the state after a time step with the 4th order Runge-
+        Kutta method.
 
         Args:
             state: The states, of shape ``(batch_size, 3)``.

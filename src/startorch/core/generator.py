@@ -55,8 +55,8 @@ class Generator(Component, ABC):
     """
 
     keys: tuple[str, ...] | None = None
-    r"""The keys of the generated batches, or ``None`` for a generator of
-    tensors."""
+    r"""The keys of the generated batches, or ``None`` for a generator
+    of tensors."""
 
     min_ndim: int = 0
     r"""The minimum number of dimensions of ``size``."""

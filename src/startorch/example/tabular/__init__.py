@@ -1,5 +1,5 @@
-r"""Contain the generators of tabular datasets: each example of the batch is
-independent of the others and has no time axis."""
+r"""Contain the generators of tabular datasets: each example of the
+batch is independent of the others and has no time axis."""
 
 from __future__ import annotations
 

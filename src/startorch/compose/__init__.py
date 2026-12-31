@@ -1,5 +1,5 @@
-r"""Contain the combinators of generators: they work on any generator, of
-tensors or of batches."""
+r"""Contain the combinators of generators: they work on any generator,
+of tensors or of batches."""
 
 from __future__ import annotations
 

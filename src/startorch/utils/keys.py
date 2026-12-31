@@ -105,7 +105,8 @@ def add_key(keys: tuple[str, ...], key: str, *, exist_ok: bool = False) -> tuple
 
 
 def find_common_keys(keys: Sequence[tuple[str, ...]]) -> tuple[str, ...]:
-    r"""Get the keys that several batches have, which have to be the same.
+    r"""Get the keys that several batches have, which have to be the
+    same.
 
     Args:
         keys: The keys of each batch. It cannot be empty.
