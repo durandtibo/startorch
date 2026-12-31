@@ -39,6 +39,7 @@ class _UniformFamilyGenerator(TensorGenerator):
         high: The generator of the maximum values.
 
     Raises:
+        TypeError: if a bound does not give a tensor generator.
         ValueError: if both bounds are constant and ``high`` is lower
             than ``low``.
     """
@@ -71,6 +72,7 @@ class Uniform(_UniformFamilyGenerator):
         high: The maximum value (exclusive).
 
     Raises:
+        TypeError: if a bound does not give a tensor generator.
         ValueError: if a bound is not finite, ``high`` is lower than
             ``low`` or ``high - low`` overflows the default data type.
 
@@ -114,6 +116,7 @@ class LogUniform(_UniformFamilyGenerator):
         high: The maximum value (exclusive).
 
     Raises:
+        TypeError: if a bound does not give a tensor generator.
         ValueError: if a bound is not finite, ``low`` is not greater than 0 or
             ``high`` is lower than ``low``.
 
@@ -151,6 +154,7 @@ class AsinhUniform(_UniformFamilyGenerator):
         high: The maximum value (exclusive).
 
     Raises:
+        TypeError: if a bound does not give a tensor generator.
         ValueError: if a bound is not finite or ``high`` is lower than
             ``low``.
 
@@ -190,6 +194,7 @@ class Integer(TensorGenerator):
         high: The maximum value (exclusive).
 
     Raises:
+        TypeError: if a bound does not give a tensor generator.
         ValueError: if a bound is not an integer, ``low`` is not
             lower than ``high`` or ``high - low`` is greater than
             ``2**53``.

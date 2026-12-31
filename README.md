@@ -40,7 +40,7 @@ Collecting datasets to train Machine Learning models can be time consuming.
 Another alternative is to use synthetic datasets.
 `startorch` is a Python library to generate synthetic data: tensors, sequences, time series and
 small datasets.
-As the name suggest, `startorch` relies mostly on PyTorch to generate the data and to control
+As the name suggests, `startorch` relies mostly on PyTorch to generate the data and to control
 the randomness.
 `startorch` is built to be modular, flexible and extensible.
 Below show some generated sequences by `startorch` where the values are sampled from different

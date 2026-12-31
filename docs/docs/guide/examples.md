@@ -96,13 +96,37 @@ The other corruptions are `BlockMissing` (intervals of a time series), `Outliers
 ## Datasets
 
 The datasets create independent examples, so `generate` accepts any leading dimensions:
-`BlobsClassification`, `CirclesClassification`, `MoonsClassification`,
-`HypercubeClassification`, `LinearRegression`, `Friedman1Regression`, `Friedman2Regression`,
-`Friedman3Regression`, `SparseUncorrelated` and `SwissRoll`.
+
+| Problem                    | Generators                                                                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Classification             | `BlobsClassification`, `CheckerboardClassification`, `CirclesClassification`, `Classification`, `HypercubeClassification`, `MoonsClassification`, `SpiralsClassification` |
+| Multi-label classification | `MultiLabel`                                                                                                                                                              |
+| Regression                 | `Friedman1Regression`, `Friedman2Regression`, `Friedman3Regression`, `LinearRegression`, `SparseUncorrelated`                                                             |
+| Manifolds                  | `SCurve`, `SwissRoll`                                                                                                                                                     |
+| Others                     | `Anomaly`, `Interactions`, `Ranking`, `Survival`                                                                                                                          |
 
 ```pycon
 >>> from startorch.example import SwissRoll
 >>> SwissRoll().generate((2, 5))["feature"].shape
 torch.Size([2, 5, 3])
+
+```
+
+## Sequence tasks
+
+These generators create time series, so their `size` is `(batch_size, seq_len)`:
+
+| Task                   | Generators                                                |
+| ---------------------- | --------------------------------------------------------- |
+| Memory and reasoning   | `Adding`, `Copy`, `Reverse`, `SortTask`, `KeyValueRecall` |
+| Formal languages       | `Arithmetic`, `Parentheses`, `NGram`                      |
+| Dynamical systems      | `Lorenz`, `VectorAutoRegressive`                          |
+| Change point detection | `ChangePoints`                                            |
+
+```pycon
+>>> from startorch.example import Copy
+>>> batch = Copy(num_symbols=8, min_length=2).generate((4, 11))
+>>> {key: tuple(value.shape) for key, value in batch.items()}
+{'input': (4, 11), 'target': (4, 11), 'mask': (4, 11)}
 
 ```

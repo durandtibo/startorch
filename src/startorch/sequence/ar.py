@@ -47,6 +47,9 @@ class AutoRegressive(SequenceGenerator):
             discarded before the output.
 
     Raises:
+        TypeError: if an argument does not give a tensor generator,
+            ``max_abs_value`` is not a number or ``warmup`` is not an
+            integer.
         ValueError: if a constant ``value``, ``coefficient`` or
             ``noise`` is not finite, ``order`` is lower than 1,
             ``max_abs_value`` is not greater than 0 or ``warmup`` is

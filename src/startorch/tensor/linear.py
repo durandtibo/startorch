@@ -25,6 +25,8 @@ class Linear(TensorGenerator):
         intercept: A tensor generator or its configuration.
 
     Raises:
+        TypeError: if ``value``, ``slope`` or ``intercept`` does not give a
+            tensor generator.
         ValueError: if a constant ``slope`` or ``intercept`` is not
             finite.
 

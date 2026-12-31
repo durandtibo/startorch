@@ -35,10 +35,17 @@ True
 | Generator                    | Order                                                         |
 | ---------------------------- | ------------------------------------------------------------- |
 | `Normal`, ...                | the parameters in the order of the signature, then the values |
+| Truncated laws               | the parameters, `min_value`, `max_value`, then the values     |
 | `Dirichlet`                  | the concentrations, then the values                           |
 | `LowRank`                    | the factor, the mean, the latent values, the noise            |
 | `Classification`             | the classes, the informative features, the useless features   |
 | `Copy`                       | the symbols, then the lengths                                 |
+| `SineWave`                   | the value, the frequency, the phase, the amplitude            |
+| `tensor.Linear`              | the value, the slope, the intercept                           |
+| `Markov`                     | the transition, the initial weights, the chains               |
+| `HypercubeClassification`    | the classes, then the noise                                   |
+| Regression datasets          | the features, then the noise                                  |
+| `CirclesClassification`, ... | the noise, then the permutation                               |
 | `Survival`                   | the features, the event times, the censoring times            |
 | `PoissonProcess`             | the times between the events                                  |
 | `Parentheses`                | the lengths, the arrangements, the types                      |

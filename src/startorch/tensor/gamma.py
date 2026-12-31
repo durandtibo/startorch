@@ -27,6 +27,8 @@ class Gamma(TensorGenerator):
         rate: The rate (inverse scale), greater than 0.
 
     Raises:
+        TypeError: if ``concentration`` or ``rate`` does not give a tensor
+            generator.
         ValueError: if a constant parameter is not finite or not greater
             than 0.
 
