@@ -44,7 +44,7 @@ def make_generators() -> dict[str, Generator]:
         "Markov (100 states)": sequence.Markov(torch.ones(100, 100)),
         "OrnsteinUhlenbeck": sequence.OrnsteinUhlenbeck(),
         "Lorenz": example.timeseries.Lorenz(),
-        "NGram": example.task.NGram(),
+        "NGram": example.task.NGram(seed=1),
         "VectorAutoRegressive": example.timeseries.VectorAutoRegressive([[0.5, 0.1], [0.0, 0.5]]),
     }
 

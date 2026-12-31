@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 
 def make_dataset(num_examples: int = 10) -> BlockDataset:
-    return BlockDataset(Graph({"x": Normal()}), num_examples=num_examples, block_size=4)
+    return BlockDataset(Graph({"x": Normal()}), num_examples=num_examples, block_size=4, seed=1)
 
 
 def load(path: Path) -> dict[str, torch.Tensor]:
@@ -77,6 +77,6 @@ def test_write_shards_incorrect_dataset(tmp_path: Path) -> None:
 
 
 def test_write_shards_configuration_non_finite(tmp_path: Path) -> None:
-    dataset = BlockDataset(Graph({"x": Full(math.nan)}), num_examples=1)
+    dataset = BlockDataset(Graph({"x": Full(math.nan)}), num_examples=1, seed=1)
     write_shards(dataset, tmp_path)
     assert "NaN" not in (tmp_path / "dataset.json").read_text()

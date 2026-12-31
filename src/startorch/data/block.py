@@ -11,7 +11,6 @@ from coola.random import make_torch_generator
 from coola.validation import validate_ge, validate_int
 from torch.utils.data import Dataset
 
-from startorch import constants as ct
 from startorch.core.component import Component
 from startorch.core.generator import Generator, generate_batch
 from startorch.core.rng import derive_seed
@@ -77,7 +76,7 @@ class BlockDataset(Component, Dataset):
         *,
         example_size: Sequence[int] = (),
         block_size: int = 1024,
-        seed: int = ct.DEFAULT_SEED,
+        seed: int,
     ) -> None:
         validate_int(num_examples, name="num_examples")
         validate_ge(num_examples, 0, name="num_examples")
@@ -139,7 +138,7 @@ class BlockDataset(Component, Dataset):
 
         >>> from startorch.data import BlockDataset
         >>> from startorch.example.tabular import SwissRoll
-        >>> dataset = BlockDataset(SwissRoll(), num_examples=100, block_size=4)
+        >>> dataset = BlockDataset(SwissRoll(), num_examples=100, block_size=4, seed=1)
         >>> dataset.generate_block(2)["feature"].shape
         torch.Size([4, 3])
 

@@ -44,7 +44,7 @@ class Interactions(FlatExampleGenerator):
     ```pycon
 
     >>> from startorch.example.tabular import Interactions
-    >>> Interactions(num_users=100, num_items=50).generate((4,))
+    >>> Interactions(num_users=100, num_items=50, seed=1).generate((4,))
     {'user': tensor([...]), 'item': tensor([...]), 'target': tensor([...])}
 
     ```
@@ -59,7 +59,7 @@ class Interactions(FlatExampleGenerator):
         num_items: int = 500,
         num_factors: int = 8,
         noise_std: float = 0.1,
-        seed: int = ct.DEFAULT_SEED,
+        seed: int,
     ) -> None:
         super().__init__()
         for name, value in (

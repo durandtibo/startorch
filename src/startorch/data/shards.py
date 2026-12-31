@@ -52,7 +52,7 @@ def write_shards(
     >>> import tempfile
     >>> from startorch.data import BlockDataset, write_shards
     >>> from startorch.example.tabular import SwissRoll
-    >>> dataset = BlockDataset(SwissRoll(), num_examples=10, block_size=4)
+    >>> dataset = BlockDataset(SwissRoll(), num_examples=10, block_size=4, seed=1)
     >>> with tempfile.TemporaryDirectory() as tmp:
     ...     [path.name for path in write_shards(dataset, tmp)]
     ...

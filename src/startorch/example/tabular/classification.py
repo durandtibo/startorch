@@ -68,7 +68,7 @@ class Classification(FlatExampleGenerator):
     ```pycon
 
     >>> from startorch.example.tabular import Classification
-    >>> generator = Classification(num_classes=3, feature_size=8, weights=[0.8, 0.1, 0.1])
+    >>> generator = Classification(num_classes=3, feature_size=8, weights=[0.8, 0.1, 0.1], seed=1)
     >>> batch = generator.generate((10,))
     >>> batch
     {'target': tensor([...]), 'feature': tensor([[...]])}
@@ -87,7 +87,7 @@ class Classification(FlatExampleGenerator):
         redundant_size: int = 2,
         weights: Sequence[float] | None = None,
         class_sep: float = 1.0,
-        seed: int = ct.DEFAULT_SEED,
+        seed: int,
     ) -> None:
         super().__init__()
         for name, value, low in (

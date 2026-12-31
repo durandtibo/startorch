@@ -19,7 +19,7 @@ from startorch.tensor import Multinomial
 
 Markov([[1, 1], [1, 1]]).generate((2, 3))
 Multinomial([1, 2]).generate((3,))
-make_uniform_blobs().generate((2,))
+make_uniform_blobs(random_seed=1).generate((2,))
 """
 
 

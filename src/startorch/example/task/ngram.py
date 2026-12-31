@@ -52,7 +52,7 @@ class NGram(Generator):
     ```pycon
 
     >>> from startorch.example.task import NGram
-    >>> NGram(num_tokens=5, order=2).generate((2, 6))
+    >>> NGram(num_tokens=5, order=2, seed=1).generate((2, 6))
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
@@ -68,7 +68,7 @@ class NGram(Generator):
         num_tokens: int = 16,
         order: int = 2,
         concentration: float = 2.0,
-        seed: int = ct.DEFAULT_SEED,
+        seed: int,
     ) -> None:
         super().__init__()
         for name, value, low in (("num_tokens", num_tokens, 2), ("order", order, 1)):

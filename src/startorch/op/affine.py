@@ -11,7 +11,6 @@ from coola.random import make_torch_generator
 from coola.validation import validate_ge, validate_int, validate_isinstance
 from typing_extensions import override
 
-from startorch import constants as ct
 from startorch.core.op import Op
 from startorch.op.utils import validate_has_dimension
 
@@ -109,9 +108,7 @@ class Affine(Op):
     ```
     """
 
-    def __init__(
-        self, in_size: int, out_size: int, *, bias: bool = True, seed: int = ct.DEFAULT_SEED
-    ) -> None:
+    def __init__(self, in_size: int, out_size: int, *, bias: bool = True, seed: int) -> None:
         super().__init__()
         self._in_size = _validate_dimension(in_size, "in_size")
         self._out_size = _validate_dimension(out_size, "out_size")
@@ -166,9 +163,7 @@ class MLP(Op):
     ```
     """
 
-    def __init__(
-        self, in_size: int, hidden_size: int, out_size: int, *, seed: int = ct.DEFAULT_SEED
-    ) -> None:
+    def __init__(self, in_size: int, hidden_size: int, out_size: int, *, seed: int) -> None:
         super().__init__()
         self._in_size = _validate_dimension(in_size, "in_size")
         self._hidden_size = _validate_dimension(hidden_size, "hidden_size")

@@ -13,22 +13,22 @@ from startorch.example.task import NGram
 
 
 def test_ngram_repr() -> None:
-    assert str(NGram()).startswith("NGram(")
+    assert str(NGram(seed=1)).startswith("NGram(")
 
 
 @pytest.mark.parametrize("size", [(2, 5), (0, 5), (2, 0)])
 def test_ngram_generate_shape(size: tuple[int, int]) -> None:
-    batch = NGram().generate(size)
+    batch = NGram(seed=1).generate(size)
     assert {key: value.shape for key, value in batch.items()} == {"input": size, "target": size}
 
 
 def test_ngram_generate_target_is_next_token() -> None:
-    batch = NGram().generate((4, 10), rng=make_torch_generator(1))
+    batch = NGram(seed=1).generate((4, 10), rng=make_torch_generator(1))
     assert objects_are_equal(batch["target"][:, :-1], batch["input"][:, 1:])
 
 
 def test_ngram_generate_tokens() -> None:
-    inputs = NGram(num_tokens=3, concentration=0.1).generate(
+    inputs = NGram(num_tokens=3, concentration=0.1, seed=1).generate(
         (10, 100), rng=make_torch_generator(1)
     )["input"]
     assert inputs.unique().tolist() == [0, 1, 2]
@@ -47,7 +47,7 @@ def test_ngram_generate_follows_the_table() -> None:
 @pytest.mark.parametrize(("size", "match"), [((4,), "at least 2"), ((2, 4, 1), "at most 2")])
 def test_ngram_generate_incorrect_size(size: tuple[int, ...], match: str) -> None:
     with pytest.raises(ValueError, match=match):
-        NGram().generate(size)
+        NGram(seed=1).generate(size)
 
 
 @pytest.mark.parametrize(
@@ -55,16 +55,16 @@ def test_ngram_generate_incorrect_size(size: tuple[int, ...], match: str) -> Non
 )
 def test_ngram_incorrect_value(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
-        NGram(**{name: value})
+        NGram(**{"seed": 1, name: value})
 
 
 @pytest.mark.parametrize("order", [5, 1000])
 def test_ngram_table_too_large(order: int) -> None:
     with pytest.raises(ValueError, match=r"more than 1000000 values"):
-        NGram(order=order)
+        NGram(order=order, seed=1)
 
 
 @pytest.mark.parametrize("name", ["num_tokens", "seed"])
 def test_ngram_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
-        NGram(**{name: 2.5})
+        NGram(**{"seed": 1, name: 2.5})

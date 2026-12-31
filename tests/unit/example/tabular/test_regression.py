@@ -20,7 +20,7 @@ SIZES = [1, 2, 4]
 
 
 def test_linear_regression_str() -> None:
-    assert str(make_uniform_linear_regression()).startswith("LinearRegression(")
+    assert str(make_uniform_linear_regression(random_seed=1)).startswith("LinearRegression(")
 
 
 @pytest.mark.parametrize("noise_std", [-1, -4.2])
@@ -29,13 +29,15 @@ def test_linear_regression_incorrect_noise_std(noise_std: float) -> None:
         ValueError,
         match=r"noise_std must be greater than or equal to 0",
     ):
-        make_uniform_linear_regression(noise_std=noise_std)
+        make_uniform_linear_regression(noise_std=noise_std, random_seed=1)
 
 
 @pytest.mark.parametrize("batch_size", SIZES)
 @pytest.mark.parametrize("feature_size", [5, 8, 10])
 def test_linear_regression_generate(batch_size: int, feature_size: int) -> None:
-    data = make_uniform_linear_regression(feature_size=feature_size).generate((batch_size,))
+    data = make_uniform_linear_regression(feature_size=feature_size, random_seed=1).generate(
+        (batch_size,)
+    )
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -49,7 +51,7 @@ def test_linear_regression_generate(batch_size: int, feature_size: int) -> None:
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
 @pytest.mark.parametrize("bias", [0.0, 1.0])
 def test_linear_regression_generate_same_random_seed(noise_std: float, bias: float) -> None:
-    generator = make_uniform_linear_regression(noise_std=noise_std, bias=bias)
+    generator = make_uniform_linear_regression(noise_std=noise_std, bias=bias, random_seed=1)
     assert objects_are_equal(
         generator.generate((64,), rng=make_torch_generator(1)),
         generator.generate((64,), rng=make_torch_generator(1)),
@@ -59,7 +61,7 @@ def test_linear_regression_generate_same_random_seed(noise_std: float, bias: flo
 @pytest.mark.parametrize("noise_std", [0.0, 1.0])
 @pytest.mark.parametrize("bias", [0.0, 1.0])
 def test_linear_regression_generate_different_random_seeds(noise_std: float, bias: float) -> None:
-    generator = make_uniform_linear_regression(noise_std=noise_std, bias=bias)
+    generator = make_uniform_linear_regression(noise_std=noise_std, bias=bias, random_seed=1)
     assert not objects_are_equal(
         generator.generate((64,), rng=make_torch_generator(1)),
         generator.generate((64,), rng=make_torch_generator(2)),
@@ -222,7 +224,7 @@ def test_linear_regression_does_not_share_data() -> None:
 
 def test_make_uniform_linear_regression_negative_feature_size() -> None:
     with pytest.raises(ValueError, match=r"feature_size must be greater than or equal to 0"):
-        make_uniform_linear_regression(feature_size=-1)
+        make_uniform_linear_regression(feature_size=-1, random_seed=1)
 
 
 @pytest.mark.parametrize(
@@ -233,7 +235,9 @@ def test_make_uniform_linear_regression_incorrect_informative_feature_size(
 ) -> None:
     with pytest.raises(ValueError, match=r"informative_feature_size must be in the range"):
         make_uniform_linear_regression(
-            feature_size=feature_size, informative_feature_size=informative_feature_size
+            feature_size=feature_size,
+            informative_feature_size=informative_feature_size,
+            random_seed=1,
         )
 
 
@@ -241,7 +245,7 @@ def test_make_uniform_linear_regression_incorrect_informative_feature_size(
 def test_make_uniform_linear_regression_default_informative_feature_size(
     feature_size: int, expected: int
 ) -> None:
-    generator = make_uniform_linear_regression(feature_size=feature_size)
+    generator = make_uniform_linear_regression(feature_size=feature_size, random_seed=1)
     assert torch.count_nonzero(generator._weights) == expected
 
 
@@ -250,4 +254,4 @@ def test_make_uniform_linear_regression_default_informative_feature_size(
 )
 def test_make_uniform_linear_regression_size_not_integer(kwargs: dict) -> None:
     with pytest.raises(TypeError, match=r"feature_size must be"):
-        make_uniform_linear_regression(**kwargs)
+        make_uniform_linear_regression(**kwargs, random_seed=1)

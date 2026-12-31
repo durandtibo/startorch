@@ -22,6 +22,8 @@ True
   is `None`. This includes stored data (`Vanilla`), which is moved there.
 - A transformer returns values on the device of its input. A stochastic one draws on the device of
   `rng` (the device of the input if `rng` is `None`).
+- The classes with random weights (`Affine`, `MLP`, `Classification`, ...), `BlockDataset` and
+  the seeded factories have no default seed: you give it.
 - The seeded factories (`make_uniform_blobs`, `make_uniform_linear_regression`)
   draw on the CPU, so they give the same data whatever the default device is.
 - `Integer` and the truncated laws (`min_value` or `max_value`) use `float64`, which `torch` does

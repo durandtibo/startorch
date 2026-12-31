@@ -62,7 +62,7 @@ def test_affine_repr() -> None:
 
 @pytest.mark.parametrize("size", [(4,), (2, 5), (0,), ()])
 def test_affine_apply_shape(size: tuple[int, ...]) -> None:
-    assert Affine(3, 2).apply(torch.ones(*size, 3)).shape == (*size, 2)
+    assert Affine(3, 2, seed=1).apply(torch.ones(*size, 3)).shape == (*size, 2)
 
 
 def test_affine_apply_is_affine() -> None:
@@ -73,7 +73,7 @@ def test_affine_apply_is_affine() -> None:
 
 
 def test_affine_apply_without_bias() -> None:
-    assert objects_are_equal(Affine(3, 2, bias=False).apply(torch.zeros(3)), torch.zeros(2))
+    assert objects_are_equal(Affine(3, 2, bias=False, seed=1).apply(torch.zeros(3)), torch.zeros(2))
 
 
 def test_affine_apply_same_seed() -> None:
@@ -88,7 +88,7 @@ def test_affine_apply_different_seeds() -> None:
 
 def test_affine_apply_does_not_use_the_global_rng() -> None:
     torch.manual_seed(1)
-    Affine(3, 2).apply(torch.ones(3))
+    Affine(3, 2, seed=1).apply(torch.ones(3))
     after = torch.rand(1)
     torch.manual_seed(1)
     assert objects_are_equal(after, torch.rand(1))
@@ -96,18 +96,18 @@ def test_affine_apply_does_not_use_the_global_rng() -> None:
 
 def test_affine_apply_incorrect_size() -> None:
     with pytest.raises(ValueError, match=r"last dimension"):
-        Affine(3, 2).apply(torch.ones(4))
+        Affine(3, 2, seed=1).apply(torch.ones(4))
 
 
 @pytest.mark.parametrize(("in_size", "out_size", "name"), [(0, 1, "in_size"), (1, 0, "out_size")])
 def test_affine_incorrect_size(in_size: int, out_size: int, name: str) -> None:
     with pytest.raises(ValueError, match=name):
-        Affine(in_size, out_size)
+        Affine(in_size, out_size, seed=1)
 
 
 def test_affine_incorrect_bias() -> None:
     with pytest.raises(TypeError, match=r"bias"):
-        Affine(1, 1, bias=1)
+        Affine(1, 1, bias=1, seed=1)
 
 
 def test_affine_incorrect_seed() -> None:
@@ -126,7 +126,7 @@ def test_mlp_repr() -> None:
 
 @pytest.mark.parametrize("size", [(4,), (2, 5), (0,), ()])
 def test_mlp_apply_shape(size: tuple[int, ...]) -> None:
-    assert MLP(3, 4, 2).apply(torch.ones(*size, 3)).shape == (*size, 2)
+    assert MLP(3, 4, 2, seed=1).apply(torch.ones(*size, 3)).shape == (*size, 2)
 
 
 def test_mlp_apply_is_not_affine() -> None:
@@ -147,7 +147,7 @@ def test_mlp_apply_different_seeds() -> None:
 
 def test_mlp_apply_incorrect_size() -> None:
     with pytest.raises(ValueError, match=r"last dimension"):
-        MLP(3, 4, 2).apply(torch.ones(4))
+        MLP(3, 4, 2, seed=1).apply(torch.ones(4))
 
 
 @pytest.mark.parametrize(
@@ -156,7 +156,7 @@ def test_mlp_apply_incorrect_size() -> None:
 )
 def test_mlp_incorrect_size(sizes: tuple[int, int, int], name: str) -> None:
     with pytest.raises(ValueError, match=name):
-        MLP(*sizes)
+        MLP(*sizes, seed=1)
 
 
 def test_mlp_incorrect_seed() -> None:

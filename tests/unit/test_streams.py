@@ -60,25 +60,25 @@ GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
     ),
     "variable-length": (lambda: compose.VariableLength(FIELDS, seq_len=3), (2,)),
     "adding": (example.task.Adding, (2, 4)),
-    "anomaly": (example.tabular.Anomaly, (4,)),
+    "anomaly": (lambda: example.tabular.Anomaly(seed=1), (4,)),
     "arithmetic": (example.task.Arithmetic, (2, 9)),
     "blobs": (lambda: example.tabular.BlobsClassification([[0.0, 1.0]]), (4,)),
     "change-points": (example.timeseries.ChangePoints, (2, 4)),
     "checkerboard": (example.tabular.CheckerboardClassification, (4,)),
     "circles": (example.tabular.CirclesClassification, (4,)),
-    "classification": (example.tabular.Classification, (4,)),
+    "classification": (lambda: example.tabular.Classification(seed=1), (4,)),
     "copy": (example.task.Copy, (2, 5)),
     "friedman1": (example.tabular.Friedman1Regression, (4,)),
     "hypercube": (example.tabular.HypercubeClassification, (4,)),
-    "interactions": (example.tabular.Interactions, (4,)),
+    "interactions": (lambda: example.tabular.Interactions(seed=1), (4,)),
     "key-value": (example.task.KeyValueRecall, (2, 9)),
     "linear-regression": (lambda: example.tabular.LinearRegression(weights=[1.0]), (4,)),
-    "multilabel": (example.tabular.MultiLabel, (4,)),
-    "ngram": (example.task.NGram, (2, 4)),
+    "multilabel": (lambda: example.tabular.MultiLabel(seed=1), (4,)),
+    "ngram": (lambda: example.task.NGram(seed=1), (2, 4)),
     "parentheses": (example.task.Parentheses, (2, 4)),
-    "ranking": (example.tabular.Ranking, (4,)),
+    "ranking": (lambda: example.tabular.Ranking(seed=1), (4,)),
     "scurve": (example.tabular.SCurve, (4,)),
-    "survival": (example.tabular.Survival, (4,)),
+    "survival": (lambda: example.tabular.Survival(seed=1), (4,)),
     "swissroll": (example.tabular.SwissRoll, (4,)),
 }
 
@@ -174,6 +174,8 @@ def test_union_appended_generator() -> None:
 
 
 def test_classification_useless_features() -> None:
-    first = generate(example.tabular.Classification(feature_size=6, redundant_size=0), (4,))
-    second = generate(example.tabular.Classification(feature_size=9, redundant_size=0), (4,))
+    first = generate(example.tabular.Classification(feature_size=6, redundant_size=0, seed=1), (4,))
+    second = generate(
+        example.tabular.Classification(feature_size=9, redundant_size=0, seed=1), (4,)
+    )
     assert objects_are_equal(first["target"], second["target"])

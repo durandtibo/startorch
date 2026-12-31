@@ -47,7 +47,7 @@ class Ranking(FlatExampleGenerator):
     ```pycon
 
     >>> from startorch.example.tabular import Ranking
-    >>> Ranking(num_items=4, feature_size=3).generate((2,))
+    >>> Ranking(num_items=4, feature_size=3, seed=1).generate((2,))
     {'target': tensor([[...]]), 'feature': tensor([[[...]]])}
 
     ```
@@ -62,7 +62,7 @@ class Ranking(FlatExampleGenerator):
         feature_size: int = 5,
         num_levels: int = 5,
         noise_std: float = 0.1,
-        seed: int = ct.DEFAULT_SEED,
+        seed: int,
     ) -> None:
         super().__init__()
         for name, value, low in (
