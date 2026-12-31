@@ -319,7 +319,7 @@ Status of the items:
 | Family | Item | PR |
 | --- | --- | --- |
 | Laws | `ZeroInflated` | #1188 |
-| Laws | `VonMises` | <!-- von-mises --> |
+| Laws | `VonMises` | #1189 |
 | Laws | `Zipf` | <!-- zipf --> |
 | Laws | `InverseGamma` | <!-- inverse-gamma --> |
 | Laws | `GaussianCopula` | <!-- gaussian-copula --> |
