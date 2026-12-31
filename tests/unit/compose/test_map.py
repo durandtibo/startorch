@@ -12,7 +12,7 @@ from startorch.core import Field, Full
 from startorch.example.tabular import SwissRoll
 from startorch.op import Abs, Add, Argmax, Div, Exp, MissingValues, SineWave, Sub
 from startorch.sequence import Arange
-from startorch.tensor import Normal
+from startorch.tensor import Normal, Shaped
 
 #########################
 #     Tests for Map     #
@@ -54,6 +54,31 @@ def test_map_generate_independent_inputs() -> None:
 def test_map_generate_changed_shape() -> None:
     with pytest.raises(ValueError, match=r"changed the shape"):
         Map(Argmax(), [1.0]).generate((2, 3))
+
+
+@pytest.mark.parametrize("size", [(4,), (2, 3), (0,)])
+def test_map_generate_feature_shape(size: tuple[int, ...]) -> None:
+    generator = Map(Exp(), [Shaped(Full(0.0), 3)])
+    assert objects_are_equal(generator.generate(size), torch.ones(*size, 3))
+
+
+def test_map_generate_different_input_shapes() -> None:
+    generator = Map(Add(), [Shaped(Normal(), 3), Shaped(Normal(), 1)])
+    with pytest.raises(ValueError, match=r"have to have the same shape"):
+        generator.generate((4,))
+
+
+def test_map_generate_changed_feature_shape() -> None:
+    with pytest.raises(ValueError, match=r"changed the shape"):
+        Map(Argmax(), [Shaped(Normal(), 3)]).generate((4,))
+
+
+def test_map_spec_feature_shape() -> None:
+    assert Map(Exp(), [Shaped(Normal(), 3)]).spec == Field("float", (3,))
+
+
+def test_map_spec_different_feature_shapes() -> None:
+    assert Map(Add(), [Shaped(Normal(), 3), 1.0]).spec == Field("float", ())
 
 
 def test_map_configuration() -> None:
