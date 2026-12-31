@@ -10,10 +10,9 @@ import torch
 
 from startorch import constants as ct
 from startorch.core.generator import Generator
-from startorch.core.rng import split
-from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -47,15 +46,19 @@ class Adding(Generator):
     max_ndim = 2
     keys = (ct.INPUT, ct.TARGET)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
+    def _generate(
+        self, size: Size, *, stream: Stream, device: torch.device
+    ) -> dict[str, torch.Tensor]:
         if size[1] < 2:
             msg = f"`size` has to be (batch_size, seq_len >= 2) (received {tuple(size)})"
             raise ValueError(msg)
         batch_size, seq_len = size
-        device = get_device(rng)
-        streams = split(rng, ["values", "positions"])
-        values = torch.rand(batch_size, seq_len, generator=streams["values"], device=device)
-        uniform = torch.rand(batch_size, 2, generator=streams["positions"], device=device)
+        values = torch.rand(
+            batch_size, seq_len, generator=stream.child("values").torch(device), device=device
+        )
+        uniform = torch.rand(
+            batch_size, 2, generator=stream.child("positions").torch(device), device=device
+        )
         half = seq_len // 2
         lengths = uniform.new_tensor([half, seq_len - half])
         positions = (uniform * lengths).long() + torch.tensor([0, half], device=device)

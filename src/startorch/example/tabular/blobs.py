@@ -14,15 +14,15 @@ import torch
 from coola.random import make_torch_generator
 
 from startorch import constants as ct
-from startorch.core.rng import split
 from startorch.example.tabular.base import FlatExampleGenerator
-from startorch.utils.device import get_device
 from startorch.utils.domain import POSITIVE
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from startorch.core.stream import Stream
 
 
 class BlobsClassification(FlatExampleGenerator):
@@ -107,9 +107,8 @@ class BlobsClassification(FlatExampleGenerator):
         POSITIVE.check(self._cluster_std, "cluster_std")
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        device = get_device(rng)
         dtype = torch.get_default_dtype()
         centers = self._centers.to(device=device, dtype=dtype)
         cluster_std = self._cluster_std.to(device=device, dtype=dtype)
@@ -117,11 +116,15 @@ class BlobsClassification(FlatExampleGenerator):
         validate_all_finite(cluster_std, "cluster_std")
         num_centers, feature_size = centers.shape
         # A permutation of the cluster indices balances the classes.
-        streams = split(rng, ["target", "noise"])
         targets = (
-            torch.randperm(num_examples, generator=streams["target"], device=device) % num_centers
+            torch.randperm(
+                num_examples, generator=stream.child("target").torch(device), device=device
+            )
+            % num_centers
         )
-        noise = torch.randn(num_examples, feature_size, generator=streams["noise"], device=device)
+        noise = torch.randn(
+            num_examples, feature_size, generator=stream.child("noise").torch(device), device=device
+        )
         features = centers[targets] + cluster_std[targets] * noise
         return {ct.TARGET: targets, ct.FEATURE: features}
 

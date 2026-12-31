@@ -11,9 +11,9 @@ import torch
 from coola.validation import validate_finite
 
 from startorch.core.generator import Generator
-from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -54,8 +54,8 @@ class ColoredNoise(Generator):
         validate_finite(exponent, name="exponent")
         self._exponent = float(exponent)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        noise = torch.randn(size, generator=rng, device=get_device(rng))
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        noise = torch.randn(size, generator=stream.torch(device), device=device)
         if 0 in size:
             return noise
         gain = _make_gain(size[1], self._exponent).to(noise)

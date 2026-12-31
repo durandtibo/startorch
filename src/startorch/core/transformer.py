@@ -12,6 +12,8 @@ from startorch.core.component import Component
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
+
 
 class Transformer(Component, ABC):
     r"""Define the base class of the transformers of a batch into another
@@ -39,13 +41,13 @@ class Transformer(Component, ABC):
 
     @abstractmethod
     def transform(
-        self, data: dict[str, torch.Tensor], *, rng: torch.Generator | None = None
+        self, data: dict[str, torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
     ) -> dict[str, torch.Tensor]:
         r"""Transform a batch.
 
         Args:
             data: The data to transform.
-            rng: An optional random number generator.
+            rng: The source of randomness, see ``Stream.from_rng``.
 
         Returns:
             The transformed data.

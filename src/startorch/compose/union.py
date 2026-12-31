@@ -9,13 +9,13 @@ __all__ = ["Union"]
 from typing import TYPE_CHECKING
 
 from startorch.core.generator import Generator, generate_batch
-from startorch.core.rng import split
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -61,11 +61,11 @@ class Union(Generator):
         self,
         size: Size,
         *,
-        rng: torch.Generator | None,
+        stream: Stream,
+        device: torch.device,
     ) -> dict[str, torch.Tensor]:
         out: dict[str, torch.Tensor] = {}
-        streams = split(rng, [str(i) for i in range(len(self._generators))])
         for i, generator in enumerate(self._generators):
-            batch = generate_batch(generator, size, rng=streams[str(i)])
+            batch = generate_batch(generator, size, rng=stream.child(str(i)), device=device)
             out.update(batch)
         return out

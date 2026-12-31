@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 
 from startorch.core.generator import Full, Generator, generate_tensor
-from startorch.core.rng import split
+from startorch.core.stream import Stream
 from startorch.utils.validation import (
     validate_ordered,
 )
@@ -20,6 +20,7 @@ __all__ = [
     "sample_float",
     "sample_int",
     "sample_parameters",
+    "to_number",
 ]
 
 from typing import TYPE_CHECKING, ClassVar, overload
@@ -28,13 +29,13 @@ import torch
 
 from startorch import random
 from startorch.random import DOMAINS, kernels
-from startorch.utils.device import get_device
 from startorch.utils.domain import POSITIVE_BOUND
 from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
+    from startorch.core.stream import Stream
     from startorch.utils.domain import Domain
     from startorch.utils.typing import Size
 
@@ -98,17 +99,26 @@ class BoundedGenerator(Generator):
         if self._positive and isinstance(self._max_value, Full):
             POSITIVE_BOUND.check(torch.as_tensor(self._max_value._value, device="cpu"), "max_value")
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         # a law of ``startorch.random`` has a kernel of the same name without checks
         name = getattr(self._law, "__name__", "")
         unbounded = self._min_value is None and self._max_value is None
         if unbounded and getattr(random, name, None) is self._law:
-            parameters, rng = sample_checked_parameters(size, rng, name, self._parameters)
-            return getattr(kernels, name)(size, *parameters, rng=rng)
-        (*parameters, min_value, max_value), rng = sample_parameters(
-            size, rng, **self._parameters, min_value=self._min_value, max_value=self._max_value
+            parameters, values = sample_checked_parameters(
+                size, stream, device, name, self._parameters
+            )
+            return getattr(kernels, name)(size, *parameters, rng=values.torch(device))
+        (*parameters, min_value, max_value), values = sample_parameters(
+            size,
+            stream,
+            device,
+            **self._parameters,
+            min_value=self._min_value,
+            max_value=self._max_value,
         )
-        return self._law(*parameters, min_value=min_value, max_value=max_value, rng=rng)
+        return self._law(
+            *parameters, min_value=min_value, max_value=max_value, rng=values.torch(device)
+        )
 
 
 def resolve_bounds(
@@ -199,26 +209,30 @@ def resolve_data(
 
 
 @overload
-def sample_float(generator: Generator, size: Size, rng: torch.Generator | None) -> torch.Tensor: ...
+def sample_float(
+    generator: Generator, size: Size, stream: Stream, device: torch.device
+) -> torch.Tensor: ...
 
 
 @overload
 def sample_float(
-    generator: Generator | None, size: Size, rng: torch.Generator | None
+    generator: Generator | None, size: Size, stream: Stream, device: torch.device
 ) -> torch.Tensor | None: ...
 
 
 def sample_float(
     generator: Generator | None,
     size: Size,
-    rng: torch.Generator | None,
+    stream: Stream,
+    device: torch.device,
 ) -> torch.Tensor | None:
     r"""Sample a parameter with the default floating data type.
 
     Args:
         generator: The generator of the parameter, or ``None``.
         size: The shape of the tensor to generate.
-        rng: An optional random number generator.
+        stream: The random stream of the parameter.
+        device: The device of the values.
 
     Returns:
         The parameter values, or ``None`` if ``generator`` is
@@ -228,29 +242,34 @@ def sample_float(
 
     ```pycon
 
-    >>> from startorch.tensor.base import Full, sample_float
-    >>> sample_float(Full(1), (3,), None)
+    >>> import torch
+    >>> from startorch.core import Full, Stream
+    >>> from startorch.tensor.base import sample_float
+    >>> sample_float(Full(1), (3,), Stream(1), torch.device("cpu"))
     tensor([1., 1., 1.])
 
     ```
     """
     if generator is None:
         return None
-    return generate_tensor(generator, size, rng=rng).to(torch.get_default_dtype())
+    return generate_tensor(generator, size, rng=stream, device=device).to(torch.get_default_dtype())
 
 
 def sample_int(
     generator: Generator,
-    rng: torch.Generator | None,
+    stream: Stream,
     *,
     name: str,
     domain: Domain,
 ) -> int:
     r"""Sample a structural integer, such as a period or a length.
 
+    The value is generated on the CPU, as it gives a size: reading it
+    needs no synchronisation with a device.
+
     Args:
         generator: The generator of the value.
-        rng: An optional random number generator.
+        stream: The random stream of the value.
         name: The name of the parameter.
         domain: The integers that the value can take.
 
@@ -265,37 +284,34 @@ def sample_int(
 
     ```pycon
 
-    >>> from startorch.tensor.base import Full, sample_int
+    >>> from startorch.core import Full, Stream
+    >>> from startorch.tensor.base import sample_int
     >>> from startorch.utils.domain import POSITIVE_INTEGER
-    >>> sample_int(Full(3), None, name="period", domain=POSITIVE_INTEGER)
+    >>> sample_int(Full(3), Stream(1), name="period", domain=POSITIVE_INTEGER)
     3
 
     ```
     """
-    if isinstance(generator, Full):
-        # read on the CPU, which needs no synchronisation with the device
-        value = torch.full((1,), generator._value, dtype=generator._dtype, device="cpu")
-    else:
-        value = generate_tensor(generator, (1,), rng=rng)
+    value = generate_tensor(generator, (1,), rng=stream, device="cpu")
     domain.check(value, name)
     return int(value.item())
 
 
 @overload
 def sample_parameters(
-    size: Size, rng: torch.Generator | None, **parameters: Generator
-) -> tuple[Sequence[torch.Tensor], torch.Generator]: ...
+    size: Size, stream: Stream, device: torch.device, **parameters: Generator
+) -> tuple[Sequence[torch.Tensor], Stream]: ...
 
 
 @overload
 def sample_parameters(
-    size: Size, rng: torch.Generator | None, **parameters: Generator | None
-) -> tuple[Sequence[torch.Tensor | None], torch.Generator]: ...
+    size: Size, stream: Stream, device: torch.device, **parameters: Generator | None
+) -> tuple[Sequence[torch.Tensor | None], Stream]: ...
 
 
 def sample_parameters(
-    size: Size, rng: torch.Generator | None, **parameters: Generator | None
-) -> tuple[Sequence[torch.Tensor | None], torch.Generator]:
+    size: Size, stream: Stream, device: torch.device, **parameters: Generator | None
+) -> tuple[Sequence[torch.Tensor | None], Stream]:
     r"""Sample the parameters of a law, each from its own random stream.
 
     The stream of a parameter is named by its keyword argument, so the
@@ -304,68 +320,49 @@ def sample_parameters(
 
     Args:
         size: The shape of the parameters.
-        rng: An optional random number generator. One integer is drawn
-            from it.
+        stream: The random stream of the law.
+        device: The device of the values.
         **parameters: The generator of each parameter, or ``None``. The
             name ``values`` is reserved.
 
     Returns:
         The values of the parameters, in the order of the arguments
             (``None`` for a ``None`` generator), with the default
-            floating data type, and the random number generator of the
-            values of the law.
+            floating data type, and the random stream of the values of
+            the law.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.tensor.base import Full, sample_parameters
-    >>> (mean, std), rng = sample_parameters((3,), None, mean=Full(1.0), std=None)
-    >>> mean
+    >>> import torch
+    >>> from startorch.core import Full, Stream
+    >>> from startorch.tensor.base import sample_parameters
+    >>> (value,), stream = sample_parameters((3,), Stream(1), torch.device("cpu"), mean=Full(1.0))
+    >>> value
     tensor([1., 1., 1.])
+    >>> stream
+    Stream(seed=1, path=('values',))
 
     ```
     """
-    streams = _split_parameters(rng, parameters)
     values = [
-        sample_float(generator, size, streams.get(name, rng))
+        sample_float(generator, size, stream.child(name), device)
         for name, generator in parameters.items()
     ]
-    return values, streams["values"]
-
-
-def _split_parameters(
-    rng: torch.Generator | None, parameters: Mapping[str, Generator | None]
-) -> dict[str, torch.Generator]:
-    r"""Make the random streams of the parameters of a law and of its
-    values.
-
-    Args:
-        rng: An optional random number generator.
-        parameters: The generator of each parameter, or ``None``, by
-            name.
-
-    Returns:
-        The stream of ``values`` and of each parameter that draws random
-            numbers: ``Full`` draws none, so it does not need a stream.
-    """
-    names = [
-        name
-        for name, generator in parameters.items()
-        if generator is not None and not isinstance(generator, Full)
-    ]
-    return split(rng, [*names, "values"])
+    return values, stream.child("values")
 
 
 def sample_checked_parameters(
     size: Size,
-    rng: torch.Generator | None,
+    stream: Stream,
+    device: torch.device,
     law: str,
     parameters: Mapping[str, Generator],
     *,
     relations: Callable[[dict[str, float | torch.Tensor]], None] | None = None,
     conditions: Callable[[dict[str, float | torch.Tensor]], list[torch.Tensor]] | None = None,
-) -> tuple[list[float | torch.Tensor], torch.Generator]:
+) -> tuple[list[float | torch.Tensor], Stream]:
     r"""Sample the parameters of a law and check them, for a kernel of
     the law.
 
@@ -377,8 +374,8 @@ def sample_checked_parameters(
 
     Args:
         size: The shape of the parameters.
-        rng: An optional random number generator. One integer is drawn
-            from it.
+        stream: The random stream of the law.
+        device: The device of the values.
         law: The name of the law in ``DOMAINS``.
         parameters: The generator of each parameter, by name, in the
             order of the arguments of the law.
@@ -390,7 +387,7 @@ def sample_checked_parameters(
 
     Returns:
         The values of the parameters, in the order of the arguments, and
-            the random number generator of the values of the law.
+            the random stream of the values of the law.
 
     Raises:
         ValueError: if a generated parameter does not have the shape
@@ -401,22 +398,24 @@ def sample_checked_parameters(
 
     ```pycon
 
-    >>> from startorch.core import Full
+    >>> import torch
+    >>> from startorch.core import Full, Stream
     >>> from startorch.tensor.base import sample_checked_parameters
-    >>> values, rng = sample_checked_parameters((3,), None, "exponential", {"rate": Full(2)})
+    >>> values, stream = sample_checked_parameters(
+    ...     (3,), Stream(1), torch.device("cpu"), "exponential", {"rate": Full(2)}
+    ... )
     >>> values
     [2.0]
 
     ```
     """
-    streams = _split_parameters(rng, parameters)
     values: dict[str, float | torch.Tensor] = {}
     generated: dict[str, torch.Tensor] = {}
     for name, generator in parameters.items():
         if isinstance(generator, Full):
-            values[name] = _to_number(generator)
+            values[name] = to_number(generator)
             continue
-        value = sample_float(generator, size, streams[name]).to(get_device(rng))
+        value = sample_float(generator, size, stream.child(name), device)
         if value.shape != tuple(size):
             msg = f"Incorrect shape of `{name}`: {tuple(value.shape)} instead of {tuple(size)}"
             raise ValueError(msg)
@@ -433,10 +432,10 @@ def sample_checked_parameters(
                 relations(values)
             msg = f"The parameters of the law {law!r} are not consistent"
             raise ValueError(msg)
-    return list(values.values()), streams["values"]
+    return list(values.values()), stream.child("values")
 
 
-def _to_number(generator: Full) -> float:
+def to_number(generator: Full) -> float:
     r"""Get the value of a constant parameter as a number.
 
     Args:
@@ -445,6 +444,17 @@ def _to_number(generator: Full) -> float:
     Returns:
         The value rounded to the default floating data type, as the
             generator would give it.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core import Full
+    >>> from startorch.tensor.base import to_number
+    >>> to_number(Full(2))
+    2.0
+
+    ```
     """
     value = torch.full((), generator._value, dtype=generator._dtype, device="cpu")
     return value.to(torch.get_default_dtype()).item()

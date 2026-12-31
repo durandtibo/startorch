@@ -3,10 +3,9 @@ data using the hypercube pattern."""
 
 from __future__ import annotations
 
-from coola.validation import validate_ge, validate_int
+from typing import TYPE_CHECKING
 
-from startorch.core.rng import split
-from startorch.utils.device import get_device
+from coola.validation import validate_ge, validate_int
 
 __all__ = ["HypercubeClassification"]
 
@@ -16,6 +15,9 @@ import torch
 from startorch import constants as ct
 from startorch.example.tabular.base import FlatExampleGenerator
 from startorch.utils.validation import validate_noise_std
+
+if TYPE_CHECKING:
+    from startorch.core.stream import Stream
 
 
 class HypercubeClassification(FlatExampleGenerator):
@@ -74,18 +76,23 @@ class HypercubeClassification(FlatExampleGenerator):
         self._noise_std = validate_noise_std(noise_std)
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        device = get_device(rng)
         # Generate the target of each example.
-        streams = split(rng, ["target", "noise"])
         targets = torch.randint(
-            0, self._num_classes, (num_examples,), generator=streams["target"], device=device
+            0,
+            self._num_classes,
+            (num_examples,),
+            generator=stream.child("target").torch(device),
+            device=device,
         )
         # Generate the features. Each class should be a vertex of the hyper-cube
         # plus Gaussian noise.
         features = torch.randn(
-            num_examples, self._feature_size, generator=streams["noise"], device=device
+            num_examples,
+            self._feature_size,
+            generator=stream.child("noise").torch(device),
+            device=device,
         ).mul(self._noise_std)
         features.scatter_add_(
             1, targets.view(num_examples, 1), torch.ones(num_examples, 1, device=device)

@@ -11,12 +11,12 @@ from typing_extensions import override
 
 from startorch.core.generator import Generator
 from startorch.utils.data import map_data
-from startorch.utils.device import get_device
 from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Data, Size
 
 
@@ -68,9 +68,8 @@ class Vanilla(Generator):
             self.min_ndim = self.max_ndim = self._data.ndim
 
     @override
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> Data:
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> Data:
         slices = tuple(slice(length) for length in size)
-        device = get_device(rng)
 
         def take(value: torch.Tensor) -> torch.Tensor:
             r"""Copy the first ``size`` items of a value."""

@@ -15,6 +15,7 @@ from startorch.tensor.base import sample_checked_parameters
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -58,8 +59,8 @@ class Beta(Generator):
         self._alpha = resolve(alpha, "alpha", DOMAINS["beta"]["alpha"])
         self._beta = resolve(beta, "beta", DOMAINS["beta"]["beta"])
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (alpha, beta), rng = sample_checked_parameters(
-            size, rng, "beta", {"alpha": self._alpha, "beta": self._beta}
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        (alpha, beta), values = sample_checked_parameters(
+            size, stream, device, "beta", {"alpha": self._alpha, "beta": self._beta}
         )
-        return kernels.beta(size, alpha, beta, rng=rng)
+        return kernels.beta(size, alpha, beta, rng=values.torch(device))

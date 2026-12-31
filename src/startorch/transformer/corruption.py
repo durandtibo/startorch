@@ -1,9 +1,8 @@
 r"""Contain the transformers that corrupt the value of a key, to make
 datasets harder.
 
-A corruption draws its random numbers on the device of ``rng`` (the
-device of the input if ``rng`` is ``None``) and returns values on the
-device of the input.
+A corruption draws its random numbers and returns values on the device
+of the input.
 
 If the data has a padding mask (the key ``mask``), of shape
 ``(batch_size, seq_len)``, the corruptions leave the padded steps of the
@@ -38,7 +37,7 @@ from coola.validation import (
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.core.rng import split
+from startorch.core.stream import Stream
 from startorch.core.transformer import Transformer
 from startorch.utils.keys import add_item, add_key, validate_keys
 
@@ -82,12 +81,12 @@ class _Corruption(Transformer, ABC):
         self,
         data: dict[str, torch.Tensor],
         *,
-        rng: torch.Generator | None = None,
+        rng: torch.Generator | Stream | int | None = None,
     ) -> dict[str, torch.Tensor]:
         validate_keys(data=data, keys=[self._key])
         original = data[self._key]
         real = _find_real_steps(data, self._key)
-        value, extra = self._corrupt(original, real=real, rng=rng)
+        value, extra = self._corrupt(original, real=real, stream=Stream.from_rng(rng))
         if real is not None:
             value = torch.where(real, value, original)
             # a flag marks a corrupted value, and padding is never corrupted
@@ -118,7 +117,7 @@ class _Corruption(Transformer, ABC):
 
     @abstractmethod
     def _corrupt(
-        self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
+        self, value: torch.Tensor, *, real: torch.Tensor | None, stream: Stream
     ) -> tuple[torch.Tensor, torch.Tensor | None]:
         r"""Corrupt a value.
 
@@ -127,7 +126,7 @@ class _Corruption(Transformer, ABC):
             real: The real steps, a boolean tensor that broadcasts to
                 ``value``, or ``None`` if the value has no padding. The
                 changes of the other steps are discarded.
-            rng: An optional random number generator.
+            stream: The random stream of the corruption.
 
         Returns:
             A new corrupted value, and the value of the added key or
@@ -274,10 +273,10 @@ class MissingValues(_Corruption):
 
     @override
     def _corrupt(
-        self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
+        self, value: torch.Tensor, *, real: torch.Tensor | None, stream: Stream
     ) -> tuple[torch.Tensor, torch.Tensor]:
         _validate_floating(value, self._key)
-        mask = _sample_uniform(value.shape, value, rng) < self._rate
+        mask = _sample_uniform(value.shape, value, stream.torch(value.device)) < self._rate
         return value.masked_fill(mask, float("nan")), mask
 
 
@@ -351,7 +350,7 @@ class BlockMissing(_Corruption):
 
     @override
     def _corrupt(
-        self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
+        self, value: torch.Tensor, *, real: torch.Tensor | None, stream: Stream
     ) -> tuple[torch.Tensor, torch.Tensor]:
         _validate_floating(value, self._key)
         if value.ndim < 2:
@@ -368,7 +367,7 @@ class BlockMissing(_Corruption):
             lengths = torch.full((batch_size,), seq_len, device=value.device)
         else:
             lengths = real.reshape(batch_size, seq_len).sum(dim=1)
-        uniform = _sample_uniform((batch_size, self._num_blocks), value, rng)
+        uniform = _sample_uniform((batch_size, self._num_blocks), value, stream.torch(value.device))
         # a sequence shorter than an interval loses all its real steps
         positions = (lengths - self._length).clamp(min=0) + 1
         starts = (uniform * positions.unsqueeze(-1)).long().unsqueeze(-1)
@@ -438,13 +437,19 @@ class Outliers(_Corruption):
 
     @override
     def _corrupt(
-        self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
+        self, value: torch.Tensor, *, real: torch.Tensor | None, stream: Stream
     ) -> tuple[torch.Tensor, torch.Tensor]:
         _validate_floating(value, self._key)
-        streams = split(rng, ["mask", "magnitude", "sign"])
-        mask = _sample_uniform(value.shape, value, streams["mask"]) < self._rate
-        magnitude = self._scale * (1.0 + _sample_uniform(value.shape, value, streams["magnitude"]))
-        negative = _sample_uniform(value.shape, value, streams["sign"]) < 0.5
+        mask = (
+            _sample_uniform(value.shape, value, stream.child("mask").torch(value.device))
+            < self._rate
+        )
+        magnitude = self._scale * (
+            1.0 + _sample_uniform(value.shape, value, stream.child("magnitude").torch(value.device))
+        )
+        negative = (
+            _sample_uniform(value.shape, value, stream.child("sign").torch(value.device)) < 0.5
+        )
         error = torch.where(negative, -magnitude, magnitude).to(value.dtype)
         return torch.where(mask, value + error, value), mask
 
@@ -510,7 +515,7 @@ class LabelNoise(_Corruption):
 
     @override
     def _corrupt(
-        self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
+        self, value: torch.Tensor, *, real: torch.Tensor | None, stream: Stream
     ) -> tuple[torch.Tensor, torch.Tensor]:
         if value.is_floating_point() or value.is_complex() or value.dtype == torch.bool:
             msg = f"The value of {self._key!r} has to be integers (received {value.dtype})"
@@ -524,9 +529,11 @@ class LabelNoise(_Corruption):
         if torch.any((checked < 0) | (checked >= self._num_classes)):
             msg = f"The values of {self._key!r} have to be in [0, {self._num_classes})"
             raise ValueError(msg)
-        streams = split(rng, ["mask", "shift"])
-        mask = _sample_uniform(value.shape, value, streams["mask"]) < self._rate
-        uniform = _sample_uniform(value.shape, value, streams["shift"])
+        mask = (
+            _sample_uniform(value.shape, value, stream.child("mask").torch(value.device))
+            < self._rate
+        )
+        uniform = _sample_uniform(value.shape, value, stream.child("shift").torch(value.device))
         # a shift in [1, num_classes) never gives back the clean label
         shift = (uniform * (self._num_classes - 1)).long() + 1
         noisy = torch.where(mask, (labels + shift) % self._num_classes, labels)
@@ -571,7 +578,7 @@ class Quantize(_Corruption):
 
     @override
     def _corrupt(
-        self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
+        self, value: torch.Tensor, *, real: torch.Tensor | None, stream: Stream
     ) -> tuple[torch.Tensor, None]:
         _validate_floating(value, self._key)
         return value.div(self._step).round().mul(self._step), None

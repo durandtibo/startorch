@@ -2,6 +2,8 @@ r"""Contain the example generator of the S curve manifold."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["SCurve"]
 
 import math
@@ -9,11 +11,12 @@ import math
 import torch
 
 from startorch import constants as ct
-from startorch.core.rng import split
 from startorch.example.tabular.base import FlatExampleGenerator
-from startorch.utils.device import get_device
 from startorch.utils.tensor import add_gaussian_noise
 from startorch.utils.validation import validate_noise_std
+
+if TYPE_CHECKING:
+    from startorch.core.stream import Stream
 
 
 class SCurve(FlatExampleGenerator):
@@ -54,13 +57,14 @@ class SCurve(FlatExampleGenerator):
         self._noise_std = validate_noise_std(noise_std)
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        streams = split(rng, ["positions", "noise"])
         uniform = torch.rand(
-            num_examples, 2, generator=streams["positions"], device=get_device(rng)
+            num_examples, 2, generator=stream.child("positions").torch(device), device=device
         )
         t = 3.0 * math.pi * (uniform[:, 0] - 0.5)
         features = torch.stack([t.sin(), 2.0 * uniform[:, 1], t.sign() * (t.cos() - 1.0)], dim=1)
-        features = add_gaussian_noise(features, self._noise_std, rng=streams["noise"])
+        features = add_gaussian_noise(
+            features, self._noise_std, rng=stream.child("noise").torch(device)
+        )
         return {ct.TARGET: t, ct.FEATURE: features}

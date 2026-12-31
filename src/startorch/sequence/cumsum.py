@@ -11,6 +11,7 @@ from startorch.core.generator import Generator, generate_tensor
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -43,5 +44,5 @@ class Cumsum(Generator):
         super().__init__()
         self._generator = Generator.resolve_tensor(generator)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        return generate_tensor(self._generator, size, rng=rng).cumsum(dim=1)
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        return generate_tensor(self._generator, size, rng=stream, device=device).cumsum(dim=1)

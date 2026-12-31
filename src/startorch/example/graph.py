@@ -15,7 +15,7 @@ from coola.validation import validate_isinstance, validate_not_empty
 from startorch.core.component import Component
 from startorch.core.generator import Generator, generate_tensor
 from startorch.core.op import Op
-from startorch.core.rng import split
+from startorch.core.stream import Stream
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -78,7 +78,10 @@ class Node(Component):
         return self._parents
 
     def compute(
-        self, values: Mapping[str, torch.Tensor], *, rng: torch.Generator | None = None
+        self,
+        values: Mapping[str, torch.Tensor],
+        *,
+        rng: torch.Generator | Stream | int | None = None,
     ) -> torch.Tensor:
         r"""Compute the value of the node from the values of its parents.
 
@@ -113,15 +116,17 @@ class Node(Component):
         if self._op.num_inputs == 1:
             inputs = [torch.cat(inputs, dim=-1)]
         # The name of the stream of the operation is kept, so the values do not change.
-        streams = split(rng, ["mechanism", "noise"])
-        output = self._op.apply(*inputs, rng=streams["mechanism"])
+        stream = Stream.from_rng(rng)
+        output = self._op.apply(*inputs, rng=stream.child("mechanism"))
         if self._noise is None:
             return output
         if not output.is_floating_point():
             msg = f"Noise cannot be added to an output of data type {output.dtype}"
             raise TypeError(msg)
-        noise = generate_tensor(self._noise, output.shape, rng=streams["noise"])
-        return output + noise.to(device=output.device, dtype=output.dtype)
+        noise = generate_tensor(
+            self._noise, output.shape, rng=stream.child("noise"), device=output.device
+        )
+        return output + noise.to(dtype=output.dtype)
 
 
 class Graph(Generator):
@@ -184,12 +189,13 @@ class Graph(Generator):
         self._nodes = {name: resolved[name] for name in _sort_nodes(resolved)}
         self.keys = tuple(self._nodes)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
-        streams = split(rng, list(self._nodes))
+    def _generate(
+        self, size: Size, *, stream: Stream, device: torch.device
+    ) -> dict[str, torch.Tensor]:
         data = {}
         for name, node in self._nodes.items():
             if isinstance(node, Generator):
-                data[name] = generate_tensor(node, size, rng=streams[name])
+                data[name] = generate_tensor(node, size, rng=stream.child(name), device=device)
                 continue
             for parent in node.parents:
                 shape = data[parent].shape
@@ -199,7 +205,7 @@ class Graph(Generator):
                         f"(*{size}, d) (received {tuple(shape)})"
                     )
                     raise ValueError(msg)
-            data[name] = node.compute(data, rng=streams[name])
+            data[name] = node.compute(data, rng=stream.child(name))
         return data
 
 

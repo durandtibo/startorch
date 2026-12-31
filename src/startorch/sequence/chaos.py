@@ -10,9 +10,9 @@ import torch
 from coola.validation import validate_finite, validate_ge, validate_int, validate_range
 
 from startorch.core.generator import Generator
-from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -59,8 +59,8 @@ class LogisticMap(Generator):
         self._r = float(r)
         self._warmup = int(warmup)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        value = torch.rand((size[0], *size[2:]), generator=rng, device=get_device(rng))
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        value = torch.rand((size[0], *size[2:]), generator=stream.torch(device), device=device)
         values = value.new_empty(size)
         for t in range(self._warmup + size[1]):
             if t:

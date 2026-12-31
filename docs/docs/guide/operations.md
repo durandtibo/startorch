@@ -43,13 +43,14 @@ an operation of several inputs one tensor for each parent.
 ## Write an operation
 
 An operation of your own subclasses `startorch.core.Op` and implements `_apply`. It can then be
-used everywhere an operation is expected, a configuration included.
+used everywhere an operation is expected, a configuration included. A stochastic operation draws
+with `stream.torch(inputs[0].device)`, see [random streams](reproducibility.md#random-streams).
 
 ```pycon
 >>> import torch
 >>> from startorch.core import Op
 >>> class Square(Op):
-...     def _apply(self, *inputs, rng):
+...     def _apply(self, *inputs, stream):
 ...         (value,) = inputs
 ...         return value**2
 >>> Square().apply(torch.tensor([3.0]))

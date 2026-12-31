@@ -7,7 +7,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.core import Full, split
+from startorch.core import Full, Stream
 from startorch.tensor import Dirichlet, LowRank, MultivariateNormal, Uniform
 from startorch.tensor.multivariate import _resolve_mean, _sample_mean
 
@@ -27,13 +27,17 @@ def test_multivariate_normal_generate_shape(size: tuple[int, ...]) -> None:
 
 def test_multivariate_normal_generate_default_is_standard_normal() -> None:
     values = MultivariateNormal().generate((4, 3), rng=make_torch_generator(1))
-    expected = torch.randn(4, 3, generator=split(make_torch_generator(1), ["values"])["values"])
+    expected = torch.randn(
+        4, 3, generator=Stream.from_rng(make_torch_generator(1)).child("values").torch("cpu")
+    )
     assert objects_are_equal(values, expected)
 
 
 def test_multivariate_normal_generate_mean_and_covariance() -> None:
     generator = MultivariateNormal([1.0, 2.0], [[4.0, 0.0], [0.0, 9.0]])
-    noise = torch.randn(5, 2, generator=split(make_torch_generator(1), ["values"])["values"])
+    noise = torch.randn(
+        5, 2, generator=Stream.from_rng(make_torch_generator(1)).child("values").torch("cpu")
+    )
     assert generator.generate((5, 2), rng=make_torch_generator(1)).allclose(
         noise * torch.tensor([2.0, 3.0]) + torch.tensor([1.0, 2.0])
     )
@@ -113,16 +117,20 @@ def test_resolve_mean_not_a_vector() -> None:
 
 
 def test_sample_mean_data() -> None:
-    assert objects_are_equal(_sample_mean(torch.ones(3), 3, None), torch.ones(3))
+    assert objects_are_equal(
+        _sample_mean(torch.ones(3), 3, Stream(1), torch.device("cpu")), torch.ones(3)
+    )
 
 
 def test_sample_mean_generator() -> None:
-    assert objects_are_equal(_sample_mean(Full(2.0), 3, None), torch.full((3,), 2.0))
+    assert objects_are_equal(
+        _sample_mean(Full(2.0), 3, Stream(1), torch.device("cpu")), torch.full((3,), 2.0)
+    )
 
 
 def test_sample_mean_incorrect_size() -> None:
     with pytest.raises(ValueError, match=r"`mean` has 2 values"):
-        _sample_mean(torch.ones(2), 3, None)
+        _sample_mean(torch.ones(2), 3, Stream(1), torch.device("cpu"))
 
 
 ###############################
@@ -207,7 +215,9 @@ def test_low_rank_generate_noise_fills_the_space() -> None:
 
 def test_low_rank_generate_data_and_mean() -> None:
     generator = LowRank([[1.0], [2.0]], mean=[10.0, 20.0])
-    latent = torch.randn(4, 1, generator=split(make_torch_generator(1), ["values"])["values"])
+    latent = torch.randn(
+        4, 1, generator=Stream.from_rng(make_torch_generator(1)).child("values").torch("cpu")
+    )
     values = generator.generate((4, 2), rng=make_torch_generator(1))
     assert values.allclose(latent * torch.tensor([1.0, 2.0]) + torch.tensor([10.0, 20.0]))
 

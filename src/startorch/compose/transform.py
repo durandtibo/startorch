@@ -10,12 +10,12 @@ from typing_extensions import override
 
 from startorch.core.generator import Generator, generate_batch, generate_tensor
 from startorch.core.op import Op
-from startorch.core.rng import split
 from startorch.core.transformer import Transformer
 
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Data, Size
 
 
@@ -70,11 +70,12 @@ class Transform(Generator):
             self.keys = self._transformer.out_keys(self._generator.keys)
 
     @override
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> Data:
-        streams = split(rng, ["generator", "transformer"])
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> Data:
         if isinstance(self._transformer, Op):
-            tensor = generate_tensor(self._generator, size, rng=streams["generator"])
-            output = self._transformer.apply(tensor, rng=streams["transformer"])
+            tensor = generate_tensor(
+                self._generator, size, rng=stream.child("generator"), device=device
+            )
+            output = self._transformer.apply(tensor, rng=stream.child("transformer"))
             if output.shape != size:
                 msg = (
                     f"The transformer changed the shape: expected {size} but received "
@@ -82,8 +83,8 @@ class Transform(Generator):
                 )
                 raise ValueError(msg)
             return output
-        data = generate_batch(self._generator, size, rng=streams["generator"])
-        batch = self._transformer.transform(data, rng=streams["transformer"])
+        data = generate_batch(self._generator, size, rng=stream.child("generator"), device=device)
+        batch = self._transformer.transform(data, rng=stream.child("transformer"))
         for key, value in batch.items():
             if value.shape[: len(size)] != size:
                 msg = (

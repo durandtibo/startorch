@@ -12,7 +12,6 @@ from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
 from startorch.core.generator import Generator
-from startorch.utils.device import get_device
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import (
     validate_all_finite,
@@ -24,6 +23,7 @@ from startorch.utils.validation import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -95,15 +95,17 @@ class VectorAutoRegressive(Generator):
         self._noise_std = validate_noise_std(noise_std)
         self._warmup = int(warmup)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
+    def _generate(
+        self, size: Size, *, stream: Stream, device: torch.device
+    ) -> dict[str, torch.Tensor]:
         batch_size, seq_len = size
         total = self._warmup + seq_len
         noise = self._noise_std * torch.randn(
             batch_size,
             total,
             self._coefficients.shape[0],
-            generator=rng,
-            device=get_device(rng),
+            generator=stream.torch(device),
+            device=device,
         )
         coefficients = self._coefficients.to(noise)
         values = noise.clone()

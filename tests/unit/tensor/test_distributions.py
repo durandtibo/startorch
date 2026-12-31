@@ -11,7 +11,7 @@ import torch
 from coola.random import make_torch_generator
 
 from startorch.compose import Map
-from startorch.core import Generator, split
+from startorch.core import Generator, Stream
 from startorch.op import Add
 from startorch.tensor import (
     AsinhUniform,
@@ -218,7 +218,11 @@ def test_normal_repr() -> None:
 def test_normal_generate_constant_parameters() -> None:
     assert torch.equal(
         Normal(mean=1.0, std=2.0).generate((5,), rng=make_torch_generator(1)),
-        torch.randn(5, generator=split(make_torch_generator(1), ["values"])["values"]) * 2.0 + 1.0,
+        torch.randn(
+            5, generator=Stream.from_rng(make_torch_generator(1)).child("values").torch("cpu")
+        )
+        * 2.0
+        + 1.0,
     )
 
 

@@ -2,6 +2,8 @@ r"""Contain the example generator of ratings of items by users."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["Interactions"]
 
 import math
@@ -11,9 +13,10 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
-from startorch.core.rng import split
 from startorch.example.tabular.base import FlatExampleGenerator
-from startorch.utils.device import get_device
+
+if TYPE_CHECKING:
+    from startorch.core.stream import Stream
 
 
 class Interactions(FlatExampleGenerator):
@@ -86,17 +89,23 @@ class Interactions(FlatExampleGenerator):
         )
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        device = get_device(rng)
-        streams = split(rng, ["user", "item", "noise"])
         user = torch.randint(
-            self._num_users, (num_examples,), generator=streams["user"], device=device
+            self._num_users,
+            (num_examples,),
+            generator=stream.child("user").torch(device),
+            device=device,
         )
         item = torch.randint(
-            self._num_items, (num_examples,), generator=streams["item"], device=device
+            self._num_items,
+            (num_examples,),
+            generator=stream.child("item").torch(device),
+            device=device,
         )
-        noise = torch.randn(num_examples, generator=streams["noise"], device=device)
+        noise = torch.randn(
+            num_examples, generator=stream.child("noise").torch(device), device=device
+        )
         rating = (self._user_factors.to(device)[user] * self._item_factors.to(device)[item]).sum(
             dim=1
         )

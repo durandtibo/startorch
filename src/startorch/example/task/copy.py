@@ -12,11 +12,10 @@ from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.generator import Generator
-from startorch.core.rng import split
-from startorch.utils.device import get_device
 from startorch.utils.mask import make_mask
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 # the tokens that are not symbols
@@ -83,7 +82,9 @@ class Copy(Generator):
         mask = () if self._min_length is None else (ct.MASK,)
         self.keys = (ct.INPUT, ct.TARGET, *mask)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
+    def _generate(
+        self, size: Size, *, stream: Stream, device: torch.device
+    ) -> dict[str, torch.Tensor]:
         batch_size, seq_len = size
         max_length = (seq_len - 1) // 2
         min_length = max_length if self._min_length is None else self._min_length
@@ -91,13 +92,11 @@ class Copy(Generator):
             required = 2 * (self._min_length or 1) + 1
             msg = f"`seq_len` has to be at least {required} (received {seq_len})"
             raise ValueError(msg)
-        device = get_device(rng)
-        streams = split(rng, ["symbols", "lengths"])
         symbols = torch.randint(
             _NUM_SPECIAL,
             self._num_symbols + _NUM_SPECIAL,
             (batch_size, max_length),
-            generator=streams["symbols"],
+            generator=stream.child("symbols").torch(device),
             device=device,
         )
         if self._min_length is None:
@@ -107,7 +106,7 @@ class Copy(Generator):
                 min_length,
                 max_length + 1,
                 (batch_size,),
-                generator=streams["lengths"],
+                generator=stream.child("lengths").torch(device),
                 device=device,
             )
         data = _make_copy_task(symbols, lengths, seq_len, self._make_answer(symbols, lengths))

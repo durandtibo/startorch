@@ -18,12 +18,12 @@ from batchtensor.nested import (
 
 from startorch import constants as ct
 from startorch.core.generator import Generator, generate_batch
-from startorch.core.rng import split
 from startorch.utils.keys import find_common_keys, validate_keys
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -79,11 +79,11 @@ class Merge(Generator):
         self,
         size: Size,
         *,
-        rng: torch.Generator | None,
+        stream: Stream,
+        device: torch.device,
     ) -> dict[str, torch.Tensor]:
-        streams = split(rng, [str(i) for i in range(len(self._generators))])
         batches = [
-            generate_batch(generator, size, rng=streams[str(i)])
+            generate_batch(generator, size, rng=stream.child(str(i)), device=device)
             for i, generator in enumerate(self._generators)
         ]
         data = _merge_by_time(batches, time_key=self._time_key)

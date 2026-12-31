@@ -15,6 +15,7 @@ from startorch.tensor.base import sample_checked_parameters
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -48,6 +49,8 @@ class Poisson(Generator):
         super().__init__()
         self._rate = resolve(rate, "rate", DOMAINS["poisson"]["rate"])
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (rate,), rng = sample_checked_parameters(size, rng, "poisson", {"rate": self._rate})
-        return kernels.poisson(size, rate, rng=rng)
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        (rate,), values = sample_checked_parameters(
+            size, stream, device, "poisson", {"rate": self._rate}
+        )
+        return kernels.poisson(size, rate, rng=values.torch(device))

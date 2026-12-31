@@ -8,6 +8,7 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from typing_extensions import override
 
+from startorch.core import Stream
 from startorch.example.tabular import FlatExampleGenerator
 from startorch.example.tabular.base import NoisyRegression
 
@@ -24,7 +25,8 @@ class Count(FlatExampleGenerator):
         self,
         num_examples: int,
         *,
-        rng: torch.Generator | None,
+        stream: Stream,
+        device: torch.device,
     ) -> dict[str, torch.Tensor]:
         return {"a": torch.arange(num_examples), "b": torch.zeros(num_examples, 2)}
 
@@ -46,7 +48,9 @@ def test_flat_example_generator_passes_rng() -> None:
     data = {"a": torch.zeros(6), "b": torch.zeros(6)}
     with patch.object(Count, "_generate_flat", return_value=data) as generate:
         Count().generate((2, 3), rng=rng)
-    generate.assert_called_once_with(6, rng=rng)
+    generate.assert_called_once_with(
+        6, stream=Stream.from_rng(make_torch_generator(1)), device=torch.device("cpu")
+    )
 
 
 def test_flat_example_generator_abstract() -> None:
@@ -65,7 +69,7 @@ class Zeros(NoisyRegression):
 
     @override
     def _make_data(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> tuple[torch.Tensor, torch.Tensor]:
         return torch.zeros(num_examples, self._feature_size), torch.zeros(num_examples)
 

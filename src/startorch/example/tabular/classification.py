@@ -13,15 +13,15 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
-from startorch.core.rng import split
 from startorch.example.tabular.base import FlatExampleGenerator
-from startorch.utils.device import get_device
 from startorch.utils.mixture import rescale_weights
 from startorch.utils.number import to_python_number
 from startorch.utils.validation import validate_all_finite
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from startorch.core.stream import Stream
 
 
 class Classification(FlatExampleGenerator):
@@ -125,19 +125,25 @@ class Classification(FlatExampleGenerator):
         ) / math.sqrt(self._informative_size)
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        device = get_device(rng)
-        streams = split(rng, ["target", "informative", "useless"])
-        uniform = torch.rand(num_examples, generator=streams["target"], device=device)
+        uniform = torch.rand(
+            num_examples, generator=stream.child("target").torch(device), device=device
+        )
         targets = torch.searchsorted(self._cdf.to(device), uniform, right=True)
         num_useless = self._feature_size - self._informative_size - self._redundant_size
         informative = self._centers.to(device)[targets] + torch.randn(
-            num_examples, self._informative_size, generator=streams["informative"], device=device
+            num_examples,
+            self._informative_size,
+            generator=stream.child("informative").torch(device),
+            device=device,
         )
         redundant = informative @ self._combinations.to(informative)
         useless = torch.randn(
-            num_examples, num_useless, generator=streams["useless"], device=device
+            num_examples,
+            num_useless,
+            generator=stream.child("useless").torch(device),
+            device=device,
         )
         features = torch.cat([informative, redundant, useless], dim=1)
         return {ct.TARGET: targets, ct.FEATURE: features}

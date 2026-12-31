@@ -12,22 +12,21 @@ import torch
 from startorch import random
 from startorch.core.domain import resolve
 from startorch.core.generator import Full, Generator, generate_tensor
-from startorch.core.rng import split
 from startorch.random import asinh_uniform, kernels, log_uniform, uniform
 from startorch.random.domains import DOMAINS
 from startorch.tensor.base import (
     resolve_bounds,
     sample_checked_parameters,
-    sample_float,
     sample_parameters,
+    to_number,
 )
-from startorch.utils.device import get_device
 from startorch.utils.domain import INTEGER
 from startorch.utils.validation import validate_finite_width, validate_ordered
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -62,21 +61,24 @@ class _UniformFamilyGenerator(Generator):
         self._low = low
         self._high = high
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         # a law of ``startorch.random`` has a kernel of the same name without checks
         name = getattr(self._law, "__name__", "")
         if getattr(random, name, None) is not self._law:
-            (low, high), rng = sample_parameters(size, rng, low=self._low, high=self._high)
-            return self._law(low, high, rng=rng)
-        (low, high), rng = sample_checked_parameters(
+            (low, high), values = sample_parameters(
+                size, stream, device, low=self._low, high=self._high
+            )
+            return self._law(low, high, rng=values.torch(device))
+        (low, high), values = sample_checked_parameters(
             size,
-            rng,
+            stream,
+            device,
             name,
             {"low": self._low, "high": self._high},
             relations=partial(_check_range, name),
             conditions=partial(_range_conditions, name),
         )
-        return getattr(kernels, name)(size, low, high, rng=rng)
+        return getattr(kernels, name)(size, low, high, rng=values.torch(device))
 
 
 class Uniform(_UniformFamilyGenerator):
@@ -116,11 +118,12 @@ class Uniform(_UniformFamilyGenerator):
         high = resolve(high, "high", DOMAINS["uniform"]["high"])
         super().__init__(uniform, low, high)
         if isinstance(low, Full) and isinstance(high, Full):
-            # A constant generator draws no random number.
-            with torch.device("cpu"):
-                validate_finite_width(
-                    sample_float(low, (1,), None), sample_float(high, (1,), None), "low", "high"
-                )
+            validate_finite_width(
+                torch.tensor(to_number(low), device="cpu"),
+                torch.tensor(to_number(high), device="cpu"),
+                "low",
+                "high",
+            )
 
 
 class LogUniform(_UniformFamilyGenerator):
@@ -246,18 +249,17 @@ class Integer(Generator):
                     generate_tensor(self._low, (1,)), generate_tensor(self._high, (1,))
                 )
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        streams = split(rng, ["low", "high", "values"])
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         if isinstance(self._low, Full) and isinstance(self._high, Full):
             # constant bounds were checked at construction
             low, high = int(self._low._value), int(self._high._value)
         else:
-            values = generate_tensor(self._low, size, rng=streams["low"])
-            other = generate_tensor(self._high, size, rng=streams["high"])
+            values = generate_tensor(self._low, size, rng=stream.child("low"), device=device)
+            other = generate_tensor(self._high, size, rng=stream.child("high"), device=device)
             _validate_integer_range(values, other)
             low, high = values.long(), other.long()
         values = torch.rand(
-            size, generator=streams["values"], dtype=torch.float64, device=get_device(rng)
+            size, generator=stream.child("values").torch(device), dtype=torch.float64, device=device
         )
         return values.mul(high - low).long() + low
 

@@ -11,9 +11,9 @@ __all__ = ["Wiener"]
 import torch
 
 from startorch.core.generator import Generator
-from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -51,8 +51,8 @@ class Wiener(Generator):
         validate_ge(std, 0, name="std")
         self._std = float(std)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        increments = torch.randn(size, generator=rng, device=get_device(rng))
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        increments = torch.randn(size, generator=stream.torch(device), device=device)
         increments = increments.mul(self._std)
         increments[:, :1] = 0
         return increments.cumsum(dim=1)

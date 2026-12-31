@@ -2,6 +2,8 @@ r"""Contain the example generator of a learning to rank problem."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["Ranking"]
 
 import math
@@ -11,9 +13,10 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
-from startorch.core.rng import split
 from startorch.example.tabular.base import FlatExampleGenerator
-from startorch.utils.device import get_device
+
+if TYPE_CHECKING:
+    from startorch.core.stream import Stream
 
 
 class Ranking(FlatExampleGenerator):
@@ -86,19 +89,20 @@ class Ranking(FlatExampleGenerator):
         self._weights = weights / weights.norm()
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        device = get_device(rng)
-        streams = split(rng, ["features", "noise"])
         features = torch.randn(
             num_examples,
             self._num_items,
             self._feature_size,
-            generator=streams["features"],
+            generator=stream.child("features").torch(device),
             device=device,
         )
         noise = torch.randn(
-            num_examples, self._num_items, generator=streams["noise"], device=device
+            num_examples,
+            self._num_items,
+            generator=stream.child("noise").torch(device),
+            device=device,
         )
         score = features @ self._weights.to(features) + self._noise_std * noise
         # the probability of a lower score

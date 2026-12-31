@@ -15,11 +15,9 @@ from coola.validation import validate_ge, validate_int
 
 from startorch.core.domain import resolve
 from startorch.core.generator import Generator, generate_tensor
-from startorch.core.rng import split
 from startorch.random import dirichlet, kernels, multivariate_normal
 from startorch.random.domains import DOMAINS
 from startorch.tensor.base import resolve_data
-from startorch.utils.device import get_device
 from startorch.utils.domain import REAL
 from startorch.utils.tensor import add_gaussian_noise, compute_cholesky
 from startorch.utils.validation import (
@@ -30,6 +28,7 @@ from startorch.utils.validation import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -82,13 +81,12 @@ class Dirichlet(Generator):
             validate_ndim(self._concentration, 1, "concentration")
             DOMAINS["dirichlet"]["concentration"].check(self._concentration, "concentration")
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         num_features = size[-1]
         concentration = self._concentration
-        streams = split(rng, ["concentration", "values"])
         if isinstance(concentration, Generator):
             concentration = generate_tensor(
-                concentration, (num_features,), rng=streams["concentration"]
+                concentration, (num_features,), rng=stream.child("concentration"), device=device
             )
         elif concentration.shape != (num_features,):
             msg = (
@@ -98,10 +96,10 @@ class Dirichlet(Generator):
             raise ValueError(msg)
         values = concentration.expand(size)
         if isinstance(self._concentration, Generator):
-            return dirichlet(values, rng=streams["values"])
+            return dirichlet(values, rng=stream.child("values").torch(device))
         # stored concentrations were checked at construction
-        values = values.to(device=get_device(rng), dtype=torch.get_default_dtype())
-        return kernels.dirichlet(size, values, rng=streams["values"])
+        values = values.to(device=device, dtype=torch.get_default_dtype())
+        return kernels.dirichlet(size, values, rng=stream.child("values").torch(device))
 
 
 class LowRank(Generator):
@@ -182,24 +180,27 @@ class LowRank(Generator):
             raise ValueError(msg)
         self._rank = int(rank)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         num_features = size[-1]
-        streams = split(rng, ["factor", "mean", "values", "noise"])
         factor = self._factor
         if isinstance(factor, Generator):
-            factor = generate_tensor(factor, (num_features, self._rank), rng=streams["factor"])
+            factor = generate_tensor(
+                factor, (num_features, self._rank), rng=stream.child("factor"), device=device
+            )
         elif factor.shape[0] != num_features:
             msg = f"`factor` has {factor.shape[0]} rows but `size` asks for {num_features} features"
             raise ValueError(msg)
-        mean = _sample_mean(self._mean, num_features, streams["mean"])
-        device, dtype = get_device(rng), torch.get_default_dtype()
+        mean = _sample_mean(self._mean, num_features, stream.child("mean"), device)
+        dtype = torch.get_default_dtype()
         latent = torch.randn(
-            (*size[:-1], factor.shape[1]), generator=streams["values"], device=device
+            (*size[:-1], factor.shape[1]),
+            generator=stream.child("values").torch(device),
+            device=device,
         )
         values = latent @ factor.to(device=device, dtype=dtype).T + mean.to(
             device=device, dtype=dtype
         )
-        return add_gaussian_noise(values, self._noise_std, rng=streams["noise"])
+        return add_gaussian_noise(values, self._noise_std, rng=stream.child("noise").torch(device))
 
 
 class MultivariateNormal(Generator):
@@ -265,23 +266,29 @@ class MultivariateNormal(Generator):
                     )
                     raise ValueError(msg)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         num_features = size[-1]
-        streams = split(rng, ["mean", "covariance", "values"])
-        mean = _sample_mean(self._mean, num_features, streams["mean"])
+        mean = _sample_mean(self._mean, num_features, stream.child("mean"), device)
         covariance = self._covariance
         if covariance is None:
             covariance = torch.eye(num_features, device="cpu")
         elif isinstance(covariance, Generator):
             covariance = generate_tensor(
-                covariance, (num_features, num_features), rng=streams["covariance"]
+                covariance,
+                (num_features, num_features),
+                rng=stream.child("covariance"),
+                device=device,
             )
         if isinstance(self._mean, Generator) or isinstance(self._covariance, Generator):
-            return multivariate_normal(mean.expand(size), covariance, rng=streams["values"])
+            return multivariate_normal(
+                mean.expand(size), covariance, rng=stream.child("values").torch(device)
+            )
         # stored parameters were checked at construction
-        mean = mean.to(device=get_device(rng), dtype=torch.get_default_dtype())
+        mean = mean.to(device=device, dtype=torch.get_default_dtype())
         factor = compute_cholesky(covariance)
-        return kernels.multivariate_normal(mean.expand(size), factor, rng=streams["values"])
+        return kernels.multivariate_normal(
+            mean.expand(size), factor, rng=stream.child("values").torch(device)
+        )
 
 
 def _resolve_mean(
@@ -309,14 +316,15 @@ def _resolve_mean(
 
 
 def _sample_mean(
-    mean: torch.Tensor | Generator, num_features: int, rng: torch.Generator | None
+    mean: torch.Tensor | Generator, num_features: int, stream: Stream, device: torch.device
 ) -> torch.Tensor:
     r"""Get the mean vector of one call.
 
     Args:
         mean: The vector, or its generator.
         num_features: The expected number of features.
-        rng: An optional random number generator.
+        stream: The random stream of the mean.
+        device: The device of the values.
 
     Returns:
         The vector, of shape ``(num_features,)``.
@@ -326,7 +334,7 @@ def _sample_mean(
             ``num_features`` values.
     """
     if isinstance(mean, Generator):
-        return generate_tensor(mean, (num_features,), rng=rng)
+        return generate_tensor(mean, (num_features,), rng=stream, device=device)
     if mean.shape != (num_features,):
         msg = f"`mean` has {mean.numel()} values but `size` asks for {num_features} features"
         raise ValueError(msg)

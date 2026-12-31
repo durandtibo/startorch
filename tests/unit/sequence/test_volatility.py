@@ -7,6 +7,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
+from startorch.core import Stream
 from startorch.sequence import Garch
 
 ###########################
@@ -31,14 +32,17 @@ def test_garch_generate_constant_variance() -> None:
     values = Garch(omega=4.0, alpha=0.0, beta=0.0, warmup=0).generate(
         (2, 5), rng=make_torch_generator(1)
     )
-    assert objects_are_equal(values, 2.0 * torch.randn(2, 5, generator=make_torch_generator(1)))
+    assert objects_are_equal(
+        values,
+        2.0 * torch.randn(2, 5, generator=Stream.from_rng(make_torch_generator(1)).torch("cpu")),
+    )
 
 
 def test_garch_generate_recursion() -> None:
     values = Garch(omega=1.0, alpha=0.5, beta=0.0, warmup=0).generate(
         (1, 2), rng=make_torch_generator(1)
     )
-    noise = torch.randn(1, 2, generator=make_torch_generator(1))
+    noise = torch.randn(1, 2, generator=Stream.from_rng(make_torch_generator(1)).torch("cpu"))
     first = noise[0, 0] * math.sqrt(2.0)
     assert values[0, 1].allclose((1.0 + 0.5 * first**2).sqrt() * noise[0, 1])
 

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from unittest.mock import patch
-
 import pytest
 import torch
 from coola.equality import objects_are_equal
@@ -48,8 +46,7 @@ def test_vanilla_list() -> None:
 
 
 def test_vanilla_generate_device() -> None:
-    with patch("startorch.compose.vanilla.get_device", return_value=torch.device("meta")):
-        values = Vanilla({"a": torch.zeros(2, 3)}).generate((2, 3))["a"]
+    values = Vanilla({"a": torch.zeros(2, 3)}).generate((2, 3), device="meta")["a"]
     assert values.device.type == "meta"
 
 
@@ -91,8 +88,7 @@ def test_vanilla_list_tensor() -> None:
 
 
 def test_vanilla_generate_device_tensor() -> None:
-    with patch("startorch.compose.vanilla.get_device", return_value=torch.device("meta")):
-        values = Vanilla(torch.zeros(2, 3)).generate((2, 3))
+    values = Vanilla(torch.zeros(2, 3)).generate((2, 3), device="meta")
     assert values.device.type == "meta"
 
 

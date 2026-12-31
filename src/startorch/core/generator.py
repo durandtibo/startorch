@@ -12,9 +12,10 @@ from typing import TYPE_CHECKING, Any, Self
 
 import torch
 from coola.validation import validate_isinstance
+from typing_extensions import override
 
 from startorch.core.component import Component
-from startorch.utils.device import get_device
+from startorch.core.stream import Stream, resolve_device
 from startorch.utils.validation import resolve_dtype, validate_size
 
 if TYPE_CHECKING:
@@ -26,7 +27,8 @@ class Generator(Component, ABC):
     size.
 
     A generator makes a tensor or a batch, a dictionary of tensors. A
-    child class implements ``_generate``. A child class that makes
+    child class implements ``_generate``, which gets its randomness
+    from a ``Stream`` and creates its values on ``device``. A child class that makes
     batches also lists their keys in ``keys``, so a composition with a
     missing or a duplicated key raises at construction.
 
@@ -70,13 +72,24 @@ class Generator(Component, ABC):
             for key, value in super()._get_repr_args().items()
         }
 
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> Data:
+    def generate(
+        self,
+        size: Size,
+        *,
+        rng: torch.Generator | Stream | int | None = None,
+        device: torch.device | str | None = None,
+    ) -> Data:
         r"""Generate data.
 
         Args:
             size: The shape of the tensor to generate, or the leading
                 dimensions of every value of a batch.
-            rng: An optional random number generator.
+            rng: The source of randomness: ``None``, a seed, a
+                ``torch.Generator`` or a ``Stream`` (see
+                ``Stream.from_rng``).
+            device: The device of the values. ``None`` means the device
+                of ``rng`` if it is a ``torch.Generator``, otherwise the
+                default device of ``torch``.
 
         Returns:
             A tensor of shape ``size``, or a batch whose values start
@@ -84,7 +97,8 @@ class Generator(Component, ABC):
 
         Raises:
             TypeError: if ``size`` is not a tuple or a list of
-                integers, or the output is not of the declared kind.
+                integers, ``rng`` is not a source of randomness, or the
+                output is not of the declared kind.
             ValueError: if a dimension is negative or ``size`` has not
                 a supported number of dimensions.
             KeyError: if the keys of the output are not ``keys``.
@@ -100,18 +114,19 @@ class Generator(Component, ABC):
         ```
         """
         size = validate_size(size, min_ndim=self.min_ndim, max_ndim=self.max_ndim)
-        data = self._generate(size, rng=rng)
+        data = self._generate(size, stream=Stream.from_rng(rng), device=resolve_device(rng, device))
         _validate_data(data, self.keys)
         return data
 
     @abstractmethod
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> Data:
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> Data:
         r"""Generate data of a checked size.
 
         Args:
             size: The shape of the tensor, or the leading dimensions of
                 every value of the batch.
-            rng: An optional random number generator.
+            stream: The random stream of the generator.
+            device: The device of the values.
 
         Returns:
             The data, which belongs to the caller.
@@ -287,8 +302,9 @@ class Full(Generator):
     def _get_repr_args(self) -> dict[str, Any]:
         return {"value": self._value, "dtype": self._dtype}
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        return torch.full(size, self._value, dtype=self._dtype, device=get_device(rng))
+    @override
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        return torch.full(size, self._value, dtype=self._dtype, device=device)
 
 
 def _validate_fill_value(value: bool | float, dtype: torch.dtype) -> None:
@@ -319,7 +335,11 @@ def _validate_fill_value(value: bool | float, dtype: torch.dtype) -> None:
 
 
 def generate_tensor(
-    generator: Generator, size: Size, *, rng: torch.Generator | None = None
+    generator: Generator,
+    size: Size,
+    *,
+    rng: torch.Generator | Stream | int | None = None,
+    device: torch.device | str | None = None,
 ) -> torch.Tensor:
     r"""Generate a tensor with a generator of tensors.
 
@@ -329,7 +349,8 @@ def generate_tensor(
     Args:
         generator: The generator.
         size: The shape of the tensor.
-        rng: An optional random number generator.
+        rng: The source of randomness, see ``Generator.generate``.
+        device: The device of the values, see ``Generator.generate``.
 
     Returns:
         The tensor.
@@ -347,7 +368,7 @@ def generate_tensor(
 
     ```
     """
-    data = generator.generate(size, rng=rng)
+    data = generator.generate(size, rng=rng, device=device)
     if not isinstance(data, torch.Tensor):
         msg = f"Expected a tensor from {type(generator).__name__} (received {type(data).__name__})"
         raise TypeError(msg)
@@ -355,7 +376,11 @@ def generate_tensor(
 
 
 def generate_batch(
-    generator: Generator, size: Size, *, rng: torch.Generator | None = None
+    generator: Generator,
+    size: Size,
+    *,
+    rng: torch.Generator | Stream | int | None = None,
+    device: torch.device | str | None = None,
 ) -> dict[str, torch.Tensor]:
     r"""Generate a batch with a generator of batches.
 
@@ -365,7 +390,8 @@ def generate_batch(
     Args:
         generator: The generator.
         size: The leading dimensions of every value.
-        rng: An optional random number generator.
+        rng: The source of randomness, see ``Generator.generate``.
+        device: The device of the values, see ``Generator.generate``.
 
     Returns:
         The batch.
@@ -384,7 +410,7 @@ def generate_batch(
 
     ```
     """
-    data = generator.generate(size, rng=rng)
+    data = generator.generate(size, rng=rng, device=device)
     if not isinstance(data, dict):
         msg = f"Expected a batch from {type(generator).__name__} (received {type(data).__name__})"
         raise TypeError(msg)

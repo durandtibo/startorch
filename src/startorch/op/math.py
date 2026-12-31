@@ -24,6 +24,8 @@ from startorch.utils.validation import resolve_dtype
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
+
 
 class Clamp(Op):
     r"""Implement a operation that clamps the values.
@@ -66,7 +68,7 @@ class Clamp(Op):
         self._max_value = None if max_value is None else to_python_number(max_value)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.clamp(self._min_value, self._max_value)
 
@@ -100,7 +102,7 @@ class Pow(Op):
         self._exponent = to_python_number(exponent)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.pow(self._exponent)
 
@@ -133,7 +135,7 @@ class Round(Op):
         self._decimals = decimals
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.round(decimals=self._decimals)
 
@@ -170,7 +172,7 @@ class Logit(Op):
         self._eps = None if eps is None else to_python_number(eps)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.logit(self._eps)
 
@@ -203,6 +205,6 @@ class Cast(Op):
         self._dtype = resolve_dtype(dtype)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.to(self._dtype, copy=True)

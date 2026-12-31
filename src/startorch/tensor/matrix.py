@@ -7,11 +7,12 @@ from typing import TYPE_CHECKING
 __all__ = ["Eye", "Permutation"]
 
 import torch
+from typing_extensions import override
 
 from startorch.core.generator import Generator
-from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -33,9 +34,10 @@ class Eye(Generator):
     ```
     """
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+    @override
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         _validate_square_size(size)
-        eye = torch.eye(size[-1], device=get_device(rng))
+        eye = torch.eye(size[-1], device=device)
         return eye.expand(size).clone()
 
 
@@ -55,10 +57,10 @@ class Permutation(Generator):
     ```
     """
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+    @override
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         _validate_square_size(size)
-        device = get_device(rng)
-        noise = torch.rand(size[:-1], generator=rng, device=device)
+        noise = torch.rand(size[:-1], generator=stream.torch(device), device=device)
         eye = torch.eye(size[-1], device=device)
         return eye[noise.argsort(dim=-1)].clone()
 

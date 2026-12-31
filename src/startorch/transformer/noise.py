@@ -8,32 +8,33 @@ __all__ = [
     "Drift",
 ]
 
-import torch
+from typing import TYPE_CHECKING
+
 from typing_extensions import override
 
 from startorch.core.generator import Generator, generate_tensor
 from startorch.transformer.corruption import _Corruption, _validate_floating
 
+if TYPE_CHECKING:
+    import torch
 
-def _generate_like(
-    generator: Generator, like: torch.Tensor, rng: torch.Generator | None
-) -> torch.Tensor:
+    from startorch.core.stream import Stream
+
+
+def _generate_like(generator: Generator, like: torch.Tensor, stream: Stream) -> torch.Tensor:
     r"""Generate the values that are added to a value.
 
     Args:
         generator: The generator of the values.
         like: The value to corrupt.
-        rng: An optional random number generator. ``None`` means the
-            global generator of the device of ``like``.
+        stream: The random stream of the values.
 
     Returns:
         A tensor with the shape, the data type and the device of
             ``like``.
     """
-    # The generators create their values on the default device when ``rng`` is ``None``.
-    with torch.device(like.device if rng is None else rng.device):
-        values = generate_tensor(generator, like.shape, rng=rng)
-    return values.to(device=like.device, dtype=like.dtype)
+    values = generate_tensor(generator, like.shape, rng=stream, device=like.device)
+    return values.to(dtype=like.dtype)
 
 
 class AdditiveNoise(_Corruption):
@@ -71,10 +72,10 @@ class AdditiveNoise(_Corruption):
 
     @override
     def _corrupt(
-        self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
+        self, value: torch.Tensor, *, real: torch.Tensor | None, stream: Stream
     ) -> tuple[torch.Tensor, None]:
         _validate_floating(value, self._key)
-        return value + _generate_like(self._generator, value, rng), None
+        return value + _generate_like(self._generator, value, stream), None
 
 
 class Drift(_Corruption):
@@ -119,7 +120,7 @@ class Drift(_Corruption):
 
     @override
     def _corrupt(
-        self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
+        self, value: torch.Tensor, *, real: torch.Tensor | None, stream: Stream
     ) -> tuple[torch.Tensor, None]:
         _validate_floating(value, self._key)
         if value.ndim < 2:
@@ -128,5 +129,5 @@ class Drift(_Corruption):
                 f"(received {tuple(value.shape)})"
             )
             raise ValueError(msg)
-        increments = _generate_like(self._generator, value, rng)
+        increments = _generate_like(self._generator, value, stream)
         return value + increments.cumsum(dim=1), None

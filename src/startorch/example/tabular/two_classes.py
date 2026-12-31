@@ -3,6 +3,8 @@ whose classes are two curves in 2d: circles and moons."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["CirclesClassification", "MoonsClassification", "SpiralsClassification"]
 
 import math
@@ -18,11 +20,12 @@ from coola.validation import (
 )
 
 from startorch import constants as ct
-from startorch.core.rng import split
 from startorch.example.tabular.base import FlatExampleGenerator
-from startorch.utils.device import get_device
 from startorch.utils.tensor import add_gaussian_noise, shuffle_batch
 from startorch.utils.validation import validate_noise_std
+
+if TYPE_CHECKING:
+    from startorch.core.stream import Stream
 
 
 class _TwoCurvesClassification(FlatExampleGenerator, ABC):
@@ -56,15 +59,15 @@ class _TwoCurvesClassification(FlatExampleGenerator, ABC):
         self._ratio = float(ratio)
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        device = get_device(rng)
         num_first = math.ceil(num_examples * self._ratio)
         num_second = num_examples - num_first
         first, second = self._make_curves(num_first, num_second, device=device)
-        streams = split(rng, ["noise", "shuffle"])
         features = add_gaussian_noise(
-            torch.cat([first, second], dim=0), self._noise_std, rng=streams["noise"]
+            torch.cat([first, second], dim=0),
+            self._noise_std,
+            rng=stream.child("noise").torch(device),
         )
         targets = torch.cat(
             [
@@ -75,7 +78,7 @@ class _TwoCurvesClassification(FlatExampleGenerator, ABC):
         )
         batch = {ct.TARGET: targets, ct.FEATURE: features}
         if self._shuffle:
-            batch = shuffle_batch(batch, rng=streams["shuffle"])
+            batch = shuffle_batch(batch, rng=stream.child("shuffle").torch(device))
         return batch
 
     @abstractmethod

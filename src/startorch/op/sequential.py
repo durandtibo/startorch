@@ -10,12 +10,13 @@ from coola.validation import validate_not_empty
 from typing_extensions import override
 
 from startorch.core.op import Op
-from startorch.core.rng import split
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     import torch
+
+    from startorch.core.stream import Stream
 
 
 class Sequential(Op):
@@ -57,9 +58,8 @@ class Sequential(Op):
         self._ops[0].check_num_inputs(num_inputs)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
-        streams = split(rng, [str(i) for i in range(len(self._ops))])
-        output = self._ops[0].apply(*inputs, rng=streams["0"])
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+        output = self._ops[0].apply(*inputs, rng=stream.child("0"))
         for i, op in enumerate(self._ops[1:], start=1):
-            output = op.apply(output, rng=streams[str(i)])
+            output = op.apply(output, rng=stream.child(str(i)))
         return output

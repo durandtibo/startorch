@@ -11,9 +11,9 @@ import torch
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 
 from startorch.core.generator import Generator
-from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -72,9 +72,11 @@ class Garch(Generator):
         self._beta = float(beta)
         self._warmup = int(warmup)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         total = self._warmup + size[1]
-        noise = torch.randn((size[0], total, *size[2:]), generator=rng, device=get_device(rng))
+        noise = torch.randn(
+            (size[0], total, *size[2:]), generator=stream.torch(device), device=device
+        )
         values = torch.empty_like(noise)
         start = self._omega / (1.0 - self._alpha - self._beta)
         variance = torch.full_like(noise[:, :1], start).squeeze(1)

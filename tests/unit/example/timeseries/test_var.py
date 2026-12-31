@@ -7,6 +7,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
+from startorch.core import Stream
 from startorch.example.timeseries import VectorAutoRegressive
 
 ##########################################
@@ -28,7 +29,7 @@ def test_vector_auto_regressive_generate_recursion() -> None:
     values = VectorAutoRegressive([[0.0, 1.0], [0.0, 0.0]], warmup=0).generate(
         (4, 2), rng=make_torch_generator(1)
     )["value"]
-    noise = torch.randn(4, 2, 2, generator=make_torch_generator(1))
+    noise = torch.randn(4, 2, 2, generator=Stream.from_rng(make_torch_generator(1)).torch("cpu"))
     assert values[:, 1].allclose(noise[:, 1] + torch.stack([noise[:, 0, 1], torch.zeros(4)], dim=1))
 
 

@@ -13,13 +13,13 @@ from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
 from startorch.core.generator import Generator
-from startorch.core.rng import split
 from startorch.utils.tensor import add_gaussian_noise
 from startorch.utils.validation import validate_noise_std
 
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -38,7 +38,7 @@ class FlatExampleGenerator(Generator):
     >>> from startorch.example.tabular import FlatExampleGenerator
     >>> class Count(FlatExampleGenerator):
     ...     keys = ("value",)
-    ...     def _generate_flat(self, num_examples, *, rng):
+    ...     def _generate_flat(self, num_examples, *, stream, device):
     ...         return {"value": torch.arange(num_examples)}
     ...
     >>> Count().generate((2, 3))
@@ -48,19 +48,22 @@ class FlatExampleGenerator(Generator):
     ```
     """
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
-        data = self._generate_flat(math.prod(size), rng=rng)
+    def _generate(
+        self, size: Size, *, stream: Stream, device: torch.device
+    ) -> dict[str, torch.Tensor]:
+        data = self._generate_flat(math.prod(size), stream=stream, device=device)
         return {key: value.reshape(*size, *value.shape[1:]) for key, value in data.items()}
 
     @abstractmethod
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
         r"""Generate a flat batch of examples.
 
         Args:
             num_examples: The number of examples. It can be 0.
-            rng: An optional random number generator.
+            stream: The random stream of the generator.
+            device: The device of the values.
 
         Returns:
             The examples. Each value starts with the dimension
@@ -94,7 +97,7 @@ class NoisyRegression(FlatExampleGenerator, ABC):
     >>> import torch
     >>> from startorch.example.tabular.base import NoisyRegression
     >>> class Sum(NoisyRegression):
-    ...     def _make_data(self, num_examples, *, rng):
+    ...     def _make_data(self, num_examples, *, stream, device):
     ...         features = torch.ones(num_examples, self._feature_size)
     ...         return features, features.sum(dim=1)
     ...
@@ -115,22 +118,26 @@ class NoisyRegression(FlatExampleGenerator, ABC):
         self._noise_std = validate_noise_std(noise_std)
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        streams = split(rng, ["features", "noise"])
-        features, targets = self._make_data(num_examples, rng=streams["features"])
-        targets = add_gaussian_noise(targets, self._noise_std, rng=streams["noise"])
+        features, targets = self._make_data(
+            num_examples, stream=stream.child("features"), device=device
+        )
+        targets = add_gaussian_noise(
+            targets, self._noise_std, rng=stream.child("noise").torch(device)
+        )
         return {ct.TARGET: targets, ct.FEATURE: features}
 
     @abstractmethod
     def _make_data(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> tuple[torch.Tensor, torch.Tensor]:
         r"""Create the features and the targets, without noise.
 
         Args:
             num_examples: The number of examples. It can be 0.
-            rng: An optional random number generator.
+            stream: The random stream of the generator.
+            device: The device of the values.
 
         Returns:
             The features, of shape ``(num_examples, feature_size)``,
