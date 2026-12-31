@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pickle
+from unittest.mock import call, patch
 
 import pytest
 import torch
@@ -8,6 +9,7 @@ from coola.equality import objects_are_equal
 
 from startorch.core import Component
 from startorch.data import BlockDataset
+from startorch.data.block import _get_example
 from startorch.example import Graph
 from startorch.example.tabular import SwissRoll
 from startorch.tensor import Normal
@@ -142,3 +144,69 @@ def test_block_dataset_incorrect_generator() -> None:
 
 def test_block_dataset_block_size() -> None:
     assert make_dataset(block_size=3).block_size == 3
+
+
+def test_block_dataset_getitems() -> None:
+    dataset = make_dataset()
+    assert objects_are_equal(dataset.__getitems__([9, 0, -5]), [dataset[9], dataset[0], dataset[5]])
+
+
+def test_block_dataset_getitems_empty() -> None:
+    assert make_dataset().__getitems__([]) == []
+
+
+def test_block_dataset_getitems_duplicate_indices_are_copies() -> None:
+    first, second = make_dataset().__getitems__([1, 1])
+    first["x"].add_(1)
+    assert not first["x"].equal(second["x"])
+
+
+def test_block_dataset_getitems_generates_each_block_once() -> None:
+    dataset = make_dataset()
+    with patch.object(dataset, "generate_block", wraps=dataset.generate_block) as mock:
+        dataset.__getitems__([0, 4, 1, 5, 2])
+    assert mock.call_args_list == [call(0), call(1)]
+
+
+def test_block_dataset_getitems_reads_the_cached_block_first() -> None:
+    dataset = make_dataset()
+    dataset[4]
+    with patch.object(dataset, "generate_block", wraps=dataset.generate_block) as mock:
+        dataset.__getitems__([0, 4])
+    assert mock.call_args_list == [call(0)]
+
+
+def test_block_dataset_getitems_out_of_range() -> None:
+    with pytest.raises(IndexError, match=r"out of range for a dataset of 10 examples"):
+        make_dataset().__getitems__([0, 10])
+
+
+@pytest.mark.parametrize(("index", "expected"), [(0, 0), (9, 9), (-1, 9), (-10, 0)])
+def test_block_dataset_find_position(index: int, expected: int) -> None:
+    assert make_dataset()._find_position(index) == expected
+
+
+def test_block_dataset_find_position_out_of_range() -> None:
+    with pytest.raises(IndexError, match=r"Index 10 is out of range"):
+        make_dataset()._find_position(10)
+
+
+def test_block_dataset_load_block_cached() -> None:
+    dataset = make_dataset()
+    assert dataset._load_block(1) is dataset._load_block(1)
+
+
+##################################
+#     Tests for _get_example     #
+##################################
+
+
+def test_get_example() -> None:
+    block = {"x": torch.tensor([1, 2]), "y": torch.tensor([[3], [4]])}
+    assert objects_are_equal(_get_example(block, 1), {"x": torch.tensor(2), "y": torch.tensor([4])})
+
+
+def test_get_example_is_a_copy() -> None:
+    block = {"x": torch.tensor([1, 2])}
+    _get_example(block, 0)["x"].add_(1)
+    assert objects_are_equal(block, {"x": torch.tensor([1, 2])})

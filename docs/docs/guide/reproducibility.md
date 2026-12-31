@@ -79,7 +79,13 @@ A batch is drawn from one `rng`, so an example depends on the size of its batch.
 `data.BlockDataset` generates fixed blocks, each with a seed derived from `(seed, block_index)`, so
 an example does not depend on the batch size of the loader or on the number of workers. The block
 size and the seed are part of the identity of a dataset. `data.write_shards(dataset, path)` saves a
-large dataset in several files without holding it in memory.
+large dataset in several files without holding it in memory, and `dataset.json` records the
+configuration of the dataset with the `startorch` and `torch` versions.
+
+A `DataLoader` reads each batch of indices from the dataset at once, so each block of a batch is
+generated once. A full shuffle (`shuffle=True`) still spreads a batch over many blocks. Use
+`data.BlockSampler`, which shuffles the blocks and then the examples of each block, so a shuffled
+epoch generates each block once (with `num_workers=0`). It changes the order, not the values.
 
 ```pycon
 >>> from startorch.data import BlockDataset
@@ -87,5 +93,10 @@ large dataset in several files without holding it in memory.
 >>> dataset = BlockDataset(Friedman1Regression(), num_examples=10_000_000, seed=42)
 >>> bool((dataset[5_000_000]["feature"] == dataset[5_000_000]["feature"]).all())
 True
+>>> from torch.utils.data import DataLoader
+>>> from startorch.data import BlockSampler
+>>> loader = DataLoader(dataset, batch_size=32, sampler=BlockSampler(dataset))
+>>> next(iter(loader))["feature"].shape
+torch.Size([32, 10])
 
 ```
