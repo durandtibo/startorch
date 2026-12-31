@@ -22,7 +22,7 @@ from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch.compose import Node
-from startorch.core import Component, Generator, Op
+from startorch.core import Component, Expr, Generator, Model, Op
 from startorch.example.tabular import make_uniform_blobs, make_uniform_linear_regression
 
 if TYPE_CHECKING:
@@ -270,6 +270,8 @@ def test_every_class_has_a_case() -> None:
             and not inspect.isabstract(obj)
             and obj is not Node
             and obj is not Component
+            # the expressions and the models have their own tests
+            and not issubclass(obj, (Expr, Model))
         )
     assert public == {
         *OPS,

@@ -1,0 +1,131 @@
+from __future__ import annotations
+
+from typing import ClassVar
+
+import pytest
+import torch
+from coola.equality import objects_are_equal
+
+from startorch.core import Law, Model, Var
+from startorch.utils.domain import REAL, Domain
+
+CPU = torch.device("cpu")
+
+
+class Shift(Law):
+    r"""Add the noise to a location."""
+
+    domains: ClassVar[dict[str, Domain]] = {"loc": REAL}
+
+    def __init__(self, loc: object = 0.0, *, shape: tuple[int, ...] | None = None) -> None:
+        super().__init__(shape=shape, loc=loc)
+
+    def noise(
+        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
+    ) -> torch.Tensor:
+        return torch.rand(shape, generator=generator, device=device)
+
+    def transform(self, noise: torch.Tensor, loc: torch.Tensor) -> torch.Tensor:
+        return loc + noise
+
+
+#########################
+#     Tests for Law     #
+#########################
+
+
+def test_law_repr() -> None:
+    assert repr(Shift(1.0)) == "Shift(loc=1.0, shape=None)"
+
+
+def test_law_inputs() -> None:
+    assert list(Shift().inputs) == ["loc"]
+
+
+def test_law_infer() -> None:
+    assert Shift().infer({"loc": Var("int", (2,))}) == Var("float", (2,))
+
+
+def test_law_infer_boolean_parameter() -> None:
+    with pytest.raises(TypeError, match=r"`loc` of Shift cannot be boolean"):
+        Shift().infer({"loc": Var("bool")})
+
+
+@pytest.mark.parametrize(
+    ("shape", "parameter", "expected"),
+    [(None, (), ()), (None, (3,), (3,)), ((3,), (), (3,)), ((2, 3), (3,), (2, 3))],
+)
+def test_law_event_shape(
+    shape: tuple[int, ...] | None, parameter: tuple[int, ...], expected: tuple[int, ...]
+) -> None:
+    assert Shift(shape=shape).event_shape({"loc": Var("float", parameter)}) == expected
+
+
+def test_law_event_shape_incompatible() -> None:
+    with pytest.raises(ValueError, match=r"cannot be broadcast"):
+        Shift(shape=(2,)).event_shape({"loc": Var("float", (3,))})
+
+
+def test_law_event_shape_larger_than_declared() -> None:
+    with pytest.raises(ValueError, match=r"do not fit in the shape \(3,\)"):
+        Shift(shape=(3,)).event_shape({"loc": Var("float", (2, 3))})
+
+
+def test_law_sample_tensor_parameter() -> None:
+    values = Shift(torch.tensor([0.0, 10.0])).sample(3, rng=1)
+    assert torch.equal(values >= 10.0, torch.tensor([[False, True]] * 3))
+
+
+def test_law_sample_aligns_the_examples() -> None:
+    model = Model({"m": torch.tensor([0.0, 10.0]), "y": Shift("m", shape=(3, 2))})
+    assert model.sample(4, rng=1)["y"].shape == (4, 3, 2)
+
+
+def test_law_sample_default_dtype() -> None:
+    assert Shift(1).sample(2).dtype == torch.float32
+
+
+def test_law_sample_incorrect_constant() -> None:
+    with pytest.raises(ValueError, match=r"`loc` values have to be finite"):
+        Shift(float("nan"))
+
+
+def test_law_sample_incorrect_shape() -> None:
+    with pytest.raises(ValueError, match=r"non-negative"):
+        Shift(shape=(-1,))
+
+
+def test_law_log_prob() -> None:
+    with pytest.raises(NotImplementedError, match=r"Shift has no density"):
+        Shift().log_prob(torch.zeros(1), torch.zeros(1))
+
+
+def test_law_relations() -> None:
+    assert Shift().relations(torch.zeros(1)) == []
+
+
+def test_law_draw() -> None:
+    generator = torch.Generator().manual_seed(1)
+    values = Shift().draw((3,), [torch.full((3,), 2.0)], generator=generator, device=CPU)
+    assert torch.all(values >= 2.0)
+
+
+def test_law_align() -> None:
+    aligned = Shift()._align("loc", torch.tensor([1, 2]), (3,))
+    assert objects_are_equal(aligned, torch.tensor([[1.0, 1.0, 1.0], [2.0, 2.0, 2.0]]))
+
+
+def test_law_check_values_constant_parameters() -> None:
+    assert Shift()._check_values([torch.tensor(float("nan"))]) is None
+
+
+def test_law_check_values_generated_parameter() -> None:
+    with pytest.raises(ValueError, match=r"`loc` values have to be finite"):
+        Shift("x")._check_values([torch.tensor(float("nan"))])
+
+
+def test_law_check_constants() -> None:
+    law = Shift()
+    law._loc = law.inputs["loc"].resolve(float("inf"))
+    with pytest.raises(ValueError, match=r"finite"):
+        law._check_constants()
