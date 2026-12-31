@@ -3,8 +3,16 @@ requires = ["hatchling>=1.33", "hatchling-autoextras-hook>=0.2.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.sdist]
-# The tests of the package run from the source distribution, in the layout of the repository.
+# The tests of the package run from the source distribution, in the layout of the repository. The
+# tests of ``benchmarks/``, ``dev/``, ``docs/`` and ``tasks.py``, which are not shipped, are left
+# out.
 only-include = ["src", "tests"]
+exclude = [
+  "tests/integration/test_benchmarks.py",
+  "tests/integration/test_docs.py",
+  "tests/integration/test_tasks.py",
+  "tests/unit/dev",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/startorch"]
@@ -138,7 +146,11 @@ addopts = [
 ]
 xfail_strict = true
 timeout = 300
-filterwarnings = ["error"]
+filterwarnings = [
+  "error",
+  # torch warns at import if NumPy is not installed, which is a supported setup.
+  "ignore:Failed to initialize NumPy:UserWarning",
+]
 # Configuration of the short test summary info
 # https://docs.pytest.org/en/stable/usage.html#detailed-summary-report
 
@@ -251,7 +263,7 @@ venvPath = "."
 venv = ".venv"
 
 [tool.ty.src]
-include = ["src", "dev"]
+include = ["src", "dev", "benchmarks"]
 
 [tool.ty.environment]
 python-version = "3.11"
@@ -325,7 +337,9 @@ layers = [
 ]
 # ``transformer.example`` works on batches, so some of its transformers take a tensor generator.
 # The contract below keeps the graph acyclic.
-ignored_imports = ["startorch.transformer.example.noise -> startorch.tensor.base"]
+ignored_imports = [
+  "startorch.transformer.example.noise -> startorch.tensor.base",
+]
 
 [[tool.importlinter.contracts]]
 name = "Tensors and sequences must not import the example transformers"
