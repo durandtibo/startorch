@@ -41,6 +41,29 @@ An example generator returns a dictionary of tensors.
 
 ```
 
+## Compute keys from other keys
+
+`compose.Graph` creates a batch whose keys depend on each other. A node gives the values of its
+parents to an [operation](operations.md), and `sources` start the graph from other generators of
+batches, such as a dataset. A node that has its own name as parent overwrites a key, which is how
+data is [corrupted](examples.md#corrupt-the-data). See [composing generators](composing.md).
+
+```pycon
+>>> from startorch.compose import Graph, Node
+>>> from startorch.example.tabular import SwissRoll
+>>> from startorch.op import Affine, Outliers
+>>> generator = Graph(
+...     {
+...         "cost": Node(["feature"], Affine(3, 1, seed=1)),
+...         "target": Node(["target"], Outliers(rate=0.1, scale=5.0), extra=["outlier"]),
+...     },
+...     sources=[SwissRoll()],
+... )
+>>> sorted(generator.generate((4,)))
+['cost', 'feature', 'outlier', 'target']
+
+```
+
 ## Recipe: a noisy wave
 
 ```pycon
