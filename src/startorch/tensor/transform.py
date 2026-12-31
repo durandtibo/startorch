@@ -7,8 +7,8 @@ __all__ = ["Transform"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.generator import Generator, generate_tensor
 from startorch.core.rng import split
-from startorch.tensor.base import TensorGenerator
 from startorch.transformer.base import TensorTransformer
 
 if TYPE_CHECKING:
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Transform(TensorGenerator):
+class Transform(Generator):
     r"""Implement a tensor generator that applies a tensor transformer
     to the output of a tensor generator.
 
@@ -35,7 +35,8 @@ class Transform(TensorGenerator):
 
     ```pycon
 
-    >>> from startorch.tensor import Full, Transform
+    >>> from startorch.core import Full
+    >>> from startorch.tensor import Transform
     >>> from startorch.transformer import Unary
     >>> generator = Transform(generator=Full(-1.0), transformer=Unary("abs"))
     >>> generator.generate((2, 3))
@@ -47,17 +48,18 @@ class Transform(TensorGenerator):
 
     def __init__(
         self,
-        generator: TensorGenerator | dict | float,
+        generator: Generator | dict | float,
         transformer: TensorTransformer | dict,
     ) -> None:
         super().__init__()
-        self._generator = TensorGenerator.resolve(generator)
+        self._generator = Generator.resolve_tensor(generator)
         self._transformer = TensorTransformer.resolve(transformer)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         streams = split(rng, ["generator", "transformer"])
         output = self._transformer.transform(
-            self._generator.generate(size, rng=streams["generator"]), rng=streams["transformer"]
+            generate_tensor(self._generator, size, rng=streams["generator"]),
+            rng=streams["transformer"],
         )
         if output.shape != size:
             msg = (

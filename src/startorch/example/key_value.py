@@ -4,21 +4,21 @@ from __future__ import annotations
 
 __all__ = ["KeyValueRecall"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
 from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.generator import Generator
 from startorch.core.rng import split
-from startorch.example.base import ExampleGenerator
 from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class KeyValueRecall(ExampleGenerator):
+class KeyValueRecall(Generator):
     r"""Implement the example generator of the key-value recall task: a
     model reads pairs of a key and a value, then a key, and has to give
     its value.
@@ -54,7 +54,9 @@ class KeyValueRecall(ExampleGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 2
+    min_ndim = 2
+    max_ndim = 2
+    keys = (ct.INPUT, ct.TARGET)
 
     def __init__(self, *, num_pairs: int = 4, num_keys: int = 16, num_values: int = 16) -> None:
         super().__init__()
@@ -68,7 +70,7 @@ class KeyValueRecall(ExampleGenerator):
         self._num_values = int(num_values)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
-        if len(size) != 2 or size[1] < 2 * self._num_pairs + 1:
+        if size[1] < 2 * self._num_pairs + 1:
             msg = (
                 f"`size` has to be (batch_size, seq_len >= {2 * self._num_pairs + 1}) "
                 f"(received {tuple(size)})"

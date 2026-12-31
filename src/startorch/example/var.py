@@ -5,13 +5,13 @@ from __future__ import annotations
 
 __all__ = ["VectorAutoRegressive"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
-from startorch.example.base import ExampleGenerator
+from startorch.core.generator import Generator
 from startorch.utils.device import get_device
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import (
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class VectorAutoRegressive(ExampleGenerator):
+class VectorAutoRegressive(Generator):
     r"""Implement an example generator of vector auto-regressive
     processes of order 1, whose features drive each other.
 
@@ -69,7 +69,9 @@ class VectorAutoRegressive(ExampleGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 2
+    min_ndim = 2
+    max_ndim = 2
+    keys = (ct.VALUE,)
 
     def __init__(
         self,
@@ -94,9 +96,6 @@ class VectorAutoRegressive(ExampleGenerator):
         self._warmup = int(warmup)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
-        if len(size) != 2:
-            msg = f"`size` has to be (batch_size, seq_len) (received {tuple(size)})"
-            raise ValueError(msg)
         batch_size, seq_len = size
         total = self._warmup + seq_len
         noise = self._noise_std * torch.randn(

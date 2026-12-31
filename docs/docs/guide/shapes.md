@@ -4,15 +4,17 @@ Every generator is called with a `size` and fills it. A generator does not own a
 `size` is a tuple or a list of non-negative integers. A dimension of length 0 is valid, and a
 negative or non-integer dimension raises.
 
-| Kind               | Call                          | Returns                                      |
-| ------------------ | ----------------------------- | -------------------------------------------- |
-| `TensorGenerator`  | `generate(size, *, rng=None)` | a tensor of shape `size`                     |
-| `ExampleGenerator` | `generate(size, *, rng=None)` | a dictionary; every value starts with `size` |
+A generator is a `startorch.core.Generator`, and `generate(size, *, rng=None)` returns a tensor or
+a batch:
 
-A _sequence generator_ is a tensor generator that needs a time axis: its size is
-`(batch_size, seq_len, *features)` and it needs at least 2 dimensions.
-The sequence generators subclass `startorch.sequence.SequenceGenerator`. The tensor generators
-accept any size, so they also create sequences.
+| The generator has | `generate` returns                              |
+|-------------------|-------------------------------------------------|
+| no `keys`         | a tensor of shape `size`                        |
+| `keys`            | a dictionary with these keys; every value starts with `size` |
+
+`min_ndim` and `max_ndim` give the numbers of dimensions of `size` that are supported. A sequence is
+`(batch_size, seq_len, *features)`: the sequence generators need at least 2 dimensions. The tensor
+generators accept any number of dimensions, except `Vanilla`, `Eye` and `Permutation`.
 
 ```pycon
 >>> from startorch.tensor import Normal

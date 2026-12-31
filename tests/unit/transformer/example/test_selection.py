@@ -73,3 +73,25 @@ def test__key_transformer_check_keys_missing_ok() -> None:
     data = {}
     Select(["a"], missing_ok=True)._check_keys(data)
     assert data == {}
+
+
+def test_select_out_keys() -> None:
+    assert Select(["b", "a"]).out_keys(("a", "c", "b")) == ("b", "a")
+
+
+def test_select_out_keys_missing_key() -> None:
+    with pytest.raises(KeyError, match=r"d"):
+        Select(["d"]).out_keys(("a",))
+
+
+def test_select_out_keys_missing_ok() -> None:
+    assert Select(["d", "a"], missing_ok=True).out_keys(("a",)) == ("a",)
+
+
+def test_remove_out_keys() -> None:
+    assert Remove(["b"]).out_keys(("a", "b", "c")) == ("a", "c")
+
+
+def test_remove_out_keys_missing_key() -> None:
+    with pytest.raises(KeyError, match=r"d"):
+        Remove(["d"]).out_keys(("a",))

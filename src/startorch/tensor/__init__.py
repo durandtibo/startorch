@@ -15,7 +15,6 @@ __all__ = [
     "Exponential",
     "Eye",
     "Fmod",
-    "Full",
     "Gamma",
     "HalfCauchy",
     "HalfNormal",
@@ -37,14 +36,12 @@ __all__ = [
     "SineWave",
     "StudentT",
     "Sub",
-    "TensorGenerator",
     "Transform",
     "Uniform",
     "Vanilla",
     "Weibull",
 ]
 
-from startorch.tensor.base import Full, TensorGenerator
 from startorch.tensor.bernoulli import Bernoulli, Binomial, NegativeBinomial
 from startorch.tensor.beta import Beta
 from startorch.tensor.categorical import Multinomial

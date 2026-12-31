@@ -10,6 +10,7 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from coola.utils.imports import module_available
 
+from startorch.core import Full, Generator
 from startorch.plot import hist_sequence, plot_sequence
 from startorch.plot.sequence import (
     _prepare_lines,
@@ -17,7 +18,7 @@ from startorch.plot.sequence import (
     _scale_batch,
     _validate_sizes,
 )
-from startorch.tensor import Full, Normal, TensorGenerator, Uniform
+from startorch.tensor import Normal, Uniform
 from startorch.testing import matplotlib_available
 
 if module_available("matplotlib"):
@@ -33,7 +34,7 @@ if TYPE_CHECKING:
 
 @matplotlib_available
 @pytest.mark.parametrize("generator", [Uniform(), Normal()])
-def test_hist_sequence_generator(generator: TensorGenerator) -> None:
+def test_hist_sequence_generator(generator: Generator) -> None:
     assert isinstance(hist_sequence(generator, batch_size=2, seq_len=6), plt.Figure)
 
 
@@ -103,7 +104,7 @@ def test_hist_sequence_no_matplotlib() -> None:
 
 @matplotlib_available
 @pytest.mark.parametrize("generator", [Uniform(), Normal()])
-def test_plot_sequence_generator(generator: TensorGenerator) -> None:
+def test_plot_sequence_generator(generator: Generator) -> None:
     assert isinstance(plot_sequence(generator, batch_size=2, seq_len=6), plt.Figure)
 
 

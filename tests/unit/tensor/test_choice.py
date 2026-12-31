@@ -4,7 +4,8 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
-from startorch.tensor import Choice, Full, Normal, Shaped, Uniform
+from startorch.core import Full
+from startorch.tensor import Choice, Normal, Shaped, Uniform
 
 ############################
 #     Tests for Choice     #

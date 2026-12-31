@@ -9,15 +9,15 @@ __all__ = ["Apply"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.transformer import Transformer
 from startorch.transformer.base import TensorTransformer
-from startorch.transformer.example.base import ExampleTransformer
-from startorch.utils.keys import add_item, validate_keys
+from startorch.utils.keys import add_item, add_key, validate_keys
 
 if TYPE_CHECKING:
     import torch
 
 
-class Apply(ExampleTransformer):
+class Apply(Transformer):
     r"""Implement a transformer that applies a tensor transformer to the
     value of a key.
 
@@ -78,3 +78,18 @@ class Apply(ExampleTransformer):
             exist_ok=self._exist_ok,
         )
         return data
+
+    def out_keys(self, keys: tuple[str, ...]) -> tuple[str, ...]:
+        r"""Get the keys of the output for the keys of the input.
+
+        Args:
+            keys: The keys of the input batch.
+
+        Returns:
+            The keys of the output batch.
+
+        Raises:
+            KeyError: if ``keys`` are not valid for the transformer.
+        """
+        validate_keys(data=dict.fromkeys(keys), keys=[self._input_key])
+        return add_key(keys, self._output_key, exist_ok=self._exist_ok)

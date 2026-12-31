@@ -10,12 +10,12 @@ __all__ = [
 import torch
 from typing_extensions import override
 
-from startorch.tensor.base import TensorGenerator
+from startorch.core.generator import Generator, generate_tensor
 from startorch.transformer.example.corruption import _Corruption, _validate_floating
 
 
 def _generate_like(
-    generator: TensorGenerator, like: torch.Tensor, rng: torch.Generator | None
+    generator: Generator, like: torch.Tensor, rng: torch.Generator | None
 ) -> torch.Tensor:
     r"""Generate the values that are added to a value.
 
@@ -31,7 +31,7 @@ def _generate_like(
     """
     # The generators create their values on the default device when ``rng`` is ``None``.
     with torch.device(like.device if rng is None else rng.device):
-        values = generator.generate(like.shape, rng=rng)
+        values = generate_tensor(generator, like.shape, rng=rng)
     return values.to(device=like.device, dtype=like.dtype)
 
 
@@ -64,9 +64,9 @@ class AdditiveNoise(_Corruption):
     ```
     """
 
-    def __init__(self, key: str, generator: TensorGenerator | dict | float) -> None:
+    def __init__(self, key: str, generator: Generator | dict | float) -> None:
         super().__init__(key, extra_key=None, exist_ok=False)
-        self._generator = TensorGenerator.resolve(generator)
+        self._generator = Generator.resolve_tensor(generator)
 
     @override
     def _corrupt(
@@ -112,9 +112,9 @@ class Drift(_Corruption):
     ```
     """
 
-    def __init__(self, key: str, generator: TensorGenerator | dict | float) -> None:
+    def __init__(self, key: str, generator: Generator | dict | float) -> None:
         super().__init__(key, extra_key=None, exist_ok=False)
-        self._generator = TensorGenerator.resolve(generator)
+        self._generator = Generator.resolve_tensor(generator)
 
     @override
     def _corrupt(

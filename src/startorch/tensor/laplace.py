@@ -5,8 +5,13 @@ from __future__ import annotations
 __all__ = ["Laplace"]
 
 
+from typing import TYPE_CHECKING
+
 from startorch.random import laplace
-from startorch.tensor.base import BoundedGenerator, TensorGenerator, resolve_parameter
+from startorch.tensor.base import BoundedGenerator, resolve_parameter
+
+if TYPE_CHECKING:
+    from startorch.core.generator import Generator
 
 
 class Laplace(BoundedGenerator):
@@ -44,11 +49,11 @@ class Laplace(BoundedGenerator):
 
     def __init__(
         self,
-        loc: TensorGenerator | dict | float = 0.0,
-        scale: TensorGenerator | dict | float = 1.0,
+        loc: Generator | dict | float = 0.0,
+        scale: Generator | dict | float = 1.0,
         *,
-        min_value: TensorGenerator | dict | float | None = None,
-        max_value: TensorGenerator | dict | float | None = None,
+        min_value: Generator | dict | float | None = None,
+        max_value: Generator | dict | float | None = None,
     ) -> None:
         self._loc = resolve_parameter(loc, "loc")
         self._scale = resolve_parameter(scale, "scale", positive=True)

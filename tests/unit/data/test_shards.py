@@ -8,10 +8,10 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.base import Configurable
+from startorch.core import Component, Full
 from startorch.data import BlockDataset, write_shards
 from startorch.example import Fields
-from startorch.tensor import Full, Normal
+from startorch.tensor import Normal
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -46,7 +46,7 @@ def test_write_shards_configuration(tmp_path: Path) -> None:
     dataset = make_dataset()
     write_shards(dataset, tmp_path)
     config = json.loads((tmp_path / "dataset.json").read_text())
-    assert repr(Configurable.resolve(config)) == repr(dataset)
+    assert repr(Component.resolve(config)) == repr(dataset)
 
 
 def test_write_shards_creates_directory(tmp_path: Path) -> None:

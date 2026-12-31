@@ -9,8 +9,8 @@ __all__ = ["Union"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.generator import Generator, generate_batch
 from startorch.core.rng import split
-from startorch.example.base import ExampleGenerator
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Union(ExampleGenerator):
+class Union(Generator):
     r"""Implement an example generator that merges the examples of several
     generators.
 
@@ -30,7 +30,7 @@ class Union(ExampleGenerator):
     Raises:
         TypeError: if a generator is not an example generator.
         ValueError: if there is no generator.
-        KeyError: at generation, if two generators create the same key.
+        KeyError: if two generators create the same key.
 
     Example usage:
 
@@ -44,10 +44,18 @@ class Union(ExampleGenerator):
     ```
     """
 
-    def __init__(self, generators: Sequence[ExampleGenerator | dict]) -> None:
+    def __init__(self, generators: Sequence[Generator | dict]) -> None:
         super().__init__()
         validate_not_empty(generators, name="generators")
-        self._generators = tuple(ExampleGenerator.resolve(generator) for generator in generators)
+        self._generators = tuple(Generator.resolve_batch(generator) for generator in generators)
+        keys: tuple[str, ...] = ()
+        for generator in self._generators:
+            duplicated = sorted(set(keys).intersection(generator.keys or ()))
+            if duplicated:
+                msg = f"Duplicated keys: {duplicated}"
+                raise KeyError(msg)
+            keys += generator.keys or ()
+        self.keys = keys
 
     def _generate(
         self,
@@ -58,10 +66,6 @@ class Union(ExampleGenerator):
         out: dict[str, torch.Tensor] = {}
         streams = split(rng, [str(i) for i in range(len(self._generators))])
         for i, generator in enumerate(self._generators):
-            batch = generator.generate(size, rng=streams[str(i)])
-            duplicated = out.keys() & batch.keys()
-            if duplicated:
-                msg = f"Duplicated keys: {sorted(duplicated)}"
-                raise KeyError(msg)
+            batch = generate_batch(generator, size, rng=streams[str(i)])
             out.update(batch)
         return out

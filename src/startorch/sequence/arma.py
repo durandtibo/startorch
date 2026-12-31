@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_finite, validate_ge, validate_int
 
-from startorch.sequence.base import SequenceGenerator
-from startorch.tensor.base import TensorGenerator, resolve_parameter
+from startorch.core.generator import Generator, generate_tensor
+from startorch.tensor.base import resolve_parameter
 from startorch.utils.validation import validate_stationary
 
 if TYPE_CHECKING:
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Arma(SequenceGenerator):
+class Arma(Generator):
     r"""Implement a sequence generator of auto-regressive moving-average
     (ARMA) processes.
 
@@ -65,12 +65,14 @@ class Arma(SequenceGenerator):
     ```
     """
 
+    min_ndim = 2
+
     def __init__(
         self,
         *,
         ar: Sequence[float] = (),
         ma: Sequence[float] = (),
-        noise: TensorGenerator | dict | float | None = None,
+        noise: Generator | dict | float | None = None,
         warmup: int = 100,
     ) -> None:
         super().__init__()
@@ -87,7 +89,7 @@ class Arma(SequenceGenerator):
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         total = self._warmup + size[1]
-        noise = self._noise.generate((size[0], total, *size[2:]), rng=rng)
+        noise = generate_tensor(self._noise, (size[0], total, *size[2:]), rng=rng)
         values = noise.to(torch.get_default_dtype(), copy=True)
         for lag, coefficient in enumerate(self._ma[: max(total - 1, 0)], start=1):
             values[:, lag:] += coefficient * noise[:, :-lag]

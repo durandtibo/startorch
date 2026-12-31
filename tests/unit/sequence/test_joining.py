@@ -1,10 +1,15 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 import torch
 
 from startorch.sequence import Cat
-from startorch.tensor import Integer, TensorGenerator, Uniform
+from startorch.tensor import Integer, Uniform
+
+if TYPE_CHECKING:
+    from startorch.core import Generator
 
 #########################
 #     Tests for Cat     #
@@ -64,7 +69,7 @@ def test_cat_negative_constant_changepoint() -> None:
 
 
 @pytest.mark.parametrize("point", [Integer(-5, -4), Uniform(1.2, 1.8)])
-def test_cat_incorrect_sampled_changepoint(point: TensorGenerator) -> None:
+def test_cat_incorrect_sampled_changepoint(point: Generator) -> None:
     generator = Cat([1.0, 2.0], [point])
     with pytest.raises(ValueError, match=r"All the `changepoints` values have to be"):
         generator.generate((2, 4))

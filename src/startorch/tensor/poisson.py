@@ -6,8 +6,9 @@ __all__ = ["Poisson"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.generator import Generator
 from startorch.random import poisson
-from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_parameters
+from startorch.tensor.base import resolve_parameter, sample_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Poisson(TensorGenerator):
+class Poisson(Generator):
     r"""Implement a tensor generator that samples values from a Poisson
     distribution.
 
@@ -41,7 +42,7 @@ class Poisson(TensorGenerator):
     ```
     """
 
-    def __init__(self, rate: TensorGenerator | dict | float = 1.0) -> None:
+    def __init__(self, rate: Generator | dict | float = 1.0) -> None:
         super().__init__()
         self._rate = resolve_parameter(rate, "rate", positive=True)
 

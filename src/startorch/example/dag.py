@@ -12,17 +12,16 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_isinstance, validate_not_empty
 
-from startorch.base import Configurable
+from startorch.core.component import Component
+from startorch.core.generator import Generator, generate_tensor
 from startorch.core.rng import split
-from startorch.example.base import ExampleGenerator
 from startorch.mechanism.base import Mechanism
-from startorch.tensor.base import TensorGenerator
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Node(Configurable):
+class Node(Component):
     r"""Define a node of a ``DAG`` that is computed from other nodes.
 
     The values of the parents are concatenated on their last dimension,
@@ -58,7 +57,7 @@ class Node(Configurable):
         self,
         parents: Sequence[str],
         mechanism: Mechanism | dict,
-        noise: TensorGenerator | dict | float | None = None,
+        noise: Generator | dict | float | None = None,
     ) -> None:
         validate_isinstance(parents, (list, tuple), name="parents")
         validate_not_empty(parents, name="parents")
@@ -66,7 +65,7 @@ class Node(Configurable):
             validate_isinstance(parent, str, name="parent")
         self._parents = tuple(parents)
         self._mechanism = Mechanism.resolve(mechanism)
-        self._noise = TensorGenerator.resolve_optional(noise)
+        self._noise = Generator.resolve_optional(noise)
 
     @property
     def parents(self) -> tuple[str, ...]:
@@ -113,11 +112,11 @@ class Node(Configurable):
         if not output.is_floating_point():
             msg = f"Noise cannot be added to an output of data type {output.dtype}"
             raise TypeError(msg)
-        noise = self._noise.generate(output.shape, rng=streams["noise"])
+        noise = generate_tensor(self._noise, output.shape, rng=streams["noise"])
         return output + noise.to(device=output.device, dtype=output.dtype)
 
 
-class DAG(ExampleGenerator):
+class DAG(Generator):
     r"""Implement an example generator that creates the keys of a
     directed acyclic graph.
 
@@ -164,19 +163,20 @@ class DAG(ExampleGenerator):
     ```
     """
 
-    def __init__(self, nodes: Mapping[str, TensorGenerator | Node | dict | float]) -> None:
+    def __init__(self, nodes: Mapping[str, Generator | Node | dict | float]) -> None:
         super().__init__()
         validate_isinstance(nodes, Mapping, name="nodes")
         validate_not_empty(nodes, name="nodes")
         resolved = {name: _resolve_node(node) for name, node in nodes.items()}
         self._nodes = {name: resolved[name] for name in _sort_nodes(resolved)}
+        self.keys = tuple(self._nodes)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
         streams = split(rng, list(self._nodes))
         data = {}
         for name, node in self._nodes.items():
-            if isinstance(node, TensorGenerator):
-                data[name] = node.generate(size, rng=streams[name])
+            if isinstance(node, Generator):
+                data[name] = generate_tensor(node, size, rng=streams[name])
                 continue
             for parent in node.parents:
                 shape = data[parent].shape
@@ -190,7 +190,7 @@ class DAG(ExampleGenerator):
         return data
 
 
-def _resolve_node(value: object) -> TensorGenerator | Node:
+def _resolve_node(value: object) -> Generator | Node:
     r"""Get a node from a node, a tensor generator, a configuration or a
     number.
 
@@ -205,15 +205,15 @@ def _resolve_node(value: object) -> TensorGenerator | Node:
             generator.
     """
     if not isinstance(value, Mapping):
-        return value if isinstance(value, Node) else TensorGenerator.resolve(value)
-    node = Configurable.resolve(value)
-    if not isinstance(node, (Node, TensorGenerator)):
-        msg = f"A node has to be a `Node` or a `TensorGenerator` (received {type(node).__name__})"
+        return value if isinstance(value, Node) else Generator.resolve_tensor(value)
+    node = Component.resolve(value)
+    if not isinstance(node, (Node, Generator)):
+        msg = f"A node has to be a `Node` or a `Generator` (received {type(node).__name__})"
         raise TypeError(msg)
     return node
 
 
-def _sort_nodes(nodes: Mapping[str, TensorGenerator | Node]) -> list[str]:
+def _sort_nodes(nodes: Mapping[str, Generator | Node]) -> list[str]:
     r"""Sort the names of the nodes so that the parents come first.
 
     Among the nodes whose parents are sorted, the smallest name comes

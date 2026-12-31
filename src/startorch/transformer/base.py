@@ -7,13 +7,13 @@ __all__ = ["TensorTransformer"]
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
-from startorch.base import Configurable
+from startorch.core.component import Component
 
 if TYPE_CHECKING:
     import torch
 
 
-class TensorTransformer(Configurable, ABC):
+class TensorTransformer(Component, ABC):
     r"""Define the base class to transform a tensor.
 
     A child class has to implement the ``transform`` method. The input

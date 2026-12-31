@@ -4,15 +4,15 @@ from __future__ import annotations
 
 __all__ = ["Copy", "Reverse", "SortTask"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
 from coola.validation import validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
+from startorch.core.generator import Generator
 from startorch.core.rng import split
-from startorch.example.base import ExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.mask import make_mask
 
@@ -25,7 +25,7 @@ _DELIMITER = 1
 _NUM_SPECIAL = 2
 
 
-class Copy(ExampleGenerator):
+class Copy(Generator):
     r"""Implement the example generator of the copy task: a model reads
     symbols, then a delimiter, and has to repeat the symbols.
 
@@ -67,7 +67,8 @@ class Copy(ExampleGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 2
+    min_ndim = 2
+    max_ndim = 2
 
     def __init__(self, *, num_symbols: int = 8, min_length: int | None = None) -> None:
         super().__init__()
@@ -79,11 +80,10 @@ class Copy(ExampleGenerator):
             validate_ge(min_length, 1, name="min_length")
             min_length = int(min_length)
         self._min_length = min_length
+        mask = () if self._min_length is None else (ct.MASK,)
+        self.keys = (ct.INPUT, ct.TARGET, *mask)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
-        if len(size) != 2:
-            msg = f"`size` has to be (batch_size, seq_len) (received {tuple(size)})"
-            raise ValueError(msg)
         batch_size, seq_len = size
         max_length = (seq_len - 1) // 2
         min_length = max_length if self._min_length is None else self._min_length

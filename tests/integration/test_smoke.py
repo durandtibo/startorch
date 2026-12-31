@@ -20,17 +20,10 @@ from coola.factory.config import OBJECT_TARGET
 from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
-from startorch.base import Configurable
-from startorch.example import (
-    ExampleGenerator,
-    Node,
-    make_uniform_blobs,
-    make_uniform_linear_regression,
-)
+from startorch.core import Component, Generator, Transformer
+from startorch.example import Node, make_uniform_blobs, make_uniform_linear_regression
 from startorch.mechanism import Mechanism
-from startorch.tensor import TensorGenerator
 from startorch.transformer import TensorTransformer
-from startorch.transformer.example import ExampleTransformer
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -41,7 +34,15 @@ DEVICES = [
 ]
 # The cases that need an operation or a data type that torch does not support on MPS.
 MPS_UNSUPPORTED = {"tensor.Integer", "tensor.Normal"}  # float64: integers and truncation
-PACKAGES = ["mechanism", "tensor", "sequence", "example", "transformer", "transformer.example"]
+PACKAGES = [
+    "core",
+    "mechanism",
+    "tensor",
+    "sequence",
+    "example",
+    "transformer",
+    "transformer.example",
+]
 
 
 def config(name: str, **kwargs: Any) -> dict:
@@ -63,7 +64,7 @@ TENSOR_GENERATORS = {
     "tensor.Exponential": {},
     "tensor.Eye": {},
     "tensor.Fmod": {"left": UNIFORM, "right": 2.0},
-    "tensor.Full": {"value": 1.0},
+    "core.Full": {"value": 1.0},
     "tensor.HalfCauchy": {},
     "tensor.HalfNormal": {},
     "tensor.Integer": {"low": 0, "high": 3},
@@ -141,7 +142,7 @@ EXAMPLE_GENERATORS = {
         "transformer": config("transformer.example.Remove", keys=["missing"], missing_ok=True),
     },
     "example.Union": {"generators": [FIELDS]},
-    "example.Vanilla": {"data": {"value": [[1.0] * 8] * 4}},
+    "example.Vanilla": {"data": {"value": [[1.0] * 16] * 4}},
     "example.VariableLength": {"generator": FIELDS, "seq_len": 2},
     "example.DAG": {
         "nodes": {"z": config("tensor.Shaped", generator=UNIFORM, feature_size=3), "y": NODE}
@@ -219,10 +220,10 @@ LONG_VALUES = {"tensor.Integer", "tensor.Multinomial", "sequence.Markov", "seque
 def make(cases: dict, name: str) -> Any:
     base = {
         id(MECHANISMS): Mechanism,
-        id(TENSOR_GENERATORS): TensorGenerator,
-        id(EXAMPLE_GENERATORS): ExampleGenerator,
+        id(TENSOR_GENERATORS): Generator,
+        id(EXAMPLE_GENERATORS): Generator,
         id(TENSOR_TRANSFORMERS): TensorTransformer,
-        id(EXAMPLE_TRANSFORMERS): ExampleTransformer,
+        id(EXAMPLE_TRANSFORMERS): Transformer,
     }[id(cases)]
     return base.resolve(config(name, **cases[name]))
 
@@ -250,6 +251,22 @@ def example_input(name: str) -> dict[str, torch.Tensor]:
     return {"a": torch.ones(2), "b": torch.ones(2)}
 
 
+@pytest.mark.parametrize("size", [(2, 16), (0, 16)])
+@pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
+def test_example_generator_keys(name: str, size: tuple[int, ...]) -> None:
+    generator = make(EXAMPLE_GENERATORS, name)
+    size = size[: generator.max_ndim]
+    assert set(generator.generate(size, rng=make_torch_generator(1))) == set(generator.keys)
+
+
+@pytest.mark.parametrize("name", EXAMPLE_TRANSFORMERS)
+def test_example_transformer_out_keys(name: str) -> None:
+    transformer = make(EXAMPLE_TRANSFORMERS, name)
+    data = example_input(name)
+    output = transformer.transform(data, rng=make_torch_generator(1))
+    assert set(output) == set(transformer.out_keys(tuple(data)))
+
+
 def test_every_class_has_a_case() -> None:
     public = set()
     for package in PACKAGES:
@@ -258,9 +275,10 @@ def test_every_class_has_a_case() -> None:
             f"{package}.{name}"
             for name in module.__all__
             if inspect.isclass(obj := getattr(module, name))
-            and issubclass(obj, Configurable)
+            and issubclass(obj, Component)
             and not inspect.isabstract(obj)
             and obj is not Node
+            and obj is not Component
         )
     assert public == {
         *MECHANISMS,
@@ -402,7 +420,7 @@ def test_example_transformer_does_not_change_input(name: str) -> None:
 ################################
 
 
-def rebuild(obj: Configurable) -> Configurable:
+def rebuild(obj: Component) -> Component:
     r"""Build an object from the JSON configuration of another one."""
     return type(obj).resolve(json.loads(json.dumps(obj.to_config())))
 
@@ -643,7 +661,7 @@ POSITIONAL_PARAMETERS = {
     "tensor.Exponential": ["rate"],
     "tensor.Eye": [],
     "tensor.Fmod": ["left", "right"],
-    "tensor.Full": ["value"],
+    "core.Full": ["value"],
     "tensor.HalfCauchy": ["scale"],
     "tensor.HalfNormal": ["std"],
     "tensor.Integer": ["low", "high"],

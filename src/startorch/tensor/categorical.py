@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import torch
 
-from startorch.tensor.base import TensorGenerator
+from startorch.core.generator import Generator
 from startorch.utils.device import get_device
 from startorch.utils.mixture import to_probabilities
 from startorch.utils.tensor import to_data_tensor
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Multinomial(TensorGenerator):
+class Multinomial(Generator):
     r"""Implement a class to generate tensors of categorical variables
     where each value is sampled from a multinomial distribution.
 

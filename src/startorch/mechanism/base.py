@@ -7,13 +7,13 @@ __all__ = ["Mechanism"]
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
-from startorch.base import Configurable
+from startorch.core.component import Component
 
 if TYPE_CHECKING:
     import torch
 
 
-class Mechanism(Configurable, ABC):
+class Mechanism(Component, ABC):
     r"""Define the base class of the mechanisms.
 
     A mechanism computes a value of shape ``(*size, out_size)`` from

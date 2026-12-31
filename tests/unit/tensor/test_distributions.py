@@ -10,7 +10,7 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
-from startorch.core import split
+from startorch.core import Generator, split
 from startorch.tensor import (
     Add,
     AsinhUniform,
@@ -39,7 +39,7 @@ from startorch.tensor import (
 )
 
 if TYPE_CHECKING:
-    from startorch.tensor import TensorGenerator
+    from startorch.core import Generator
 
 GENERATORS = [
     AsinhUniform(-1.0, 1.0),
@@ -84,12 +84,12 @@ BOUNDED = [Normal, Cauchy, LogNormal, HalfNormal, HalfCauchy, Exponential, Lapla
 
 @pytest.mark.parametrize("generator", GENERATORS, ids=repr)
 @pytest.mark.parametrize("size", [(4,), (2, 3, 1), (0, 3)])
-def test_distribution_generate_shape(generator: TensorGenerator, size: tuple[int, ...]) -> None:
+def test_distribution_generate_shape(generator: Generator, size: tuple[int, ...]) -> None:
     assert generator.generate(size).shape == size
 
 
 @pytest.mark.parametrize("generator", GENERATORS, ids=repr)
-def test_distribution_generate_same_random_seed(generator: TensorGenerator) -> None:
+def test_distribution_generate_same_random_seed(generator: Generator) -> None:
     assert torch.equal(
         generator.generate((4, 12), rng=make_torch_generator(1)),
         generator.generate((4, 12), rng=make_torch_generator(1)),
@@ -97,7 +97,7 @@ def test_distribution_generate_same_random_seed(generator: TensorGenerator) -> N
 
 
 @pytest.mark.parametrize("generator", GENERATORS, ids=repr)
-def test_distribution_generate_different_random_seeds(generator: TensorGenerator) -> None:
+def test_distribution_generate_different_random_seeds(generator: Generator) -> None:
     assert not torch.equal(
         generator.generate((4, 12), rng=make_torch_generator(1)),
         generator.generate((4, 12), rng=make_torch_generator(2)),
@@ -105,7 +105,7 @@ def test_distribution_generate_different_random_seeds(generator: TensorGenerator
 
 
 @pytest.mark.parametrize("generator", GENERATORS, ids=repr)
-def test_distribution_generate_global_rng(generator: TensorGenerator) -> None:
+def test_distribution_generate_global_rng(generator: Generator) -> None:
     torch.manual_seed(1)
     first = generator.generate((4, 12))
     torch.manual_seed(1)
@@ -113,7 +113,7 @@ def test_distribution_generate_global_rng(generator: TensorGenerator) -> None:
 
 
 @pytest.mark.parametrize("generator", GENERATORS, ids=repr)
-def test_distribution_generate_dtype(generator: TensorGenerator) -> None:
+def test_distribution_generate_dtype(generator: Generator) -> None:
     expected = torch.int64 if isinstance(generator, Integer) else torch.float32
     assert generator.generate((4,)).dtype == expected
 
@@ -124,26 +124,26 @@ def test_distribution_generate_dtype(generator: TensorGenerator) -> None:
 
 
 @pytest.mark.parametrize("cls", BOUNDED)
-def test_distribution_bounds(cls: type[TensorGenerator]) -> None:
+def test_distribution_bounds(cls: type[Generator]) -> None:
     values = cls(min_value=0.5, max_value=1.5).generate((1000,), rng=make_torch_generator(1))
     assert torch.all((values >= 0.5) & (values <= 1.5))
 
 
 @pytest.mark.parametrize("cls", BOUNDED)
-def test_distribution_generator_bounds(cls: type[TensorGenerator]) -> None:
+def test_distribution_generator_bounds(cls: type[Generator]) -> None:
     generator = cls(min_value=Uniform(0.5, 1.0), max_value=Uniform(1.0, 1.5))
     values = generator.generate((1000,), rng=make_torch_generator(1))
     assert torch.all((values >= 0.5) & (values <= 1.5))
 
 
 @pytest.mark.parametrize("cls", BOUNDED)
-def test_distribution_incorrect_constant_bounds(cls: type[TensorGenerator]) -> None:
+def test_distribution_incorrect_constant_bounds(cls: type[Generator]) -> None:
     with pytest.raises(ValueError, match=r"`min_value` that is higher than"):
         cls(min_value=2.0, max_value=1.0)
 
 
 @pytest.mark.parametrize("cls", BOUNDED)
-def test_distribution_incorrect_sampled_bounds(cls: type[TensorGenerator]) -> None:
+def test_distribution_incorrect_sampled_bounds(cls: type[Generator]) -> None:
     generator = cls(min_value=Uniform(2.0, 3.0), max_value=1.0)
     with pytest.raises(ValueError, match=r"`min_value` that is higher than"):
         generator.generate((4,))
@@ -171,7 +171,7 @@ def test_distribution_incorrect_sampled_bounds(cls: type[TensorGenerator]) -> No
         (Poisson, "rate"),
     ],
 )
-def test_distribution_incorrect_constant_parameter(cls: type[TensorGenerator], name: str) -> None:
+def test_distribution_incorrect_constant_parameter(cls: type[Generator], name: str) -> None:
     with pytest.raises(ValueError, match=rf"All the `{name}` values have to be greater than 0"):
         cls(**{name: 0.0})
 
@@ -193,14 +193,14 @@ def test_distribution_incorrect_constant_parameter(cls: type[TensorGenerator], n
         (Poisson, "rate"),
     ],
 )
-def test_distribution_incorrect_sampled_parameter(cls: type[TensorGenerator], name: str) -> None:
+def test_distribution_incorrect_sampled_parameter(cls: type[Generator], name: str) -> None:
     generator = cls(**{name: Uniform(-2.0, -1.0)})
     with pytest.raises(ValueError, match=rf"All the `{name}` values have to be greater than 0"):
         generator.generate((4,))
 
 
 @pytest.mark.parametrize("cls", [HalfNormal, HalfCauchy, Exponential, Weibull, Pareto])
-def test_distribution_incorrect_max_value_of_positive_law(cls: type[TensorGenerator]) -> None:
+def test_distribution_incorrect_max_value_of_positive_law(cls: type[Generator]) -> None:
     with pytest.raises(ValueError, match=r"All the `max_value` values have to be greater than 0"):
         cls(max_value=-1.0).generate((4,))
 

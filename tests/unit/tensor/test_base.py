@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 from fractions import Fraction
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -10,21 +10,11 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
+from startorch.core import Full, Generator
 from startorch.core.rng import split
-from startorch.tensor import (
-    Cauchy,
-    Exponential,
-    Full,
-    HalfCauchy,
-    HalfNormal,
-    LogNormal,
-    Normal,
-    TensorGenerator,
-    Uniform,
-)
+from startorch.tensor import Cauchy, Exponential, HalfCauchy, HalfNormal, LogNormal, Normal, Uniform
 from startorch.tensor.base import (
     BoundedGenerator,
-    _validate_fill_value,
     resolve_bounds,
     resolve_data,
     resolve_int,
@@ -34,136 +24,6 @@ from startorch.tensor.base import (
     sample_int,
     sample_parameters,
 )
-
-#####################################
-#     Tests for TensorGenerator     #
-#####################################
-
-
-def test_tensor_generator_generate_passes_checked_size_and_rng() -> None:
-    rng = make_torch_generator(1)
-    with patch.object(Full, "_generate", return_value=torch.ones(2)) as generate:
-        Full(1.0).generate([np.int64(2)], rng=rng)
-    generate.assert_called_once_with((2,), rng=rng)
-
-
-def test_tensor_generator_generate_negative_size() -> None:
-    with pytest.raises(ValueError, match=r"non-negative"):
-        Full(1.0).generate((2, -1))
-
-
-def test_tensor_generator_generate_size_not_a_tuple() -> None:
-    with pytest.raises(TypeError, match=r"has to be a tuple or a list"):
-        Full(1.0).generate(4)
-
-
-def test_tensor_generator_abstract() -> None:
-    with pytest.raises(TypeError, match=r"abstract"):
-        TensorGenerator()
-
-
-##########################
-#     Tests for Full     #
-##########################
-
-
-@pytest.mark.parametrize("size", [(), (4,), (2, 3), (2, 0)])
-def test_full_generate_shape(size: tuple[int, ...]) -> None:
-    assert Full(1.0).generate(size).shape == size
-
-
-def test_full_generate_values() -> None:
-    assert torch.equal(Full(42).generate((3,)), torch.tensor([42, 42, 42]))
-
-
-def test_full_generate_dtype() -> None:
-    assert Full(1, dtype=torch.float).generate((3,)).dtype == torch.float
-
-
-@pytest.mark.parametrize("value", [True, False])
-def test_full_bool_value(value: bool) -> None:
-    assert Full(value).generate((2,)).dtype == torch.bool
-
-
-@pytest.mark.parametrize("value", [np.int64(3), np.float32(3.0)])
-def test_full_numpy_value(value: object) -> None:
-    assert Full(value).generate((1,)).item() == 3
-
-
-@pytest.mark.parametrize("value", ["a", None, 1j, [1.0]])
-def test_full_incorrect_value(value: object) -> None:
-    with pytest.raises(TypeError, match=r"value"):
-        Full(value)
-
-
-def test_full_dtype_name() -> None:
-    assert Full(1.0, dtype="float64").generate((2,)).dtype == torch.float64
-
-
-def test_full_incorrect_dtype() -> None:
-    with pytest.raises(TypeError, match=r"Incorrect data type"):
-        Full(1.0, dtype="abc")
-
-
-def test_full_generate_draws_no_random_number() -> None:
-    rng = make_torch_generator(1)
-    state = rng.get_state()
-    Full(1.0).generate((3,), rng=rng)
-    assert torch.equal(rng.get_state(), state)
-
-
-@pytest.mark.parametrize(
-    ("value", "dtype"), [(-1, "uint8"), (1.7, "int64"), (300, "int8"), (2, "bool")]
-)
-def test_full_value_not_representable(value: float, dtype: str) -> None:
-    with pytest.raises(ValueError, match=r"cannot be represented by the data type"):
-        Full(value, dtype=dtype)
-
-
-##########################################
-#     Tests for _validate_fill_value     #
-##########################################
-
-
-@pytest.mark.parametrize(
-    ("value", "dtype"),
-    [
-        (True, torch.bool),
-        (0, torch.bool),
-        (255, torch.uint8),
-        (-128, torch.int8),
-        (2.0, torch.int64),
-        (True, torch.float32),
-        (0.1, torch.float32),
-        (math.nan, torch.float32),
-        (-math.inf, torch.float16),
-        (1e39, torch.float64),
-        (1.5, torch.complex64),
-    ],
-)
-def test_validate_fill_value(value: float, dtype: torch.dtype) -> None:
-    _validate_fill_value(value, dtype)
-
-
-@pytest.mark.parametrize(
-    ("value", "dtype"),
-    [
-        (-1, torch.uint8),
-        (256, torch.uint8),
-        (300, torch.int8),
-        (1.7, torch.int64),
-        (math.nan, torch.int64),
-        (math.inf, torch.int64),
-        (2**70, torch.int64),
-        (2, torch.bool),
-        (1e39, torch.float32),
-        (1e5, torch.float16),
-    ],
-)
-def test_validate_fill_value_incorrect(value: float, dtype: torch.dtype) -> None:
-    with pytest.raises(ValueError, match=r"cannot be represented by the data type"):
-        _validate_fill_value(value, dtype)
-
 
 #######################################
 #     Tests for resolve_parameter     #
@@ -206,7 +66,7 @@ def test_resolve_parameter_non_constant_is_not_checked() -> None:
 
 
 def test_resolve_parameter_incorrect_type() -> None:
-    with pytest.raises(TypeError, match=r"is not a TensorGenerator instance"):
+    with pytest.raises(TypeError, match=r"is not a Generator instance"):
         resolve_parameter("a", "std")
 
 
@@ -326,11 +186,11 @@ def test_sample_int_too_low() -> None:
 
 
 def test_tensor_generator_resolve_optional_none() -> None:
-    assert TensorGenerator.resolve_optional(None) is None
+    assert Generator.resolve_optional(None) is None
 
 
 def test_tensor_generator_resolve_optional_number() -> None:
-    assert isinstance(TensorGenerator.resolve_optional(1.0), Full)
+    assert isinstance(Generator.resolve_optional(1.0), Full)
 
 
 @pytest.mark.parametrize(
@@ -338,14 +198,14 @@ def test_tensor_generator_resolve_optional_number() -> None:
 )
 def test_tensor_generator_resolve_real_number(value: object) -> None:
     assert torch.equal(
-        TensorGenerator.resolve(value).generate((2,)).to(torch.float), torch.tensor([3.0, 3.0])
+        Generator.resolve_tensor(value).generate((2,)).to(torch.float), torch.tensor([3.0, 3.0])
     )
 
 
 @pytest.mark.parametrize("value", [True, np.bool_(True), 1j, "1"])
 def test_tensor_generator_resolve_not_real_number(value: object) -> None:
-    with pytest.raises(TypeError, match=r"is not a TensorGenerator instance"):
-        TensorGenerator.resolve(value)
+    with pytest.raises(TypeError, match=r"is not a Generator instance"):
+        Generator.resolve_tensor(value)
 
 
 ######################################
@@ -413,7 +273,7 @@ def test_resolve_probability_positive() -> None:
 
 
 def test_resolve_probability_incorrect_type() -> None:
-    with pytest.raises(TypeError, match=r"TensorGenerator"):
+    with pytest.raises(TypeError, match=r"Generator"):
         resolve_probability(True, "prob")
 
 
@@ -447,7 +307,7 @@ def test_resolve_data_number() -> None:
 
 
 def test_resolve_data_incorrect_type() -> None:
-    with pytest.raises(TypeError, match=r"TensorGenerator"):
+    with pytest.raises(TypeError, match=r"Generator"):
         resolve_data("abc")
 
 

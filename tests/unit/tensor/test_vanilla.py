@@ -24,9 +24,17 @@ def test_vanilla_generate_returns_a_copy() -> None:
     assert torch.equal(data, torch.zeros(2, 3))
 
 
-@pytest.mark.parametrize("size", [(4, 4), (3, 5), (3,), (3, 4, 1)])
-def test_vanilla_generate_incorrect_size(size: tuple[int, ...]) -> None:
-    with pytest.raises(ValueError, match=r"Incorrect size"):
+@pytest.mark.parametrize(
+    ("size", "match"),
+    [
+        ((4, 4), "Incorrect size"),
+        ((3, 5), "Incorrect size"),
+        ((3,), "at least 2"),
+        ((3, 4, 1), "at most 2"),
+    ],
+)
+def test_vanilla_generate_incorrect_size(size: tuple[int, ...], match: str) -> None:
+    with pytest.raises(ValueError, match=match):
         Vanilla(torch.zeros(3, 4)).generate(size)
 
 

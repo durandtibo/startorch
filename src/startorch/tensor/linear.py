@@ -6,8 +6,9 @@ __all__ = ["Linear"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.generator import Generator, generate_tensor
 from startorch.core.rng import split
-from startorch.tensor.base import TensorGenerator, resolve_parameter
+from startorch.tensor.base import resolve_parameter
 from startorch.utils.tensor import linear
 
 if TYPE_CHECKING:
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Linear(TensorGenerator):
+class Linear(Generator):
     r"""Implement a tensor generator that computes ``slope * value +
     intercept`` elementwise.
 
@@ -47,17 +48,19 @@ class Linear(TensorGenerator):
 
     def __init__(
         self,
-        value: TensorGenerator | dict | float,
-        slope: TensorGenerator | dict | float,
-        intercept: TensorGenerator | dict | float,
+        value: Generator | dict | float,
+        slope: Generator | dict | float,
+        intercept: Generator | dict | float,
     ) -> None:
         super().__init__()
-        self._value = TensorGenerator.resolve(value)
+        self._value = Generator.resolve_tensor(value)
         self._slope = resolve_parameter(slope, "slope")
         self._intercept = resolve_parameter(intercept, "intercept")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         streams = split(rng, ["value", "slope", "intercept"])
-        value = self._value.generate(size, rng=streams["value"])
-        slope = self._slope.generate(size, rng=streams["slope"])
-        return linear(value, slope, self._intercept.generate(size, rng=streams["intercept"]))
+        value = generate_tensor(self._value, size, rng=streams["value"])
+        slope = generate_tensor(self._slope, size, rng=streams["slope"])
+        return linear(
+            value, slope, generate_tensor(self._intercept, size, rng=streams["intercept"])
+        )

@@ -6,10 +6,11 @@ from coola.validation import validate_not_empty
 
 __all__ = ["Choice"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
+from startorch.core.generator import Generator, generate_batch
 from startorch.core.rng import split
-from startorch.example.base import ExampleGenerator
+from startorch.utils.keys import find_common_keys
 from startorch.utils.mixture import combine_rows, sample_rows, to_probabilities
 from startorch.utils.tensor import to_data_tensor
 
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Choice(ExampleGenerator):
+class Choice(Generator):
     r"""Implement an example generator that draws one generator per
     example (dimension 0).
 
@@ -42,8 +43,7 @@ class Choice(ExampleGenerator):
         ValueError: if there is no generator, the weights are not valid,
             the size is empty or the generators create different trailing
             shapes.
-        KeyError: at generation, if the generators create different
-            keys.
+        KeyError: if the generators create different keys.
 
     Example usage:
 
@@ -57,17 +57,18 @@ class Choice(ExampleGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 1
+    min_ndim = 1
 
     def __init__(
         self,
-        generators: Sequence[ExampleGenerator | dict],
+        generators: Sequence[Generator | dict],
         *,
         weights: Sequence[float] | torch.Tensor | None = None,
     ) -> None:
         super().__init__()
         validate_not_empty(generators, name="generators")
-        self._generators = tuple(ExampleGenerator.resolve(generator) for generator in generators)
+        self._generators = tuple(Generator.resolve_batch(generator) for generator in generators)
+        self.keys = find_common_keys([generator.keys or () for generator in self._generators])
         self._weights = None if weights is None else to_data_tensor(weights).clone()
         self._probabilities = to_probabilities(self._weights, len(self._generators))
 
@@ -80,11 +81,7 @@ class Choice(ExampleGenerator):
         streams = split(rng, ["index", *(str(i) for i in range(len(self._generators)))])
         rows = sample_rows(self._probabilities, size[0], rng=streams["index"])
         pieces = [
-            generator.generate((index.numel(), *size[1:]), rng=streams[str(i)])
+            generate_batch(generator, (index.numel(), *size[1:]), rng=streams[str(i)])
             for i, (generator, index) in enumerate(zip(self._generators, rows, strict=True))
         ]
-        keys = pieces[0].keys()
-        if any(piece.keys() != keys for piece in pieces):
-            msg = f"The generators have different keys: {[sorted(p.keys()) for p in pieces]}"
-            raise KeyError(msg)
-        return {key: combine_rows(rows, [piece[key] for piece in pieces]) for key in keys}
+        return {key: combine_rows(rows, [piece[key] for piece in pieces]) for key in pieces[0]}
