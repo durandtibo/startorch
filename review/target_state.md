@@ -235,6 +235,7 @@ names, so a new family does not grow a flat list (F7).
 
 The `@override` decorators are removed, and the package keeps Python 3.11. The decorator does
 nothing at run time; without it, a type checker no longer reports a method that stops overriding one.
+`ruff` allows unused parameters only in marked methods, so they are named in a `del` statement.
 The abstract methods still fail at construction if a class does not implement them.
 `typing-extensions` leaves `pyproject.toml`, `uv.lock` and the dependency table of the README. An
 install does not get smaller, because `torch` depends on it: the gain is one version range less to
@@ -306,7 +307,7 @@ One branch and one pull request per step, stacked. Each step updates its tests a
 | 7    | `refactor/declare-law-domains`     | Section 3.5.                                                                                  | F6          |     |
 | 8    | `refactor/split-example-packages`  | Dataset families.                                                                             | F7          |     |
 | 9    | `docs/update-properties`           | Properties of section 1, guides, README, notebooks.                                           |             |     |
-| 10   | `chore/remove-typing-extensions`   | Section 3.7.                                                                                  | F13         |     |
+| 10   | `chore/remove-typing-extensions`   | Section 3.7.                                                                                  | F13         | #1145 |
 
 Steps 1 and 10 stand alone and are worth doing even if the redesign is not accepted. Step 2 does
 not depend on the refactors and gives the largest gain for the smallest change.
@@ -329,7 +330,7 @@ found by walking the packages, so a new class cannot miss it:
 
 ## 9. Decisions for the maintainers
 
-The design assumes each recommendation.
+The design assumes each recommendation. D8 is decided.
 
 | #   | Decision                              | Recommendation                                                                                                 | Alternative and its cost                                                          |
 | --- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -340,7 +341,7 @@ The design assumes each recommendation.
 | D5  | Non-stationary processes              | **Raise.**                                                                                                     | A `max_abs_value` clamp, as `AutoRegressive`: silently another process.           |
 | D6  | `sequence.AutoRegressive` and `Arma`  | **Keep both** for now: the first draws its coefficients for each row.                                          | One class with generator coefficients: needs a design of the warm-up.             |
 | D7  | `sequence.Cache` (pull request 1043)  | **Decline.** It is stateful and ignores `rng`.                                                                 | Exceptions to "Pure" and "Reproducible".                                          |
-| D8  | `override` without `typing-extensions` | **Remove the decorators** and keep Python 3.11.                                                              | Require Python 3.12 and use `typing.override`: keeps the check, drops 3.11.       |
+| D8  | `override` without `typing-extensions` | **Decided:** remove the decorators and keep Python 3.11.                                                              | Require Python 3.12 and use `typing.override`: keeps the check, drops 3.11.       |
 
 ## 10. Not covered
 
