@@ -285,7 +285,7 @@ One branch and one pull request per step, stacked. Each step updates its tests a
 | 1    | `bugfix/fix-composition-results`   | Mask of `Periodic`, stationarity, construction on any device, standard JSON.                 | F9 - F12    | #1147 |
 | 2    | `feat/add-random-streams`          | `split`, used by every composite. New golden values.                                          | F1          | #1148 |
 | 3    | `refactor/add-core-package`        | `core`: `Component`, `Generator` with `keys` and `ndim` bounds; remove the three bases.       | F2, F8      | #1150 |
-| 4    | `refactor/unify-ops`               | `op` package; remove mechanisms, tensor transformers, the two dictionaries, `Combine`.        | F4, F5      |     |
+| 4    | `refactor/unify-ops`               | `op` package; remove mechanisms, tensor transformers, the two dictionaries, `Combine`.        | F4, F5      | #1151 |
 | 5    | `refactor/unify-combinators`       | `compose` package.                                                                            | F3          |     |
 | 6    | `feat/add-graph-generator`         | `Graph` replaces `Fields` and `DAG`.                                                          | F5          |     |
 | 7    | `refactor/declare-law-domains`     | Section 3.5.                                                                                  | F6          |     |
