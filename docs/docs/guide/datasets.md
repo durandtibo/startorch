@@ -1,0 +1,72 @@
+# Datasets
+
+## Ready-made datasets
+
+The datasets are models, in `startorch.datasets.tabular`, `startorch.datasets.sequence` and
+`startorch.datasets.timeseries`, so they can be sampled and queried like any model. A dataset with
+random weights requires a `seed`.
+
+```pycon
+>>> from startorch.datasets.sequence import Copy
+>>> from startorch.datasets.tabular import LinearRegression
+>>> from startorch.datasets.timeseries import Lorenz
+>>> sorted(LinearRegression(weights=[1.0, 2.0]).sample(4, rng=1))
+['feature', 'target']
+>>> sorted(Copy().sample(4, length=10, rng=1))
+['input', 'target']
+>>> sorted(Lorenz().sample(2, length=20, rng=1))
+['value']
+
+```
+
+## Reading examples by index
+
+`Dataset` samples blocks of examples on demand. An example only depends on the model, the lengths,
+the block size, the seed, the split and its index.
+
+```pycon
+>>> from torch.utils.data import DataLoader
+>>> from startorch.data import BlockSampler, Dataset
+>>> train = Dataset(LinearRegression(weights=[1.0]), num_examples=1000, seed=1)
+>>> test = Dataset(LinearRegression(weights=[1.0]), num_examples=100, seed=1, split="test")
+>>> loader = DataLoader(train, batch_size=100, sampler=BlockSampler(train))
+>>> len(loader)
+10
+
+```
+
+`write_shards` saves a dataset in files with its configuration.
+
+## Endless streams
+
+`IterableDataset` gives batches without end. The processes and the workers never give the same
+batches. It has no state: to resume, give the number of batches already read by each worker as
+`start`.
+
+```pycon
+>>> from startorch.data import IterableDataset
+>>> stream = IterableDataset(LinearRegression(weights=[1.0]), batch_size=32, seed=1)
+>>> loader = DataLoader(stream, batch_size=None)
+>>> next(iter(loader))["feature"].shape
+torch.Size([32, 1])
+
+```
+
+## Recipes
+
+A configuration is plain data, and `sample_recipe` replaces its random values, to make many
+variants of a dataset.
+
+```pycon
+>>> from startorch import Model
+>>> from startorch.core import sample_recipe
+>>> template = {
+...     "_target_": "startorch.datasets.tabular.Friedman1Regression",
+...     "feature_size": {"_sample_": "int", "low": 5, "high": 20},
+...     "noise_std": {"_sample_": "log_uniform", "low": 0.01, "high": 1.0},
+... }
+>>> config = sample_recipe(template, rng=3)
+>>> Model.resolve(config).sample(8, rng=1)["target"].shape
+torch.Size([8])
+
+```
