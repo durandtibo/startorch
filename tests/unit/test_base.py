@@ -401,6 +401,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "MLP": {"in_size": 2, "hidden_size": 2, "out_size": 2},
     "Lookup": {"table": [[1.0]]},
     "VectorAutoRegressive": {"coefficients": [[0.5]]},
+    "BlockDataset": {"generator": example.SwissRoll(), "num_examples": 1},
     "Markov": {"transition": torch.ones(3, 3)},
     "MissingValues": {"rate": 0.5},
     "Outliers": {"rate": 0.5, "scale": 2.0},

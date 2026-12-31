@@ -1,0 +1,155 @@
+from __future__ import annotations
+
+import pickle
+
+import pytest
+import torch
+from coola.equality import objects_are_equal
+
+from startorch.base import Configurable
+from startorch.data import BlockDataset
+from startorch.data.block import _derive_seed
+from startorch.example import Fields, SwissRoll
+from startorch.tensor import Normal
+
+##################################
+#     Tests for _derive_seed     #
+##################################
+
+
+def test_derive_seed() -> None:
+    # the first 8 bytes of the SHA-256 of "1:2", shifted by one bit
+    assert _derive_seed(1, 2) == 3719260088301377541
+
+
+@pytest.mark.parametrize(("seed", "block_index"), [(1, 3), (2, 2)])
+def test_derive_seed_different(seed: int, block_index: int) -> None:
+    assert _derive_seed(seed, block_index) != _derive_seed(1, 2)
+
+
+##################################
+#     Tests for BlockDataset     #
+##################################
+
+
+def make_dataset(num_examples: int = 10, block_size: int = 4, seed: int = 1) -> BlockDataset:
+    return BlockDataset(
+        Fields({"x": Normal()}), num_examples=num_examples, block_size=block_size, seed=seed
+    )
+
+
+def test_block_dataset_repr() -> None:
+    assert str(make_dataset()).startswith("BlockDataset(")
+
+
+@pytest.mark.parametrize("num_examples", [0, 10])
+def test_block_dataset_len(num_examples: int) -> None:
+    assert len(make_dataset(num_examples)) == num_examples
+
+
+def test_block_dataset_getitem() -> None:
+    dataset = make_dataset()
+    assert objects_are_equal(dataset[6], {"x": dataset.generate_block(1)["x"][2]})
+
+
+def test_block_dataset_getitem_negative() -> None:
+    dataset = make_dataset()
+    assert objects_are_equal(dataset[-1], dataset[9])
+
+
+def test_block_dataset_getitem_does_not_depend_on_order() -> None:
+    dataset = make_dataset()
+    first = dataset[0]
+    dataset[9]
+    assert objects_are_equal(dataset[0], first)
+
+
+def test_block_dataset_getitem_does_not_depend_on_num_examples() -> None:
+    assert objects_are_equal(make_dataset(10)[9], make_dataset(1000)[9])
+
+
+def test_block_dataset_getitem_different_seeds() -> None:
+    assert not make_dataset(seed=1)[0]["x"].equal(make_dataset(seed=2)[0]["x"])
+
+
+def test_block_dataset_getitem_returns_a_copy() -> None:
+    dataset = make_dataset()
+    expected = dataset[0]
+    dataset[0]["x"].add_(1)
+    assert objects_are_equal(dataset[0], expected)
+
+
+def test_block_dataset_iteration() -> None:
+    assert len(list(make_dataset())) == 10
+
+
+@pytest.mark.parametrize("index", [10, -11])
+def test_block_dataset_getitem_out_of_range(index: int) -> None:
+    with pytest.raises(IndexError, match=r"out of range for a dataset of 10 examples"):
+        make_dataset()[index]
+
+
+def test_block_dataset_getitem_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"integer"):
+        make_dataset()[1.5]
+
+
+def test_block_dataset_example_size() -> None:
+    dataset = BlockDataset(Fields({"x": Normal()}), num_examples=3, example_size=(5, 2))
+    assert dataset[0]["x"].shape == (5, 2)
+
+
+def test_block_dataset_pickle_without_cache() -> None:
+    dataset = make_dataset()
+    size = len(pickle.dumps(dataset))
+    dataset[0]
+    assert len(pickle.dumps(dataset)) == size
+
+
+def test_block_dataset_pickle_keeps_data() -> None:
+    dataset = make_dataset()
+    assert objects_are_equal(pickle.loads(pickle.dumps(dataset))[3], dataset[3])  # noqa: S301
+
+
+def test_block_dataset_to_config() -> None:
+    dataset = BlockDataset(SwissRoll(), num_examples=5, block_size=2)
+    assert objects_are_equal(Configurable.resolve(dataset.to_config())[4], dataset[4])
+
+
+def test_block_dataset_generate_block_size() -> None:
+    assert make_dataset().generate_block(2)["x"].shape == (4,)
+
+
+def test_block_dataset_generate_block_does_not_use_global_rng() -> None:
+    dataset = make_dataset()
+    torch.manual_seed(1)
+    first = dataset.generate_block(0)
+    torch.manual_seed(2)
+    assert objects_are_equal(dataset.generate_block(0), first)
+
+
+def test_block_dataset_generate_block_negative() -> None:
+    with pytest.raises(ValueError, match=r"block_index"):
+        make_dataset().generate_block(-1)
+
+
+@pytest.mark.parametrize(("name", "value"), [("num_examples", -1), ("block_size", 0)])
+def test_block_dataset_incorrect_value(name: str, value: int) -> None:
+    with pytest.raises(ValueError, match=name):
+        BlockDataset(SwissRoll(), **{"num_examples": 1, name: value})
+
+
+@pytest.mark.parametrize("name", ["num_examples", "block_size", "seed"])
+def test_block_dataset_incorrect_type(name: str) -> None:
+    with pytest.raises(TypeError, match=name):
+        BlockDataset(SwissRoll(), **{"num_examples": 1, name: 1.5})
+
+
+def test_block_dataset_incorrect_example_size() -> None:
+    with pytest.raises(ValueError, match=r"example_size"):
+        BlockDataset(SwissRoll(), num_examples=1, example_size=(-1,))
+
+
+def test_block_dataset_incorrect_generator() -> None:
+    with pytest.raises(TypeError, match=r"ExampleGenerator"):
+        BlockDataset(Normal(), num_examples=1)
