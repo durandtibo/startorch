@@ -90,7 +90,8 @@ True
 A batch is drawn from one `rng`, so an example depends on the size of its batch.
 `data.BlockDataset` generates fixed blocks, each with a seed derived from `(seed, block_index)`, so
 an example does not depend on the batch size of the loader or on the number of workers. The block
-size and the seed are part of the identity of a dataset.
+size and the seed are part of the identity of a dataset. `data.write_shards(dataset, path)` saves a
+large dataset in several files without holding it in memory.
 
 ```pycon
 >>> from startorch.data import BlockDataset
