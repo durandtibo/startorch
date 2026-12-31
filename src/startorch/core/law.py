@@ -249,9 +249,31 @@ class Law(Expr, ABC):
         return self.draw(
             (context.num_examples, *event, *self.core_shape(variables)),
             parameters,
-            generator=stream.torch(context.device),
+            generator=context.generator(stream),
             device=context.device,
         )
+
+    @override
+    def prepare(
+        self, variables: Mapping[str, Var], *, context: Context, stream: Stream
+    ) -> Callable[[Mapping[str, torch.Tensor]], torch.Tensor]:
+        if not all(isinstance(expr, Constant) for expr in self.inputs.values()):
+            return super().prepare(variables, context=context, stream=stream)
+        # the constant parameters were checked at construction
+        event = self.event_shape(variables)
+        shape = (context.num_examples, *event, *self.core_shape(variables))
+        parameters = [
+            self.cast(
+                self._align(
+                    name,
+                    expr.compute({}, {}, context=context, stream=stream.child(name)),
+                    event,
+                )
+            )
+            for name, expr in self.inputs.items()
+        ]
+        generator = context.generator(stream)
+        return lambda _: self.draw(shape, parameters, generator=generator, device=context.device)
 
     def cast(self, value: torch.Tensor) -> torch.Tensor:
         r"""Convert the value of a parameter to the data type that the law

@@ -63,7 +63,8 @@ class BroadcastOp(Op, ABC):
         self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
     ) -> Any:
         ndim = max(value.ndim for value in values)
-        aligned = torch.broadcast_tensors(*(_insert_dims(value, ndim) for value in values))
+        # ``torch`` broadcasts the values once they have the same number of dimensions
+        aligned = [value if value.ndim == ndim else _insert_dims(value, ndim) for value in values]
         return super().compute_batch(aligned, rng=rng)
 
 

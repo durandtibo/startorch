@@ -287,6 +287,7 @@ source_modules = [
   "startorch.plot",
   "startorch.random",
   "startorch.sequence",
+  "startorch.temporal",
   "startorch.tensor",
   "startorch.utils",
 ]
@@ -306,6 +307,7 @@ forbidden_modules = [
   "startorch.plot",
   "startorch.random",
   "startorch.sequence",
+  "startorch.temporal",
   "startorch.tensor",
   "startorch.testing",
 ]
@@ -319,6 +321,7 @@ layers = [
   "example | plot",
   "compose",
   "sequence",
+  "temporal",
   "tensor | op | laws",
   "core",
   "random",

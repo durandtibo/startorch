@@ -198,9 +198,8 @@ garch = Scan(
 garch.sample(64, length=1000, rng=0)
 ```
 
-- The noise of the laws of a step is drawn **before** the loop, with a time axis, and the step only
-  transforms it. This gives causality, counterfactuals and no stream per step.
-- A law sampled by rejection draws inside the loop from one `torch.Generator` per variable.
+- Each law of a step draws inside the loop from its own `torch.Generator`, which the steps share.
+  This gives causality, counterfactuals and no stream per step.
 - AR, ARMA, GARCH, OU, logistic, Lorenz, VAR, Markov, Hawkes, n-gram and any user state-space model
   become short factories over `Scan`. The public names stay.
 - A recurrence is not faster than a hand-written loop (section 7). `torch.compile` of the step is a
@@ -335,6 +334,11 @@ A 60-line prototype of expressions, a model and a scan **[verified]**:
 | PyTorch broadcasting aligns parameters `(4, 3)` with examples `(4,)` | **no**, it raises: the rule of section 3.3 is needed |
 | Ornstein-Uhlenbeck `(64, 1000)`, scan with noise drawn before        | 8.0 to 8.2 ms                                        |
 | the same, `sequence.OrnsteinUhlenbeck` of `main`                     | 7.4 ms                                               |
+
+Measured on the implementation of `Scan` (step 6), for `(64, 1000)`: Ornstein-Uhlenbeck 19 ms
+against 7.5 ms for `sequence.OrnsteinUhlenbeck`, GARCH 26 ms against 11 ms for `sequence.Garch`. The
+"no slowdown" constraint is **not met** for recurrences; step 7 has to decide whether this is
+acceptable or whether the step has to be compiled.
 
 The prototype does not prototype the schema, `log_prob`, configurations, a law sampled by rejection,
 MPS or CUDA. The expression tree adds overhead in each step, so step 6 has a benchmark gate.

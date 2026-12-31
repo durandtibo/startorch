@@ -268,7 +268,7 @@ def _find_references(expr: Expr) -> list[str]:
     Returns:
         The names, which can be repeated.
     """
-    if isinstance(expr, Ref):
+    if type(expr) is Ref:
         return [expr.name]
     return [name for child in expr.inputs.values() for name in _find_references(child)]
 

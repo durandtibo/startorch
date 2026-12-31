@@ -12,13 +12,13 @@ from coola.validation import validate_int, validate_isinstance, validate_range
 from typing_extensions import override
 
 from startorch.core.component import Component
-from startorch.core.expr import Expr, as_expr, unwrap
+from startorch.core.expr import Expr, as_expr, repeat_over_time, unwrap
 from startorch.core.field import Field
 from startorch.core.stream import Stream
 from startorch.core.var import Var
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     import torch
 
@@ -410,10 +410,30 @@ class Apply(Expr):
     def inputs(self) -> dict[str, Expr]:
         return {str(i): expr for i, expr in enumerate(self._inputs)}
 
-    @property
     @override
-    def over_time(self) -> bool:
-        return self._op.over_time
+    def prepare(
+        self, variables: Mapping[str, Var], *, context: Context, stream: Stream
+    ) -> Callable[[Mapping[str, torch.Tensor]], torch.Tensor]:
+        names = list(self.inputs)
+        rng = context.rng(stream.child("op"))
+        compute_batch, output = self._op.compute_batch, self._output
+        if output is None:
+            return lambda values: compute_batch([values[name] for name in names], rng=rng)
+        return lambda values: compute_batch([values[name] for name in names], rng=rng)[output]
+
+    @override
+    def compute_over_time(
+        self,
+        values: Mapping[str, torch.Tensor],
+        variables: Mapping[str, Var],
+        *,
+        context: Context,
+        stream: Stream,
+    ) -> torch.Tensor:
+        if not self._op.over_time:
+            return super().compute_over_time(values, variables, context=context, stream=stream)
+        aligned = repeat_over_time(values, variables, context)
+        return self.compute(aligned.values, variables, context=context, stream=stream)
 
     @property
     @override
@@ -454,5 +474,5 @@ class Apply(Expr):
         inputs = [values[name] for name in self.inputs]
         if context.mask is not None and self._op.takes_mask and len(inputs) == 1:
             inputs.append(context.mask)
-        output = self._op.compute_batch(inputs, rng=stream.child("op"))
+        output = self._op.compute_batch(inputs, rng=context.rng(stream.child("op")))
         return output if self._output is None else output[self._output]

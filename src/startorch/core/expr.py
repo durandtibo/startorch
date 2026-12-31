@@ -3,12 +3,22 @@ are a reference to a variable or a constant."""
 
 from __future__ import annotations
 
-__all__ = ["OPERATORS", "Constant", "Context", "Expr", "Ref", "as_expr", "check_length", "evaluate"]
+__all__ = [
+    "OPERATORS",
+    "Constant",
+    "Context",
+    "Expr",
+    "Ref",
+    "as_expr",
+    "check_length",
+    "evaluate",
+    "repeat_over_time",
+]
 
 import numbers
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import torch
 from coola.validation import validate_ge, validate_int, validate_isinstance
@@ -41,6 +51,9 @@ class Context:
             time axis.
         mask: The padding mask of shape ``(num_examples, length)``, or
             ``None`` if all the sequences have the same length.
+        generators: In a loop over time, the generator of each stream,
+            which the steps share so each step draws new values, or
+            ``None`` outside a loop.
 
     Example usage:
 
@@ -50,7 +63,7 @@ class Context:
     >>> from startorch.core import Stream
     >>> from startorch.core.expr import Context
     >>> Context(num_examples=2, device=torch.device("cpu"), stream=Stream(1))
-    Context(num_examples=2, device=device(type='cpu'), stream=Stream(seed=1, path=()), length=None, mask=None)
+    Context(num_examples=2, ...)
 
     ```
     """
@@ -60,6 +73,60 @@ class Context:
     stream: Stream
     length: int | None = None
     mask: torch.Tensor | None = None
+    generators: dict[Stream, torch.Generator] | None = None
+
+    def rng(self, stream: Stream) -> torch.Generator | Stream:
+        r"""Get the source of randomness of a stream.
+
+        Args:
+            stream: The stream.
+
+        Returns:
+            The stream, or in a loop over time the generator of the
+                stream, which keeps its state between the steps.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch.core import Stream
+        >>> from startorch.core.expr import Context
+        >>> Context(2, torch.device("cpu"), Stream(1)).rng(Stream(1))
+        Stream(seed=1, path=())
+
+        ```
+        """
+        if self.generators is None:
+            return stream
+        if stream not in self.generators:
+            self.generators[stream] = stream.torch(self.device)
+        return self.generators[stream]
+
+    def generator(self, stream: Stream) -> torch.Generator:
+        r"""Get the random number generator of a stream.
+
+        Args:
+            stream: The stream.
+
+        Returns:
+            The generator, on the device of the call.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch.core import Stream
+        >>> from startorch.core.expr import Context
+        >>> context = Context(2, torch.device("cpu"), Stream(1))
+        >>> context.generator(Stream(1)).initial_seed()
+        289725068058742651
+
+        ```
+        """
+        rng = self.rng(stream)
+        return rng if isinstance(rng, torch.Generator) else rng.torch(self.device)
 
 
 class Expr(Component, ABC):
@@ -138,13 +205,6 @@ class Expr(Component, ABC):
         return None
 
     @property
-    def over_time(self) -> bool:
-        r"""``True`` if the expression combines the time steps, so it
-        needs the time axis. The other expressions compute each step on
-        its own: ``compute`` receives the steps as examples."""
-        return False
-
-    @property
     def inputs(self) -> dict[str, Expr]:
         r"""The expressions that this expression reads, by argument
         name."""
@@ -188,6 +248,67 @@ class Expr(Component, ABC):
             A new tensor of shape ``(context.num_examples, *event)``, on
                 ``context.device``.
         """
+
+    def prepare(
+        self, variables: Mapping[str, Var], *, context: Context, stream: Stream
+    ) -> Callable[[Mapping[str, torch.Tensor]], torch.Tensor]:
+        r"""Make the function that computes the values, to call it many
+        times, see ``compile_tree``.
+
+        A child class overrides this method to do once the work that does
+        not depend on the values.
+
+        Args:
+            variables: The description of each input.
+            context: The context of the calls.
+            stream: The random stream of the expression.
+
+        Returns:
+            A function of the values of the inputs that gives the values
+                of ``compute``.
+        """
+        return lambda values: self.compute(values, variables, context=context, stream=stream)
+
+    def compute_over_time(
+        self,
+        values: Mapping[str, torch.Tensor],
+        variables: Mapping[str, Var],
+        *,
+        context: Context,
+        stream: Stream,
+    ) -> torch.Tensor:
+        r"""Compute the values of an expression with a time axis.
+
+        By default the inputs without time axis are repeated over time and
+        the steps are computed as examples with ``compute``, so no
+        expression has to handle time. An expression that combines the
+        time steps overrides this method.
+
+        Args:
+            values: The value of each input, by argument name.
+            variables: The description of each input.
+            context: The context of the call, with a ``length``.
+            stream: The random stream of the expression.
+
+        Returns:
+            A new tensor of shape ``(num_examples, length, *event)``.
+
+        Raises:
+            ValueError: if the context has no length.
+        """
+        aligned = repeat_over_time(values, variables, context)
+        num_examples, length = context.num_examples, aligned.length
+        num_steps = num_examples * length
+        output = self.compute(
+            {
+                name: value.reshape(num_steps, *value.shape[2:])
+                for name, value in aligned.values.items()
+            },
+            variables,
+            context=replace(context, num_examples=num_steps, length=None, mask=None),
+            stream=stream,
+        )
+        return output.reshape(num_examples, length, *output.shape[1:])
 
     def sample(
         self,
@@ -302,6 +423,11 @@ class Ref(Expr):
     @property
     def name(self) -> str:
         r"""The name of the variable."""
+        return self._name
+
+    @property
+    def key(self) -> str:
+        r"""The key of the value that the expression reads."""
         return self._name
 
     @override
@@ -439,7 +565,8 @@ def unwrap(value: Any) -> Any:
 
     ```
     """
-    if isinstance(value, Ref):
+    # a child class of ``Ref`` reads another value, so it keeps its class
+    if type(value) is Ref:
         return value.name
     if isinstance(value, Constant):
         return value._value
@@ -478,7 +605,7 @@ def make_context(
 
     >>> from startorch.core.expr import make_context
     >>> make_context(2, rng=1, device="cpu")
-    Context(num_examples=2, device=device(type='cpu'), stream=Stream(seed=1, path=()), length=None, mask=None)
+    Context(num_examples=2, device=device(type='cpu'), stream=Stream(seed=1, path=()), length=None, mask=None, generators=None)
 
     ```
     """
@@ -528,8 +655,8 @@ def infer_tree(expr: Expr, env: Mapping[str, Var]) -> dict[int, Var]:
 
     def visit(node: Expr) -> Var:
         r"""Describe an expression after its inputs."""
-        if isinstance(node, Ref) and node.name in env:
-            var = env[node.name]
+        if isinstance(node, Ref) and node.key in env:
+            var = env[node.key]
         else:
             inputs = {name: visit(child) for name, child in node.inputs.items()}
             var = node.infer(inputs)
@@ -594,7 +721,7 @@ def evaluate(
     """
     var = variables[id(expr)]
     if isinstance(expr, Ref):
-        return env[expr.name], var
+        return env[expr.key], var
     if expr.stream_key is not None:
         stream = context.stream.child("outputs").child(expr.stream_key)
     values, inputs = {}, {}
@@ -603,7 +730,7 @@ def evaluate(
             child, env, variables, context=context, stream=stream.child(name)
         )
     if var.time:
-        value = _compute_over_time(expr, values, inputs, context=context, stream=stream)
+        value = expr.compute_over_time(values, inputs, context=context, stream=stream)
     else:
         value = expr.compute(values, inputs, context=context, stream=stream)
     _check_value(value, var, context, expr)
@@ -652,31 +779,59 @@ def check_length(length: int | None, time: bool) -> None:
         raise ValueError(msg)
 
 
-def _compute_over_time(
-    expr: Expr,
-    values: Mapping[str, torch.Tensor],
-    variables: Mapping[str, Var],
-    *,
-    context: Context,
-    stream: Stream,
-) -> torch.Tensor:
-    r"""Compute the values of an expression with a time axis.
-
-    The inputs without time axis are repeated over time. Then, unless
-    the expression combines the time steps, the steps are computed as
-    examples, so no expression has to handle time.
+class Aligned(NamedTuple):
+    r"""Describe the values of inputs aligned on the time axis.
 
     Args:
-        expr: The expression.
+        values: The value of each input, of shape
+            ``(num_examples, length, *event)``.
+        length: The number of time steps.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.expr import Aligned
+    >>> Aligned({}, 3).length
+    3
+
+    ```
+    """
+
+    values: dict[str, torch.Tensor]
+    length: int
+
+
+def repeat_over_time(
+    values: Mapping[str, torch.Tensor], variables: Mapping[str, Var], context: Context
+) -> Aligned:
+    r"""Repeat over time the values that have no time axis.
+
+    Args:
         values: The value of each input.
         variables: The description of each input.
         context: The context of the call.
-        stream: The random stream of the expression.
 
     Returns:
-        A tensor of shape ``(num_examples, length, *event)``.
+        The aligned values and the length.
+
+    Raises:
+        ValueError: if the context has no length.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core import Stream, Var
+    >>> from startorch.core.expr import Context, repeat_over_time
+    >>> context = Context(1, torch.device("cpu"), Stream(1), length=2)
+    >>> repeat_over_time({"a": torch.tensor([3])}, {"a": Var("int")}, context).values
+    {'a': tensor([[3, 3]])}
+
+    ```
     """
-    num_examples, length = context.num_examples, context.length
+    length = context.length
     if length is None:
         msg = "`length` is required: a value has a time axis"
         raise ValueError(msg)
@@ -684,20 +839,75 @@ def _compute_over_time(
         name: (
             value
             if variables[name].time
-            else value.unsqueeze(1).expand(num_examples, length, *value.shape[1:])
+            else value.unsqueeze(1).expand(value.shape[0], length, *value.shape[1:])
         )
         for name, value in values.items()
     }
-    if expr.over_time:
-        return expr.compute(aligned, variables, context=context, stream=stream)
-    num_steps = num_examples * length
-    output = expr.compute(
-        {name: value.reshape(num_steps, *value.shape[2:]) for name, value in aligned.items()},
-        variables,
-        context=replace(context, num_examples=num_steps, length=None, mask=None),
-        stream=stream,
-    )
-    return output.reshape(num_examples, length, *output.shape[1:])
+    return Aligned(aligned, length)
+
+
+def compile_tree(
+    expr: Expr, variables: Mapping[int, Var], *, context: Context, stream: Stream
+) -> Callable[[Mapping[str, torch.Tensor]], torch.Tensor]:
+    r"""Make a function that computes a tree of expressions, to compute it
+    many times, as in the loop of a recurrence.
+
+    The values are the ones of ``evaluate``, but the streams of the
+    expressions are made once, a constant is computed once and the
+    values are not checked.
+
+    Args:
+        expr: The root of the tree. It has no time axis.
+        variables: The description of each expression, from
+            ``infer_tree``.
+        context: The context of the calls.
+        stream: The random stream of the root, see ``evaluate``.
+
+    Returns:
+        A function that takes the values of the variables that a ``Ref``
+            can read, and returns the value of the tree. The value must
+            not be modified.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core import Ref, Stream, Var
+    >>> from startorch.core.expr import Context, compile_tree, infer_tree
+    >>> expr = Ref("x") * 2
+    >>> function = compile_tree(
+    ...     expr,
+    ...     infer_tree(expr, {"x": Var("float")}),
+    ...     context=Context(1, torch.device("cpu"), Stream(1)),
+    ...     stream=Stream(1),
+    ... )
+    >>> function({"x": torch.tensor([3.0])})
+    tensor([6.])
+
+    ```
+    """
+    if isinstance(expr, Ref):
+        key = expr.key
+        return lambda env: env[key]
+    if expr.stream_key is not None:
+        stream = context.stream.child("outputs").child(expr.stream_key)
+    children = {
+        name: compile_tree(child, variables, context=context, stream=stream.child(name))
+        for name, child in expr.inputs.items()
+    }
+    inputs = {name: variables[id(child)] for name, child in expr.inputs.items()}
+    if isinstance(expr, Constant):
+        constant = expr.compute({}, inputs, context=context, stream=stream)
+        return lambda _: constant
+
+    compute = expr.prepare(inputs, context=context, stream=stream)
+
+    def function(env: Mapping[str, torch.Tensor]) -> torch.Tensor:
+        r"""Compute the value of the tree."""
+        return compute({name: child(env) for name, child in children.items()})
+
+    return function
 
 
 def _check_value(value: torch.Tensor, var: Var, context: Context, expr: Expr) -> None:
