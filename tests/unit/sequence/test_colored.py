@@ -61,3 +61,7 @@ def test_colored_noise_generate_brown_is_smoother_than_white() -> None:
 def test_colored_noise_incorrect_exponent() -> None:
     with pytest.raises(ValueError, match=r"exponent"):
         ColoredNoise(exponent=math.inf)
+
+
+def test_colored_noise_generate_single_step_is_zero() -> None:
+    assert ColoredNoise().generate((3, 1)).equal(torch.zeros(3, 1))

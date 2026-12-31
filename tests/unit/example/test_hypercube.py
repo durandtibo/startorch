@@ -150,3 +150,9 @@ def test_hypercube_classification_no_noise_by_default() -> None:
     data = HypercubeClassification(num_classes=3, feature_size=4).generate((10,))
     one_hot = torch.nn.functional.one_hot(data[ct.TARGET], num_classes=4)
     assert objects_are_equal(data[ct.FEATURE], one_hot.float())
+
+
+def test_hypercube_classification_generate_vertices_without_noise() -> None:
+    generator = HypercubeClassification(num_classes=4, feature_size=6)
+    data = generator.generate((64,), rng=make_torch_generator(1))
+    assert data[ct.FEATURE].equal(torch.nn.functional.one_hot(data[ct.TARGET], 6).float())

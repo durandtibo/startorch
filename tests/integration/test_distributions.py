@@ -10,7 +10,9 @@ import torch
 from coola.random import make_torch_generator
 
 from startorch.random import (
+    bernoulli,
     beta,
+    binomial,
     cauchy,
     dirichlet,
     exponential,
@@ -23,6 +25,7 @@ from startorch.random import (
     negative_binomial,
     normal,
     pareto,
+    poisson,
     student_t,
     weibull,
 )
@@ -223,3 +226,22 @@ def test_low_rank_covariance() -> None:
     # factor @ factor.T + noise_std^2 I
     expected = torch.tensor([[1.25, 2.0], [2.0, 4.25]])
     assert torch.allclose(torch.cov(values.T), expected, rtol=0.03)
+
+
+def test_poisson_mean_and_variance() -> None:
+    values = poisson(torch.full((100000,), 4.0), rng=make_torch_generator(1))
+    assert values.mean().item() == pytest.approx(4.0, rel=0.02)
+    assert values.var().item() == pytest.approx(4.0, rel=0.03)
+
+
+def test_bernoulli_mean() -> None:
+    values = bernoulli(torch.full((100000,), 0.3), rng=make_torch_generator(1))
+    assert values.mean().item() == pytest.approx(0.3, rel=0.02)
+
+
+def test_binomial_mean_and_variance() -> None:
+    values = binomial(
+        torch.full((100000,), 10.0), torch.full((100000,), 0.3), rng=make_torch_generator(1)
+    )
+    assert values.mean().item() == pytest.approx(3.0, rel=0.02)
+    assert values.var().item() == pytest.approx(2.1, rel=0.03)
