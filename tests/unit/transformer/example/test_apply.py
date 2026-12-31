@@ -37,3 +37,22 @@ def test_apply_transform_existing_output() -> None:
 def test_apply_incorrect_exist_ok() -> None:
     with pytest.raises(TypeError, match=r"exist_ok must be"):
         Apply(transformer=Unary("abs"), input_key="a", output_key="b", exist_ok="no")
+
+
+def test_apply_out_keys() -> None:
+    assert Apply(Unary("abs"), input_key="a", output_key="b").out_keys(("a",)) == ("a", "b")
+
+
+def test_apply_out_keys_missing_input() -> None:
+    with pytest.raises(KeyError, match=r"Missing key: a"):
+        Apply(Unary("abs"), input_key="a", output_key="b").out_keys(("c",))
+
+
+def test_apply_out_keys_existing_output() -> None:
+    with pytest.raises(KeyError, match=r"already exists"):
+        Apply(Unary("abs"), input_key="a", output_key="a").out_keys(("a",))
+
+
+def test_apply_out_keys_existing_output_exist_ok() -> None:
+    transformer = Apply(Unary("abs"), input_key="a", output_key="a", exist_ok=True)
+    assert transformer.out_keys(("a",)) == ("a",)

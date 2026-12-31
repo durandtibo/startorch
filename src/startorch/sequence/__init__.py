@@ -21,14 +21,12 @@ __all__ = [
     "OrnsteinUhlenbeck",
     "Periodic",
     "PoissonProcess",
-    "SequenceGenerator",
     "Sort",
     "Wiener",
 ]
 
 from startorch.sequence.ar import AutoRegressive
 from startorch.sequence.arma import Arma
-from startorch.sequence.base import SequenceGenerator
 from startorch.sequence.chaos import LogisticMap
 from startorch.sequence.colored import ColoredNoise
 from startorch.sequence.constant import Constant

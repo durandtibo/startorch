@@ -278,7 +278,6 @@ include_external_packages = false
 name = "Library code must not import the testing helpers"
 type = "forbidden"
 source_modules = [
-  "startorch.base",
   "startorch.core",
   "startorch.data",
   "startorch.example",
@@ -296,24 +295,6 @@ forbidden_modules = ["startorch.testing"]
 name = "Utils must not import other startorch packages"
 type = "forbidden"
 source_modules = ["startorch.utils"]
-forbidden_modules = [
-  "startorch.base",
-  "startorch.core",
-  "startorch.data",
-  "startorch.example",
-  "startorch.mechanism",
-  "startorch.plot",
-  "startorch.random",
-  "startorch.sequence",
-  "startorch.tensor",
-  "startorch.transformer",
-  "startorch.testing",
-]
-
-[[tool.importlinter.contracts]]
-name = "Base must only import the utils"
-type = "forbidden"
-source_modules = ["startorch.base"]
 forbidden_modules = [
   "startorch.core",
   "startorch.data",
@@ -338,13 +319,8 @@ layers = [
   "tensor",
   "mechanism | transformer",
   "core",
-  "base | random",
+  "random",
   "utils",
-]
-# ``transformer.example`` works on batches, so some of its transformers take a tensor generator.
-# The contract below keeps the graph acyclic.
-ignored_imports = [
-  "startorch.transformer.example.noise -> startorch.tensor.base",
 ]
 
 [[tool.importlinter.contracts]]

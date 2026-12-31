@@ -7,11 +7,11 @@ from coola.validation import validate_isinstance
 __all__ = ["Remove", "Select"]
 
 from abc import ABC
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from typing_extensions import override
 
-from startorch.transformer.example.base import ExampleTransformer
+from startorch.core.transformer import Transformer
 from startorch.utils.keys import validate_keys
 
 if TYPE_CHECKING:
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     import torch
 
 
-class _KeyTransformer(ExampleTransformer, ABC):
+class _KeyTransformer(Transformer, ABC):
     r"""Define the base class of the transformers that work on a set of
     keys.
 
@@ -43,7 +43,7 @@ class _KeyTransformer(ExampleTransformer, ABC):
         validate_isinstance(missing_ok, bool, name="missing_ok")
         self._missing_ok = missing_ok
 
-    def _check_keys(self, data: dict[str, torch.Tensor]) -> None:
+    def _check_keys(self, data: dict[str, Any]) -> None:
         r"""Check that the keys exist, unless they can be missing.
 
         Args:
@@ -91,6 +91,21 @@ class Select(_KeyTransformer):
         self._check_keys(data)
         return {key: data[key] for key in self._keys if key in data}
 
+    def out_keys(self, keys: tuple[str, ...]) -> tuple[str, ...]:
+        r"""Get the keys of the output for the keys of the input.
+
+        Args:
+            keys: The keys of the input batch.
+
+        Returns:
+            The keys of the output batch.
+
+        Raises:
+            KeyError: if ``keys`` are not valid for the transformer.
+        """
+        self._check_keys(dict.fromkeys(keys))
+        return tuple(dict.fromkeys(key for key in self._keys if key in keys))
+
 
 class Remove(_KeyTransformer):
     r"""Implement a transformer that removes some keys.
@@ -125,3 +140,18 @@ class Remove(_KeyTransformer):
     ) -> dict[str, torch.Tensor]:
         self._check_keys(data)
         return {key: value for key, value in data.items() if key not in self._keys}
+
+    def out_keys(self, keys: tuple[str, ...]) -> tuple[str, ...]:
+        r"""Get the keys of the output for the keys of the input.
+
+        Args:
+            keys: The keys of the input batch.
+
+        Returns:
+            The keys of the output batch.
+
+        Raises:
+            KeyError: if ``keys`` are not valid for the transformer.
+        """
+        self._check_keys(dict.fromkeys(keys))
+        return tuple(key for key in keys if key not in self._keys)

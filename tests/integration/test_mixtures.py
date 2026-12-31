@@ -23,10 +23,7 @@ def test_example_choice_stable_dtype() -> None:
     assert dtypes == {torch.float32}
 
 
-@pytest.mark.parametrize("seed", range(20))
-def test_example_choice_different_keys_always_raise(seed: int) -> None:
-    generator = e.Choice(
-        [e.Fields({"a": t.Uniform()}), e.Fields({"b": t.Uniform()})], weights=[1.0, 1e-9]
-    )
+def test_example_choice_different_keys_always_raise() -> None:
+    generators = [e.Fields({"a": t.Uniform()}), e.Fields({"b": t.Uniform()})]
     with pytest.raises(KeyError, match=r"different keys"):
-        generator.generate((2,), rng=make_torch_generator(seed))
+        e.Choice(generators, weights=[1.0, 1e-9])

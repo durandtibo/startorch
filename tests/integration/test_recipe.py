@@ -4,8 +4,7 @@ import pytest
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.core import sample_recipe
-from startorch.example import ExampleGenerator
+from startorch.core import Generator, sample_recipe
 
 ########################################
 #     Integration tests of recipes     #
@@ -36,13 +35,13 @@ TEMPLATE = {
 @pytest.mark.parametrize("seed", range(5))
 def test_sample_recipe_resolve_and_generate(seed: int) -> None:
     config = sample_recipe(TEMPLATE, rng=make_torch_generator(seed))
-    assert len(ExampleGenerator.resolve(config).generate((4,))) > 0
+    assert len(Generator.resolve_batch(config).generate((4,))) > 0
 
 
 @pytest.mark.parametrize("seed", range(5))
 def test_sample_recipe_rebuild_from_to_config(seed: int) -> None:
-    generator = ExampleGenerator.resolve(sample_recipe(TEMPLATE, rng=make_torch_generator(seed)))
-    rebuilt = ExampleGenerator.resolve(generator.to_config())
+    generator = Generator.resolve_batch(sample_recipe(TEMPLATE, rng=make_torch_generator(seed)))
+    rebuilt = Generator.resolve_batch(generator.to_config())
     assert objects_are_equal(
         rebuilt.generate((4,), rng=make_torch_generator(1)),
         generator.generate((4,), rng=make_torch_generator(1)),

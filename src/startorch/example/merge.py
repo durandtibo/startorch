@@ -6,7 +6,7 @@ from coola.validation import validate_not_empty
 
 __all__ = ["Merge"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
 from batchtensor.nested import (
@@ -17,8 +17,9 @@ from batchtensor.nested import (
 )
 
 from startorch import constants as ct
+from startorch.core.generator import Generator, generate_batch
 from startorch.core.rng import split
-from startorch.example.base import ExampleGenerator
+from startorch.utils.keys import find_common_keys, validate_keys
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Merge(ExampleGenerator):
+class Merge(Generator):
     r"""Implement an example generator that merges several time series along
     the sequence dimension, sorted by time, and keeps the first
     ``seq_len`` steps.
@@ -46,8 +47,7 @@ class Merge(ExampleGenerator):
             not have shape ``(batch_size, seq_len)`` or
             ``(batch_size, seq_len, 1)``, or the padding mask is not a
             boolean tensor of shape ``(batch_size, seq_len)``.
-        KeyError: at generation, if the generators create different
-            keys or no time.
+        KeyError: if the generators create different keys or no time.
 
     Example usage:
 
@@ -64,14 +64,14 @@ class Merge(ExampleGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 2
+    min_ndim = 2
 
-    def __init__(
-        self, generators: Sequence[ExampleGenerator | dict], *, time_key: str = ct.TIME
-    ) -> None:
+    def __init__(self, generators: Sequence[Generator | dict], *, time_key: str = ct.TIME) -> None:
         super().__init__()
         validate_not_empty(generators, name="generators")
-        self._generators = tuple(ExampleGenerator.resolve(generator) for generator in generators)
+        self._generators = tuple(Generator.resolve_batch(generator) for generator in generators)
+        self.keys = find_common_keys([generator.keys or () for generator in self._generators])
+        validate_keys(data=dict.fromkeys(self.keys), keys=[time_key])
         self._time_key = time_key
 
     def _generate(
@@ -82,7 +82,7 @@ class Merge(ExampleGenerator):
     ) -> dict[str, torch.Tensor]:
         streams = split(rng, [str(i) for i in range(len(self._generators))])
         batches = [
-            generator.generate(size, rng=streams[str(i)])
+            generate_batch(generator, size, rng=streams[str(i)])
             for i, generator in enumerate(self._generators)
         ]
         data = _merge_by_time(batches, time_key=self._time_key)

@@ -6,8 +6,9 @@ __all__ = ["Gamma"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.generator import Generator
 from startorch.random import gamma
-from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_parameters
+from startorch.tensor.base import resolve_parameter, sample_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Gamma(TensorGenerator):
+class Gamma(Generator):
     r"""Implement a tensor generator that samples values from a Gamma
     distribution.
 
@@ -48,8 +49,8 @@ class Gamma(TensorGenerator):
 
     def __init__(
         self,
-        concentration: TensorGenerator | dict | float = 1.0,
-        rate: TensorGenerator | dict | float = 1.0,
+        concentration: Generator | dict | float = 1.0,
+        rate: Generator | dict | float = 1.0,
     ) -> None:
         super().__init__()
         self._concentration = resolve_parameter(concentration, "concentration", positive=True)

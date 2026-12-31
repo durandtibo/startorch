@@ -32,7 +32,7 @@ def test_change_points_generate_level_changes_at_change_points() -> None:
     assert objects_are_equal((batch["value"].diff(dim=1) != 0).long(), batch["target"][:, 1:])
 
 
-@pytest.mark.parametrize(("size", "match"), [((4,), "at least 2"), ((2, 4, 1), "batch_size")])
+@pytest.mark.parametrize(("size", "match"), [((4,), "at least 2"), ((2, 4, 1), "at most 2")])
 def test_change_points_generate_incorrect_size(size: tuple[int, ...], match: str) -> None:
     with pytest.raises(ValueError, match=match):
         ChangePoints().generate(size)

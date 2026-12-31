@@ -10,14 +10,14 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_finite
 
-from startorch.sequence.base import SequenceGenerator
+from startorch.core.generator import Generator
 from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class ColoredNoise(SequenceGenerator):
+class ColoredNoise(Generator):
     r"""Implement a sequence generator of colored noise, whose power at
     the frequency ``f`` is proportional to ``1 / f ** exponent``.
 
@@ -46,6 +46,8 @@ class ColoredNoise(SequenceGenerator):
 
     ```
     """
+
+    min_ndim = 2
 
     def __init__(self, *, exponent: float = 1.0) -> None:
         super().__init__()

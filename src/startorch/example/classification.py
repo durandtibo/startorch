@@ -76,6 +76,8 @@ class Classification(FlatExampleGenerator):
     ```
     """
 
+    keys = (ct.TARGET, ct.FEATURE)
+
     def __init__(
         self,
         *,

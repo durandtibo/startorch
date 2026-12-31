@@ -38,7 +38,7 @@ def test_key_value_recall_generate_target_is_value_of_query() -> None:
 
 
 @pytest.mark.parametrize(
-    ("size", "match"), [((4,), "at least 2"), ((2, 4), "seq_len >= 5"), ((2, 5, 1), "seq_len")]
+    ("size", "match"), [((4,), "at least 2"), ((2, 4), "seq_len >= 5"), ((2, 5, 1), "at most 2")]
 )
 def test_key_value_recall_generate_incorrect_size(size: tuple[int, ...], match: str) -> None:
     with pytest.raises(ValueError, match=match):

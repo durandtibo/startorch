@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING
 
 import torch
 
+from startorch.core.generator import Generator, generate_tensor
 from startorch.core.rng import split
-from startorch.tensor.base import TensorGenerator
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class _ReduceGenerator(TensorGenerator):
+class _ReduceGenerator(Generator):
     r"""Define the base class of the generators that combine a list of
     operands with one operator, from left to right.
 
@@ -32,7 +32,7 @@ class _ReduceGenerator(TensorGenerator):
 
     def __init__(
         self,
-        operands: Sequence[TensorGenerator],
+        operands: Sequence[Generator],
         op: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
     ) -> None:
         super().__init__()
@@ -41,9 +41,9 @@ class _ReduceGenerator(TensorGenerator):
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         streams = split(rng, [str(i) for i in range(len(self._operands))])
-        output = self._operands[0].generate(size, rng=streams["0"])
+        output = generate_tensor(self._operands[0], size, rng=streams["0"])
         for i, operand in enumerate(self._operands[1:], start=1):
-            output = self._op(output, operand.generate(size, rng=streams[str(i)]))
+            output = self._op(output, generate_tensor(operand, size, rng=streams[str(i)]))
         return output
 
 
@@ -63,7 +63,9 @@ class Add(_ReduceGenerator):
 
     ```pycon
 
-    >>> from startorch.tensor import Add, Full
+    >>> from startorch.core import Full
+
+    >>> from startorch.tensor import Add
     >>> generator = Add([Full(1.0), 2.0])
     >>> generator
     Add(
@@ -79,9 +81,9 @@ class Add(_ReduceGenerator):
     ```
     """
 
-    def __init__(self, terms: Sequence[TensorGenerator | dict | float]) -> None:
+    def __init__(self, terms: Sequence[Generator | dict | float]) -> None:
         validate_not_empty(terms, name="terms")
-        self._terms = tuple(TensorGenerator.resolve(term) for term in terms)
+        self._terms = tuple(Generator.resolve_tensor(term) for term in terms)
         super().__init__(self._terms, operator.add)
 
 
@@ -101,7 +103,8 @@ class Mul(_ReduceGenerator):
 
     ```pycon
 
-    >>> from startorch.tensor import Full, Mul
+    >>> from startorch.core import Full
+    >>> from startorch.tensor import Mul
     >>> generator = Mul([Full(3.0), 2.0])
     >>> generator.generate((2, 3))
     tensor([[6., 6., 6.],
@@ -110,9 +113,9 @@ class Mul(_ReduceGenerator):
     ```
     """
 
-    def __init__(self, factors: Sequence[TensorGenerator | dict | float]) -> None:
+    def __init__(self, factors: Sequence[Generator | dict | float]) -> None:
         validate_not_empty(factors, name="factors")
-        self._factors = tuple(TensorGenerator.resolve(factor) for factor in factors)
+        self._factors = tuple(Generator.resolve_tensor(factor) for factor in factors)
         super().__init__(self._factors, operator.mul)
 
 
@@ -131,7 +134,8 @@ class Sub(_ReduceGenerator):
 
     ```pycon
 
-    >>> from startorch.tensor import Full, Sub
+    >>> from startorch.core import Full
+    >>> from startorch.tensor import Sub
     >>> Sub(Full(3.0), 2.0).generate((2, 3))
     tensor([[1., 1., 1.],
             [1., 1., 1.]])
@@ -141,11 +145,11 @@ class Sub(_ReduceGenerator):
 
     def __init__(
         self,
-        left: TensorGenerator | dict | float,
-        right: TensorGenerator | dict | float,
+        left: Generator | dict | float,
+        right: Generator | dict | float,
     ) -> None:
-        self._left = TensorGenerator.resolve(left)
-        self._right = TensorGenerator.resolve(right)
+        self._left = Generator.resolve_tensor(left)
+        self._right = Generator.resolve_tensor(right)
         super().__init__((self._left, self._right), operator.sub)
 
 
@@ -167,7 +171,9 @@ class Div(_ReduceGenerator):
 
     ```pycon
 
-    >>> from startorch.tensor import Div, Full
+    >>> from startorch.core import Full
+
+    >>> from startorch.tensor import Div
     >>> Div(Full(3.0), 2.0).generate((2, 3))
     tensor([[1.5000, 1.5000, 1.5000],
             [1.5000, 1.5000, 1.5000]])
@@ -177,13 +183,13 @@ class Div(_ReduceGenerator):
 
     def __init__(
         self,
-        left: TensorGenerator | dict | float,
-        right: TensorGenerator | dict | float,
+        left: Generator | dict | float,
+        right: Generator | dict | float,
         *,
         rounding_mode: str | None = None,
     ) -> None:
-        self._left = TensorGenerator.resolve(left)
-        self._right = TensorGenerator.resolve(right)
+        self._left = Generator.resolve_tensor(left)
+        self._right = Generator.resolve_tensor(right)
         validate_in(rounding_mode, (None, "trunc", "floor"), name="rounding_mode")
         self._rounding_mode = rounding_mode
         super().__init__(
@@ -207,7 +213,9 @@ class Fmod(_ReduceGenerator):
 
     ```pycon
 
-    >>> from startorch.tensor import Fmod, Full
+    >>> from startorch.core import Full
+
+    >>> from startorch.tensor import Fmod
     >>> Fmod(Full(5.0), 2.0).generate((2, 3))
     tensor([[1., 1., 1.],
             [1., 1., 1.]])
@@ -217,9 +225,9 @@ class Fmod(_ReduceGenerator):
 
     def __init__(
         self,
-        left: TensorGenerator | dict | float,
-        right: TensorGenerator | dict | float,
+        left: Generator | dict | float,
+        right: Generator | dict | float,
     ) -> None:
-        self._left = TensorGenerator.resolve(left)
-        self._right = TensorGenerator.resolve(right)
+        self._left = Generator.resolve_tensor(left)
+        self._right = Generator.resolve_tensor(right)
         super().__init__((self._left, self._right), torch.fmod)

@@ -50,6 +50,8 @@ class Interactions(FlatExampleGenerator):
     ```
     """
 
+    keys = (ct.USER, ct.ITEM, ct.TARGET)
+
     def __init__(
         self,
         *,

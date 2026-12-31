@@ -315,7 +315,9 @@ def validate_same_shape(**tensors: torch.Tensor) -> None:
         raise ValueError(msg)
 
 
-def validate_size(size: object, *, min_ndim: int = 0, name: str = "size") -> tuple[int, ...]:
+def validate_size(
+    size: object, *, min_ndim: int = 0, max_ndim: int | None = None, name: str = "size"
+) -> tuple[int, ...]:
     r"""Check the shape of a tensor and return it as a tuple.
 
     A dimension of length 0 is valid.
@@ -324,6 +326,7 @@ def validate_size(size: object, *, min_ndim: int = 0, name: str = "size") -> tup
         size: The shape: a ``tuple``, a ``list`` or a ``torch.Size`` of
             non-negative integers (Python or NumPy).
         min_ndim: The minimum number of dimensions.
+        max_ndim: The maximum number of dimensions, or ``None``.
         name: The variable name.
 
     Returns:
@@ -333,7 +336,7 @@ def validate_size(size: object, *, min_ndim: int = 0, name: str = "size") -> tup
         TypeError: if ``size`` is not a tuple or a list, or if a
             dimension is not an integer (a ``bool`` is not).
         ValueError: if a dimension is negative or ``size`` has less
-            than ``min_ndim`` dimensions.
+            than ``min_ndim`` or more than ``max_ndim`` dimensions.
 
     Example usage:
 
@@ -357,6 +360,9 @@ def validate_size(size: object, *, min_ndim: int = 0, name: str = "size") -> tup
             raise ValueError(msg)
     if len(size) < min_ndim:
         msg = f"`{name}` has to have at least {min_ndim} dimension(s) (received {tuple(size)})"
+        raise ValueError(msg)
+    if max_ndim is not None and len(size) > max_ndim:
+        msg = f"`{name}` has to have at most {max_ndim} dimension(s) (received {tuple(size)})"
         raise ValueError(msg)
     return tuple(int(dim) for dim in size)
 

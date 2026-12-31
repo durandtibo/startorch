@@ -1,26 +1,23 @@
-r"""Contain the base class of the tensor generators and the constant
-generator."""
+r"""Contain the helpers of the tensor generators: the base class of the
+truncated laws, and the functions that resolve and sample their
+parameters."""
 
 from __future__ import annotations
 
 import math
-import numbers
 
+from startorch.core.generator import Full, Generator, generate_tensor
 from startorch.core.rng import split
 from startorch.utils.validation import (
-    resolve_dtype,
     validate_all_finite,
     validate_integer,
     validate_ordered,
     validate_positive,
     validate_probability,
-    validate_size,
 )
 
 __all__ = [
     "BoundedGenerator",
-    "Full",
-    "TensorGenerator",
     "resolve_bounds",
     "resolve_data",
     "resolve_int",
@@ -31,14 +28,10 @@ __all__ = [
     "sample_parameters",
 ]
 
-from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Any, ClassVar, Self, overload
+from typing import TYPE_CHECKING, ClassVar, overload
 
 import torch
-from coola.validation import validate_isinstance
 
-from startorch.base import Configurable
-from startorch.utils.device import get_device
 from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
@@ -47,212 +40,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class TensorGenerator(Configurable, ABC):
-    r"""Define the base class of the tensor generators.
-
-    A child class implements ``_generate``. ``generate`` checks the
-    size first, so a child receives a tuple of non-negative integers
-    with at least ``_min_ndim`` dimensions.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import Uniform
-    >>> generator = Uniform()
-    >>> generator
-    Uniform(low=0.0, high=1.0)
-    >>> generator.generate((4, 12))
-    tensor([[...]])
-
-    ```
-    """
-
-    _min_ndim: ClassVar[int] = 0
-    r"""The minimum number of dimensions of ``size``."""
-
-    def _get_repr_args(self) -> dict[str, Any]:
-        return {
-            key: value._value if type(value) is Full and value._dtype is None else value
-            for key, value in super()._get_repr_args().items()
-        }
-
-    def generate(self, size: Size, *, rng: torch.Generator | None = None) -> torch.Tensor:
-        r"""Generate a tensor.
-
-        Args:
-            size: The shape of the tensor to generate.
-            rng: An optional random number generator.
-
-        Returns:
-            A tensor of shape ``size`` that belongs to the caller.
-
-        Raises:
-            TypeError: if ``size`` is not a tuple or a list of
-                integers.
-            ValueError: if a dimension is negative or ``size`` has not
-                enough dimensions.
-
-        Example usage:
-
-        ```pycon
-
-        >>> from startorch.tensor import Uniform
-        >>> Uniform().generate((4, 12))
-        tensor([[...]])
-
-        ```
-        """
-        return self._generate(validate_size(size, min_ndim=self._min_ndim), rng=rng)
-
-    @abstractmethod
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        r"""Generate a tensor of a checked size.
-
-        Args:
-            size: The shape of the tensor to generate.
-            rng: An optional random number generator.
-
-        Returns:
-            A tensor of shape ``size`` that belongs to the caller.
-        """
-
-    @classmethod
-    def resolve(cls, value: object) -> Self:
-        r"""Get a tensor generator from a generator, a configuration or a
-        number.
-
-        Args:
-            value: A tensor generator, a configuration with the key
-                ``_target_``, or a number to build a constant
-                generator (a Python or NumPy real number).
-
-        Returns:
-            The tensor generator.
-
-        Raises:
-            TypeError: if the value is a ``bool`` or does not give an
-                instance of this class.
-
-        Example usage:
-
-        ```pycon
-
-        >>> from startorch.tensor import TensorGenerator
-        >>> TensorGenerator.resolve(2.0)
-        Full(value=2.0, dtype=None)
-
-        ```
-        """
-        if isinstance(value, numbers.Real) and not isinstance(value, bool):
-            value = Full(value)
-        return super().resolve(value)
-
-    @classmethod
-    def resolve_optional(cls, value: object) -> Self | None:
-        r"""Get a tensor generator from an optional value.
-
-        Args:
-            value: ``None``, or a value accepted by ``resolve``.
-
-        Returns:
-            The tensor generator, or ``None`` if ``value`` is ``None``.
-
-        Raises:
-            TypeError: if the value is not ``None`` and is not accepted
-                by ``resolve``.
-
-        Example usage:
-
-        ```pycon
-
-        >>> from startorch.tensor import TensorGenerator
-        >>> TensorGenerator.resolve_optional(None)
-
-        ```
-        """
-        return None if value is None else cls.resolve(value)
-
-
-class Full(TensorGenerator):
-    r"""Implement a tensor generator that fills a tensor with a value.
-
-    It draws no random number.
-
-    Args:
-        value: The value: a number or a ``bool``.
-        dtype: The data type or its name. ``None`` means the data type
-            inferred by torch from the value.
-
-    Raises:
-        TypeError: if ``value`` is not a number or ``dtype`` is not a
-            data type.
-        ValueError: if ``value`` cannot be represented by ``dtype``:
-            an integer or ``bool`` data type has to keep the value, and
-            a floating data type has to keep a finite value finite.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor import Full
-    >>> generator = Full(42)
-    >>> generator
-    Full(value=42, dtype=None)
-    >>> generator.generate((2, 6))
-    tensor([[42, 42, 42, 42, 42, 42],
-            [42, 42, 42, 42, 42, 42]])
-
-    ```
-    """
-
-    def __init__(
-        self, value: bool | float | numbers.Real, *, dtype: torch.dtype | str | None = None
-    ) -> None:
-        super().__init__()
-        validate_isinstance(value, numbers.Real, name="value")
-        if not isinstance(value, bool):
-            value = int(value) if isinstance(value, numbers.Integral) else float(value)
-        self._value = value
-        self._dtype = None if dtype is None else resolve_dtype(dtype)
-        if self._dtype is not None:
-            _validate_fill_value(value, self._dtype)
-
-    def _get_repr_args(self) -> dict[str, Any]:
-        return {"value": self._value, "dtype": self._dtype}
-
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        return torch.full(size, self._value, dtype=self._dtype, device=get_device(rng))
-
-
-def _validate_fill_value(value: bool | float, dtype: torch.dtype) -> None:
-    r"""Check that a data type can represent a value.
-
-    A floating or complex data type can round a value, but a finite
-    value has to stay finite. The other data types have to keep the
-    value.
-
-    Args:
-        value: The value.
-        dtype: The data type.
-
-    Raises:
-        ValueError: if the value is wrapped, truncated or overflows.
-    """
-    msg = f"The `value` {value} cannot be represented by the data type {dtype}"
-    try:
-        converted = torch.full((), value, dtype=dtype, device="cpu")
-    except (OverflowError, RuntimeError) as exc:
-        raise ValueError(msg) from exc
-    if dtype.is_floating_point or dtype.is_complex:
-        valid = bool(torch.isfinite(converted)) or not math.isfinite(value)
-    else:
-        valid = converted.item() == value
-    if not valid:
-        raise ValueError(msg)
-
-
-class BoundedGenerator(TensorGenerator):
+class BoundedGenerator(Generator):
     r"""Define the base class of the tensor generators of a law that can
     be truncated to an interval.
 
@@ -299,10 +87,10 @@ class BoundedGenerator(TensorGenerator):
     def __init__(
         self,
         law: Callable[..., torch.Tensor],
-        parameters: Mapping[str, TensorGenerator],
+        parameters: Mapping[str, Generator],
         *,
-        min_value: TensorGenerator | dict | float | None,
-        max_value: TensorGenerator | dict | float | None,
+        min_value: Generator | dict | float | None,
+        max_value: Generator | dict | float | None,
     ) -> None:
         super().__init__()
         self._law = law
@@ -318,7 +106,7 @@ class BoundedGenerator(TensorGenerator):
         return self._law(*parameters, min_value=min_value, max_value=max_value, rng=rng)
 
 
-def resolve_parameter(value: object, name: str, *, positive: bool = False) -> TensorGenerator:
+def resolve_parameter(value: object, name: str, *, positive: bool = False) -> Generator:
     r"""Get the generator of a value parameter, such as a mean or a
     scale.
 
@@ -349,7 +137,7 @@ def resolve_parameter(value: object, name: str, *, positive: bool = False) -> Te
 
     ```
     """
-    generator = TensorGenerator.resolve(value)
+    generator = Generator.resolve_tensor(value)
     if isinstance(generator, Full):
         tensor = torch.as_tensor(generator._value, device="cpu")
         if positive:
@@ -358,7 +146,7 @@ def resolve_parameter(value: object, name: str, *, positive: bool = False) -> Te
     return generator
 
 
-def resolve_probability(value: object, name: str, *, positive: bool = False) -> TensorGenerator:
+def resolve_probability(value: object, name: str, *, positive: bool = False) -> Generator:
     r"""Get the generator of a probability.
 
     A constant value is checked here. The values of another generator
@@ -400,7 +188,7 @@ def resolve_bounds(
     *,
     min_name: str = "min_value",
     max_name: str = "max_value",
-) -> tuple[TensorGenerator | None, TensorGenerator | None]:
+) -> tuple[Generator | None, Generator | None]:
     r"""Get the generators of two ordered bounds.
 
     A bound that is not constant is checked when it is sampled. A
@@ -432,8 +220,8 @@ def resolve_bounds(
 
     ```
     """
-    low = TensorGenerator.resolve_optional(min_value)
-    high = TensorGenerator.resolve_optional(max_value)
+    low = Generator.resolve_optional(min_value)
+    high = Generator.resolve_optional(max_value)
     validate_ordered(
         torch.as_tensor(low._value if isinstance(low, Full) else -math.inf, device="cpu"),
         torch.as_tensor(high._value if isinstance(high, Full) else math.inf, device="cpu"),
@@ -444,8 +232,8 @@ def resolve_bounds(
 
 
 def resolve_data(
-    value: torch.Tensor | Sequence | TensorGenerator | dict | float,
-) -> torch.Tensor | TensorGenerator:
+    value: torch.Tensor | Sequence | Generator | dict | float,
+) -> torch.Tensor | Generator:
     r"""Get a parameter that is stored data or a generator, such as a
     matrix.
 
@@ -478,10 +266,10 @@ def resolve_data(
         if not data.is_floating_point():
             data = data.to(torch.get_default_dtype())
         return data.clone()
-    return TensorGenerator.resolve(value)
+    return Generator.resolve_tensor(value)
 
 
-def resolve_int(value: object, name: str, *, low: int) -> TensorGenerator:
+def resolve_int(value: object, name: str, *, low: int) -> Generator:
     r"""Get the generator of a structural integer, such as a period.
 
     A constant value is checked here. The values of another generator
@@ -510,26 +298,24 @@ def resolve_int(value: object, name: str, *, low: int) -> TensorGenerator:
 
     ```
     """
-    generator = TensorGenerator.resolve(value)
+    generator = Generator.resolve_tensor(value)
     if isinstance(generator, Full):
         validate_integer(torch.as_tensor(generator._value, device="cpu"), name, low=low)
     return generator
 
 
 @overload
-def sample_float(
-    generator: TensorGenerator, size: Size, rng: torch.Generator | None
-) -> torch.Tensor: ...
+def sample_float(generator: Generator, size: Size, rng: torch.Generator | None) -> torch.Tensor: ...
 
 
 @overload
 def sample_float(
-    generator: TensorGenerator | None, size: Size, rng: torch.Generator | None
+    generator: Generator | None, size: Size, rng: torch.Generator | None
 ) -> torch.Tensor | None: ...
 
 
 def sample_float(
-    generator: TensorGenerator | None,
+    generator: Generator | None,
     size: Size,
     rng: torch.Generator | None,
 ) -> torch.Tensor | None:
@@ -556,11 +342,11 @@ def sample_float(
     """
     if generator is None:
         return None
-    return generator.generate(size, rng=rng).to(torch.get_default_dtype())
+    return generate_tensor(generator, size, rng=rng).to(torch.get_default_dtype())
 
 
 def sample_int(
-    generator: TensorGenerator,
+    generator: Generator,
     rng: torch.Generator | None,
     *,
     name: str,
@@ -591,25 +377,25 @@ def sample_int(
 
     ```
     """
-    value = generator.generate((1,), rng=rng)
+    value = generate_tensor(generator, (1,), rng=rng)
     validate_integer(value, name, low=low)
     return int(value.item())
 
 
 @overload
 def sample_parameters(
-    size: Size, rng: torch.Generator | None, **parameters: TensorGenerator
+    size: Size, rng: torch.Generator | None, **parameters: Generator
 ) -> tuple[Sequence[torch.Tensor], torch.Generator]: ...
 
 
 @overload
 def sample_parameters(
-    size: Size, rng: torch.Generator | None, **parameters: TensorGenerator | None
+    size: Size, rng: torch.Generator | None, **parameters: Generator | None
 ) -> tuple[Sequence[torch.Tensor | None], torch.Generator]: ...
 
 
 def sample_parameters(
-    size: Size, rng: torch.Generator | None, **parameters: TensorGenerator | None
+    size: Size, rng: torch.Generator | None, **parameters: Generator | None
 ) -> tuple[Sequence[torch.Tensor | None], torch.Generator]:
     r"""Sample the parameters of a law, each from its own random stream.
 

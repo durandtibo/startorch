@@ -10,14 +10,14 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 
-from startorch.sequence.base import SequenceGenerator
+from startorch.core.generator import Generator
 from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Garch(SequenceGenerator):
+class Garch(Generator):
     r"""Implement a sequence generator of GARCH(1, 1) processes, whose
     volatility changes over time.
 
@@ -50,6 +50,8 @@ class Garch(SequenceGenerator):
 
     ```
     """
+
+    min_ndim = 2
 
     def __init__(
         self, *, omega: float = 0.1, alpha: float = 0.1, beta: float = 0.8, warmup: int = 100

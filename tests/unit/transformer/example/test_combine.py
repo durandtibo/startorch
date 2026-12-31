@@ -83,3 +83,18 @@ def test_combine_transform_broadcasts_dimensions_of_size_1() -> None:
     transformer = Combine("add", input_keys=["a", "b"], output_key="c")
     data = transformer.transform({"a": torch.ones(2, 4, 1), "b": torch.ones(2, 4, 3)})
     assert objects_are_equal(data["c"], torch.full((2, 4, 3), 2.0))
+
+
+def test_combine_out_keys() -> None:
+    transformer = Combine("add", input_keys=["a", "b"], output_key="c")
+    assert transformer.out_keys(("a", "b")) == ("a", "b", "c")
+
+
+def test_combine_out_keys_missing_input() -> None:
+    with pytest.raises(KeyError, match=r"Missing key: b"):
+        Combine("add", input_keys=["a", "b"], output_key="c").out_keys(("a",))
+
+
+def test_combine_out_keys_existing_output() -> None:
+    with pytest.raises(KeyError, match=r"already exists"):
+        Combine("add", input_keys=["a", "b"], output_key="a").out_keys(("a", "b"))

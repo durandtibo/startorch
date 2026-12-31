@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from coola.utils.selection import sort_items
 
-__all__ = ["add_item", "validate_keys"]
+__all__ = ["add_item", "add_key", "find_common_keys", "validate_keys"]
 
 from typing import TYPE_CHECKING, Any
 
@@ -71,3 +71,63 @@ def validate_keys(*, data: dict, keys: Sequence[Hashable]) -> None:
         if key not in data:
             msg = f"Missing key: {key}. The available keys are: {sort_items(data.keys())}"
             raise KeyError(msg)
+
+
+def add_key(keys: tuple[str, ...], key: str, *, exist_ok: bool = False) -> tuple[str, ...]:
+    r"""Add a key to the keys of a batch, as ``add_item`` does for its
+    items.
+
+    Args:
+        keys: The keys of the batch.
+        key: The key to add.
+        exist_ok: If ``False``, an exception is raised if the key
+            already exists.
+
+    Returns:
+        The keys with ``key``. The input is not modified.
+
+    Raises:
+        KeyError: If the key already exists and ``exist_ok=False``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.utils.keys import add_key
+    >>> add_key(("a",), "b")
+    ('a', 'b')
+
+    ```
+    """
+    data = dict.fromkeys(keys)
+    add_item(data=data, key=key, value=None, exist_ok=exist_ok)
+    return tuple(data)
+
+
+def find_common_keys(keys: Sequence[tuple[str, ...]]) -> tuple[str, ...]:
+    r"""Get the keys that several batches have, which have to be the same.
+
+    Args:
+        keys: The keys of each batch. It cannot be empty.
+
+    Returns:
+        The keys of the first batch.
+
+    Raises:
+        KeyError: if the batches do not have the same keys, in any
+            order.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.utils.keys import find_common_keys
+    >>> find_common_keys([("a", "b"), ("b", "a")])
+    ('a', 'b')
+
+    ```
+    """
+    if any(set(other) != set(keys[0]) for other in keys):
+        msg = f"The generators have different keys: {[list(other) for other in keys]}"
+        raise KeyError(msg)
+    return keys[0]

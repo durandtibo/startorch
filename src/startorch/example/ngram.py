@@ -5,22 +5,22 @@ from __future__ import annotations
 
 __all__ = ["NGram"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
 from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 
 from startorch import constants as ct
+from startorch.core.generator import Generator
 from startorch.core.rng import split
-from startorch.example.base import ExampleGenerator
 from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class NGram(ExampleGenerator):
+class NGram(Generator):
     r"""Implement an example generator of token sequences with a known
     law: an n-gram model.
 
@@ -58,7 +58,9 @@ class NGram(ExampleGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 2
+    min_ndim = 2
+    max_ndim = 2
+    keys = (ct.INPUT, ct.TARGET)
 
     def __init__(
         self,
@@ -95,9 +97,6 @@ class NGram(ExampleGenerator):
         self._cdf = (self._concentration * logits).softmax(dim=1).cumsum(dim=1)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
-        if len(size) != 2:
-            msg = f"`size` has to be (batch_size, seq_len) (received {tuple(size)})"
-            raise ValueError(msg)
         batch_size, seq_len = size
         device = get_device(rng)
         cdf = self._cdf.to(device)

@@ -6,9 +6,9 @@ __all__ = ["Transform"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.generator import Generator, generate_batch
 from startorch.core.rng import split
-from startorch.example.base import ExampleGenerator
-from startorch.transformer.example.base import ExampleTransformer
+from startorch.core.transformer import Transformer
 
 if TYPE_CHECKING:
     import torch
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Transform(ExampleGenerator):
+class Transform(Generator):
     r"""Implement an example generator that transforms the examples of a
     generator.
 
@@ -46,12 +46,11 @@ class Transform(ExampleGenerator):
     ```
     """
 
-    def __init__(
-        self, generator: ExampleGenerator | dict, transformer: ExampleTransformer | dict
-    ) -> None:
+    def __init__(self, generator: Generator | dict, transformer: Transformer | dict) -> None:
         super().__init__()
-        self._generator = ExampleGenerator.resolve(generator)
-        self._transformer = ExampleTransformer.resolve(transformer)
+        self._generator = Generator.resolve_batch(generator)
+        self._transformer = Transformer.resolve(transformer)
+        self.keys = self._transformer.out_keys(self._generator.keys or ())
 
     def _generate(
         self,
@@ -60,7 +59,7 @@ class Transform(ExampleGenerator):
         rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
         streams = split(rng, ["generator", "transformer"])
-        data = self._generator.generate(size, rng=streams["generator"])
+        data = generate_batch(self._generator, size, rng=streams["generator"])
         output = self._transformer.transform(data, rng=streams["transformer"])
         for key, value in output.items():
             if value.shape[: len(size)] != size:

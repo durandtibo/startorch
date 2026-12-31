@@ -36,9 +36,8 @@ def test_choice_generate_same_random_seed() -> None:
 
 
 def test_choice_generate_different_keys() -> None:
-    generator = Choice([Fields({"a": 0.0}), Fields({"b": 1.0})])
     with pytest.raises(KeyError, match=r"different keys"):
-        generator.generate((100,), rng=make_torch_generator(1))
+        Choice([Fields({"a": 0.0}), Fields({"b": 1.0})])
 
 
 def test_choice_generate_empty_size() -> None:
@@ -51,10 +50,9 @@ def test_choice_no_generator() -> None:
         Choice([])
 
 
-def test_choice_generate_different_keys_generator_without_row() -> None:
-    generator = Choice([Fields({"a": 0.0}), Fields({"b": 1.0})], weights=[1.0, 0.0])
+def test_choice_different_keys_generator_without_weight() -> None:
     with pytest.raises(KeyError, match=r"different keys"):
-        generator.generate((2,))
+        Choice([Fields({"a": 0.0}), Fields({"b": 1.0})], weights=[1.0, 0.0])
 
 
 def test_choice_generate_dtype_of_generator_without_row() -> None:

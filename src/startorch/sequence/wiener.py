@@ -10,14 +10,14 @@ __all__ = ["Wiener"]
 
 import torch
 
-from startorch.sequence.base import SequenceGenerator
+from startorch.core.generator import Generator
 from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Wiener(SequenceGenerator):
+class Wiener(Generator):
     r"""Implement a sequence generator of Wiener processes.
 
     Each feature is an independent process that starts at 0.
@@ -42,6 +42,8 @@ class Wiener(SequenceGenerator):
 
     ```
     """
+
+    min_ndim = 2
 
     def __init__(self, std: float = 1.0) -> None:
         super().__init__()

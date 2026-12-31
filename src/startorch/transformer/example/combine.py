@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING
 import torch
 from typing_extensions import override
 
-from startorch.transformer.example.base import ExampleTransformer
-from startorch.utils.keys import add_item, validate_keys
+from startorch.core.transformer import Transformer
+from startorch.utils.keys import add_item, add_key, validate_keys
 from startorch.utils.tensor import linear, sine_wave
 
 if TYPE_CHECKING:
@@ -32,7 +32,7 @@ r"""The operations that ``Combine`` can apply, with their number of
 inputs."""
 
 
-class Combine(ExampleTransformer):
+class Combine(Transformer):
     r"""Implement a transformer that computes a new value from the values
     of several keys.
 
@@ -119,3 +119,18 @@ class Combine(ExampleTransformer):
             exist_ok=self._exist_ok,
         )
         return data
+
+    def out_keys(self, keys: tuple[str, ...]) -> tuple[str, ...]:
+        r"""Get the keys of the output for the keys of the input.
+
+        Args:
+            keys: The keys of the input batch.
+
+        Returns:
+            The keys of the output batch.
+
+        Raises:
+            KeyError: if ``keys`` are not valid for the transformer.
+        """
+        validate_keys(data=dict.fromkeys(keys), keys=self._input_keys)
+        return add_key(keys, self._output_key, exist_ok=self._exist_ok)

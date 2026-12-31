@@ -12,9 +12,9 @@ import math
 
 import torch
 
+from startorch.core.generator import Generator, generate_tensor
 from startorch.core.rng import split
-from startorch.sequence.base import SequenceGenerator
-from startorch.tensor.base import TensorGenerator, resolve_data
+from startorch.tensor.base import resolve_data
 from startorch.utils.device import get_device
 from startorch.utils.mixture import rescale_weights, to_probabilities
 from startorch.utils.validation import validate_ndim
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Markov(SequenceGenerator):
+class Markov(Generator):
     r"""Implement a sequence generator of Markov chains.
 
     The values are the states (integers in ``[0, num_states)``). Each
@@ -68,11 +68,13 @@ class Markov(SequenceGenerator):
     ```
     """
 
+    min_ndim = 2
+
     def __init__(
         self,
-        transition: torch.Tensor | Sequence | TensorGenerator | dict,
+        transition: torch.Tensor | Sequence | Generator | dict,
         *,
-        init: torch.Tensor | Sequence | TensorGenerator | dict | None = None,
+        init: torch.Tensor | Sequence | Generator | dict | None = None,
         num_states: int | None = None,
     ) -> None:
         super().__init__()
@@ -104,12 +106,12 @@ class Markov(SequenceGenerator):
         n = self._num_states
         streams = split(rng, ["transition", "init", "values"])
         transition = self._transition
-        if isinstance(transition, TensorGenerator):
-            transition = transition.generate((n, n), rng=streams["transition"])
+        if isinstance(transition, Generator):
+            transition = generate_tensor(transition, (n, n), rng=streams["transition"])
             _validate_transition(transition, n)
         init = self._init
-        if isinstance(init, TensorGenerator):
-            init = init.generate((n,), rng=streams["init"])
+        if isinstance(init, Generator):
+            init = generate_tensor(init, (n,), rng=streams["init"])
             to_probabilities(init, name="init")
         batch_size, seq_len, feature_size = size[0], size[1], size[2:]
         num_chains = math.prod(feature_size)

@@ -5,14 +5,14 @@ from __future__ import annotations
 
 __all__ = ["Parentheses"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
 from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.generator import Generator
 from startorch.core.rng import split
-from startorch.example.base import ExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.mask import make_mask
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Parentheses(ExampleGenerator):
+class Parentheses(Generator):
     r"""Implement an example generator of balanced strings of brackets
     (Dyck languages).
 
@@ -62,7 +62,8 @@ class Parentheses(ExampleGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 2
+    min_ndim = 2
+    max_ndim = 2
 
     def __init__(self, *, num_types: int = 2, min_pairs: int | None = None) -> None:
         super().__init__()
@@ -74,11 +75,10 @@ class Parentheses(ExampleGenerator):
             validate_ge(min_pairs, 1, name="min_pairs")
             min_pairs = int(min_pairs)
         self._min_pairs = min_pairs
+        mask = () if self._min_pairs is None else (ct.MASK,)
+        self.keys = (ct.INPUT, ct.TARGET, *mask)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
-        if len(size) != 2:
-            msg = f"`size` has to be (batch_size, seq_len) (received {tuple(size)})"
-            raise ValueError(msg)
         batch_size, seq_len = size
         max_pairs = seq_len // 2
         min_pairs = max_pairs if self._min_pairs is None else self._min_pairs

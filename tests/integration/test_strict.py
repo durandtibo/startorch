@@ -251,12 +251,10 @@ CASES: dict[str, Callable[[], object]] = {
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
 WITHOUT_PARAMETER = {
-    "tensor": {"Add", "Div", "Eye", "Fmod", "Full", "Mul", "Permutation", "Sub", "Transform"}
-    | {"TensorGenerator", "Vanilla"},
+    "tensor": {"Add", "Div", "Eye", "Fmod", "Mul", "Permutation", "Sub", "Transform"} | {"Vanilla"},
     "mechanism": {"Mechanism", "Argmax"},
-    "sequence": {"Arange", "Constant", "Cumsum", "SequenceGenerator", "Sort"},
+    "sequence": {"Arange", "Constant", "Cumsum", "Sort"},
     "example": {
-        "ExampleGenerator",
         "Fields",
         "FlatExampleGenerator",
         "Merge",

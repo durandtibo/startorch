@@ -547,3 +547,17 @@ def test_label_noise_transform_ignores_padding_labels() -> None:
     labels = torch.tensor([[0, 1, -1, -1], [0, 0, 1, 1]])
     out = LabelNoise("y", num_classes=2, rate=1.0).transform({"y": labels, "mask": MASK})
     assert objects_are_equal(out["y"], torch.tensor([[1, 0, -1, -1], [1, 1, 0, 0]]))
+
+
+def test_corruption_out_keys() -> None:
+    assert MissingValues("a", rate=0.5, mask_key="m").out_keys(("a",)) == ("a", "m")
+
+
+def test_corruption_out_keys_without_extra_key() -> None:
+    transformer = Quantize("a", step=0.5)
+    assert transformer.out_keys(("a", "b")) == ("a", "b")
+
+
+def test_corruption_out_keys_missing_key() -> None:
+    with pytest.raises(KeyError, match=r"Missing key: a"):
+        MissingValues("a", rate=0.5).out_keys(("b",))

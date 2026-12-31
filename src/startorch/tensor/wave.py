@@ -6,8 +6,9 @@ __all__ = ["SineWave"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.generator import Generator, generate_tensor
 from startorch.core.rng import split
-from startorch.tensor.base import TensorGenerator, resolve_parameter
+from startorch.tensor.base import resolve_parameter
 from startorch.utils.tensor import sine_wave
 
 if TYPE_CHECKING:
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class SineWave(TensorGenerator):
+class SineWave(Generator):
     r"""Implement a tensor generator that computes ``amplitude *
     sin(2 * pi * frequency * value + phase)`` elementwise.
 
@@ -47,21 +48,21 @@ class SineWave(TensorGenerator):
 
     def __init__(
         self,
-        value: TensorGenerator | dict | float,
-        frequency: TensorGenerator | dict | float,
-        phase: TensorGenerator | dict | float,
-        amplitude: TensorGenerator | dict | float,
+        value: Generator | dict | float,
+        frequency: Generator | dict | float,
+        phase: Generator | dict | float,
+        amplitude: Generator | dict | float,
     ) -> None:
         super().__init__()
-        self._value = TensorGenerator.resolve(value)
+        self._value = Generator.resolve_tensor(value)
         self._frequency = resolve_parameter(frequency, "frequency")
         self._phase = resolve_parameter(phase, "phase")
         self._amplitude = resolve_parameter(amplitude, "amplitude")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         streams = split(rng, ["value", "frequency", "phase", "amplitude"])
-        value = self._value.generate(size, rng=streams["value"])
-        frequency = self._frequency.generate(size, rng=streams["frequency"])
-        phase = self._phase.generate(size, rng=streams["phase"])
-        amplitude = self._amplitude.generate(size, rng=streams["amplitude"])
+        value = generate_tensor(self._value, size, rng=streams["value"])
+        frequency = generate_tensor(self._frequency, size, rng=streams["frequency"])
+        phase = generate_tensor(self._phase, size, rng=streams["phase"])
+        amplitude = generate_tensor(self._amplitude, size, rng=streams["amplitude"])
         return sine_wave(value, frequency, phase, amplitude)

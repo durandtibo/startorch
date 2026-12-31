@@ -47,6 +47,8 @@ class SCurve(FlatExampleGenerator):
     ```
     """
 
+    keys = (ct.TARGET, ct.FEATURE)
+
     def __init__(self, *, noise_std: float = 0.0) -> None:
         super().__init__()
         self._noise_std = validate_noise_std(noise_std)

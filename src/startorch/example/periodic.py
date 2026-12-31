@@ -4,12 +4,12 @@ from __future__ import annotations
 
 __all__ = ["Periodic"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 from startorch import constants as ct
+from startorch.core.generator import Generator, generate_batch
 from startorch.core.rng import split
-from startorch.example.base import ExampleGenerator
-from startorch.tensor.base import TensorGenerator, resolve_int, sample_int
+from startorch.tensor.base import resolve_int, sample_int
 from startorch.utils.periodic import repeat_to_length
 
 if TYPE_CHECKING:
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Periodic(ExampleGenerator):
+class Periodic(Generator):
     r"""Implement an example generator that repeats over time one period of
     a time series.
 
@@ -37,8 +37,7 @@ class Periodic(ExampleGenerator):
         TypeError: if ``generator`` is not an example generator or
             ``period`` does not give a tensor generator.
         ValueError: if the period is not an integer or is lower than 1,
-            or at generation if the batch of ``generator`` has a
-            ``mask``.
+            or if the batch of ``generator`` has a ``mask``.
 
     Example usage:
 
@@ -53,14 +52,16 @@ class Periodic(ExampleGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 2
+    min_ndim = 2
 
-    def __init__(
-        self, generator: ExampleGenerator | dict, period: TensorGenerator | dict | int
-    ) -> None:
+    def __init__(self, generator: Generator | dict, period: Generator | dict | int) -> None:
         super().__init__()
-        self._generator = ExampleGenerator.resolve(generator)
+        self._generator = Generator.resolve_batch(generator)
         self._period = resolve_int(period, "period", low=1)
+        self.keys = self._generator.keys or ()
+        if ct.MASK in self.keys:
+            msg = f"A batch with a padding mask cannot be repeated (it has the key {ct.MASK!r})"
+            raise ValueError(msg)
 
     def _generate(
         self,
@@ -70,8 +71,7 @@ class Periodic(ExampleGenerator):
     ) -> dict[str, torch.Tensor]:
         streams = split(rng, ["period", "generator"])
         period = sample_int(self._period, streams["period"], name="period", low=1)
-        data = self._generator.generate((size[0], period, *size[2:]), rng=streams["generator"])
-        if ct.MASK in data:
-            msg = f"A batch with a padding mask cannot be repeated (it has the key {ct.MASK!r})"
-            raise ValueError(msg)
+        data = generate_batch(
+            self._generator, (size[0], period, *size[2:]), rng=streams["generator"]
+        )
         return {key: repeat_to_length(value, size[1]) for key, value in data.items()}

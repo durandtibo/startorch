@@ -29,9 +29,9 @@ def test_vanilla_empty_data() -> None:
         Vanilla({})
 
 
-@pytest.mark.parametrize("size", [(4,), (2, 2)])
-def test_vanilla_generate_incorrect_size(size: tuple[int, ...]) -> None:
-    with pytest.raises(ValueError, match=r"Incorrect size"):
+@pytest.mark.parametrize(("size", "match"), [((4,), "Incorrect size"), ((2, 2), "at most 1")])
+def test_vanilla_generate_incorrect_size(size: tuple[int, ...], match: str) -> None:
+    with pytest.raises(ValueError, match=match):
         Vanilla({"a": torch.zeros(3)}).generate(size)
 
 

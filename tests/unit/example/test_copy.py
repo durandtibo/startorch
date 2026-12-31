@@ -5,6 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
+from startorch import constants as ct
 from startorch.example import Copy, Reverse, SortTask
 from startorch.example.copy import _make_copy_task
 
@@ -84,7 +85,7 @@ def test_copy_generate_too_short(min_length: int | None, seq_len: int, required:
         Copy(min_length=min_length).generate((2, seq_len))
 
 
-@pytest.mark.parametrize(("size", "match"), [((4,), "at least 2"), ((2, 5, 1), "batch_size")])
+@pytest.mark.parametrize(("size", "match"), [((4,), "at least 2"), ((2, 5, 1), "at most 2")])
 def test_copy_generate_incorrect_size(size: tuple[int, ...], match: str) -> None:
     with pytest.raises(ValueError, match=match):
         Copy().generate(size)
@@ -143,3 +144,11 @@ def test_sort_task_generate_target() -> None:
 def test_sort_task_make_answer_ignores_unused_symbols() -> None:
     answer = SortTask()._make_answer(torch.tensor([[5, 3, 2]]), torch.tensor([2]))
     assert objects_are_equal(answer[:, :2], torch.tensor([[3, 5]]))
+
+
+def test_copy_keys() -> None:
+    assert Copy().keys == (ct.INPUT, ct.TARGET)
+
+
+def test_copy_keys_variable_length() -> None:
+    assert Copy(min_length=1).keys == (ct.INPUT, ct.TARGET, ct.MASK)

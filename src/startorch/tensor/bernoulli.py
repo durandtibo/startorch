@@ -6,9 +6,9 @@ __all__ = ["Bernoulli", "Binomial", "NegativeBinomial"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.generator import Generator
 from startorch.random import bernoulli, binomial, negative_binomial
 from startorch.tensor.base import (
-    TensorGenerator,
     resolve_int,
     resolve_parameter,
     resolve_probability,
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Bernoulli(TensorGenerator):
+class Bernoulli(Generator):
     r"""Implement a tensor generator that samples values from a
     Bernoulli distribution.
 
@@ -49,7 +49,7 @@ class Bernoulli(TensorGenerator):
     ```
     """
 
-    def __init__(self, prob: TensorGenerator | dict | float = 0.5) -> None:
+    def __init__(self, prob: Generator | dict | float = 0.5) -> None:
         super().__init__()
         self._prob = resolve_probability(prob, "prob")
 
@@ -58,7 +58,7 @@ class Bernoulli(TensorGenerator):
         return bernoulli(prob, rng=rng)
 
 
-class Binomial(TensorGenerator):
+class Binomial(Generator):
     r"""Implement a tensor generator that samples values from a Binomial
     distribution: the number of successes of independent trials.
 
@@ -92,8 +92,8 @@ class Binomial(TensorGenerator):
 
     def __init__(
         self,
-        num_trials: TensorGenerator | dict | float = 1,
-        prob: TensorGenerator | dict | float = 0.5,
+        num_trials: Generator | dict | float = 1,
+        prob: Generator | dict | float = 0.5,
     ) -> None:
         super().__init__()
         self._num_trials = resolve_int(num_trials, "num_trials", low=0)
@@ -106,7 +106,7 @@ class Binomial(TensorGenerator):
         return binomial(num_trials, prob, rng=rng)
 
 
-class NegativeBinomial(TensorGenerator):
+class NegativeBinomial(Generator):
     r"""Implement a tensor generator that samples values from a negative
     Binomial distribution: the number of failures before a number of
     successes.
@@ -143,8 +143,8 @@ class NegativeBinomial(TensorGenerator):
 
     def __init__(
         self,
-        num_successes: TensorGenerator | dict | float = 1.0,
-        prob: TensorGenerator | dict | float = 0.5,
+        num_successes: Generator | dict | float = 1.0,
+        prob: Generator | dict | float = 0.5,
     ) -> None:
         super().__init__()
         self._num_successes = resolve_parameter(num_successes, "num_successes", positive=True)
