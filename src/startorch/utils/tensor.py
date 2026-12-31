@@ -2,14 +2,22 @@ r"""Contain utility functions for PyTorch tensors."""
 
 from __future__ import annotations
 
-__all__ = ["add_gaussian_noise", "compute_cholesky", "linear", "shuffle_batch", "sine_wave"]
+__all__ = [
+    "add_gaussian_noise",
+    "compute_cholesky",
+    "linear",
+    "make_tensor",
+    "shuffle_batch",
+    "sine_wave",
+]
 
 import math
+from typing import Any
 
 import torch
 
 from startorch.utils.device import get_device
-from startorch.utils.validation import validate_all_finite
+from startorch.utils.validation import resolve_dtype, validate_all_finite
 
 
 def add_gaussian_noise(
@@ -176,3 +184,31 @@ def shuffle_batch(
     num_examples = next(iter(batch.values())).shape[0]
     permutation = torch.randperm(num_examples, generator=rng, device=get_device(rng))
     return {key: value[permutation.to(value.device)] for key, value in batch.items()}
+
+
+def make_tensor(data: Any, dtype: str, shape: list[int]) -> torch.Tensor:
+    r"""Make a tensor from its values, data type and shape, as written in
+    a configuration.
+
+    Args:
+        data: The values, as nested lists or a number.
+        dtype: The name of the data type, such as ``"float64"``.
+        shape: The shape, which is needed for tensors without values.
+
+    Returns:
+        The tensor, on the CPU.
+
+    Raises:
+        TypeError: if ``dtype`` does not give a data type.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.utils.tensor import make_tensor
+    >>> make_tensor([[1, 2]], dtype="float64", shape=[1, 2])
+    tensor([[1., 2.]], dtype=torch.float64)
+
+    ```
+    """
+    return torch.tensor(data, dtype=resolve_dtype(dtype), device="cpu").reshape(shape)

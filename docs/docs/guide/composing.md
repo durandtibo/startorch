@@ -92,6 +92,23 @@ TypeError: ...
 
 ```
 
+## Save a configuration
+
+`to_config` returns the configuration of an object, so a dataset can be saved with its data and
+rebuilt with `resolve`. Tensors are written with their data type and shape, so the configuration of
+a generator with a large tensor, such as `Vanilla`, is large.
+
+```pycon
+>>> from startorch.example import ExampleGenerator, Friedman1Regression
+>>> generator = Friedman1Regression(feature_size=6)
+>>> config = generator.to_config()
+>>> config
+{'_target_': 'startorch.example.Friedman1Regression', 'feature_size': 6, 'noise_std': 0.0}
+>>> repr(ExampleGenerator.resolve(config)) == repr(generator)
+True
+
+```
+
 ## Recipe: the same generator in Python and as a configuration
 
 ```pycon

@@ -11,6 +11,7 @@ from startorch.utils.tensor import (
     add_gaussian_noise,
     compute_cholesky,
     linear,
+    make_tensor,
     shuffle_batch,
     sine_wave,
 )
@@ -138,3 +139,28 @@ def test_compute_cholesky_does_not_modify_the_input() -> None:
     covariance = torch.eye(2) * 4
     compute_cholesky(covariance)
     assert objects_are_equal(covariance, torch.eye(2) * 4)
+
+
+#################################
+#     Tests for make_tensor     #
+#################################
+
+
+def test_make_tensor() -> None:
+    assert objects_are_equal(
+        make_tensor([1, 2, 3, 4], dtype="float64", shape=[2, 2]),
+        torch.tensor([[1.0, 2.0], [3.0, 4.0]], dtype=torch.float64),
+    )
+
+
+def test_make_tensor_empty() -> None:
+    assert make_tensor([], dtype="int64", shape=[0, 3]).shape == (0, 3)
+
+
+def test_make_tensor_scalar() -> None:
+    assert objects_are_equal(make_tensor(1.5, dtype="float32", shape=[]), torch.tensor(1.5))
+
+
+def test_make_tensor_incorrect_dtype() -> None:
+    with pytest.raises(TypeError, match=r"Incorrect data type"):
+        make_tensor([1], dtype="abc", shape=[1])

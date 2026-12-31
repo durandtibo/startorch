@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import importlib
 import inspect
+import json
 import multiprocessing
 from typing import TYPE_CHECKING, Any
 
@@ -394,6 +395,63 @@ def test_example_transformer_does_not_change_input(name: str) -> None:
     data = example_input(name)
     make(EXAMPLE_TRANSFORMERS, name).transform(data, rng=make_torch_generator(1))
     assert objects_are_equal(data, example_input(name))
+
+
+################################
+#     Configurations           #
+################################
+
+
+def rebuild(obj: Configurable) -> Configurable:
+    r"""Build an object from the JSON configuration of another one."""
+    return type(obj).resolve(json.loads(json.dumps(obj.to_config())))
+
+
+@pytest.mark.parametrize("name", MECHANISMS)
+def test_mechanism_to_config(name: str) -> None:
+    mechanism = make(MECHANISMS, name)
+    assert objects_are_equal(
+        rebuild(mechanism).apply(mechanism_input(name)), mechanism.apply(mechanism_input(name))
+    )
+
+
+@pytest.mark.parametrize("name", TENSOR_GENERATORS)
+def test_tensor_generator_to_config(name: str) -> None:
+    generator = make(TENSOR_GENERATORS, name)
+    assert objects_are_equal(
+        rebuild(generator).generate((4, 4), rng=make_torch_generator(1)),
+        generator.generate((4, 4), rng=make_torch_generator(1)),
+        equal_nan=True,
+    )
+
+
+@pytest.mark.parametrize("name", EXAMPLE_GENERATORS)
+def test_example_generator_to_config(name: str) -> None:
+    generator = make(EXAMPLE_GENERATORS, name)
+    assert objects_are_equal(
+        rebuild(generator).generate((4, 8), rng=make_torch_generator(1)),
+        generator.generate((4, 8), rng=make_torch_generator(1)),
+        equal_nan=True,
+    )
+
+
+@pytest.mark.parametrize("name", TENSOR_TRANSFORMERS)
+def test_tensor_transformer_to_config(name: str) -> None:
+    transformer = make(TENSOR_TRANSFORMERS, name)
+    assert objects_are_equal(
+        rebuild(transformer).transform(tensor_input(name), rng=make_torch_generator(1)),
+        transformer.transform(tensor_input(name), rng=make_torch_generator(1)),
+    )
+
+
+@pytest.mark.parametrize("name", EXAMPLE_TRANSFORMERS)
+def test_example_transformer_to_config(name: str) -> None:
+    transformer = make(EXAMPLE_TRANSFORMERS, name)
+    assert objects_are_equal(
+        rebuild(transformer).transform(example_input(name), rng=make_torch_generator(1)),
+        transformer.transform(example_input(name), rng=make_torch_generator(1)),
+        equal_nan=True,
+    )
 
 
 ################################

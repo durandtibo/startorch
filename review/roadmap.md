@@ -306,3 +306,4 @@ In phase 3, alternate the three data types so that all of them progress. A first
 | KeyValueRecall       | #1125 |
 | Anomaly              | #1126 |
 | ChangePoints         | #1127 |
+| to_config            | #1128 |
