@@ -349,7 +349,7 @@ which are removed once nothing uses them, so `main` works after each step.
 | 1    | `bugfix/fix-map-event-shape` | `Map` of generators with a feature shape. Stands alone.                      | F2     | #1171 |
 | 2    | `feat/add-expressions`       | `Expr`, `Law`, `Model`, `Var`, `Schema`; Uniform, Normal, Categorical.       | F1, F3 | #1172 |
 | 3    | `feat/port-laws`             | All laws with domains and `log_prob`; `Truncated`, `Mixture`.                | F8     | #1173 |
-| 4    | `feat/port-ops`              | Ops as expressions, operators, event shapes in `infer`.                      | F5     |       |
+| 4    | `feat/port-ops`              | Ops as expressions, operators, event shapes in `infer`.                      | F5     | #1174 |
 | 5    | `feat/add-lengths`           | `length`, `min_length`, the mask rule.                                       | F6     |       |
 | 6    | `feat/add-scan`              | `Scan`, `prev`, `lags`; benchmark against the current processes.             | F4     |       |
 | 7    | `refactor/port-processes`    | `temporal` over `Scan`, `Periodic`, `Segments`, `Interleave`.                | F4     |       |
