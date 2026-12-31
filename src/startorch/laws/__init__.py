@@ -28,6 +28,7 @@ __all__ = [
     "StudentT",
     "Truncated",
     "Uniform",
+    "VonMises",
     "Weibull",
     "ZeroInflated",
 ]
@@ -42,4 +43,5 @@ from startorch.laws.multivariate import MultivariateNormal
 from startorch.laws.normal import HalfNormal, LogNormal, Normal
 from startorch.laws.truncated import Truncated
 from startorch.laws.uniform import AsinhUniform, Integer, LogUniform, Uniform
+from startorch.laws.von_mises import VonMises
 from startorch.laws.zero_inflated import ZeroInflated
