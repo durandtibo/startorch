@@ -11,6 +11,8 @@
   (`type: ignore`, `ty: ignore`, a cast that hides the problem) is not fixing it.
 - Docstring examples run as doctests (`inv test.doctest`) and import contracts are checked with
   `import-linter` (configured in `pyproject.toml`).
+- The common commands are invoke tasks, defined with `invoke-tasklib` in `tasks.py` and configured
+  in `invoke.yaml`: `.venv/bin/inv --list` lists them.
 - Run the unit tests of the packages you changed (for example
   `.venv/bin/pytest tests/unit/utils -q`). Some tests fail on `main`; check with `git stash`
   before blaming your change.
@@ -58,7 +60,12 @@
   `validate_range`, `validate_finite`, `validate_isinstance`, ...) and a tensor or a size with
   `startorch.utils.validation`, when a suitable check exists, and do not add a validator that is one
   `isinstance` or one comparison.
+- Prefer `coola.utils.singleton.LazySingleton` for lazily built process-wide objects, not
+  `functools.cache`.
 - Keep new options keyword-only (`*`) when the surrounding API does so.
+- Use `pathlib` (`Path`) for path manipulation and filesystem operations, not `os` or `os.path`
+  (for example `Path.exists()`, `Path.mkdir(parents=True, exist_ok=True)`, `Path.read_text()`,
+  `path / "name"`, not `os.path.exists`, `os.makedirs`, `os.path.join`).
 - `torch`, `coola` and `batchtensor` are required dependencies and can be
   imported at module level. The optional libraries (`matplotlib` and `numpy`) are only used by
   `startorch.plot`. They are imported lazily or guarded with `coola.utils.imports`
