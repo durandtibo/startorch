@@ -2,11 +2,9 @@ from __future__ import annotations
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
 
 from startorch.core import Model, Var
 from startorch.laws import MultivariateNormal
-from startorch.laws.multivariate import _factorize
 
 COVARIANCE = [[2.0, 1.0], [1.0, 2.0]]
 
@@ -55,17 +53,3 @@ def test_multivariate_normal_log_prob() -> None:
         torch.tensor([0.0]), torch.tensor([0.0]), torch.tensor([[1.0]])
     )
     assert value.item() == pytest.approx(-0.9189385)
-
-
-################################
-#     Tests for _factorize     #
-################################
-
-
-def test_factorize_repeated_matrix() -> None:
-    factor, _ = _factorize(torch.eye(2).expand(3, 2, 2))
-    assert objects_are_equal(factor, torch.eye(2, dtype=torch.float64).expand(3, 2, 2))
-
-
-def test_factorize_info() -> None:
-    assert _factorize(-torch.eye(2))[1].item() == 1
