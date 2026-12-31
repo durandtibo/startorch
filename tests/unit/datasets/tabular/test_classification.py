@@ -1,0 +1,293 @@
+from __future__ import annotations
+
+import pytest
+import torch
+from coola.equality import objects_are_equal
+
+from startorch.datasets.tabular import (
+    BlobsClassification,
+    CheckerboardClassification,
+    Classification,
+    HypercubeClassification,
+    MultiLabel,
+    make_uniform_blobs,
+)
+
+#############################################
+#     Tests for classification datasets     #
+#############################################
+
+
+def test_classification_batch() -> None:
+    batch = Classification(feature_size=6, seed=1).sample(4, rng=1)
+    assert {name: (value.shape, value.dtype) for name, value in batch.items()} == {
+        "target": (torch.Size([4]), torch.int64),
+        "feature": (torch.Size([4, 6]), torch.float32),
+    }
+
+
+def test_classification_no_example() -> None:
+    assert Classification(feature_size=6, seed=1).sample(0, rng=1)["target"].shape[0] == 0
+
+
+def test_classification_same_seed() -> None:
+    model = Classification(feature_size=6, seed=1)
+    first, second = model.sample(4, rng=1), model.sample(4, rng=1)
+    assert objects_are_equal(first, second)
+
+
+def test_classification_different_seeds() -> None:
+    model = Classification(feature_size=6, seed=1)
+    assert not objects_are_equal(model.sample(8, rng=1), model.sample(8, rng=2))
+
+
+def test_classification_config_round_trip() -> None:
+    model = Classification(feature_size=6, seed=1)
+    resolved = type(model).resolve(model.to_config())
+    assert objects_are_equal(resolved.sample(4, rng=1), model.sample(4, rng=1))
+
+
+def test_blobs_batch() -> None:
+    batch = BlobsClassification([[0.0, 0.0], [5.0, 5.0]]).sample(4, rng=1)
+    assert {name: (value.shape, value.dtype) for name, value in batch.items()} == {
+        "target": (torch.Size([4]), torch.int64),
+        "feature": (torch.Size([4, 2]), torch.float32),
+    }
+
+
+def test_blobs_no_example() -> None:
+    assert BlobsClassification([[0.0, 0.0], [5.0, 5.0]]).sample(0, rng=1)["target"].shape[0] == 0
+
+
+def test_blobs_same_seed() -> None:
+    model = BlobsClassification([[0.0, 0.0], [5.0, 5.0]])
+    first, second = model.sample(4, rng=1), model.sample(4, rng=1)
+    assert objects_are_equal(first, second)
+
+
+def test_blobs_different_seeds() -> None:
+    model = BlobsClassification([[0.0, 0.0], [5.0, 5.0]])
+    assert not objects_are_equal(model.sample(8, rng=1), model.sample(8, rng=2))
+
+
+def test_blobs_config_round_trip() -> None:
+    model = BlobsClassification([[0.0, 0.0], [5.0, 5.0]])
+    resolved = type(model).resolve(model.to_config())
+    assert objects_are_equal(resolved.sample(4, rng=1), model.sample(4, rng=1))
+
+
+def test_checkerboard_batch() -> None:
+    batch = CheckerboardClassification().sample(4, rng=1)
+    assert {name: (value.shape, value.dtype) for name, value in batch.items()} == {
+        "target": (torch.Size([4]), torch.int64),
+        "feature": (torch.Size([4, 2]), torch.float32),
+    }
+
+
+def test_checkerboard_no_example() -> None:
+    assert CheckerboardClassification().sample(0, rng=1)["target"].shape[0] == 0
+
+
+def test_checkerboard_same_seed() -> None:
+    model = CheckerboardClassification()
+    first, second = model.sample(4, rng=1), model.sample(4, rng=1)
+    assert objects_are_equal(first, second)
+
+
+def test_checkerboard_different_seeds() -> None:
+    model = CheckerboardClassification()
+    assert not objects_are_equal(model.sample(8, rng=1), model.sample(8, rng=2))
+
+
+def test_checkerboard_config_round_trip() -> None:
+    model = CheckerboardClassification()
+    resolved = type(model).resolve(model.to_config())
+    assert objects_are_equal(resolved.sample(4, rng=1), model.sample(4, rng=1))
+
+
+def test_hypercube_batch() -> None:
+    batch = HypercubeClassification(num_classes=3, feature_size=4, noise_std=0.1).sample(4, rng=1)
+    assert {name: (value.shape, value.dtype) for name, value in batch.items()} == {
+        "target": (torch.Size([4]), torch.int64),
+        "feature": (torch.Size([4, 4]), torch.float32),
+    }
+
+
+def test_hypercube_no_example() -> None:
+    assert (
+        HypercubeClassification(num_classes=3, feature_size=4, noise_std=0.1)
+        .sample(0, rng=1)["target"]
+        .shape[0]
+        == 0
+    )
+
+
+def test_hypercube_same_seed() -> None:
+    model = HypercubeClassification(num_classes=3, feature_size=4, noise_std=0.1)
+    first, second = model.sample(4, rng=1), model.sample(4, rng=1)
+    assert objects_are_equal(first, second)
+
+
+def test_hypercube_different_seeds() -> None:
+    model = HypercubeClassification(num_classes=3, feature_size=4, noise_std=0.1)
+    assert not objects_are_equal(model.sample(8, rng=1), model.sample(8, rng=2))
+
+
+def test_hypercube_config_round_trip() -> None:
+    model = HypercubeClassification(num_classes=3, feature_size=4, noise_std=0.1)
+    resolved = type(model).resolve(model.to_config())
+    assert objects_are_equal(resolved.sample(4, rng=1), model.sample(4, rng=1))
+
+
+def test_multilabel_batch() -> None:
+    batch = MultiLabel(seed=1).sample(4, rng=1)
+    assert {name: (value.shape, value.dtype) for name, value in batch.items()} == {
+        "target": (torch.Size([4, 5]), torch.int64),
+        "feature": (torch.Size([4, 10]), torch.float32),
+    }
+
+
+def test_multilabel_no_example() -> None:
+    assert MultiLabel(seed=1).sample(0, rng=1)["target"].shape[0] == 0
+
+
+def test_multilabel_same_seed() -> None:
+    model = MultiLabel(seed=1)
+    first, second = model.sample(4, rng=1), model.sample(4, rng=1)
+    assert objects_are_equal(first, second)
+
+
+def test_multilabel_different_seeds() -> None:
+    model = MultiLabel(seed=1)
+    assert not objects_are_equal(model.sample(8, rng=1), model.sample(8, rng=2))
+
+
+def test_multilabel_config_round_trip() -> None:
+    model = MultiLabel(seed=1)
+    resolved = type(model).resolve(model.to_config())
+    assert objects_are_equal(resolved.sample(4, rng=1), model.sample(4, rng=1))
+
+
+def test_classification_without_redundant_and_useless_features() -> None:
+    model = Classification(feature_size=2, redundant_size=0, seed=1)
+    assert model.sample(4, rng=1)["feature"].shape == (4, 2)
+
+
+def test_classification_redundant_features_are_combinations() -> None:
+    feature = Classification(feature_size=4, seed=1).sample(100, rng=1)["feature"]
+    assert torch.linalg.matrix_rank(feature).item() == 2
+
+
+def test_classification_weights() -> None:
+    target = Classification(weights=[0.0, 1.0], seed=1).sample(100, rng=1)["target"]
+    assert target.unique().tolist() == [1]
+
+
+def test_blobs_small_std() -> None:
+    batch = BlobsClassification([[0.0], [5.0]], cluster_std=1e-6).sample(20, rng=1)
+    assert torch.allclose(batch["feature"][:, 0], 5.0 * batch["target"], atol=1e-4)
+
+
+def test_blobs_integer_centers() -> None:
+    batch = BlobsClassification([[1, 2]], cluster_std=[[1.0, 1.0]]).sample(3, rng=1)
+    assert batch["feature"].dtype == torch.float32
+
+
+def test_checkerboard_target() -> None:
+    batch = CheckerboardClassification().sample(100, rng=1)
+    assert torch.equal(batch["target"], batch["feature"].floor().long().sum(dim=1) % 2)
+
+
+def test_checkerboard_noise() -> None:
+    batch = CheckerboardClassification(noise_std=1.0).sample(1000, rng=1)
+    assert bool((batch["feature"] < 0).any())
+
+
+def test_hypercube_vertices() -> None:
+    batch = HypercubeClassification(num_classes=3, feature_size=4).sample(20, rng=1)
+    assert torch.equal(batch["feature"], torch.eye(3, 4)[batch["target"]])
+
+
+def test_classification_too_few_classes() -> None:
+    with pytest.raises(ValueError, match=r"num_classes"):
+        Classification(num_classes=1, seed=1)
+
+
+def test_classification_too_many_informative() -> None:
+    with pytest.raises(ValueError, match=r"lower or equal"):
+        Classification(feature_size=3, seed=1)
+
+
+def test_classification_wrong_number_of_weights() -> None:
+    with pytest.raises(ValueError, match=r"`weights` has to have 2 values"):
+        Classification(weights=[1.0], seed=1)
+
+
+def test_classification_negative_class_sep() -> None:
+    with pytest.raises(ValueError, match=r"class_sep"):
+        Classification(class_sep=-1.0, seed=1)
+
+
+def test_blobs_vector_centers() -> None:
+    with pytest.raises(ValueError, match=r"centers"):
+        BlobsClassification([1.0])
+
+
+def test_blobs_without_centers() -> None:
+    with pytest.raises(ValueError, match=r"at least one center"):
+        BlobsClassification(torch.zeros(0, 2))
+
+
+def test_blobs_boolean_std() -> None:
+    with pytest.raises(TypeError, match=r"cluster_std"):
+        BlobsClassification([[1.0]], cluster_std=True)
+
+
+def test_blobs_std_shape() -> None:
+    with pytest.raises(ValueError, match=r"do not match"):
+        BlobsClassification([[1.0]], cluster_std=[1.0])
+
+
+def test_blobs_zero_std() -> None:
+    with pytest.raises(ValueError, match=r"cluster_std"):
+        BlobsClassification([[1.0]], cluster_std=0.0)
+
+
+def test_checkerboard_one_square() -> None:
+    with pytest.raises(ValueError, match=r"num_squares"):
+        CheckerboardClassification(num_squares=1)
+
+
+def test_hypercube_too_few_features() -> None:
+    with pytest.raises(ValueError, match=r"feature_size"):
+        HypercubeClassification(num_classes=3, feature_size=2)
+
+
+def test_multilabel_no_label() -> None:
+    with pytest.raises(ValueError, match=r"num_labels"):
+        MultiLabel(num_labels=0, seed=1)
+
+
+def test_multilabel_negative_scale() -> None:
+    with pytest.raises(ValueError, match=r"scale"):
+        MultiLabel(scale=-1.0, seed=1)
+
+
+########################################
+#     Tests for make_uniform_blobs     #
+########################################
+
+
+def test_make_uniform_blobs_shape() -> None:
+    model = make_uniform_blobs(num_clusters=4, feature_size=3, random_seed=1)
+    assert model._get_repr_args()["centers"].shape == (4, 3)
+
+
+def test_make_uniform_blobs_range() -> None:
+    centers = make_uniform_blobs(num_clusters=100, random_seed=1)._get_repr_args()["centers"]
+    assert bool(((centers >= -10) & (centers < 10)).all())
+
+
+def test_make_uniform_blobs_no_cluster() -> None:
+    with pytest.raises(ValueError, match=r"num_clusters"):
+        make_uniform_blobs(num_clusters=0, random_seed=1)

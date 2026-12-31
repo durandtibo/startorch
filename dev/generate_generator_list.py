@@ -15,6 +15,7 @@ PACKAGES = [
     "startorch.core",
     "startorch.laws",
     "startorch.temporal",
+    "startorch.datasets.tabular",
     "startorch.compose",
     "startorch.op",
     "startorch.data",

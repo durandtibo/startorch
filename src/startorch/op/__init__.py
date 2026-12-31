@@ -10,12 +10,14 @@ __all__ = [
     "Affine",
     "Argmax",
     "Asinh",
+    "Atan",
     "Atanh",
     "BlockMissing",
     "BroadcastOp",
     "Cast",
     "Ceil",
     "Clamp",
+    "Concat",
     "Cos",
     "Cosh",
     "Cumsum",
@@ -26,6 +28,7 @@ __all__ = [
     "Fmod",
     "Frac",
     "LabelNoise",
+    "LessEqual",
     "Linear",
     "Log",
     "Log1p",
@@ -36,6 +39,7 @@ __all__ = [
     "MatMul",
     "MissingValues",
     "Mul",
+    "Ndtr",
     "Neg",
     "Normalize",
     "Outliers",
@@ -45,6 +49,7 @@ __all__ = [
     "Rsqrt",
     "SampleExponential",
     "SamplePoisson",
+    "Select",
     "Sequential",
     "Sigmoid",
     "Sin",
@@ -53,15 +58,19 @@ __all__ = [
     "Sinh",
     "Sort",
     "Sqrt",
+    "Stack",
     "Sub",
+    "Sum",
     "Tan",
     "Tanh",
     "Threshold",
+    "Where",
 ]
 
 from startorch.core.arithmetic import Add, BroadcastOp, Div, MatMul, Mul, Neg, Pow, Sub
 from startorch.op.affine import MLP, Affine
 from startorch.op.arithmetic import Fmod, Linear, SineWave
+from startorch.op.array import Atan, Concat, LessEqual, Ndtr, Select, Stack, Sum, Where
 from startorch.op.classes import Argmax, Threshold
 from startorch.op.corruption import (
     BlockMissing,

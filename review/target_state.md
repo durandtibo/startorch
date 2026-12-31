@@ -354,21 +354,23 @@ MPS or CUDA. The expression tree adds overhead in each step, so step 6 has a ben
 One branch and one pull request per step, stacked. The new packages are built beside the old ones,
 which are removed once nothing uses them, so `main` works after each step.
 
-| Step | Branch                       | Change                                                                       | Fixes  | PR    |
-| ---- | ---------------------------- | ---------------------------------------------------------------------------- | ------ | ----- |
-| 1    | `bugfix/fix-map-event-shape` | `Map` of generators with a feature shape. Stands alone.                      | F2     | #1171 |
-| 2    | `feat/add-expressions`       | `Expr`, `Law`, `Model`, `Var`, `Schema`; Uniform, Normal, Categorical.       | F1, F3 | #1172 |
-| 3    | `feat/port-laws`             | All laws with domains and `log_prob`; `Truncated`, `Mixture`.                | F8     | #1173 |
-| 4    | `feat/port-ops`              | Ops as expressions, operators, event shapes in `infer`.                      | F5     | #1174 |
-| 5    | `feat/add-lengths`           | `length`, `min_length`, the mask rule.                                       | F6     | #1176 |
-| 6    | `feat/add-scan`              | `Scan`, `prev`, `lags`; benchmark against the current processes.             | F4     | #1177 |
-| 7    | `refactor/port-processes`    | `temporal` over `Scan`, `Periodic`, `Segments`, `Interleave`.                | F4     | #1178 |
-| 8    | `refactor/port-datasets`     | `datasets` as models; then remove `tensor`, `random`, `sequence`, `compose`. | F5, F8 |       |
-| 9    | `feat/add-model-queries`     | `do`, `update`, `keep`, `log_prob`.                                          | F7     |       |
-| 10   | `feat/add-streaming-data`    | Splits, `IterableDataset`, device.                                           | F9     |       |
-| 11   | `docs/rewrite-user-guide`    | Properties, guides, recipes, references, README, notebooks.                  |        |       |
-| 12   | `feat/add-priors`            | `priors`.                                                                    |        |       |
-| 13   | `docs/remove-roadmap`        | Move the lasting rules of `roadmap.md` to `docs/`, then delete it.           |        |       |
+| Step | Branch                       | Change                                                                   | Fixes  | PR    |
+| ---- | ---------------------------- | ------------------------------------------------------------------------ | ------ | ----- |
+| 1    | `bugfix/fix-map-event-shape` | `Map` of generators with a feature shape. Stands alone.                  | F2     | #1171 |
+| 2    | `feat/add-expressions`       | `Expr`, `Law`, `Model`, `Var`, `Schema`; Uniform, Normal, Categorical.   | F1, F3 | #1172 |
+| 3    | `feat/port-laws`             | All laws with domains and `log_prob`; `Truncated`, `Mixture`.            | F8     | #1173 |
+| 4    | `feat/port-ops`              | Ops as expressions, operators, event shapes in `infer`.                  | F5     | #1174 |
+| 5    | `feat/add-lengths`           | `length`, `min_length`, the mask rule.                                   | F6     | #1176 |
+| 6    | `feat/add-scan`              | `Scan`, `prev`, `lags`; benchmark against the current processes.         | F4     | #1177 |
+| 7    | `refactor/port-processes`    | `temporal` over `Scan`, `Periodic`, `Segments`, `Interleave`.            | F4     | #1178 |
+| 8a   | `refactor/port-datasets`     | `datasets.tabular` as models.                                            | F5     | #1179 |
+| 8b   | `refactor/port-sequences`    | `datasets.sequence` and `datasets.timeseries` as models.                 | F5     |       |
+| 8c   | `refactor/remove-generators` | Remove `example`, `tensor`, `random`, `sequence`, `compose` and `Field`. | F5, F8 |       |
+| 9    | `feat/add-model-queries`     | `do`, `update`, `keep`, `log_prob`.                                      | F7     |       |
+| 10   | `feat/add-streaming-data`    | Splits, `IterableDataset`, device.                                       | F9     |       |
+| 11   | `docs/rewrite-user-guide`    | Properties, guides, recipes, references, README, notebooks.              |        |       |
+| 12   | `feat/add-priors`            | `priors`.                                                                |        |       |
+| 13   | `docs/remove-roadmap`        | Move the lasting rules of `roadmap.md` to `docs/`, then delete it.       |        |       |
 
 Steps 1 and 13 are worth doing even if the redesign is rejected. Steps 3, 8 and 11 are large and are split
 by family. The items of section 5 follow step 11. F10 has no step: speed is measured, not promised.
