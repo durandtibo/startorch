@@ -14,6 +14,7 @@ from startorch.utils.validation import validate_size
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -55,5 +56,7 @@ class Shaped(Generator):
             name="feature_size",
         )
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        return generate_tensor(self._generator, (*size, *self._feature_size), rng=rng)
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        return generate_tensor(
+            self._generator, (*size, *self._feature_size), rng=stream, device=device
+        )

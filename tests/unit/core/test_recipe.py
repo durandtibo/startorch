@@ -6,7 +6,8 @@ from typing import Any
 import pytest
 from coola.random import make_torch_generator
 
-from startorch.core.recipe import _sample_value, _split_containers, sample_recipe
+from startorch.core import Stream
+from startorch.core.recipe import _sample_value, sample_recipe
 
 
 def sample_many(spec: dict[str, Any]) -> list[Any]:
@@ -80,7 +81,7 @@ def test_sample_value_log_uniform() -> None:
 
 
 def test_sample_value_log_uniform_single_value() -> None:
-    value = _sample_value({"_sample_": "log_uniform", "low": 2.0, "high": 2.0}, rng=None)
+    value = _sample_value({"_sample_": "log_uniform", "low": 2.0, "high": 2.0}, stream=Stream(1))
     assert math.isclose(value, 2.0)
 
 
@@ -90,12 +91,12 @@ def test_sample_value_choice() -> None:
 
 def test_sample_value_choice_nested() -> None:
     spec = {"_sample_": "choice", "values": [{"a": {"_sample_": "int", "low": 1, "high": 1}}]}
-    assert _sample_value(spec, rng=None) == {"a": 1}
+    assert _sample_value(spec, stream=Stream(1)) == {"a": 1}
 
 
 def test_sample_value_unknown_kind() -> None:
     with pytest.raises(ValueError, match=r"Unknown kind of random value: 'normal'"):
-        _sample_value({"_sample_": "normal"}, rng=None)
+        _sample_value({"_sample_": "normal"}, stream=Stream(1))
 
 
 @pytest.mark.parametrize(
@@ -108,50 +109,40 @@ def test_sample_value_unknown_kind() -> None:
 )
 def test_sample_value_incorrect_keys(spec: dict) -> None:
     with pytest.raises(ValueError, match=r"needs the keys"):
-        _sample_value(spec, rng=None)
+        _sample_value(spec, stream=Stream(1))
 
 
 @pytest.mark.parametrize("kind", ["int", "uniform", "log_uniform"])
 def test_sample_value_empty_range(kind: str) -> None:
     with pytest.raises(ValueError, match=r"lower or equal to `high`"):
-        _sample_value({"_sample_": kind, "low": 2, "high": 1}, rng=None)
+        _sample_value({"_sample_": kind, "low": 2, "high": 1}, stream=Stream(1))
 
 
 def test_sample_value_int_incorrect_bound() -> None:
     with pytest.raises(TypeError, match=r"low"):
-        _sample_value({"_sample_": "int", "low": 1.5, "high": 2}, rng=None)
+        _sample_value({"_sample_": "int", "low": 1.5, "high": 2}, stream=Stream(1))
 
 
 def test_sample_value_uniform_not_finite() -> None:
     with pytest.raises(ValueError, match=r"high"):
-        _sample_value({"_sample_": "uniform", "low": 0.0, "high": math.inf}, rng=None)
+        _sample_value({"_sample_": "uniform", "low": 0.0, "high": math.inf}, stream=Stream(1))
 
 
 def test_sample_value_log_uniform_not_positive() -> None:
     with pytest.raises(ValueError, match=r"greater than 0"):
-        _sample_value({"_sample_": "log_uniform", "low": 0.0, "high": 1.0}, rng=None)
+        _sample_value({"_sample_": "log_uniform", "low": 0.0, "high": 1.0}, stream=Stream(1))
 
 
 def test_sample_value_choice_not_a_list() -> None:
     with pytest.raises(TypeError, match=r"list or a tuple"):
-        _sample_value({"_sample_": "choice", "values": "ab"}, rng=None)
+        _sample_value({"_sample_": "choice", "values": "ab"}, stream=Stream(1))
 
 
 def test_sample_value_choice_empty() -> None:
     with pytest.raises(ValueError, match=r"cannot be empty"):
-        _sample_value({"_sample_": "choice", "values": []}, rng=None)
+        _sample_value({"_sample_": "choice", "values": []}, stream=Stream(1))
 
 
 def test_sample_value_uniform_range_overflow() -> None:
     with pytest.raises(ValueError, match=r"high - low must be finite"):
         sample_recipe({"_sample_": "uniform", "low": -1e308, "high": 1e308})
-
-
-#######################################
-#     Tests for _split_containers     #
-#######################################
-
-
-def test_split_containers_only_containers() -> None:
-    children = {"a": {}, "b": [], "c": (), "d": 1, "e": "x"}
-    assert list(_split_containers(make_torch_generator(1), children)) == ["a", "b", "c"]

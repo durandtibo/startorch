@@ -3,10 +3,10 @@ Swiss roll pattern."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from coola.validation import validate_finite, validate_ge, validate_isinstance
 
-from startorch.core.rng import split
-from startorch.utils.device import get_device
 from startorch.utils.tensor import add_gaussian_noise
 
 __all__ = ["SwissRoll"]
@@ -18,6 +18,9 @@ import torch
 from startorch import constants as ct
 from startorch.example.tabular.base import FlatExampleGenerator
 from startorch.utils.validation import validate_noise_std
+
+if TYPE_CHECKING:
+    from startorch.core.stream import Stream
 
 
 class SwissRoll(FlatExampleGenerator):
@@ -79,10 +82,8 @@ class SwissRoll(FlatExampleGenerator):
         self._spin = spin
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        device = get_device(rng)
-        streams = split(rng, ["corner", "position", "height", "noise"])
         if self._hole:
             corners = torch.tensor(
                 [
@@ -94,25 +95,34 @@ class SwissRoll(FlatExampleGenerator):
                 device=device,
             )
             corner_index = torch.randint(
-                len(corners), (num_examples,), generator=streams["corner"], device=device
+                len(corners),
+                (num_examples,),
+                generator=stream.child("corner").torch(device),
+                device=device,
             )
             parameters = torch.rand(
-                num_examples, 2, generator=streams["position"], device=device
+                num_examples, 2, generator=stream.child("position").torch(device), device=device
             ) * torch.tensor([[math.pi, 7.0]], device=device)
             values = corners[corner_index] + parameters
             targets, y = values[:, 0:1], values[:, 1:2]
         else:
             targets = (
-                torch.rand(num_examples, 1, generator=streams["position"], device=device)
+                torch.rand(
+                    num_examples, 1, generator=stream.child("position").torch(device), device=device
+                )
                 .mul(2.0)
                 .add(1.0)
                 .mul((1.5 if self._spin is None else self._spin) * math.pi)
             )
-            y = torch.rand(num_examples, 1, generator=streams["height"], device=device).mul(21.0)
+            y = torch.rand(
+                num_examples, 1, generator=stream.child("height").torch(device), device=device
+            ).mul(21.0)
 
         x = targets.cos().mul(targets)
         z = targets.sin().mul(targets)
 
         features = torch.cat((x, y, z), dim=1)
-        features = add_gaussian_noise(features, self._noise_std, rng=streams["noise"])
+        features = add_gaussian_noise(
+            features, self._noise_std, rng=stream.child("noise").torch(device)
+        )
         return {ct.TARGET: targets.flatten(), ct.FEATURE: features}

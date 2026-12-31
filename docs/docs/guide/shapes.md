@@ -4,7 +4,7 @@ Every generator is called with a `size` and fills it. A generator does not own a
 `size` is a tuple or a list of non-negative integers. A dimension of length 0 is valid, and a
 negative or non-integer dimension raises.
 
-A generator is a `startorch.core.Generator`, and `generate(size, *, rng=None)` returns a tensor or
+A generator is a `startorch.core.Generator`, and `generate(size, *, rng=None, device=None)` returns a tensor or
 a batch:
 
 | The generator has | `generate` returns                                           |

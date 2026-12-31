@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, ClassVar
 
 from startorch.core.component import Component
+from startorch.core.stream import Stream
 
 if TYPE_CHECKING:
     import torch
@@ -39,15 +40,19 @@ class Op(Component, ABC):
 
     num_inputs: ClassVar[int | None] = 1
 
-    def apply(self, *inputs: torch.Tensor, rng: torch.Generator | None = None) -> torch.Tensor:
+    def apply(
+        self, *inputs: torch.Tensor, rng: torch.Generator | Stream | int | None = None
+    ) -> torch.Tensor:
         r"""Compute the value of the inputs.
 
         Args:
             *inputs: The inputs. They are not modified.
-            rng: An optional random number generator.
+            rng: The source of randomness of a stochastic operation,
+                see ``Stream.from_rng``. A deterministic operation
+                draws nothing.
 
         Returns:
-            A new tensor.
+            A new tensor, on the device of the inputs.
 
         Raises:
             ValueError: if the number of inputs is not the one of the
@@ -65,7 +70,7 @@ class Op(Component, ABC):
         ```
         """
         self.check_num_inputs(len(inputs))
-        return self._apply(*inputs, rng=rng)
+        return self._apply(*inputs, stream=Stream.from_rng(rng))
 
     def check_num_inputs(self, num_inputs: int) -> None:
         r"""Check that the operation accepts a number of inputs.
@@ -96,12 +101,12 @@ class Op(Component, ABC):
             raise ValueError(msg)
 
     @abstractmethod
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         r"""Compute the value of a checked number of inputs.
 
         Args:
             *inputs: The inputs.
-            rng: An optional random number generator.
+            stream: The random stream of the operation.
 
         Returns:
             A new tensor.

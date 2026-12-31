@@ -37,6 +37,8 @@ from startorch.core.op import Op
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from startorch.core.stream import Stream
+
 
 class _Elementwise(Op):
     r"""Define the base class of the elementwise operations without
@@ -48,7 +50,7 @@ class _Elementwise(Op):
     _function: ClassVar[Callable[[torch.Tensor], torch.Tensor]]
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (value,) = inputs
         return self._function(value)
 

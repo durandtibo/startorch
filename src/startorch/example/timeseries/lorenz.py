@@ -11,9 +11,9 @@ from coola.validation import validate_finite, validate_ge, validate_gt, validate
 
 from startorch import constants as ct
 from startorch.core.generator import Generator
-from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -80,9 +80,11 @@ class Lorenz(Generator):
         self._dt = float(dt)
         self._warmup = int(warmup)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
+    def _generate(
+        self, size: Size, *, stream: Stream, device: torch.device
+    ) -> dict[str, torch.Tensor]:
         batch_size, seq_len = size
-        state = torch.randn(batch_size, 3, generator=rng, device=get_device(rng))
+        state = torch.randn(batch_size, 3, generator=stream.torch(device), device=device)
         state = state + state.new_tensor([0.0, 1.0, 1.0])
         values = state.new_empty(batch_size, seq_len, 3)
         for t in range(self._warmup + seq_len):

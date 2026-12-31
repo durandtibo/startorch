@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING
 import torch
 
 from startorch.core.generator import Generator
-from startorch.utils.device import get_device
 from startorch.utils.mixture import to_probabilities
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_ndim
@@ -19,6 +18,7 @@ from startorch.utils.validation import validate_ndim
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -58,10 +58,10 @@ class Multinomial(Generator):
         validate_ndim(self._weights, 1, "weights")
         self._probabilities = to_probabilities(self._weights)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         if math.prod(size) == 0:
-            return torch.empty(size, dtype=torch.long, device=get_device(rng))
-        probabilities = self._probabilities.to(get_device(rng))
+            return torch.empty(size, dtype=torch.long, device=device)
+        probabilities = self._probabilities.to(device)
         return torch.multinomial(
-            probabilities, math.prod(size), replacement=True, generator=rng
+            probabilities, math.prod(size), replacement=True, generator=stream.torch(device)
         ).view(*size)

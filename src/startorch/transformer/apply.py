@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from typing_extensions import override
 
 from startorch.core.op import Op
+from startorch.core.stream import Stream
 from startorch.core.transformer import Transformer
 from startorch.utils.keys import add_item, add_key, validate_keys
 
@@ -77,7 +78,7 @@ class Apply(Transformer):
         self,
         data: dict[str, torch.Tensor],
         *,
-        rng: torch.Generator | None = None,
+        rng: torch.Generator | Stream | int | None = None,
     ) -> dict[str, torch.Tensor]:
         validate_keys(data=data, keys=self._input_keys)
         inputs = [data[key] for key in self._input_keys]
@@ -93,7 +94,7 @@ class Apply(Transformer):
         add_item(
             data=data,
             key=self._output_key,
-            value=self._op.apply(*inputs, rng=rng),
+            value=self._op.apply(*inputs, rng=Stream.from_rng(rng)),
             exist_ok=self._exist_ok,
         )
         return data

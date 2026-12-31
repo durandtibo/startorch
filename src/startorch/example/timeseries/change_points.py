@@ -11,11 +11,10 @@ from coola.validation import validate_finite, validate_ge, validate_number, vali
 
 from startorch import constants as ct
 from startorch.core.generator import Generator
-from startorch.core.rng import split
-from startorch.utils.device import get_device
 from startorch.utils.validation import validate_noise_std
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -69,12 +68,19 @@ class ChangePoints(Generator):
         self._level_std = float(level_std)
         self._noise_std = validate_noise_std(noise_std)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
-        device = get_device(rng)
-        streams = split(rng, ["changes", "levels", "noise"])
-        change = torch.rand(size, generator=streams["changes"], device=device) < self._rate
+    def _generate(
+        self, size: Size, *, stream: Stream, device: torch.device
+    ) -> dict[str, torch.Tensor]:
+        change = (
+            torch.rand(size, generator=stream.child("changes").torch(device), device=device)
+            < self._rate
+        )
         change[:, :1] = False
         segment = change.long().cumsum(dim=1)
-        levels = self._level_std * torch.randn(size, generator=streams["levels"], device=device)
-        noise = self._noise_std * torch.randn(size, generator=streams["noise"], device=device)
+        levels = self._level_std * torch.randn(
+            size, generator=stream.child("levels").torch(device), device=device
+        )
+        noise = self._noise_std * torch.randn(
+            size, generator=stream.child("noise").torch(device), device=device
+        )
         return {ct.VALUE: levels.gather(1, segment) + noise, ct.TARGET: change.long()}

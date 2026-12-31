@@ -11,7 +11,6 @@ from typing_extensions import override
 from startorch import constants as ct
 from startorch.core.domain import resolve
 from startorch.core.generator import Generator
-from startorch.core.rng import split
 from startorch.tensor.base import sample_int
 from startorch.utils.data import map_data
 from startorch.utils.domain import POSITIVE_INTEGER
@@ -20,6 +19,7 @@ from startorch.utils.periodic import repeat_to_length
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Data, Size
 
 
@@ -73,8 +73,11 @@ class Periodic(Generator):
             raise ValueError(msg)
 
     @override
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> Data:
-        streams = split(rng, ["period", "generator"])
-        period = sample_int(self._period, streams["period"], name="period", domain=POSITIVE_INTEGER)
-        data = self._generator.generate((size[0], period, *size[2:]), rng=streams["generator"])
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> Data:
+        period = sample_int(
+            self._period, stream.child("period"), name="period", domain=POSITIVE_INTEGER
+        )
+        data = self._generator.generate(
+            (size[0], period, *size[2:]), rng=stream.child("generator"), device=device
+        )
         return map_data(lambda value: repeat_to_length(value, size[1]), data)

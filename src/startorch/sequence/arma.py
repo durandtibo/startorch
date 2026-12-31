@@ -17,6 +17,7 @@ from startorch.utils.validation import validate_stationary
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -88,9 +89,9 @@ class Arma(Generator):
         validate_ge(warmup, 0, name="warmup")
         self._warmup = int(warmup)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         total = self._warmup + size[1]
-        noise = generate_tensor(self._noise, (size[0], total, *size[2:]), rng=rng)
+        noise = generate_tensor(self._noise, (size[0], total, *size[2:]), rng=stream, device=device)
         values = noise.to(torch.get_default_dtype(), copy=True)
         for lag, coefficient in enumerate(self._ma[: max(total - 1, 0)], start=1):
             values[:, lag:] += coefficient * noise[:, :-lag]

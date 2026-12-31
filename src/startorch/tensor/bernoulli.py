@@ -17,6 +17,7 @@ from startorch.tensor.base import (
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -52,9 +53,11 @@ class Bernoulli(Generator):
         super().__init__()
         self._prob = resolve(prob, "prob", DOMAINS["bernoulli"]["prob"])
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (prob,), rng = sample_checked_parameters(size, rng, "bernoulli", {"prob": self._prob})
-        return kernels.bernoulli(size, prob, rng=rng)
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        (prob,), values = sample_checked_parameters(
+            size, stream, device, "bernoulli", {"prob": self._prob}
+        )
+        return kernels.bernoulli(size, prob, rng=values.torch(device))
 
 
 class Binomial(Generator):
@@ -98,11 +101,11 @@ class Binomial(Generator):
         self._num_trials = resolve(num_trials, "num_trials", DOMAINS["binomial"]["num_trials"])
         self._prob = resolve(prob, "prob", DOMAINS["binomial"]["prob"])
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (num_trials, prob), rng = sample_checked_parameters(
-            size, rng, "binomial", {"num_trials": self._num_trials, "prob": self._prob}
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        (num_trials, prob), values = sample_checked_parameters(
+            size, stream, device, "binomial", {"num_trials": self._num_trials, "prob": self._prob}
         )
-        return kernels.binomial(size, num_trials, prob, rng=rng)
+        return kernels.binomial(size, num_trials, prob, rng=values.torch(device))
 
 
 class NegativeBinomial(Generator):
@@ -151,11 +154,12 @@ class NegativeBinomial(Generator):
         )
         self._prob = resolve(prob, "prob", DOMAINS["negative_binomial"]["prob"])
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (num_successes, prob), rng = sample_checked_parameters(
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        (num_successes, prob), values = sample_checked_parameters(
             size,
-            rng,
+            stream,
+            device,
             "negative_binomial",
             {"num_successes": self._num_successes, "prob": self._prob},
         )
-        return kernels.negative_binomial(size, num_successes, prob, rng=rng)
+        return kernels.negative_binomial(size, num_successes, prob, rng=values.torch(device))

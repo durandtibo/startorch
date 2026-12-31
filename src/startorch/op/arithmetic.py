@@ -5,7 +5,7 @@ from __future__ import annotations
 __all__ = ["Add", "Div", "Fmod", "Linear", "Mul", "SineWave", "Sub"]
 
 import functools
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_in
@@ -13,6 +13,9 @@ from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.utils.tensor import linear, sine_wave
+
+if TYPE_CHECKING:
+    from startorch.core.stream import Stream
 
 
 class Add(Op):
@@ -35,7 +38,7 @@ class Add(Op):
     num_inputs: ClassVar[int | None] = None
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return functools.reduce(torch.add, inputs[1:], inputs[0].clone())
 
 
@@ -59,7 +62,7 @@ class Mul(Op):
     num_inputs: ClassVar[int | None] = None
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return functools.reduce(torch.mul, inputs[1:], inputs[0].clone())
 
 
@@ -81,7 +84,7 @@ class Sub(Op):
     num_inputs: ClassVar[int | None] = 2
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return torch.sub(*inputs)
 
 
@@ -115,7 +118,7 @@ class Div(Op):
         self._rounding_mode = rounding_mode
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return torch.div(*inputs, rounding_mode=self._rounding_mode)
 
 
@@ -138,7 +141,7 @@ class Fmod(Op):
     num_inputs: ClassVar[int | None] = 2
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return torch.fmod(*inputs)
 
 
@@ -163,7 +166,7 @@ class Linear(Op):
     num_inputs: ClassVar[int | None] = 3
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return linear(*inputs)
 
 
@@ -189,5 +192,5 @@ class SineWave(Op):
     num_inputs: ClassVar[int | None] = 4
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return sine_wave(*inputs)

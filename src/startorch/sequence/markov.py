@@ -13,7 +13,6 @@ import math
 import torch
 
 from startorch.core.generator import Generator, generate_tensor
-from startorch.core.rng import split
 from startorch.tensor.base import resolve_data
 from startorch.utils.device import get_device
 from startorch.utils.mixture import rescale_weights, to_probabilities
@@ -22,6 +21,7 @@ from startorch.utils.validation import validate_ndim
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -103,16 +103,17 @@ class Markov(Generator):
         self._transition = transition
         self._init = init
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         n = self._num_states
-        streams = split(rng, ["transition", "init", "values"])
         transition = self._transition
         if isinstance(transition, Generator):
-            transition = generate_tensor(transition, (n, n), rng=streams["transition"])
+            transition = generate_tensor(
+                transition, (n, n), rng=stream.child("transition"), device=device
+            )
             _validate_transition(transition, n)
         init = self._init
         if isinstance(init, Generator):
-            init = generate_tensor(init, (n,), rng=streams["init"])
+            init = generate_tensor(init, (n,), rng=stream.child("init"), device=device)
             to_probabilities(init, name="init")
         batch_size, seq_len, feature_size = size[0], size[1], size[2:]
         num_chains = math.prod(feature_size)
@@ -121,7 +122,7 @@ class Markov(Generator):
             seq_len=seq_len,
             transition=transition,
             init=init,
-            rng=streams["values"],
+            rng=stream.child("values").torch(device),
         )
         return chains.view(batch_size, *feature_size, seq_len).movedim(-1, 1)
 

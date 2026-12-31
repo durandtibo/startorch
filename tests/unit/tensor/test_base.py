@@ -10,19 +10,17 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.core import Full, Generator
-from startorch.core.rng import split
+from startorch.core import Full, Generator, Stream
 from startorch.tensor import Cauchy, Exponential, HalfCauchy, HalfNormal, LogNormal, Normal, Uniform
 from startorch.tensor.base import (
     BoundedGenerator,
-    _split_parameters,
-    _to_number,
     resolve_bounds,
     resolve_data,
     sample_checked_parameters,
     sample_float,
     sample_int,
     sample_parameters,
+    to_number,
 )
 from startorch.utils.domain import NON_NEGATIVE_INTEGER, POSITIVE_INTEGER
 
@@ -32,11 +30,11 @@ from startorch.utils.domain import NON_NEGATIVE_INTEGER, POSITIVE_INTEGER
 
 
 def test_sample_float() -> None:
-    assert torch.equal(sample_float(Full(1), (3,), None), torch.ones(3))
+    assert torch.equal(sample_float(Full(1), (3,), Stream(1), torch.device("cpu")), torch.ones(3))
 
 
 def test_sample_float_none() -> None:
-    assert sample_float(None, (3,), None) is None
+    assert sample_float(None, (3,), Stream(1), torch.device("cpu")) is None
 
 
 ####################################
@@ -92,23 +90,23 @@ def test_resolve_bounds_names() -> None:
 
 @pytest.mark.parametrize("value", [0, 3, 2.0])
 def test_sample_int(value: float) -> None:
-    out = sample_int(Full(value), None, name="period", domain=NON_NEGATIVE_INTEGER)
+    out = sample_int(Full(value), Stream(1), name="period", domain=NON_NEGATIVE_INTEGER)
     assert type(out) is int
 
 
 def test_sample_int_value() -> None:
-    assert sample_int(Full(3.0), None, name="period", domain=POSITIVE_INTEGER) == 3
+    assert sample_int(Full(3.0), Stream(1), name="period", domain=POSITIVE_INTEGER) == 3
 
 
 @pytest.mark.parametrize("value", [2.7, math.nan, math.inf])
 def test_sample_int_not_integer(value: float) -> None:
     with pytest.raises(ValueError, match=r"All the `period` values have to be"):
-        sample_int(Full(value), None, name="period", domain=POSITIVE_INTEGER)
+        sample_int(Full(value), Stream(1), name="period", domain=POSITIVE_INTEGER)
 
 
 def test_sample_int_too_low() -> None:
     with pytest.raises(ValueError, match=r"greater or equal to 1"):
-        sample_int(Full(0), None, name="period", domain=POSITIVE_INTEGER)
+        sample_int(Full(0), Stream(1), name="period", domain=POSITIVE_INTEGER)
 
 
 ######################################
@@ -159,7 +157,7 @@ def test_bounded_generator_law_uses_the_values_stream() -> None:
     BoundedGenerator(law, {}, min_value=None, max_value=None).generate(
         (2,), rng=make_torch_generator(1)
     )
-    expected = split(make_torch_generator(1), ["values"])["values"]
+    expected = Stream.from_rng(make_torch_generator(1)).child("values").torch("cpu")
     assert objects_are_equal(
         torch.rand(3, generator=law.call_args.kwargs["rng"]), torch.rand(3, generator=expected)
     )
@@ -222,32 +220,35 @@ def test_resolve_data_incorrect_type() -> None:
 
 
 def test_sample_parameters_values() -> None:
-    values, _ = sample_parameters((2,), make_torch_generator(1), a=Full(1), b=None)
+    values, _ = sample_parameters((2,), Stream(1), torch.device("cpu"), a=Full(1), b=None)
     assert objects_are_equal(values, [torch.ones(2), None])
 
 
 def test_sample_parameters_stream_of_values() -> None:
-    _, rng = sample_parameters((2,), make_torch_generator(1), a=Full(1.0))
-    expected = split(make_torch_generator(1), ["values"])["values"]
-    assert objects_are_equal(torch.rand(3, generator=rng), torch.rand(3, generator=expected))
+    _, stream = sample_parameters((2,), Stream(1), torch.device("cpu"), a=Full(1.0))
+    assert stream == Stream(1).child("values")
 
 
 def test_sample_parameters_stream_of_parameter() -> None:
-    (value,), _ = sample_parameters((3,), make_torch_generator(1), a=Uniform())
-    expected = Uniform().generate((3,), rng=split(make_torch_generator(1), ["a"])["a"])
+    (value,), _ = sample_parameters((3,), Stream(1), torch.device("cpu"), a=Uniform())
+    expected = Uniform().generate((3,), rng=Stream(1).child("a"))
     assert objects_are_equal(value, expected)
 
 
 def test_sample_parameters_independent_of_other_parameters() -> None:
-    (first, _), _ = sample_parameters((3,), make_torch_generator(1), a=Uniform(), b=Full(1.0))
-    (second, _), _ = sample_parameters((3,), make_torch_generator(1), a=Uniform(), b=Uniform())
+    (first, _), _ = sample_parameters(
+        (3,), Stream(1), torch.device("cpu"), a=Uniform(), b=Full(1.0)
+    )
+    (second, _), _ = sample_parameters(
+        (3,), Stream(1), torch.device("cpu"), a=Uniform(), b=Uniform()
+    )
     assert objects_are_equal(first, second)
 
 
 def test_sample_parameters_law_stream_independent_of_parameters() -> None:
-    _, first = sample_parameters((3,), make_torch_generator(1), a=Full(1.0))
-    _, second = sample_parameters((3,), make_torch_generator(1), a=Uniform())
-    assert objects_are_equal(torch.rand(3, generator=first), torch.rand(3, generator=second))
+    _, first = sample_parameters((3,), Stream(1), torch.device("cpu"), a=Full(1.0))
+    _, second = sample_parameters((3,), Stream(1), torch.device("cpu"), a=Uniform())
+    assert first == second
 
 
 ###############################################
@@ -256,35 +257,49 @@ def test_sample_parameters_law_stream_independent_of_parameters() -> None:
 
 
 def test_sample_checked_parameters_constants_are_numbers() -> None:
-    values, _ = sample_checked_parameters((3,), None, "normal", {"mean": Full(1), "std": Full(2.0)})
+    values, _ = sample_checked_parameters(
+        (3,), Stream(1), torch.device("cpu"), "normal", {"mean": Full(1), "std": Full(2.0)}
+    )
     assert values == [1.0, 2.0]
 
 
 def test_sample_checked_parameters_generated() -> None:
-    values, _ = sample_checked_parameters((3,), None, "exponential", {"rate": Uniform(1.0, 2.0)})
+    values, _ = sample_checked_parameters(
+        (3,), Stream(1), torch.device("cpu"), "exponential", {"rate": Uniform(1.0, 2.0)}
+    )
     assert values[0].shape == (3,)
 
 
 def test_sample_checked_parameters_same_streams_as_sample_parameters() -> None:
     parameters = {"mean": Uniform(), "std": Uniform(1.0, 2.0)}
-    values, rng = sample_checked_parameters((3,), make_torch_generator(1), "normal", parameters)
-    expected, expected_rng = sample_parameters((3,), make_torch_generator(1), **parameters)
-    assert objects_are_equal([values, rng.get_state()], [list(expected), expected_rng.get_state()])
+    values, stream = sample_checked_parameters(
+        (3,), Stream(1), torch.device("cpu"), "normal", parameters
+    )
+    expected, expected_stream = sample_parameters(
+        (3,), Stream(1), torch.device("cpu"), **parameters
+    )
+    assert objects_are_equal([values, stream == expected_stream], [list(expected), True])
 
 
 def test_sample_checked_parameters_out_of_domain() -> None:
     with pytest.raises(ValueError, match=r"All the `rate` values have to be greater than 0"):
-        sample_checked_parameters((3,), None, "exponential", {"rate": Uniform(-2.0, -1.0)})
+        sample_checked_parameters(
+            (3,), Stream(1), torch.device("cpu"), "exponential", {"rate": Uniform(-2.0, -1.0)}
+        )
 
 
 class _WrongShape(Generator):
-    def _generate(self, size: tuple[int, ...], *, rng: torch.Generator | None) -> torch.Tensor:
-        return torch.rand(len(size), generator=rng)
+    def _generate(
+        self, size: tuple[int, ...], *, stream: Stream, device: torch.device
+    ) -> torch.Tensor:
+        return torch.rand(len(size), generator=stream.torch(device), device=device)
 
 
 def test_sample_checked_parameters_incorrect_shape() -> None:
     with pytest.raises(ValueError, match=r"Incorrect shape of `rate`"):
-        sample_checked_parameters((3,), None, "exponential", {"rate": _WrongShape()})
+        sample_checked_parameters(
+            (3,), Stream(1), torch.device("cpu"), "exponential", {"rate": _WrongShape()}
+        )
 
 
 def test_sample_checked_parameters_relations() -> None:
@@ -293,7 +308,8 @@ def test_sample_checked_parameters_relations() -> None:
     with pytest.raises(ValueError, match=r"inconsistent"):
         sample_checked_parameters(
             (3,),
-            None,
+            Stream(1),
+            torch.device("cpu"),
             "exponential",
             {"rate": Uniform(1.0, 2.0)},
             relations=relations,
@@ -305,25 +321,16 @@ def test_sample_checked_parameters_conditions_without_relations() -> None:
     with pytest.raises(ValueError, match=r"parameters of the law 'exponential' are not consistent"):
         sample_checked_parameters(
             (3,),
-            None,
+            Stream(1),
+            torch.device("cpu"),
             "exponential",
             {"rate": Uniform(1.0, 2.0)},
             conditions=lambda _: [torch.tensor(False)],
         )
 
 
-########################################
-#     Tests for _split_parameters      #
-########################################
-
-
-def test__split_parameters_skips_constants() -> None:
-    streams = _split_parameters(None, {"a": Full(1.0), "b": None, "c": Uniform()})
-    assert list(streams) == ["c", "values"]
-
-
 ################################
-#     Tests for _to_number     #
+#     Tests for to_number     #
 ################################
 
 
@@ -332,5 +339,5 @@ def test__split_parameters_skips_constants() -> None:
     # 0.1 in float32 is 0.10000000149011612
     [(Full(2), 2.0), (Full(True), 1.0), (Full(0.1), 0.10000000149011612)],
 )
-def test__to_number(generator: Full, expected: float) -> None:
-    assert _to_number(generator) == expected
+def test_to_number(generator: Full, expected: float) -> None:
+    assert to_number(generator) == expected

@@ -2,6 +2,8 @@ r"""Contain the example generator of anomaly detection problems."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["Anomaly"]
 
 import math
@@ -18,9 +20,10 @@ from coola.validation import (
 )
 
 from startorch import constants as ct
-from startorch.core.rng import split
 from startorch.example.tabular.base import FlatExampleGenerator
-from startorch.utils.device import get_device
+
+if TYPE_CHECKING:
+    from startorch.core.stream import Stream
 
 
 class Anomaly(FlatExampleGenerator):
@@ -94,20 +97,30 @@ class Anomaly(FlatExampleGenerator):
         ) / math.sqrt(self._latent_size)
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        device = get_device(rng)
-        streams = split(rng, ["target", "latent", "noise", "anomaly"])
-        anomaly = torch.rand(num_examples, generator=streams["target"], device=device) < self._rate
+        anomaly = (
+            torch.rand(num_examples, generator=stream.child("target").torch(device), device=device)
+            < self._rate
+        )
         latent = torch.randn(
-            num_examples, self._latent_size, generator=streams["latent"], device=device
+            num_examples,
+            self._latent_size,
+            generator=stream.child("latent").torch(device),
+            device=device,
         )
         noise = torch.randn(
-            num_examples, self._feature_size, generator=streams["noise"], device=device
+            num_examples,
+            self._feature_size,
+            generator=stream.child("noise").torch(device),
+            device=device,
         )
         normal = latent @ self._factors.to(latent) + 0.1 * noise
         uniform = torch.rand(
-            num_examples, self._feature_size, generator=streams["anomaly"], device=device
+            num_examples,
+            self._feature_size,
+            generator=stream.child("anomaly").torch(device),
+            device=device,
         )
         features = torch.where(anomaly.unsqueeze(1), self._scale * (2.0 * uniform - 1.0), normal)
         return {ct.TARGET: anomaly.long(), ct.FEATURE: features}

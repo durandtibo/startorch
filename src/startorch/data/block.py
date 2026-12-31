@@ -7,13 +7,12 @@ __all__ = ["BlockDataset"]
 import operator
 from typing import TYPE_CHECKING, Any
 
-from coola.random import make_torch_generator
 from coola.validation import validate_ge, validate_int
 from torch.utils.data import Dataset
 
 from startorch.core.component import Component
 from startorch.core.generator import Generator, generate_batch
-from startorch.core.rng import derive_seed
+from startorch.core.stream import Stream
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
@@ -26,8 +25,8 @@ class BlockDataset(Component, Dataset):
     r"""Implement a map-style dataset whose examples are generated on
     demand, in blocks of fixed size.
 
-    The block ``i`` is generated with a CPU random number generator
-    whose seed is derived from ``(seed, i)``, so an example only depends
+    The block ``i`` is generated on the CPU with the random stream
+    ``Stream(seed).child(str(i))``, so an example only depends
     on the generator, ``example_size``, ``block_size``, ``seed`` and its
     index: not on the batch size of the loader, the number of workers,
     the order of the accesses or ``num_examples``. The values that a
@@ -188,8 +187,12 @@ class BlockDataset(Component, Dataset):
         """
         validate_int(block_index, name="block_index")
         validate_ge(block_index, 0, name="block_index")
-        rng = make_torch_generator(derive_seed(self._seed, int(block_index)))
-        return generate_batch(self._generator, (self._block_size, *self._example_size), rng=rng)
+        return generate_batch(
+            self._generator,
+            (self._block_size, *self._example_size),
+            rng=Stream(self._seed).child(str(int(block_index))),
+            device="cpu",
+        )
 
 
 def _get_example(block: dict[str, torch.Tensor], offset: int) -> dict[str, torch.Tensor]:

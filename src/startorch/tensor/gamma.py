@@ -15,6 +15,7 @@ from startorch.tensor.base import sample_checked_parameters
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -60,8 +61,12 @@ class Gamma(Generator):
         )
         self._rate = resolve(rate, "rate", DOMAINS["gamma"]["rate"])
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (concentration, rate), rng = sample_checked_parameters(
-            size, rng, "gamma", {"concentration": self._concentration, "rate": self._rate}
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        (concentration, rate), values = sample_checked_parameters(
+            size,
+            stream,
+            device,
+            "gamma",
+            {"concentration": self._concentration, "rate": self._rate},
         )
-        return kernels.gamma(size, concentration, rate, rng=rng)
+        return kernels.gamma(size, concentration, rate, rng=values.torch(device))

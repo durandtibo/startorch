@@ -12,12 +12,11 @@ import torch
 
 from startorch.core.domain import resolve
 from startorch.core.generator import Generator, generate_tensor
-from startorch.core.rng import split
 from startorch.tensor.base import sample_int
-from startorch.utils.device import get_device
 from startorch.utils.domain import POSITIVE_INTEGER, REAL
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -96,20 +95,24 @@ class AutoRegressive(Generator):
         validate_ge(warmup, 0, name="warmup")
         self._warmup = warmup
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        streams = split(rng, ["order", "value", "noise", "coefficient"])
-        order = sample_int(self._order, streams["order"], name="order", domain=POSITIVE_INTEGER)
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        order = sample_int(
+            self._order, stream.child("order"), name="order", domain=POSITIVE_INTEGER
+        )
         total = size[1] + order * self._warmup
         full_size = (size[0], total, *size[2:])
-        x = torch.empty(full_size, device=get_device(rng))
+        x = torch.empty(full_size, device=device)
         # Only the first ``order`` values are used (fewer if the output is shorter).
-        value = generate_tensor(self._value, (size[0], order, *size[2:]), rng=streams["value"])[
-            :, :total
-        ]
+        value = generate_tensor(
+            self._value, (size[0], order, *size[2:]), rng=stream.child("value"), device=device
+        )[:, :total]
         x[:, :order] = value.to(x.dtype).clamp(min=-self._max_abs_value, max=self._max_abs_value)
-        noise = generate_tensor(self._noise, full_size, rng=streams["noise"])
+        noise = generate_tensor(self._noise, full_size, rng=stream.child("noise"), device=device)
         coefficients = generate_tensor(
-            self._coefficient, (size[0], order, *size[2:]), rng=streams["coefficient"]
+            self._coefficient,
+            (size[0], order, *size[2:]),
+            rng=stream.child("coefficient"),
+            device=device,
         )
         for i in range(order, total):
             x[:, i] = torch.clamp(

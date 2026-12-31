@@ -3,6 +3,8 @@ problem."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["MultiLabel"]
 
 import math
@@ -12,9 +14,10 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
-from startorch.core.rng import split
 from startorch.example.tabular.base import FlatExampleGenerator
-from startorch.utils.device import get_device
+
+if TYPE_CHECKING:
+    from startorch.core.stream import Stream
 
 
 class MultiLabel(FlatExampleGenerator):
@@ -82,15 +85,19 @@ class MultiLabel(FlatExampleGenerator):
         self._bias = torch.randn(self._num_labels, generator=generator, device="cpu")
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        device = get_device(rng)
-        streams = split(rng, ["features", "target"])
         features = torch.randn(
-            num_examples, self._feature_size, generator=streams["features"], device=device
+            num_examples,
+            self._feature_size,
+            generator=stream.child("features").torch(device),
+            device=device,
         )
         logits = features @ self._weights.to(features) + self._bias.to(features)
         uniform = torch.rand(
-            num_examples, self._num_labels, generator=streams["target"], device=device
+            num_examples,
+            self._num_labels,
+            generator=stream.child("target").torch(device),
+            device=device,
         )
         return {ct.TARGET: (uniform < logits.sigmoid()).long(), ct.FEATURE: features}

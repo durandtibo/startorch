@@ -13,10 +13,9 @@ from coola.validation import validate_finite, validate_ge, validate_gt, validate
 
 from startorch import constants as ct
 from startorch.core.generator import Generator
-from startorch.core.rng import split
-from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -96,18 +95,20 @@ class NGram(Generator):
         )
         self._cdf = (self._concentration * logits).softmax(dim=1).cumsum(dim=1)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
+    def _generate(
+        self, size: Size, *, stream: Stream, device: torch.device
+    ) -> dict[str, torch.Tensor]:
         batch_size, seq_len = size
-        device = get_device(rng)
         cdf = self._cdf.to(device)
-        streams = split(rng, ["context", "tokens"])
         context = torch.randint(
             self._num_tokens**self._order,
             (batch_size,),
-            generator=streams["context"],
+            generator=stream.child("context").torch(device),
             device=device,
         )
-        uniform = torch.rand(batch_size, seq_len + 1, generator=streams["tokens"], device=device)
+        uniform = torch.rand(
+            batch_size, seq_len + 1, generator=stream.child("tokens").torch(device), device=device
+        )
         tokens = torch.zeros_like(uniform, dtype=torch.long)
         num_contexts = cdf.shape[0]
         for t in range(seq_len + 1):

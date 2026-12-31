@@ -3,17 +3,20 @@ problem."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["CheckerboardClassification"]
 
 import torch
 from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
-from startorch.core.rng import split
 from startorch.example.tabular.base import FlatExampleGenerator
-from startorch.utils.device import get_device
 from startorch.utils.tensor import add_gaussian_noise
 from startorch.utils.validation import validate_noise_std
+
+if TYPE_CHECKING:
+    from startorch.core.stream import Stream
 
 
 class CheckerboardClassification(FlatExampleGenerator):
@@ -58,12 +61,13 @@ class CheckerboardClassification(FlatExampleGenerator):
         self._noise_std = validate_noise_std(noise_std)
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        streams = split(rng, ["features", "noise"])
         features = self._num_squares * torch.rand(
-            num_examples, 2, generator=streams["features"], device=get_device(rng)
+            num_examples, 2, generator=stream.child("features").torch(device), device=device
         )
         target = features.long().sum(dim=1) % 2
-        features = add_gaussian_noise(features, self._noise_std, rng=streams["noise"])
+        features = add_gaussian_noise(
+            features, self._noise_std, rng=stream.child("noise").torch(device)
+        )
         return {ct.TARGET: target, ct.FEATURE: features}

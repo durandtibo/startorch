@@ -11,13 +11,13 @@ import torch
 
 from startorch.core.domain import resolve
 from startorch.core.generator import Full, Generator, generate_tensor
-from startorch.core.rng import split
 from startorch.tensor.base import sample_int
 from startorch.utils.domain import NON_NEGATIVE_INTEGER
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -79,15 +79,14 @@ class Cat(Generator):
             msg = f"The change points cannot decrease (received constant values {constants})"
             raise ValueError(msg)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         point_names = [f"changepoints.{i}" for i in range(len(self._changepoints))]
         names = [f"generators.{i}" for i in range(len(self._generators))]
-        streams = split(rng, [*point_names, *names])
         ends = []
         start = 0
         for name, changepoint in zip(point_names, self._changepoints, strict=True):
             value = sample_int(
-                changepoint, streams[name], name="changepoints", domain=NON_NEGATIVE_INTEGER
+                changepoint, stream.child(name), name="changepoints", domain=NON_NEGATIVE_INTEGER
             )
             if not start <= value <= size[1]:
                 msg = (
@@ -102,7 +101,12 @@ class Cat(Generator):
         start = 0
         for name, generator, end in zip(names, self._generators, ends, strict=True):
             segments.append(
-                generate_tensor(generator, (size[0], end - start, *size[2:]), rng=streams[name])
+                generate_tensor(
+                    generator,
+                    (size[0], end - start, *size[2:]),
+                    rng=stream.child(name),
+                    device=device,
+                )
             )
             start = end
         return torch.cat(segments, dim=1)

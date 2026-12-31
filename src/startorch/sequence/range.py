@@ -7,11 +7,12 @@ from typing import TYPE_CHECKING
 __all__ = ["Arange"]
 
 import torch
+from typing_extensions import override
 
 from startorch.core.generator import Generator
-from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -38,6 +39,7 @@ class Arange(Generator):
 
     min_ndim = 2
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        values = torch.arange(size[1], device=get_device(rng))
+    @override
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        values = torch.arange(size[1], device=device)
         return values.view(1, size[1], *(1,) * (len(size) - 2)).expand(size).clone()

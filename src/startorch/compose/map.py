@@ -10,13 +10,13 @@ from coola.validation import validate_not_empty
 
 from startorch.core.generator import Generator, generate_tensor
 from startorch.core.op import Op
-from startorch.core.rng import split
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -58,14 +58,13 @@ class Map(Generator):
         self._op.check_num_inputs(len(generators))
         self._generators = tuple(Generator.resolve_tensor(generator) for generator in generators)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         names = [str(i) for i in range(len(self._generators))]
-        streams = split(rng, [*names, "op"])
         inputs = [
-            generate_tensor(generator, size, rng=streams[name])
+            generate_tensor(generator, size, rng=stream.child(name), device=device)
             for name, generator in zip(names, self._generators, strict=True)
         ]
-        output = self._op.apply(*inputs, rng=streams["op"])
+        output = self._op.apply(*inputs, rng=stream.child("op"))
         if output.shape != size:
             msg = (
                 f"The operation changed the shape: expected {size} but received "

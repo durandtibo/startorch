@@ -12,4 +12,4 @@
 
 ::: startorch.core.recipe
 
-::: startorch.core.rng
+::: startorch.core.stream

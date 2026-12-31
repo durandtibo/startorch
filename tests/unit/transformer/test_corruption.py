@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from typing import TYPE_CHECKING
 
 import pytest
 import torch
@@ -23,11 +24,14 @@ from startorch.transformer.corruption import (
     _validate_rate,
 )
 
+if TYPE_CHECKING:
+    from startorch.core import Stream
+
 
 class _Double(_Corruption):
     @override
     def _corrupt(
-        self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
+        self, value: torch.Tensor, *, real: torch.Tensor | None, stream: Stream
     ) -> tuple[torch.Tensor, torch.Tensor | None]:
         return value * 2, value if self._extra_key is not None else None
 

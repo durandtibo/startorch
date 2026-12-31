@@ -10,9 +10,9 @@ import torch
 from coola.validation import validate_finite, validate_gt, validate_range
 
 from startorch.core.generator import Generator
-from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -51,8 +51,8 @@ class PoissonProcess(Generator):
         validate_gt(rate, 0, name="rate")
         self._rate = float(rate)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        uniform = torch.rand(size, generator=rng, device=get_device(rng))
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        uniform = torch.rand(size, generator=stream.torch(device), device=device)
         return (-torch.log1p(-uniform) / self._rate).cumsum(dim=1)
 
 
@@ -105,8 +105,8 @@ class HawkesProcess(Generator):
         self._branching = float(branching)
         self._decay = float(decay)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        uniform = torch.rand((*size, 2), generator=rng, device=get_device(rng))
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        uniform = torch.rand((*size, 2), generator=stream.torch(device), device=device)
         # standard exponential values
         exponential = -torch.log1p(-uniform)
         times = uniform.new_empty(size)

@@ -18,7 +18,7 @@ from torch.nn import functional
 from typing_extensions import override
 
 from startorch.core.op import Op
-from startorch.core.rng import split
+from startorch.core.stream import Stream
 from startorch.utils.number import to_python_number
 
 
@@ -63,7 +63,7 @@ class Normalize(Op):
         self._dim = dim
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         if not (tensor.is_floating_point() or tensor.is_complex()):
             msg = f"Expected a floating tensor but received {tensor.dtype}"
@@ -111,13 +111,16 @@ class MaskSquare(Op):
         self._num_mask = num_mask
 
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
-        return _mask_square_matrices(tensor, num_mask=self._num_mask, rng=rng)
+        return _mask_square_matrices(tensor, num_mask=self._num_mask, rng=stream)
 
 
 def _mask_square_matrices(
-    matrices: torch.Tensor, num_mask: int, *, rng: torch.Generator | None = None
+    matrices: torch.Tensor,
+    num_mask: int,
+    *,
+    rng: torch.Generator | Stream | int | None = None,
 ) -> torch.Tensor:
     r"""Set to 0 the same number of values in each row and column of
     square matrices.
@@ -128,8 +131,7 @@ def _mask_square_matrices(
     Args:
         matrices: The matrices, of shape ``(*, n, n)``.
         num_mask: The number of values to mask in each row and column.
-        rng: An optional random number generator. ``None`` means the
-            global generator of ``torch``.
+        rng: The source of randomness, see ``Stream.from_rng``.
 
     Returns:
         A new tensor with the masked values.
@@ -145,13 +147,15 @@ def _mask_square_matrices(
     if num_mask > size:
         msg = f"Incorrect number of values to mask: {num_mask}"
         raise ValueError(msg)
-    streams = split(rng, ["rows", "columns"])
-    device = streams["rows"].device
+    stream = Stream.from_rng(rng)
+    device = matrices.device
     indices = torch.arange(size, device=device)
     band = (indices.unsqueeze(1) - indices) % max(size, 1) < num_mask
     rows, columns = (
-        torch.rand(matrices.shape[:-1], generator=streams[name], device=device).argsort(dim=-1)
+        torch.rand(
+            matrices.shape[:-1], generator=stream.child(name).torch(device), device=device
+        ).argsort(dim=-1)
         for name in ("rows", "columns")
     )
     mask = band[rows.unsqueeze(-1), columns.unsqueeze(-2)]
-    return matrices.masked_fill(mask.to(matrices.device), 0)
+    return matrices.masked_fill(mask, 0)

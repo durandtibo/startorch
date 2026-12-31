@@ -3,7 +3,7 @@ sparse uncorrelated features."""
 
 from __future__ import annotations
 
-from startorch.utils.device import get_device
+from typing import TYPE_CHECKING
 
 __all__ = ["SparseUncorrelated"]
 
@@ -11,6 +11,9 @@ __all__ = ["SparseUncorrelated"]
 import torch
 
 from startorch.example.tabular.base import NoisyRegression
+
+if TYPE_CHECKING:
+    from startorch.core.stream import Stream
 
 
 class SparseUncorrelated(NoisyRegression):
@@ -44,9 +47,10 @@ class SparseUncorrelated(NoisyRegression):
         super().__init__(feature_size=feature_size, noise_std=noise_std, min_feature_size=4)
 
     def _make_data(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        device = get_device(rng)
-        features = torch.randn(num_examples, self._feature_size, generator=rng, device=device)
+        features = torch.randn(
+            num_examples, self._feature_size, generator=stream.torch(device), device=device
+        )
         targets = features[:, 0] + 2 * features[:, 1] - 2 * features[:, 2] - 1.5 * features[:, 3]
         return features, targets

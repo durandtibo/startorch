@@ -11,10 +11,9 @@ from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
 from startorch.core.generator import Generator
-from startorch.core.rng import split
-from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -69,7 +68,9 @@ class KeyValueRecall(Generator):
         self._num_keys = int(num_keys)
         self._num_values = int(num_values)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
+    def _generate(
+        self, size: Size, *, stream: Stream, device: torch.device
+    ) -> dict[str, torch.Tensor]:
         if size[1] < 2 * self._num_pairs + 1:
             msg = (
                 f"`size` has to be (batch_size, seq_len >= {2 * self._num_pairs + 1}) "
@@ -77,25 +78,26 @@ class KeyValueRecall(Generator):
             )
             raise ValueError(msg)
         batch_size = size[0]
-        device = get_device(rng)
         # the first positions of a random order are distinct keys
-        streams = split(rng, ["keys", "values", "query"])
         order = torch.rand(
-            batch_size, self._num_keys, generator=streams["keys"], device=device
+            batch_size, self._num_keys, generator=stream.child("keys").torch(device), device=device
         ).argsort(dim=1)
         keys = order[:, : self._num_pairs] + 1
         values = (
             torch.randint(
                 self._num_values,
                 (batch_size, self._num_pairs),
-                generator=streams["values"],
+                generator=stream.child("values").torch(device),
                 device=device,
             )
             + self._num_keys
             + 1
         )
         query = torch.randint(
-            self._num_pairs, (batch_size, 1), generator=streams["query"], device=device
+            self._num_pairs,
+            (batch_size, 1),
+            generator=stream.child("query").torch(device),
+            device=device,
         )
         inputs = keys.new_zeros(size)
         inputs[:, : 2 * self._num_pairs : 2] = keys

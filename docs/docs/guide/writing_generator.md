@@ -7,8 +7,10 @@ argument `x` in `self._x`: the representation is built from them.
 The method has to follow these rules:
 
 - return a tensor of shape `size` that the caller owns (never a view of stored data),
-- use only `rng` for the randomness. A generator with several random children, or with random
-  values of its own next to a child, gives each one a stream with `startorch.core.split`,
+- use only `stream` for the randomness: `stream.torch(device)` for the values it draws itself,
+  and `stream.child(name)` for each child, when it has several random children or random values of
+  its own next to a child,
+- create the values on `device`,
 - resolve the generator arguments with `Generator.resolve_tensor` or `Generator.resolve_batch`,
   which accept an object or a configuration (and a number for a tensor). `resolve` of `startorch.core` checks a constant value against a domain of `startorch.utils.domain`.
 
@@ -22,13 +24,33 @@ The method has to follow these rules:
 ...         super().__init__()
 ...         self._generator = Generator.resolve_tensor(generator)
 ...
-...     def _generate(self, size, *, rng):
-...         return generate_tensor(self._generator, size, rng=rng) ** 2
+...     def _generate(self, size, *, stream, device):
+...         return generate_tensor(self._generator, size, rng=stream, device=device) ** 2
 >>> generator = Square(3.0)
 >>> generator
 Square(generator=3.0)
 >>> generator.generate((2,))
 tensor([9., 9.])
+
+```
+
+A generator that draws values itself, here a noise added to the values of a child:
+
+```pycon
+>>> import torch
+>>> class Jitter(Generator):
+...     def __init__(self, generator):
+...         super().__init__()
+...         self._generator = Generator.resolve_tensor(generator)
+...
+...     def _generate(self, size, *, stream, device):
+...         values = generate_tensor(
+...             self._generator, size, rng=stream.child("values"), device=device
+...         )
+...         rng = stream.child("noise").torch(device)
+...         return values + torch.rand(size, generator=rng, device=device)
+>>> Jitter(1.0).generate((2,), rng=1).shape
+torch.Size([2])
 
 ```
 
@@ -48,15 +70,15 @@ at construction.
 >>> class Zeros(Generator):
 ...     keys = ("value",)
 ...
-...     def _generate(self, size, *, rng):
-...         return {"value": torch.zeros(size)}
+...     def _generate(self, size, *, stream, device):
+...         return {"value": torch.zeros(size, device=device)}
 >>> Zeros().generate((2,))
 {'value': tensor([0., 0.])}
 
 ```
 
 A generator of independent examples subclasses `startorch.example.tabular.FlatExampleGenerator` and
-implements `_generate_flat(num_examples, *, rng)`, which creates a flat batch: any `size` then
+implements `_generate_flat(num_examples, *, stream, device)`, which creates a flat batch: any `size` then
 works.
 
 Two more base classes hold what several generators share:

@@ -12,11 +12,10 @@ from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
 from startorch.core.generator import Generator
-from startorch.core.rng import split
-from startorch.utils.device import get_device
 from startorch.utils.mask import make_mask
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 # the digit d is the token d + 1
@@ -80,7 +79,9 @@ class Arithmetic(Generator):
         mask = () if self._min_digits is None else (ct.MASK,)
         self.keys = (ct.INPUT, ct.TARGET, *mask)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
+    def _generate(
+        self, size: Size, *, stream: Stream, device: torch.device
+    ) -> dict[str, torch.Tensor]:
         batch_size, seq_len = size
         max_digits = (seq_len - 3) // 3
         min_digits = max_digits if self._min_digits is None else self._min_digits
@@ -88,10 +89,11 @@ class Arithmetic(Generator):
             required = 3 * (self._min_digits or 1) + 3
             msg = f"`seq_len` has to be at least {required} (received {seq_len})"
             raise ValueError(msg)
-        device = get_device(rng)
-        streams = split(rng, ["digits", "lengths"])
         digits = torch.randint(
-            10, (2, batch_size, max_digits), generator=streams["digits"], device=device
+            10,
+            (2, batch_size, max_digits),
+            generator=stream.child("digits").torch(device),
+            device=device,
         )
         if self._min_digits is None:
             lengths = torch.full((batch_size,), max_digits, device=device)
@@ -100,7 +102,7 @@ class Arithmetic(Generator):
                 min_digits,
                 max_digits + 1,
                 (batch_size,),
-                generator=streams["lengths"],
+                generator=stream.child("lengths").torch(device),
                 device=device,
             )
         data = _make_addition(digits[0], digits[1], lengths, seq_len)

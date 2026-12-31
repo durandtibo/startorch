@@ -19,6 +19,8 @@ if TYPE_CHECKING:
 
     import torch
 
+    from startorch.core.stream import Stream
+
 
 class _KeyTransformer(Transformer, ABC):
     r"""Define the base class of the transformers that work on a set of
@@ -86,7 +88,7 @@ class Select(_KeyTransformer):
         self,
         data: dict[str, torch.Tensor],
         *,
-        rng: torch.Generator | None = None,
+        rng: torch.Generator | Stream | int | None = None,
     ) -> dict[str, torch.Tensor]:
         self._check_keys(data)
         return {key: data[key] for key in self._keys if key in data}
@@ -136,7 +138,7 @@ class Remove(_KeyTransformer):
         self,
         data: dict[str, torch.Tensor],
         *,
-        rng: torch.Generator | None = None,
+        rng: torch.Generator | Stream | int | None = None,
     ) -> dict[str, torch.Tensor]:
         self._check_keys(data)
         return {key: value for key, value in data.items() if key not in self._keys}

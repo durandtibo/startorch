@@ -12,11 +12,10 @@ from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
 from startorch.core.generator import Generator
-from startorch.core.rng import split
-from startorch.utils.device import get_device
 from startorch.utils.mask import make_mask
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -78,7 +77,9 @@ class Parentheses(Generator):
         mask = () if self._min_pairs is None else (ct.MASK,)
         self.keys = (ct.INPUT, ct.TARGET, *mask)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
+    def _generate(
+        self, size: Size, *, stream: Stream, device: torch.device
+    ) -> dict[str, torch.Tensor]:
         batch_size, seq_len = size
         max_pairs = seq_len // 2
         min_pairs = max_pairs if self._min_pairs is None else self._min_pairs
@@ -86,20 +87,28 @@ class Parentheses(Generator):
             required = 2 * (self._min_pairs or 1)
             msg = f"`seq_len` has to be at least {required} (received {seq_len})"
             raise ValueError(msg)
-        device = get_device(rng)
-        streams = split(rng, ["lengths", "brackets", "types"])
         if self._min_pairs is None:
             pairs = torch.full((batch_size,), max_pairs, device=device)
         else:
             pairs = torch.randint(
-                min_pairs, max_pairs + 1, (batch_size,), generator=streams["lengths"], device=device
+                min_pairs,
+                max_pairs + 1,
+                (batch_size,),
+                generator=stream.child("lengths").torch(device),
+                device=device,
             )
         keys = torch.rand(
-            batch_size, 2 * max_pairs + 1, generator=streams["brackets"], device=device
+            batch_size,
+            2 * max_pairs + 1,
+            generator=stream.child("brackets").torch(device),
+            device=device,
         )
         brackets = _make_brackets(keys, pairs)
         types = torch.randint(
-            self._num_types, (batch_size, 2 * max_pairs), generator=streams["types"], device=device
+            self._num_types,
+            (batch_size, 2 * max_pairs),
+            generator=stream.child("types").torch(device),
+            device=device,
         )
         data = _make_dyck_tokens(brackets, types, self._num_types, seq_len)
         if self._min_pairs is not None:

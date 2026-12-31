@@ -11,8 +11,7 @@ from typing import Any
 import torch
 from coola.validation import validate_finite, validate_int
 
-from startorch.core.rng import split
-from startorch.utils.device import get_device
+from startorch.core.stream import Stream
 
 _SAMPLE_KEY = "_sample_"
 
@@ -25,7 +24,7 @@ _ARGUMENTS = {
 }
 
 
-def sample_recipe(template: Any, *, rng: torch.Generator | None = None) -> Any:
+def sample_recipe(template: Any, *, rng: torch.Generator | Stream | int | None = None) -> Any:
     r"""Sample a configuration from a template with random values.
 
     A dictionary with the key ``_sample_`` is replaced by a random
@@ -41,14 +40,15 @@ def sample_recipe(template: Any, *, rng: torch.Generator | None = None) -> Any:
       which can be a configuration with random values of its own.
 
     The other values are kept. Each item of a dictionary, a list or a
-    tuple is sampled from its own random stream, named by its key or its
-    position (``core.split``), so adding, removing or reordering the
-    keys of a dictionary does not change the other values.
+    tuple is sampled from its own random stream (``Stream.child``), named
+    by its key or its position, so adding, removing or reordering the
+    keys of a dictionary does not change the other values. The values
+    are drawn on the CPU, whatever the device of ``rng``.
 
     Args:
         template: The template: usually a configuration, which can
             contain dictionaries, lists and tuples.
-        rng: An optional random number generator.
+        rng: The source of randomness, see ``Stream.from_rng``.
 
     Returns:
         A new configuration. The template is not modified.
@@ -77,46 +77,27 @@ def sample_recipe(template: Any, *, rng: torch.Generator | None = None) -> Any:
 
     ```
     """
+    stream = Stream.from_rng(rng)
     if isinstance(template, dict):
         if _SAMPLE_KEY in template:
-            return _sample_value(template, rng=rng)
-        streams = _split_containers(rng, {repr(key): value for key, value in template.items()})
+            return _sample_value(template, stream=stream)
         return {
-            key: sample_recipe(value, rng=streams.get(repr(key), rng))
+            key: sample_recipe(value, rng=stream.child(repr(key)))
             for key, value in template.items()
         }
     if isinstance(template, (list, tuple)):
-        streams = _split_containers(rng, {str(i): item for i, item in enumerate(template)})
         return type(template)(
-            sample_recipe(item, rng=streams.get(str(i), rng)) for i, item in enumerate(template)
+            sample_recipe(item, rng=stream.child(str(i))) for i, item in enumerate(template)
         )
     return template
 
 
-def _split_containers(
-    rng: torch.Generator | None, children: dict[str, Any]
-) -> dict[str, torch.Generator]:
-    r"""Make the random streams of the children that can have random
-    values.
-
-    Args:
-        rng: An optional random number generator.
-        children: The children of a container, by name.
-
-    Returns:
-        The random number generator of each child that is a dictionary,
-            a list or a tuple. The other children draw nothing.
-    """
-    names = [name for name, child in children.items() if isinstance(child, (dict, list, tuple))]
-    return split(rng, names)
-
-
-def _sample_value(spec: dict[str, Any], *, rng: torch.Generator | None) -> Any:
+def _sample_value(spec: dict[str, Any], *, stream: Stream) -> Any:
     r"""Sample the value of a dictionary with the key ``_sample_``.
 
     Args:
         spec: The description of the random value.
-        rng: An optional random number generator.
+        stream: The random stream of the value.
 
     Returns:
         The value.
@@ -136,7 +117,6 @@ def _sample_value(spec: dict[str, Any], *, rng: torch.Generator | None) -> Any:
             f"(received {sorted(received, key=str)})"
         )
         raise ValueError(msg)
-    device = get_device(rng)
     if kind == "choice":
         values = spec["values"]
         if not isinstance(values, (list, tuple)):
@@ -145,9 +125,9 @@ def _sample_value(spec: dict[str, Any], *, rng: torch.Generator | None) -> Any:
         if not values:
             msg = "`values` cannot be empty"
             raise ValueError(msg)
-        streams = split(rng, ["index", "value"])
-        index = torch.randint(len(values), (1,), generator=streams["index"], device=device)
-        return sample_recipe(values[int(index.item())], rng=streams["value"])
+        rng = stream.child("index").torch("cpu")
+        index = torch.randint(len(values), (1,), generator=rng, device="cpu")
+        return sample_recipe(values[int(index.item())], rng=stream.child("value"))
     low, high = spec["low"], spec["high"]
     validate = validate_int if kind == "int" else validate_finite
     validate(low, name="low")
@@ -155,9 +135,10 @@ def _sample_value(spec: dict[str, Any], *, rng: torch.Generator | None) -> Any:
     if low > high:
         msg = f"`low` has to be lower or equal to `high` (received {low} and {high})"
         raise ValueError(msg)
+    rng = stream.torch("cpu")
     if kind == "int":
-        return int(torch.randint(low, high + 1, (1,), generator=rng, device=device).item())
-    uniform = torch.rand(1, generator=rng, device=device).item()
+        return int(torch.randint(low, high + 1, (1,), generator=rng, device="cpu").item())
+    uniform = torch.rand(1, generator=rng, device="cpu").item()
     if kind == "uniform":
         validate_finite(high - low, name="high - low")
         return low + uniform * (high - low)

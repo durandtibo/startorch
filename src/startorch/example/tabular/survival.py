@@ -2,6 +2,8 @@ r"""Contain an example generator of survival data with censoring."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 __all__ = ["Survival"]
 
 import math
@@ -11,9 +13,10 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 
 from startorch import constants as ct
-from startorch.core.rng import split
 from startorch.example.tabular.base import FlatExampleGenerator
-from startorch.utils.device import get_device
+
+if TYPE_CHECKING:
+    from startorch.core.stream import Stream
 
 
 class Survival(FlatExampleGenerator):
@@ -91,20 +94,25 @@ class Survival(FlatExampleGenerator):
         ) / math.sqrt(self._feature_size)
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        device = get_device(rng)
-        streams = split(rng, ["features", "time", "censoring"])
         features = torch.randn(
-            num_examples, self._feature_size, generator=streams["features"], device=device
+            num_examples,
+            self._feature_size,
+            generator=stream.child("features").torch(device),
+            device=device,
         )
         # -log(1 - U) is a standard exponential value
-        hazard = -torch.log1p(-torch.rand(num_examples, generator=streams["time"], device=device))
+        hazard = -torch.log1p(
+            -torch.rand(num_examples, generator=stream.child("time").torch(device), device=device)
+        )
         risk = features @ self._coefficients.to(features)
         time = self._scale * (hazard * torch.exp(-risk)).pow(1.0 / self._shape)
         event = torch.ones(num_examples, dtype=torch.long, device=device)
         if self._censoring_scale is not None:
-            uniform = torch.rand(num_examples, generator=streams["censoring"], device=device)
+            uniform = torch.rand(
+                num_examples, generator=stream.child("censoring").torch(device), device=device
+            )
             censoring = -self._censoring_scale * torch.log1p(-uniform)
             event = (time <= censoring).long()
             time = torch.minimum(time, censoring)

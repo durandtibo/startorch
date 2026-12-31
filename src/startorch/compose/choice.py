@@ -10,7 +10,6 @@ from coola.validation import validate_not_empty
 from typing_extensions import override
 
 from startorch.core.generator import Generator
-from startorch.core.rng import split
 from startorch.utils.data import map_data
 from startorch.utils.keys import find_common_keys
 from startorch.utils.mixture import combine_rows, sample_rows, to_probabilities
@@ -21,6 +20,7 @@ if TYPE_CHECKING:
 
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Data, Size
 
 
@@ -85,11 +85,10 @@ class Choice(Generator):
         self._probabilities = to_probabilities(self._weights, len(self._generators))
 
     @override
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> Data:
-        streams = split(rng, ["index", *(str(i) for i in range(len(self._generators)))])
-        rows = sample_rows(self._probabilities, size[0], rng=streams["index"])
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> Data:
+        rows = sample_rows(self._probabilities, size[0], rng=stream.child("index").torch(device))
         pieces = [
-            generator.generate((index.numel(), *size[1:]), rng=streams[str(i)])
+            generator.generate((index.numel(), *size[1:]), rng=stream.child(str(i)), device=device)
             for i, (generator, index) in enumerate(zip(self._generators, rows, strict=True))
         ]
         return map_data(lambda *values: combine_rows(rows, values), *pieces)

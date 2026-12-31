@@ -13,7 +13,7 @@ import torch
 from coola.random import make_torch_generator
 
 from startorch import constants as ct
-from startorch.core.rng import split
+from startorch.core.stream import Stream
 from startorch.example.tabular.base import FlatExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.number import to_python_number
@@ -52,19 +52,19 @@ class LinearRegression(FlatExampleGenerator):
     >>> generator = make_uniform_linear_regression(random_seed=1)
     >>> generator
     LinearRegression(
-      (weights): tensor([ 0.0000,  9.6133,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+      (weights): tensor([ 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
                  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 55.9970,
-                 0.0000, 75.8677,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 23.3623,
-                 0.0000,  0.0000,  0.0000,  0.0000, 46.2251,  0.0000,  0.0000,  0.0000,
+                 0.0000, 26.2614,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000, 81.1376, 84.7829,  0.0000,  0.0000,  0.0000,  0.0000,
                  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000, 96.2753,  0.0000,  0.0000,  0.0000,
-                 0.0000, 67.8678,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 40.4532,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 19.8202,  0.0000,
+                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 95.0819, 25.8974,
+                32.9949,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 55.0132,  0.0000,  0.0000,
+                 0.0000, 75.6972,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
                  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 63.4911,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000])
+                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 20.8935,  0.0000,
+                 0.0000,  0.0000,  0.0000, 76.9771])
       (bias): 0.0
       (noise_std): 0.0
     )
@@ -94,18 +94,21 @@ class LinearRegression(FlatExampleGenerator):
         self._noise_std = validate_noise_std(noise_std)
 
     def _generate_flat(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> dict[str, torch.Tensor]:
-        device = get_device(rng)
         feature_size = self._weights.shape[0]
-        streams = split(rng, ["features", "noise"])
         features = torch.randn(
-            num_examples, feature_size, generator=streams["features"], device=device
+            num_examples,
+            feature_size,
+            generator=stream.child("features").torch(device),
+            device=device,
         )
         weights = self._weights.to(device=device, dtype=features.dtype)
         targets = torch.mm(features, weights.view(feature_size, 1)) + self._bias
         targets = targets.flatten()
-        targets = add_gaussian_noise(targets, self._noise_std, rng=streams["noise"])
+        targets = add_gaussian_noise(
+            targets, self._noise_std, rng=stream.child("noise").torch(device)
+        )
         return {ct.TARGET: targets, ct.FEATURE: features}
 
 
@@ -201,11 +204,13 @@ def _get_uniform_weights(
 
     ```
     """
+    stream = Stream.from_rng(rng)
     device = get_device(rng)
-    streams = split(rng, ["weights", "permutation"])
     weights = torch.zeros(feature_size, device=device)
     weights[:informative_feature_size] = 100 * torch.rand(
-        informative_feature_size, generator=streams["weights"], device=device
+        informative_feature_size, generator=stream.child("weights").torch(device), device=device
     )
-    permutation = torch.randperm(feature_size, generator=streams["permutation"], device=device)
+    permutation = torch.randperm(
+        feature_size, generator=stream.child("permutation").torch(device), device=device
+    )
     return weights[permutation]

@@ -15,6 +15,7 @@ from startorch.tensor.base import sample_checked_parameters
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -61,8 +62,12 @@ class StudentT(Generator):
         self._loc = resolve(loc, "loc", DOMAINS["student_t"]["loc"])
         self._scale = resolve(scale, "scale", DOMAINS["student_t"]["scale"])
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (df, loc, scale), rng = sample_checked_parameters(
-            size, rng, "student_t", {"df": self._df, "loc": self._loc, "scale": self._scale}
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        (df, loc, scale), values = sample_checked_parameters(
+            size,
+            stream,
+            device,
+            "student_t",
+            {"df": self._df, "loc": self._loc, "scale": self._scale},
         )
-        return kernels.student_t(size, df, loc, scale, rng=rng)
+        return kernels.student_t(size, df, loc, scale, rng=values.torch(device))

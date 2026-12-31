@@ -3,6 +3,8 @@ Friedman patterns."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from startorch.utils.device import get_device
 
 __all__ = [
@@ -16,6 +18,9 @@ import math
 import torch
 
 from startorch.example.tabular.base import NoisyRegression
+
+if TYPE_CHECKING:
+    from startorch.core.stream import Stream
 
 
 class Friedman1Regression(NoisyRegression):
@@ -56,10 +61,11 @@ class Friedman1Regression(NoisyRegression):
         super().__init__(feature_size=feature_size, noise_std=noise_std, min_feature_size=5)
 
     def _make_data(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        device = get_device(rng)
-        features = torch.rand(num_examples, self._feature_size, generator=rng, device=device)
+        features = torch.rand(
+            num_examples, self._feature_size, generator=stream.torch(device), device=device
+        )
         targets = (
             10 * torch.sin(math.pi * features[:, 0] * features[:, 1])
             + 20 * (features[:, 2] - 0.5) ** 2
@@ -108,9 +114,9 @@ class Friedman2Regression(NoisyRegression):
         super().__init__(feature_size=feature_size, noise_std=noise_std, min_feature_size=4)
 
     def _make_data(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        features = _make_features(num_examples, self._feature_size, rng=rng)
+        features = _make_features(num_examples, self._feature_size, rng=stream.torch(device))
 
         targets = (
             features[:, 0] ** 2
@@ -158,9 +164,9 @@ class Friedman3Regression(NoisyRegression):
         super().__init__(feature_size=feature_size, noise_std=noise_std, min_feature_size=4)
 
     def _make_data(
-        self, num_examples: int, *, rng: torch.Generator | None
+        self, num_examples: int, *, stream: Stream, device: torch.device
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        features = _make_features(num_examples, self._feature_size, rng=rng)
+        features = _make_features(num_examples, self._feature_size, rng=stream.torch(device))
 
         targets = torch.atan(
             (features[:, 1] * features[:, 2] - 1 / (features[:, 1] * features[:, 3]))

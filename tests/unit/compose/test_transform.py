@@ -6,7 +6,7 @@ from coola.equality import objects_are_equal
 from typing_extensions import override
 
 from startorch.compose import Transform
-from startorch.core import Full, Op
+from startorch.core import Full, Op, Stream
 from startorch.example import Graph
 from startorch.op import Abs, Lut, Sub
 from startorch.transformer import Apply
@@ -30,7 +30,7 @@ def test_transform_generate_extra_dimensions() -> None:
 
 class Truncate(Op):
     @override
-    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return inputs[0][:3]
 
 

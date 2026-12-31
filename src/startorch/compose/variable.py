@@ -10,13 +10,13 @@ from typing_extensions import override
 
 from startorch.core.domain import resolve
 from startorch.core.generator import Generator
-from startorch.core.rng import split
 from startorch.tensor.base import sample_int
 from startorch.utils.domain import NON_NEGATIVE_INTEGER
 
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Data, Size
 
 
@@ -60,9 +60,10 @@ class VariableLength(Generator):
         self.keys = self._generator.keys
 
     @override
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> Data:
-        streams = split(rng, ["seq_len", "generator"])
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> Data:
         seq_len = sample_int(
-            self._seq_len, streams["seq_len"], name="seq_len", domain=NON_NEGATIVE_INTEGER
+            self._seq_len, stream.child("seq_len"), name="seq_len", domain=NON_NEGATIVE_INTEGER
         )
-        return self._generator.generate((*size, seq_len), rng=streams["generator"])
+        return self._generator.generate(
+            (*size, seq_len), rng=stream.child("generator"), device=device
+        )

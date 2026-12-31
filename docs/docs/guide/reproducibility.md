@@ -1,7 +1,7 @@
 # Reproducibility and the random number generator contract
 
-Every random call takes an optional keyword argument `rng`, a `torch.Generator`.
-The same generator, size and seed give the same values.
+Every random call takes an optional keyword argument `rng`: a `torch.Generator`, an `int` seed or
+a `startorch.core.Stream`. The same seed and size give the same values.
 
 ```pycon
 >>> import torch
@@ -12,16 +12,23 @@ The same generator, size and seed give the same values.
 >>> second = generator.generate((4,), rng=make_torch_generator(42))
 >>> torch.equal(first, second)
 True
+>>> torch.equal(generator.generate((4,), rng=42), generator.generate((4,), rng=42))
+True
 
 ```
+
+An `int` is the seed itself: nothing is drawn from a generator of `torch`. A `torch.Generator`, or
+`None` (the global generator), gives one integer, which becomes the seed. A call that uses no
+randomness draws nothing.
 
 ## Rules
 
 - A generator never seeds, stores or replaces `rng`.
-- A generator returns values on the device of `rng`, or on the default device of `torch` if `rng`
-  is `None`. This includes stored data (`Vanilla`), which is moved there.
-- A transformer returns values on the device of its input. A stochastic one draws on the device of
-  `rng` (the device of the input if `rng` is `None`).
+- A generator returns values on `device` if it is given, else on the device of `rng` if it is a
+  `torch.Generator`, else on the default device of `torch`. This includes stored data (`Vanilla`),
+  which is moved there.
+- An operation and a transformer return values on the device of their input, and a stochastic one
+  draws on that device.
 - The classes with random weights (`Affine`, `MLP`, `Classification`, ...), `BlockDataset` and
   the seeded factories have no default seed: you give it.
 - The seeded factories (`make_uniform_blobs`, `make_uniform_linear_regression`)
@@ -48,15 +55,18 @@ True
 
 ```
 
-A composite draws one integer from `rng`, whatever the number of its children, and seeds one
-generator per child from this integer and the name (`core.split`). A composite generator of your
-own does the same:
+A `Stream` is a seed and a path of names. `child(name)` gives the stream of a child and draws
+nothing. `torch(device)` makes the `torch.Generator` of the stream, seeded from the seed and the
+path. A composite generator of your own passes `stream.child(name)` to each child, and a generator
+that draws values itself calls `torch`, once per stream: two calls give two identical generators.
 
 ```pycon
->>> from startorch.core import split
->>> streams = split(make_torch_generator(1), ["first", "second"])
->>> sorted(streams)
-['first', 'second']
+>>> from startorch.core import Stream
+>>> stream = Stream(1).child("noise")
+>>> stream
+Stream(seed=1, path=('noise',))
+>>> torch.rand(3, generator=stream.torch("cpu")).shape
+torch.Size([3])
 
 ```
 
@@ -76,7 +86,7 @@ True
 ## Examples by index
 
 A batch is drawn from one `rng`, so an example depends on the size of its batch.
-`data.BlockDataset` generates fixed blocks, each with a seed derived from `(seed, block_index)`, so
+`data.BlockDataset` generates fixed blocks, each with the stream `Stream(seed).child(str(i))`, so
 an example does not depend on the batch size of the loader or on the number of workers. The block
 size and the seed are part of the identity of a dataset. `data.write_shards(dataset, path)` saves a
 large dataset in several files without holding it in memory, and `dataset.json` records the

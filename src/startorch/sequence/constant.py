@@ -11,6 +11,7 @@ from startorch.core.generator import Generator, generate_tensor
 if TYPE_CHECKING:
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -45,6 +46,8 @@ class Constant(Generator):
         super().__init__()
         self._generator = Generator.resolve_tensor(generator)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        values = generate_tensor(self._generator, (size[0], 1, *size[2:]), rng=rng)
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        values = generate_tensor(
+            self._generator, (size[0], 1, *size[2:]), rng=stream, device=device
+        )
         return values.expand(size).clone()

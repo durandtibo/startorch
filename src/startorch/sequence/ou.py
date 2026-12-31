@@ -11,9 +11,9 @@ import torch
 from coola.validation import validate_finite, validate_ge, validate_gt
 
 from startorch.core.generator import Generator
-from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
+    from startorch.core.stream import Stream
     from startorch.utils.typing import Size
 
 
@@ -65,8 +65,8 @@ class OrnsteinUhlenbeck(Generator):
         self._sigma = float(sigma)
         self._dt = float(dt)
 
-    def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        noise = torch.randn(size, generator=rng, device=get_device(rng))
+    def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
+        noise = torch.randn(size, generator=stream.torch(device), device=device)
         decay = math.exp(-self._theta * self._dt)
         stationary = self._sigma / math.sqrt(2.0 * self._theta)
         step = stationary * math.sqrt(-math.expm1(-2.0 * self._theta * self._dt))

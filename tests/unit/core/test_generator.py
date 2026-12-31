@@ -11,7 +11,7 @@ from coola.factory.config import OBJECT_TARGET
 from coola.random import make_torch_generator
 from typing_extensions import override
 
-from startorch.core import Full, Generator, generate_batch, generate_tensor
+from startorch.core import Full, Generator, Stream, generate_batch, generate_tensor
 from startorch.core.generator import _validate_data, _validate_fill_value
 from startorch.example.tabular import SwissRoll
 from startorch.tensor import Uniform
@@ -31,7 +31,8 @@ class Echo(Generator):
         self,
         size: tuple[int, ...],
         *,
-        rng: torch.Generator | None,
+        stream: Stream,
+        device: torch.device,
     ) -> dict[str, torch.Tensor]:
         return {"a": torch.zeros(size)}
 
@@ -42,7 +43,8 @@ class Zeros(Generator):
         self,
         size: tuple[int, ...],
         *,
-        rng: torch.Generator | None,
+        stream: Stream,
+        device: torch.device,
     ) -> torch.Tensor:
         return torch.zeros(size)
 
@@ -59,7 +61,9 @@ def test_generator_generate_passes_checked_size_and_rng() -> None:
     rng = make_torch_generator(1)
     with patch.object(Zeros, "_generate", return_value=torch.ones(2)) as generate:
         Zeros().generate([np.int64(2)], rng=rng)
-    generate.assert_called_once_with((2,), rng=rng)
+    generate.assert_called_once_with(
+        (2,), stream=Stream.from_rng(make_torch_generator(1)), device=torch.device("cpu")
+    )
 
 
 def test_generator_generate_negative_size() -> None:
@@ -310,3 +314,15 @@ def test_validate_fill_value(value: float, dtype: torch.dtype) -> None:
 def test_validate_fill_value_incorrect(value: float, dtype: torch.dtype) -> None:
     with pytest.raises(ValueError, match=r"cannot be represented by the data type"):
         _validate_fill_value(value, dtype)
+
+
+def test_generator_generate_int_seed() -> None:
+    with patch.object(Zeros, "_generate", return_value=torch.zeros(2)) as generate:
+        Zeros().generate((2,), rng=42)
+    assert generate.call_args.kwargs["stream"] == Stream(42)
+
+
+def test_generator_generate_device() -> None:
+    with patch.object(Zeros, "_generate", return_value=torch.zeros(2)) as generate:
+        Zeros().generate((2,), device="meta")
+    assert generate.call_args.kwargs["device"] == torch.device("meta")

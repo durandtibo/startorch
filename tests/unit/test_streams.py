@@ -10,7 +10,6 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch import compose, example, op, sequence, tensor, transformer
-from startorch.core import split
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -38,7 +37,7 @@ GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
     "multivariate-normal": (tensor.MultivariateNormal, (2, 3)),
     "autoregressive": (
         lambda: sequence.AutoRegressive(
-            value=0.0, coefficient=0.5, noise=1.0, order=2, max_abs_value=5.0
+            value=0.0, coefficient=0.5, noise=tensor.Normal(), order=2, max_abs_value=5.0
         ),
         (2, 3),
     ),
@@ -84,7 +83,7 @@ GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
 
 TRANSFORMERS: dict[str, tuple[Callable[[], object], object]] = {
     "sequential": (
-        lambda: transformer.Sequential([transformer.Select(["x"])]),
+        lambda: transformer.Sequential([transformer.Outliers("x", rate=0.5, scale=1.0)]),
         {"x": torch.ones(2, 3)},
     ),
     "outliers": (
@@ -99,14 +98,14 @@ TRANSFORMERS: dict[str, tuple[Callable[[], object], object]] = {
 
 
 OPS: dict[str, tuple[Callable[[], Op], torch.Tensor]] = {
-    "sequential": (lambda: op.Sequential([op.Round()]), torch.ones(2, 3)),
+    "sequential": (lambda: op.Sequential([op.MaskSquare(1)]), torch.ones(2, 3, 3)),
     "mask-square": (lambda: op.MaskSquare(1), torch.ones(2, 3, 3)),
 }
 
 
-def draw_after_split() -> torch.Tensor:
+def draw_after_seed() -> torch.Tensor:
     rng = make_torch_generator(1)
-    split(rng, [])
+    torch.randint(2**63 - 1, (), generator=rng)
     return torch.rand(4, generator=rng)
 
 
@@ -115,7 +114,7 @@ def test_generator_consumes_one_draw(name: str) -> None:
     factory, size = GENERATORS[name]
     rng = make_torch_generator(1)
     factory().generate(size, rng=rng)
-    assert objects_are_equal(torch.rand(4, generator=rng), draw_after_split())
+    assert objects_are_equal(torch.rand(4, generator=rng), draw_after_seed())
 
 
 @pytest.mark.parametrize("name", TRANSFORMERS)
@@ -123,7 +122,7 @@ def test_transformer_consumes_one_draw(name: str) -> None:
     factory, data = TRANSFORMERS[name]
     rng = make_torch_generator(1)
     factory().transform(data, rng=rng)
-    assert objects_are_equal(torch.rand(4, generator=rng), draw_after_split())
+    assert objects_are_equal(torch.rand(4, generator=rng), draw_after_seed())
 
 
 @pytest.mark.parametrize("name", OPS)
@@ -131,7 +130,21 @@ def test_op_consumes_one_draw(name: str) -> None:
     factory, inputs = OPS[name]
     rng = make_torch_generator(1)
     factory().apply(inputs, rng=rng)
-    assert objects_are_equal(torch.rand(4, generator=rng), draw_after_split())
+    assert objects_are_equal(torch.rand(4, generator=rng), draw_after_seed())
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda rng: tensor.Shaped(1.0, 2).generate((2, 3), rng=rng),
+        lambda rng: compose.Map(op.Add(), [1.0, 2.0]).generate((2, 3), rng=rng),
+        lambda rng: op.Round().apply(torch.ones(2), rng=rng),
+    ],
+)
+def test_deterministic_call_consumes_no_draw(call: Callable[[torch.Generator], object]) -> None:
+    rng = make_torch_generator(1)
+    call(rng)
+    assert objects_are_equal(rng.get_state(), make_torch_generator(1).get_state())
 
 
 ####################################################
