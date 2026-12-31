@@ -358,9 +358,15 @@ which are removed once nothing uses them, so `main` works after each step.
 | 10   | `feat/add-streaming-data`    | Splits, `IterableDataset`, device.                                           | F9     |    |
 | 11   | `docs/rewrite-user-guide`    | Properties, guides, recipes, references, README, notebooks.                  |        |    |
 | 12   | `feat/add-priors`            | `priors`.                                                                    |        |    |
+| 13   | `docs/remove-roadmap`        | Move the lasting rules of `roadmap.md` to `docs/`, then delete it.           |        |    |
 
-Step 1 is worth doing even if the redesign is rejected. Steps 3, 8 and 11 are large and are split
+Steps 1 and 13 are worth doing even if the redesign is rejected. Steps 3, 8 and 11 are large and are split
 by family. The items of section 5 follow step 11. F10 has no step: speed is measured, not promised.
+
+Step 13 can be done at any time. It moves to the user guide the rules that stay true: a short
+composition is a recipe and not a class, a new generator should work with the corruptions, a
+corruption returns its mask or the clean value, and images and text are out of scope for now. The
+API sketches and the status table stay in the git history.
 
 ## 9. Tests and gates
 
