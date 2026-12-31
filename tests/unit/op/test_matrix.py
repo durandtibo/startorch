@@ -7,7 +7,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.core import Field, Op
+from startorch.core import Field, Op, Var
 from startorch.op import MaskSquare, Normalize
 from startorch.op.matrix import _mask_square_matrices
 
@@ -163,3 +163,24 @@ def test_matrix_infer(operation: Op, inputs: list[Field], output: Field) -> None
 def test_normalize_infer_integers() -> None:
     with pytest.raises(TypeError, match=r"`inputs` has to be floating"):
         Normalize().infer(Field("int"))
+
+
+@pytest.mark.parametrize("dim", [-2, -1, 1, 2])
+def test_normalize_infer_var(dim: int) -> None:
+    assert Normalize(dim=dim).infer_var(Var("float", (2, 3))) == Var("float", (2, 3))
+
+
+@pytest.mark.parametrize("dim", [-3, 0, 3])
+def test_normalize_infer_var_incorrect_dim(dim: int) -> None:
+    with pytest.raises(ValueError, match=r"has to be an event dimension"):
+        Normalize(dim=dim).infer_var(Var("float", (2, 3)))
+
+
+def test_mask_square_infer_var() -> None:
+    assert MaskSquare(num_mask=1).infer_var(Var("float", (3, 3))) == Var("float", (3, 3))
+
+
+@pytest.mark.parametrize("shape", [(3, 2), (2, 2)])
+def test_mask_square_infer_var_incorrect_shape(shape: tuple[int, int]) -> None:
+    with pytest.raises(ValueError, match=r"needs square matrices"):
+        MaskSquare(num_mask=3).infer_var(Var("float", shape))

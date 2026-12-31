@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.core import Field
+from startorch.core import Field, Var
 from startorch.op import Cumsum, Sort
 from startorch.op.time import _validate_time_axis
 
@@ -125,3 +125,7 @@ def test_validate_time_axis() -> None:
 def test_validate_time_axis_incorrect(shape: tuple[int, ...]) -> None:
     with pytest.raises(ValueError, match=r"\(batch, seq, \*feature\)"):
         _validate_time_axis(torch.ones(shape))
+
+
+def test_sort_infer_categories() -> None:
+    assert Sort().infer_categories(Var("int", (3,), categories=5)) == 5

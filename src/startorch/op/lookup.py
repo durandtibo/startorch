@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["Lookup", "Lut"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from typing_extensions import override
@@ -52,6 +52,8 @@ class Lookup(Op):
 
     ```
     """
+
+    min_event_ndim: ClassVar[int] = 1
 
     def __init__(self, table: torch.Tensor | Sequence[Sequence[float]]) -> None:
         super().__init__()

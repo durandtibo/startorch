@@ -18,6 +18,8 @@
 
 ::: startorch.core.op
 
+::: startorch.core.arithmetic
+
 ::: startorch.core.recipe
 
 ::: startorch.core.stream

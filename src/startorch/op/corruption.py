@@ -30,6 +30,7 @@ from startorch.utils.mask import find_real_steps
 if TYPE_CHECKING:
     from startorch.core.field import Field
     from startorch.core.stream import Stream
+    from startorch.core.var import Var
 
 
 class MissingValues(Op):
@@ -117,6 +118,8 @@ class BlockMissing(Op):
 
     ```
     """
+
+    min_event_ndim: ClassVar[int] = 1
 
     num_inputs: ClassVar[int | None] = None
     num_outputs: ClassVar[int] = 2
@@ -279,6 +282,10 @@ class LabelNoise(Op):
     @override
     def check_num_inputs(self, num_inputs: int) -> None:
         check_value_and_mask(self, num_inputs)
+
+    @override
+    def infer_categories(self, *variables: Var) -> int | None:
+        return self._num_classes
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> tuple[torch.Tensor, torch.Tensor]:

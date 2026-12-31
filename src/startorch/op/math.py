@@ -6,14 +6,13 @@ import math
 from typing import TYPE_CHECKING
 
 from coola.validation import (
-    validate_finite,
     validate_ge,
     validate_int,
     validate_number,
     validate_range,
 )
 
-__all__ = ["Cast", "Clamp", "Logit", "Pow", "Round"]
+__all__ = ["Cast", "Clamp", "Logit", "Round"]
 
 from dataclasses import replace
 
@@ -81,45 +80,6 @@ class Clamp(Op):
         (field,) = fields
         floating = isinstance(self._min_value, float) or isinstance(self._max_value, float)
         return replace(field, kind="float") if floating else field
-
-
-class Pow(Op):
-    r"""Implement a operation that computes a power.
-
-    Args:
-        exponent: The exponent.
-
-    Raises:
-        TypeError: if ``exponent`` is not a number.
-        ValueError: if ``exponent`` is not finite.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.op import Pow
-    >>> op = Pow(2)
-    >>> op.apply(torch.tensor([1.0, 3.0]))
-    tensor([1., 9.])
-
-    ```
-    """
-
-    def __init__(self, exponent: float) -> None:
-        super().__init__()
-        validate_finite(exponent, name="exponent")
-        self._exponent = to_python_number(exponent)
-
-    @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
-        (tensor,) = inputs
-        return tensor.pow(self._exponent)
-
-    @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
-        return replace(field, kind="float") if isinstance(self._exponent, float) else field
 
 
 class Round(Op):

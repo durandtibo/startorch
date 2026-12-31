@@ -7,7 +7,7 @@ import pytest
 import torch
 
 from startorch.core import Field, Op
-from startorch.op import Cast, Clamp, Logit, Pow, Round
+from startorch.op import Cast, Clamp, Logit, Round
 
 if TYPE_CHECKING:
     from startorch.core import Op
@@ -23,7 +23,6 @@ if TYPE_CHECKING:
         (Clamp(min_value=0.0, max_value=1.0), [0.0, 0.5, 1.0]),
         (Clamp(min_value=0.0), [0.0, 0.5, 2.0]),
         (Clamp(max_value=1.0), [-1.0, 0.5, 1.0]),
-        (Pow(2), [1.0, 0.25, 4.0]),
         (Round(), [-1.0, 0.0, 2.0]),
     ],
 )
@@ -78,12 +77,6 @@ def test_clamp_incorrect_bounds(min_value: float | None, max_value: float | None
         Clamp(min_value=min_value, max_value=max_value)
 
 
-@pytest.mark.parametrize("exponent", [math.nan, math.inf])
-def test_pow_not_finite_exponent(exponent: float) -> None:
-    with pytest.raises(ValueError, match=r"exponent must be finite"):
-        Pow(exponent)
-
-
 def test_round_incorrect_decimals() -> None:
     with pytest.raises(TypeError, match=r"decimals must be an int"):
         Round(decimals="a")
@@ -111,8 +104,6 @@ def test_logit_bool_eps() -> None:
     [
         (Clamp(min_value=0), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
         (Clamp(min_value=0.5), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
-        (Pow(2), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
-        (Pow(0.5), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
         (Round(), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
         (Logit(), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
         (Cast(torch.long), [Field("float", (3,), time=True)], Field("int", (3,), time=True)),

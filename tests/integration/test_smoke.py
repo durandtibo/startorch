@@ -168,6 +168,7 @@ OPS = {
     "op.Add": {},
     "op.Mul": {},
     "op.Sub": {},
+    "op.MatMul": {},
     "op.Div": {},
     "op.Fmod": {},
     "op.Linear": {},
@@ -246,7 +247,14 @@ def op_inputs(name: str) -> list[torch.Tensor]:
         return [torch.tensor([[0], [1], [0]])]
     if name == "op.LabelNoise":
         return [torch.tensor([[0], [1], [2]])]
-    num_inputs = {"op.Sub": 2, "op.Div": 2, "op.Fmod": 2, "op.Linear": 3, "op.SineWave": 4}
+    num_inputs = {
+        "op.Sub": 2,
+        "op.MatMul": 2,
+        "op.Div": 2,
+        "op.Fmod": 2,
+        "op.Linear": 3,
+        "op.SineWave": 4,
+    }
     return [torch.full((3, 3), 0.5) for _ in range(num_inputs.get(name, 1))]
 
 
@@ -624,6 +632,7 @@ POSITIONAL_PARAMETERS = {
     "op.Add": [],
     "op.Mul": [],
     "op.Sub": [],
+    "op.MatMul": [],
     "op.Div": [],
     "op.Fmod": [],
     "op.Linear": [],

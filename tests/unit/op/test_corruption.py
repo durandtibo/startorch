@@ -8,7 +8,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.core import Field, Stream
+from startorch.core import Field, Stream, Var
 from startorch.op import BlockMissing, LabelNoise, MissingValues, Outliers, Quantize
 from startorch.op.corruption import (
     _infer_flags,
@@ -484,3 +484,7 @@ def test_validate_floating_field_incorrect() -> None:
 
 def test_infer_flags() -> None:
     assert _infer_flags(Field()) == (Field("float"), Field("bool"))
+
+
+def test_label_noise_infer_categories() -> None:
+    assert LabelNoise(num_classes=4, rate=0.1).infer_categories(Var("int")) == 4

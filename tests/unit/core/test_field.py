@@ -9,6 +9,7 @@ from startorch.core.field import (
     as_field,
     as_fields,
     check_value,
+    combine_fields,
     concat_fields,
     kind_of,
     merge_fields,
@@ -192,3 +193,22 @@ def test_as_fields() -> None:
 def test_as_fields_tensor() -> None:
     with pytest.raises(TypeError, match=r"Expected the description of a batch"):
         as_fields(Field())
+
+
+####################################
+#     Tests for combine_fields     #
+####################################
+
+
+@pytest.mark.parametrize(
+    ("kinds", "kind"),
+    [
+        (("float", None), "float"),
+        (("int", "float"), "float"),
+        (("int", None), None),
+        (("int", "bool"), "int"),
+        (("bool", "bool"), "bool"),
+    ],
+)
+def test_combine_fields_kind(kinds: tuple, kind: str | None) -> None:
+    assert combine_fields([Field(kind) for kind in kinds]).kind == kind

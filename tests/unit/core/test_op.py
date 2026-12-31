@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import pytest
 import torch
+from coola.equality import objects_are_equal
 from coola.factory.config import OBJECT_TARGET
+from typing_extensions import override
 
-from startorch.core import Field, Op
-from startorch.op import Abs
+from startorch.core import Apply, Field, Model, Op, Stream, Var
+from startorch.laws import Normal
+from startorch.op import Abs, Add, Argmax, MissingValues
 
 ########################
 #     Tests for Op     #
@@ -62,3 +65,151 @@ def test_op_infer_default_is_unknown() -> None:
 def test_op_infer_incorrect_number_of_inputs() -> None:
     with pytest.raises(ValueError, match=r"takes 1 input"):
         Double().infer(Field(), Field())
+
+
+class Unknown(Op):
+    r"""Do not describe the output."""
+
+    @override
+    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+        return inputs[0]
+
+
+def test_op_call() -> None:
+    assert isinstance(Abs()(1.0), Apply)
+
+
+def test_op_call_several_outputs() -> None:
+    assert len(MissingValues(0.5)(1.0)) == 2
+
+
+def test_op_call_key_with_one_output() -> None:
+    with pytest.raises(ValueError, match=r"several outputs"):
+        Abs()(1.0, key="k")
+
+
+def test_op_infer_var() -> None:
+    assert Abs().infer_var(Var("int", (2,))) == Var("int", (2,))
+
+
+def test_op_infer_var_several_outputs() -> None:
+    expected = (Var("float", (2,)), Var("bool", (2,)))
+    assert MissingValues(0.5).infer_var(Var("float", (2,))) == expected
+
+
+def test_op_infer_var_categories_of_integers_only() -> None:
+    assert Argmax().infer_var(Var("float", (4,))) == Var("int", (1,), categories=4)
+
+
+def test_op_infer_var_min_event_ndim() -> None:
+    with pytest.raises(ValueError, match=r"at least 1 event"):
+        Argmax().infer_var(Var("float"))
+
+
+def test_op_infer_var_unknown_output() -> None:
+    with pytest.raises(ValueError, match=r"does not describe its output"):
+        Unknown().infer_var(Var("float"))
+
+
+def test_op_infer_categories() -> None:
+    assert Abs().infer_categories(Var("float")) is None
+
+
+def test_op_compute_batch() -> None:
+    assert objects_are_equal(Abs().compute_batch([-torch.ones(2)]), torch.ones(2))
+
+
+def test_op_min_event_ndim() -> None:
+    assert Op.min_event_ndim == 0
+
+
+###########################
+#     Tests for Apply     #
+###########################
+
+
+def test_apply_sample() -> None:
+    assert objects_are_equal(Apply(Abs(), [-2.0]).sample(2), torch.tensor([2.0, 2.0]))
+
+
+def test_apply_inputs() -> None:
+    assert list(Apply(Add(), ["a", "b"]).inputs) == ["0", "1"]
+
+
+def test_apply_infer() -> None:
+    assert Apply(Abs(), ["a"]).infer({"0": Var("float", (3,))}) == Var("float", (3,))
+
+
+def test_apply_infer_output() -> None:
+    expr = Apply(MissingValues(0.5), ["a"], output=1)
+    assert expr.infer({"0": Var("float", (3,))}) == Var("bool", (3,))
+
+
+def test_apply_one_output_has_no_stream_key() -> None:
+    assert Apply(Abs(), ["a"]).stream_key is None
+
+
+def test_apply_stream_key() -> None:
+    assert Apply(MissingValues(0.5), ["a"], output=0, key="k").stream_key == "k"
+
+
+def test_apply_default_stream_key_is_the_same_for_all_outputs() -> None:
+    first, second = MissingValues(0.5)("a")
+    assert first.stream_key == second.stream_key
+
+
+def test_apply_outputs_are_consistent_with_random_inputs() -> None:
+    values, missing = MissingValues(0.5)(Normal())
+    model = Model({"x": values, "y": missing})
+    batch = model.sample(100, rng=1)
+    assert objects_are_equal(batch["x"].isnan(), batch["y"])
+
+
+def test_apply_different_keys_give_different_values() -> None:
+    op = MissingValues(0.5)
+    model = Model({"a": op(1.0, key="a")[1], "b": op(1.0, key="b")[1]})
+    batch = model.sample(100, rng=1)
+    assert not torch.equal(batch["a"], batch["b"])
+
+
+def test_apply_configuration() -> None:
+    expr = MissingValues(0.5)(Normal())[1]
+    resolved = Apply.resolve(expr.to_config())
+    assert objects_are_equal(resolved.sample(10, rng=1), expr.sample(10, rng=1))
+
+
+def test_apply_repr() -> None:
+    assert repr(Apply(Abs(), ["a"])) == (
+        "Apply(\n  (op): Abs()\n  (inputs): ['a']\n  (output): None\n  (key): None\n)"
+    )
+
+
+def test_apply_incorrect_inputs() -> None:
+    with pytest.raises(TypeError, match=r"inputs"):
+        Apply(Abs(), 1.0)
+
+
+def test_apply_incorrect_number_of_inputs() -> None:
+    with pytest.raises(ValueError, match=r"Abs takes 1 input"):
+        Apply(Abs(), [1.0, 2.0])
+
+
+@pytest.mark.parametrize("kwargs", [{"output": 0}, {"key": "k"}])
+def test_apply_output_or_key_with_one_output(kwargs: dict) -> None:
+    with pytest.raises(ValueError, match=r"operations with several outputs"):
+        Apply(Abs(), [1.0], **kwargs)
+
+
+def test_apply_missing_output() -> None:
+    with pytest.raises(TypeError, match=r"output"):
+        Apply(MissingValues(0.5), [1.0])
+
+
+def test_apply_output_out_of_range() -> None:
+    with pytest.raises(ValueError, match=r"output"):
+        Apply(MissingValues(0.5), [1.0], output=2)
+
+
+def test_apply_incorrect_key() -> None:
+    with pytest.raises(TypeError, match=r"key"):
+        Apply(MissingValues(0.5), [1.0], output=0, key=1)

@@ -3,7 +3,7 @@ are a reference to a variable or a constant."""
 
 from __future__ import annotations
 
-__all__ = ["Constant", "Context", "Expr", "Ref", "as_expr", "evaluate"]
+__all__ = ["OPERATORS", "Constant", "Context", "Expr", "Ref", "as_expr", "evaluate"]
 
 import numbers
 from abc import ABC, abstractmethod
@@ -21,7 +21,12 @@ from startorch.core.var import Var
 from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
+
+
+# the class of the operation of each operator of the expressions, filled by
+# ``startorch.core.arithmetic``, which imports this module
+OPERATORS: dict[str, Callable[..., Callable[..., Expr]]] = {}
 
 
 @dataclass(frozen=True)
@@ -31,21 +36,24 @@ class Context:
     Args:
         num_examples: The number of examples.
         device: The device of the values.
+        stream: The random stream of the call.
 
     Example usage:
 
     ```pycon
 
     >>> import torch
+    >>> from startorch.core import Stream
     >>> from startorch.core.expr import Context
-    >>> Context(num_examples=2, device=torch.device("cpu"))
-    Context(num_examples=2, device=device(type='cpu'))
+    >>> Context(num_examples=2, device=torch.device("cpu"), stream=Stream(1))
+    Context(num_examples=2, device=device(type='cpu'), stream=Stream(seed=1, path=()))
 
     ```
     """
 
     num_examples: int
     device: torch.device
+    stream: Stream
 
 
 class Expr(Component, ABC):
@@ -64,6 +72,9 @@ class Expr(Component, ABC):
     is used twice gives two independent values: put it in a
     ``Model`` and refer to it by its name to share its values.
 
+    ``+``, ``-``, ``*``, ``/``, ``**`` (with a number), ``@`` and the
+    unary ``-`` apply the arithmetic operations of ``startorch.op``.
+
     Example usage:
 
     ```pycon
@@ -74,6 +85,48 @@ class Expr(Component, ABC):
 
     ```
     """
+
+    def __add__(self, other: object) -> Expr:
+        return _operate("add", self, other)
+
+    def __radd__(self, other: object) -> Expr:
+        return _operate("add", other, self)
+
+    def __sub__(self, other: object) -> Expr:
+        return _operate("sub", self, other)
+
+    def __rsub__(self, other: object) -> Expr:
+        return _operate("sub", other, self)
+
+    def __mul__(self, other: object) -> Expr:
+        return _operate("mul", self, other)
+
+    def __rmul__(self, other: object) -> Expr:
+        return _operate("mul", other, self)
+
+    def __truediv__(self, other: object) -> Expr:
+        return _operate("truediv", self, other)
+
+    def __rtruediv__(self, other: object) -> Expr:
+        return _operate("truediv", other, self)
+
+    def __matmul__(self, other: object) -> Expr:
+        return _operate("matmul", self, other)
+
+    def __rmatmul__(self, other: object) -> Expr:
+        return _operate("matmul", other, self)
+
+    def __pow__(self, exponent: float) -> Expr:
+        return _operate("pow", self, exponent=exponent)
+
+    def __neg__(self) -> Expr:
+        return _operate("neg", self)
+
+    @property
+    def stream_key(self) -> str | None:
+        r"""The name of the random stream of the expression and of its
+        inputs, which replaces the one of its position, or ``None``."""
+        return None
 
     @property
     def inputs(self) -> dict[str, Expr]:
@@ -157,7 +210,7 @@ class Expr(Component, ABC):
         """
         context = make_context(num_examples, rng=rng, device=device)
         variables = infer_tree(self, {})
-        return evaluate(self, {}, variables, context=context, stream=Stream.from_rng(rng))[0]
+        return evaluate(self, {}, variables, context=context, stream=context.stream)[0]
 
     @classmethod
     def resolve(cls, value: object) -> Any:
@@ -401,7 +454,7 @@ def make_context(
 
     >>> from startorch.core.expr import make_context
     >>> make_context(2, rng=1, device="cpu")
-    Context(num_examples=2, device=device(type='cpu'))
+    Context(num_examples=2, device=device(type='cpu'), stream=Stream(seed=1, path=()))
 
     ```
     """
@@ -409,7 +462,7 @@ def make_context(
     if num_examples < 0:
         msg = f"`num_examples` has to be non-negative (received {num_examples})"
         raise ValueError(msg)
-    return Context(int(num_examples), resolve_device(rng, device))
+    return Context(int(num_examples), resolve_device(rng, device), Stream.from_rng(rng))
 
 
 def infer_tree(expr: Expr, env: Mapping[str, Var]) -> dict[int, Var]:
@@ -473,7 +526,9 @@ def evaluate(
             ``infer_tree``.
         context: The context of the call.
         stream: The random stream of the root. The stream of an input is
-            the child named by its argument.
+            the child named by its argument. An expression with a
+            ``stream_key`` uses the child of the stream of the call
+            instead.
 
     Returns:
         The value and its description.
@@ -496,7 +551,7 @@ def evaluate(
     ...     expr,
     ...     {},
     ...     infer_tree(expr, {}),
-    ...     context=Context(2, torch.device("cpu")),
+    ...     context=Context(2, torch.device("cpu"), Stream(1)),
     ...     stream=Stream(1),
     ... )
     >>> value
@@ -507,6 +562,8 @@ def evaluate(
     var = variables[id(expr)]
     if isinstance(expr, Ref):
         return env[expr.name], var
+    if expr.stream_key is not None:
+        stream = context.stream.child("outputs").child(expr.stream_key)
     values, inputs = {}, {}
     for name, child in expr.inputs.items():
         values[name], inputs[name] = evaluate(
@@ -515,6 +572,20 @@ def evaluate(
     value = expr.compute(values, inputs, context=context, stream=stream)
     _check_value(value, var, context.num_examples, expr)
     return value, var
+
+
+def _operate(name: str, *inputs: object, **kwargs: Any) -> Expr:
+    r"""Apply an arithmetic operation to expressions.
+
+    Args:
+        name: The name of the operator in ``OPERATORS``.
+        *inputs: The inputs.
+        **kwargs: The arguments of the operation.
+
+    Returns:
+        The expression.
+    """
+    return OPERATORS[name](**kwargs)(*inputs)
 
 
 def _check_value(value: torch.Tensor, var: Var, num_examples: int, expr: Expr) -> None:

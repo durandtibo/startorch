@@ -20,6 +20,7 @@ from startorch.utils.mask import find_real_steps
 if TYPE_CHECKING:
     from startorch.core.field import Field
     from startorch.core.stream import Stream
+    from startorch.core.var import Var
 
 
 class Cumsum(Op):
@@ -43,6 +44,8 @@ class Cumsum(Op):
 
     ```
     """
+
+    min_event_ndim: ClassVar[int] = 1
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
@@ -87,6 +90,8 @@ class Sort(Op):
     ```
     """
 
+    min_event_ndim: ClassVar[int] = 1
+
     num_inputs: ClassVar[int | None] = None
 
     def __init__(self, *, descending: bool = False) -> None:
@@ -97,6 +102,10 @@ class Sort(Op):
     @override
     def check_num_inputs(self, num_inputs: int) -> None:
         check_value_and_mask(self, num_inputs)
+
+    @override
+    def infer_categories(self, *variables: Var) -> int | None:
+        return variables[0].categories
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:

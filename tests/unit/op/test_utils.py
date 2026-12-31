@@ -8,7 +8,6 @@ from startorch.op import Sort
 from startorch.op.utils import (
     check_feature_size,
     check_value_and_mask,
-    combine_fields,
     keep_time,
     validate_has_dimension,
 )
@@ -51,25 +50,6 @@ def test_check_feature_size_incorrect() -> None:
 @pytest.mark.parametrize(("shape", "time"), [((3,), True), ((), None), (None, None)])
 def test_keep_time(shape: tuple | None, time: bool | None) -> None:
     assert keep_time(Field(shape=shape, time=True)) is time
-
-
-####################################
-#     Tests for combine_fields     #
-####################################
-
-
-@pytest.mark.parametrize(
-    ("kinds", "kind"),
-    [
-        (("float", None), "float"),
-        (("int", "float"), "float"),
-        (("int", None), None),
-        (("int", "bool"), "int"),
-        (("bool", "bool"), "bool"),
-    ],
-)
-def test_combine_fields_kind(kinds: tuple, kind: str | None) -> None:
-    assert combine_fields([Field(kind) for kind in kinds]).kind == kind
 
 
 ####

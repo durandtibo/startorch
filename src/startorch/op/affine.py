@@ -5,7 +5,7 @@ from __future__ import annotations
 __all__ = ["MLP", "Affine"]
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.random import make_torch_generator
@@ -113,6 +113,8 @@ class Affine(Op):
     ```
     """
 
+    min_event_ndim: ClassVar[int] = 1
+
     def __init__(self, in_size: int, out_size: int, *, bias: bool = True, seed: int) -> None:
         super().__init__()
         self._in_size = _validate_dimension(in_size, "in_size")
@@ -174,6 +176,8 @@ class MLP(Op):
 
     ```
     """
+
+    min_event_ndim: ClassVar[int] = 1
 
     def __init__(self, in_size: int, hidden_size: int, out_size: int, *, seed: int) -> None:
         super().__init__()
