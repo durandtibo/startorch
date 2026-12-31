@@ -18,6 +18,7 @@ __all__ = ["Cast", "Clamp", "Logit", "Pow", "Round"]
 from typing_extensions import override
 
 from startorch.transformer.base import TensorTransformer
+from startorch.utils.number import to_python_number
 from startorch.utils.validation import resolve_dtype
 
 if TYPE_CHECKING:
@@ -61,8 +62,8 @@ class Clamp(TensorTransformer):
         if max_value is not None:
             validate_number(max_value, name="max_value")
             validate_ge(max_value, -math.inf if min_value is None else min_value, name="max_value")
-        self._min_value = min_value
-        self._max_value = max_value
+        self._min_value = None if min_value is None else to_python_number(min_value)
+        self._max_value = None if max_value is None else to_python_number(max_value)
 
     @override
     def transform(
@@ -100,7 +101,7 @@ class Pow(TensorTransformer):
     def __init__(self, exponent: float) -> None:
         super().__init__()
         validate_finite(exponent, name="exponent")
-        self._exponent = exponent
+        self._exponent = to_python_number(exponent)
 
     @override
     def transform(
@@ -178,7 +179,7 @@ class Logit(TensorTransformer):
         if eps is not None:
             validate_number(eps, name="eps")
             validate_range(eps, 0.0, 0.5, name="eps")
-        self._eps = eps
+        self._eps = None if eps is None else to_python_number(eps)
 
     @override
     def transform(
