@@ -22,11 +22,11 @@ class Transform(Generator):
 
     Args:
         generator: An example generator or its configuration.
-        transformer: An example transformer or its configuration.
+        transformer: A transformer of batches or its configuration.
 
     Raises:
         TypeError: if ``generator`` is not an example generator or
-            ``transformer`` is not an example transformer.
+            ``transformer`` is not a transformer of batches.
         ValueError: at generation, if the shape of a value of the
             output does not start with ``size``.
 
@@ -35,10 +35,10 @@ class Transform(Generator):
     ```pycon
 
     >>> from startorch.example import Fields, Transform
-    >>> from startorch.transformer import Unary
-    >>> from startorch.transformer.example import Apply
+    >>> from startorch.op import Abs
+    >>> from startorch.transformer import Apply
     >>> generator = Transform(
-    ...     Fields({"a": -1.0}), Apply(Unary("abs"), input_key="a", output_key="b")
+    ...     Fields({"a": -1.0}), Apply(Abs(), ["a"], "b")
     ... )
     >>> generator.generate((2,))
     {'a': tensor([-1., -1.]), 'b': tensor([1., 1.])}

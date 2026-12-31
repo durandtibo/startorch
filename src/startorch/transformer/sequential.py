@@ -1,4 +1,4 @@
-r"""Contain the sequential tensor transformer."""
+r"""Contain the sequential transformer."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from coola.validation import validate_not_empty
 
 from startorch.core.rng import split
-from startorch.transformer.base import TensorTransformer
+from startorch.core.transformer import Transformer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -17,14 +17,14 @@ if TYPE_CHECKING:
     import torch
 
 
-class Sequential(TensorTransformer):
-    r"""Implement a tensor transformer that applies transformers in order.
+class Sequential(Transformer):
+    r"""Implement a transformer that applies transformers in order.
 
     Args:
-        transformers: The tensor transformers or their configurations.
+        transformers: The transformers or their configurations.
 
     Raises:
-        TypeError: if a transformer is not a tensor transformer.
+        TypeError: if a transformer is not a transformer of batches.
         ValueError: if there is no transformer.
 
     Example usage:
@@ -32,26 +32,32 @@ class Sequential(TensorTransformer):
     ```pycon
 
     >>> import torch
-    >>> from startorch.transformer import Sequential, Unary
-    >>> transformer = Sequential([Unary("abs"), Unary("sqrt")])
-    >>> transformer.transform(torch.tensor([-4.0, 9.0]))
-    tensor([2., 3.])
+    >>> from startorch.transformer import Sequential
+    >>> from startorch.transformer import Remove, Select
+    >>> transformer = Sequential([Select(["a", "b"]), Remove(["b"])])
+    >>> transformer.transform({"a": torch.ones(2), "b": torch.ones(2)})
+    {'a': tensor([1., 1.])}
 
     ```
     """
 
-    def __init__(self, transformers: Sequence[TensorTransformer | dict]) -> None:
+    def __init__(self, transformers: Sequence[Transformer | dict]) -> None:
         super().__init__()
         validate_not_empty(transformers, name="transformers")
-        self._transformers = [TensorTransformer.resolve(item) for item in transformers]
+        self._transformers = [Transformer.resolve(item) for item in transformers]
 
     def transform(
         self,
-        tensor: torch.Tensor,
+        data: dict[str, torch.Tensor],
         *,
         rng: torch.Generator | None = None,
-    ) -> torch.Tensor:
+    ) -> dict[str, torch.Tensor]:
         streams = split(rng, [str(i) for i in range(len(self._transformers))])
         for i, transformer in enumerate(self._transformers):
-            tensor = transformer.transform(tensor, rng=streams[str(i)])
-        return tensor
+            data = transformer.transform(data, rng=streams[str(i)])
+        return data
+
+    def out_keys(self, keys: tuple[str, ...]) -> tuple[str, ...]:
+        for transformer in self._transformers:
+            keys = transformer.out_keys(keys)
+        return keys

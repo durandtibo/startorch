@@ -63,7 +63,7 @@ raises on a batch with a mask, because repeating it would put real steps after p
 
 ```pycon
 >>> import torch
->>> from startorch.transformer.example import MissingValues
+>>> from startorch.transformer import MissingValues
 >>> from startorch.utils.mask import make_mask
 >>> data = {"x": torch.ones(2, 3), "mask": make_mask(torch.tensor([1, 3]), 3)}
 >>> MissingValues("x", rate=1.0).transform(data)["x"]

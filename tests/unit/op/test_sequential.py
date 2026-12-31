@@ -1,0 +1,36 @@
+from __future__ import annotations
+
+import pytest
+import torch
+from coola.factory.config import OBJECT_TARGET
+
+from startorch.op import Abs, Exp, Neg, Sequential, Sub
+
+################################
+#     Tests for Sequential     #
+################################
+
+
+def test_sequential_apply_order() -> None:
+    op = Sequential([Neg(), {OBJECT_TARGET: "startorch.op.Exp"}])
+    assert torch.equal(op.apply(torch.tensor([0.0])), torch.tensor([1.0]))
+
+
+def test_sequential_apply_first_operation_with_two_inputs() -> None:
+    op = Sequential([Sub(), Abs()])
+    assert torch.equal(op.apply(torch.tensor([1.0]), torch.tensor([3.0])), torch.tensor([2.0]))
+
+
+def test_sequential_check_num_inputs() -> None:
+    with pytest.raises(ValueError, match=r"Sub takes 2 input"):
+        Sequential([Sub(), Exp()]).check_num_inputs(1)
+
+
+def test_sequential_second_operation_with_two_inputs() -> None:
+    with pytest.raises(ValueError, match=r"Sub takes 2 input"):
+        Sequential([Abs(), Sub()])
+
+
+def test_sequential_empty() -> None:
+    with pytest.raises(ValueError, match=r"ops must not be empty"):
+        Sequential([])
