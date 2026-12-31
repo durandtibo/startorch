@@ -37,7 +37,7 @@ from torch import Tensor
 
 import startorch
 from startorch import constants as ct
-from startorch.example import CirclesClassification
+from startorch.example.tabular import CirclesClassification
 from startorch.random import uniform
 from startorch.sequence import Arange
 from startorch.tensor import Uniform as TUniform
@@ -191,7 +191,7 @@ def check_imports() -> None:
     r"""Check that all main package objects can be imported
     correctly."""
     objects_to_import = [
-        "startorch.example.CirclesClassification",
+        "startorch.example.tabular.CirclesClassification",
         "startorch.random.uniform",
         "startorch.tensor.Uniform",
         "startorch.tensor.Uniform",

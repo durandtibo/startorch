@@ -34,7 +34,7 @@ torch.Size([3, 8, 1])
 An example generator returns a dictionary of tensors.
 
 ```pycon
->>> from startorch.example import SwissRoll
+>>> from startorch.example.tabular import SwissRoll
 >>> batch = SwissRoll(noise_std=0.1).generate((4,))
 >>> {key: tuple(value.shape) for key, value in batch.items()}
 {'target': (4,), 'feature': (4, 3)}

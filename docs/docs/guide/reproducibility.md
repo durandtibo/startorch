@@ -61,7 +61,7 @@ own does the same:
 ## Recipe: a reproducible dataset
 
 ```pycon
->>> from startorch.example import HypercubeClassification
+>>> from startorch.example.tabular import HypercubeClassification
 >>> from coola.random import make_torch_generator
 >>> dataset = HypercubeClassification(num_classes=4, feature_size=8)
 >>> batch = dataset.generate((100,), rng=make_torch_generator(1))
@@ -81,7 +81,7 @@ large dataset in several files without holding it in memory.
 
 ```pycon
 >>> from startorch.data import BlockDataset
->>> from startorch.example import Friedman1Regression
+>>> from startorch.example.tabular import Friedman1Regression
 >>> dataset = BlockDataset(Friedman1Regression(), num_examples=10_000_000, seed=42)
 >>> bool((dataset[5_000_000]["feature"] == dataset[5_000_000]["feature"]).all())
 True

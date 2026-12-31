@@ -9,7 +9,7 @@ from coola.random import make_torch_generator
 
 from startorch.compose import Map
 from startorch.core import Full
-from startorch.example import SwissRoll
+from startorch.example.tabular import SwissRoll
 from startorch.op import Abs, Add, Argmax, Div, SineWave, Sub
 from startorch.sequence import Arange
 from startorch.tensor import Normal

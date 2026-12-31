@@ -55,17 +55,17 @@ GENERATORS = {
 }
 
 DATASETS = {
-    "blobs": lambda: example.BlobsClassification(torch.zeros(3, 2)),
-    "circles": lambda: example.CirclesClassification(noise_std=0.1),
-    "friedman1": lambda: example.Friedman1Regression(noise_std=0.1),
-    "friedman2": lambda: example.Friedman2Regression(noise_std=0.1),
-    "friedman3": lambda: example.Friedman3Regression(noise_std=0.1),
-    "hypercube": lambda: example.HypercubeClassification(num_classes=3, feature_size=4),
-    "linear": lambda: example.LinearRegression(weights=torch.ones(3), noise_std=0.1),
-    "moons": lambda: example.MoonsClassification(noise_std=0.1),
-    "sparse": lambda: example.SparseUncorrelated(noise_std=0.1),
-    "swissroll": lambda: example.SwissRoll(noise_std=0.1),
-    "swissroll_hole": lambda: example.SwissRoll(hole=True),
+    "blobs": lambda: example.tabular.BlobsClassification(torch.zeros(3, 2)),
+    "circles": lambda: example.tabular.CirclesClassification(noise_std=0.1),
+    "friedman1": lambda: example.tabular.Friedman1Regression(noise_std=0.1),
+    "friedman2": lambda: example.tabular.Friedman2Regression(noise_std=0.1),
+    "friedman3": lambda: example.tabular.Friedman3Regression(noise_std=0.1),
+    "hypercube": lambda: example.tabular.HypercubeClassification(num_classes=3, feature_size=4),
+    "linear": lambda: example.tabular.LinearRegression(weights=torch.ones(3), noise_std=0.1),
+    "moons": lambda: example.tabular.MoonsClassification(noise_std=0.1),
+    "sparse": lambda: example.tabular.SparseUncorrelated(noise_std=0.1),
+    "swissroll": lambda: example.tabular.SwissRoll(noise_std=0.1),
+    "swissroll_hole": lambda: example.tabular.SwissRoll(hole=True),
 }
 
 
@@ -113,13 +113,13 @@ def test_dataset_default_dtype(name: str) -> None:
 
 @pytest.mark.usefixtures("float64_default")
 def test_linear_regression_float32_weights() -> None:
-    generator = example.LinearRegression(weights=torch.ones(3, dtype=torch.float32))
+    generator = example.tabular.LinearRegression(weights=torch.ones(3, dtype=torch.float32))
     assert generator.generate((4,))["target"].dtype == torch.float64
 
 
 @pytest.mark.usefixtures("float64_default")
 def test_linear_regression_integer_weights() -> None:
-    generator = example.LinearRegression(weights=[1, 2])
+    generator = example.tabular.LinearRegression(weights=[1, 2])
     assert generator.generate((4,))["target"].dtype == torch.float64
 
 

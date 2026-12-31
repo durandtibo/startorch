@@ -47,7 +47,7 @@ class Generator(Component, ABC):
     tensor([[...]])
     >>> generator.keys
 
-    >>> from startorch.example import SwissRoll
+    >>> from startorch.example.tabular import SwissRoll
     >>> SwissRoll().keys
     ('target', 'feature')
 
@@ -201,7 +201,7 @@ class Generator(Component, ABC):
         ```pycon
 
         >>> from startorch.core import Generator
-        >>> Generator.resolve_batch({"_target_": "startorch.example.SwissRoll"})
+        >>> Generator.resolve_batch({"_target_": "startorch.example.tabular.SwissRoll"})
         SwissRoll(noise_std=0.0, spin=None, hole=False)
 
         ```
@@ -378,7 +378,7 @@ def generate_batch(
     ```pycon
 
     >>> from startorch.core import generate_batch
-    >>> from startorch.example import SwissRoll
+    >>> from startorch.example.tabular import SwissRoll
     >>> list(generate_batch(SwissRoll(), (3,)))
     ['target', 'feature']
 

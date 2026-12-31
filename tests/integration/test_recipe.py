@@ -15,7 +15,7 @@ TEMPLATE = {
     "_sample_": "choice",
     "values": [
         {
-            "_target_": "startorch.example.Friedman1Regression",
+            "_target_": "startorch.example.tabular.Friedman1Regression",
             "feature_size": {"_sample_": "int", "low": 5, "high": 20},
             "noise_std": {"_sample_": "log_uniform", "low": 0.01, "high": 1.0},
         },

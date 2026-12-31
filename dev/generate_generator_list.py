@@ -8,6 +8,7 @@ Run it from the root of the repository:
 from __future__ import annotations
 
 import importlib
+import inspect
 from pathlib import Path
 
 PACKAGES = [
@@ -18,6 +19,9 @@ PACKAGES = [
     "startorch.tensor",
     "startorch.sequence",
     "startorch.example",
+    "startorch.example.tabular",
+    "startorch.example.task",
+    "startorch.example.timeseries",
     "startorch.transformer",
 ]
 PATH = Path(__file__).parents[1] / "docs" / "docs" / "guide" / "generators.md"
@@ -39,7 +43,9 @@ def make_page() -> str:
         "",
     ]
     for package in PACKAGES:
-        names = importlib.import_module(package).__all__
+        module = importlib.import_module(package)
+        # the sub-packages have their own section
+        names = [name for name in module.__all__ if not inspect.ismodule(getattr(module, name))]
         lines += [f"## `{package}`", "", *(f"- `{name}`" for name in names), ""]
     return "\n".join(lines)
 

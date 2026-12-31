@@ -55,7 +55,7 @@ at construction.
 
 ```
 
-A generator of independent examples subclasses `startorch.example.FlatExampleGenerator` and
+A generator of independent examples subclasses `startorch.example.tabular.FlatExampleGenerator` and
 implements `_generate_flat(num_examples, *, rng)`, which creates a flat batch: any `size` then
 works.
 
@@ -64,7 +64,7 @@ Two more base classes hold what several generators share:
 - `startorch.tensor.base.BoundedGenerator`, for a law with optional `min_value` and `max_value`: it
   samples the parameters and the bounds, each from its own stream, and calls the function of the
   law.
-- `startorch.example.base.NoisyRegression`, for a regression dataset: a child implements
+- `startorch.example.tabular.base.NoisyRegression`, for a regression dataset: a child implements
   `_make_data`, which creates the features and the targets without noise.
 
 ## Transformers of batches

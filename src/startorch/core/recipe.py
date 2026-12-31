@@ -68,12 +68,12 @@ def sample_recipe(template: Any, *, rng: torch.Generator | None = None) -> Any:
     >>> from coola.random import make_torch_generator
     >>> from startorch.core import sample_recipe
     >>> template = {
-    ...     "_target_": "startorch.example.Friedman1Regression",
+    ...     "_target_": "startorch.example.tabular.Friedman1Regression",
     ...     "feature_size": {"_sample_": "int", "low": 5, "high": 100},
     ...     "noise_std": {"_sample_": "log_uniform", "low": 0.01, "high": 1.0},
     ... }
     >>> sample_recipe(template, rng=make_torch_generator(1))
-    {'_target_': 'startorch.example.Friedman1Regression', 'feature_size': ..., 'noise_std': ...}
+    {'_target_': 'startorch.example.tabular.Friedman1Regression', 'feature_size': ..., 'noise_std': ...}
 
     ```
     """

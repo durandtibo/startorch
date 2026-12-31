@@ -69,47 +69,73 @@ CASES: dict[str, Callable[[], object]] = {
     "sequence.Markov.num_states": lambda: sequence.Markov(UNIFORM, num_states=NAN),
     "compose.Periodic.period": lambda: compose.Periodic(UNIFORM, period=NAN),
     "sequence.Wiener.std": lambda: sequence.Wiener(std=NAN),
-    "example.BlobsClassification.centers": lambda: example.BlobsClassification([[NAN]]),
-    "example.BlobsClassification.cluster_std": lambda: example.BlobsClassification(
+    "example.tabular.BlobsClassification.centers": lambda: example.tabular.BlobsClassification(
+        [[NAN]]
+    ),
+    "example.tabular.BlobsClassification.cluster_std": lambda: example.tabular.BlobsClassification(
         [[0.0]], cluster_std=NAN
     ),
     "compose.Choice.weights.batch": lambda: compose.Choice([FIELDS], weights=[NAN]),
-    "example.CirclesClassification.noise_std": lambda: example.CirclesClassification(noise_std=NAN),
-    "example.CirclesClassification.factor": lambda: example.CirclesClassification(factor=NAN),
-    "example.CirclesClassification.ratio": lambda: example.CirclesClassification(ratio=NAN),
-    "example.Friedman1Regression.feature_size": lambda: example.Friedman1Regression(
+    "example.tabular.CirclesClassification.noise_std": lambda: (
+        example.tabular.CirclesClassification(noise_std=NAN)
+    ),
+    "example.tabular.CirclesClassification.factor": lambda: example.tabular.CirclesClassification(
+        factor=NAN
+    ),
+    "example.tabular.CirclesClassification.ratio": lambda: example.tabular.CirclesClassification(
+        ratio=NAN
+    ),
+    "example.tabular.Friedman1Regression.feature_size": lambda: example.tabular.Friedman1Regression(
         feature_size=NAN
     ),
-    "example.Friedman1Regression.noise_std": lambda: example.Friedman1Regression(noise_std=NAN),
-    "example.Friedman2Regression.feature_size": lambda: example.Friedman2Regression(
-        feature_size=NAN
-    ),
-    "example.Friedman2Regression.noise_std": lambda: example.Friedman2Regression(noise_std=NAN),
-    "example.Friedman3Regression.feature_size": lambda: example.Friedman3Regression(
-        feature_size=NAN
-    ),
-    "example.Friedman3Regression.noise_std": lambda: example.Friedman3Regression(noise_std=NAN),
-    "example.HypercubeClassification.num_classes": lambda: example.HypercubeClassification(
-        num_classes=NAN
-    ),
-    "example.HypercubeClassification.feature_size": lambda: example.HypercubeClassification(
-        feature_size=NAN
-    ),
-    "example.HypercubeClassification.noise_std": lambda: example.HypercubeClassification(
+    "example.tabular.Friedman1Regression.noise_std": lambda: example.tabular.Friedman1Regression(
         noise_std=NAN
     ),
-    "example.LinearRegression.weights": lambda: example.LinearRegression(weights=[NAN]),
-    "example.LinearRegression.bias": lambda: example.LinearRegression(weights=[1.0], bias=NAN),
-    "example.LinearRegression.noise_std": lambda: example.LinearRegression(
+    "example.tabular.Friedman2Regression.feature_size": lambda: example.tabular.Friedman2Regression(
+        feature_size=NAN
+    ),
+    "example.tabular.Friedman2Regression.noise_std": lambda: example.tabular.Friedman2Regression(
+        noise_std=NAN
+    ),
+    "example.tabular.Friedman3Regression.feature_size": lambda: example.tabular.Friedman3Regression(
+        feature_size=NAN
+    ),
+    "example.tabular.Friedman3Regression.noise_std": lambda: example.tabular.Friedman3Regression(
+        noise_std=NAN
+    ),
+    "example.tabular.HypercubeClassification.num_classes": lambda: (
+        example.tabular.HypercubeClassification(num_classes=NAN)
+    ),
+    "example.tabular.HypercubeClassification.feature_size": lambda: (
+        example.tabular.HypercubeClassification(feature_size=NAN)
+    ),
+    "example.tabular.HypercubeClassification.noise_std": lambda: (
+        example.tabular.HypercubeClassification(noise_std=NAN)
+    ),
+    "example.tabular.LinearRegression.weights": lambda: example.tabular.LinearRegression(
+        weights=[NAN]
+    ),
+    "example.tabular.LinearRegression.bias": lambda: example.tabular.LinearRegression(
+        weights=[1.0], bias=NAN
+    ),
+    "example.tabular.LinearRegression.noise_std": lambda: example.tabular.LinearRegression(
         weights=[1.0], noise_std=NAN
     ),
-    "example.MoonsClassification.noise_std": lambda: example.MoonsClassification(noise_std=NAN),
-    "example.MoonsClassification.ratio": lambda: example.MoonsClassification(ratio=NAN),
+    "example.tabular.MoonsClassification.noise_std": lambda: example.tabular.MoonsClassification(
+        noise_std=NAN
+    ),
+    "example.tabular.MoonsClassification.ratio": lambda: example.tabular.MoonsClassification(
+        ratio=NAN
+    ),
     "compose.Periodic.period.batch": lambda: compose.Periodic(FIELDS, period=NAN),
-    "example.SparseUncorrelated.feature_size": lambda: example.SparseUncorrelated(feature_size=NAN),
-    "example.SparseUncorrelated.noise_std": lambda: example.SparseUncorrelated(noise_std=NAN),
-    "example.SwissRoll.noise_std": lambda: example.SwissRoll(noise_std=NAN),
-    "example.SwissRoll.spin": lambda: example.SwissRoll(spin=NAN),
+    "example.tabular.SparseUncorrelated.feature_size": lambda: example.tabular.SparseUncorrelated(
+        feature_size=NAN
+    ),
+    "example.tabular.SparseUncorrelated.noise_std": lambda: example.tabular.SparseUncorrelated(
+        noise_std=NAN
+    ),
+    "example.tabular.SwissRoll.noise_std": lambda: example.tabular.SwissRoll(noise_std=NAN),
+    "example.tabular.SwissRoll.spin": lambda: example.tabular.SwissRoll(spin=NAN),
     "compose.VariableLength.seq_len": lambda: compose.VariableLength(FIELDS, seq_len=NAN),
     "tensor.Bernoulli.prob": lambda: tensor.Bernoulli(prob=NAN),
     "tensor.Binomial.num_trials": lambda: tensor.Binomial(num_trials=NAN),
@@ -159,97 +185,125 @@ CASES: dict[str, Callable[[], object]] = {
     "op.MLP.seed": lambda: op.MLP(1, 1, 1, seed=NAN),
     "op.Threshold.threshold": lambda: op.Threshold(NAN),
     "op.Lookup.table": lambda: op.Lookup([[NAN]]),
-    "example.Classification.num_classes": lambda: example.Classification(num_classes=NAN),
-    "example.Classification.feature_size": lambda: example.Classification(feature_size=NAN),
-    "example.Classification.informative_size": lambda: example.Classification(informative_size=NAN),
-    "example.Classification.redundant_size": lambda: example.Classification(redundant_size=NAN),
-    "example.Classification.class_sep": lambda: example.Classification(class_sep=NAN),
-    "example.Classification.seed": lambda: example.Classification(seed=NAN),
-    "example.Classification.weights": lambda: example.Classification(weights=[NAN, 1.0]),
+    "example.tabular.Classification.num_classes": lambda: example.tabular.Classification(
+        num_classes=NAN
+    ),
+    "example.tabular.Classification.feature_size": lambda: example.tabular.Classification(
+        feature_size=NAN
+    ),
+    "example.tabular.Classification.informative_size": lambda: example.tabular.Classification(
+        informative_size=NAN
+    ),
+    "example.tabular.Classification.redundant_size": lambda: example.tabular.Classification(
+        redundant_size=NAN
+    ),
+    "example.tabular.Classification.class_sep": lambda: example.tabular.Classification(
+        class_sep=NAN
+    ),
+    "example.tabular.Classification.seed": lambda: example.tabular.Classification(seed=NAN),
+    "example.tabular.Classification.weights": lambda: example.tabular.Classification(
+        weights=[NAN, 1.0]
+    ),
     "sequence.Arma.ar": lambda: sequence.Arma(ar=[NAN]),
     "sequence.Arma.ma": lambda: sequence.Arma(ma=[NAN]),
     "sequence.Arma.noise": lambda: sequence.Arma(noise=NAN),
     "sequence.Arma.warmup": lambda: sequence.Arma(warmup=NAN),
-    "example.Copy.num_symbols": lambda: example.Copy(num_symbols=NAN),
-    "example.Copy.min_length": lambda: example.Copy(min_length=NAN),
-    "example.Survival.feature_size": lambda: example.Survival(feature_size=NAN),
-    "example.Survival.shape": lambda: example.Survival(shape=NAN),
-    "example.Survival.scale": lambda: example.Survival(scale=NAN),
-    "example.Survival.censoring_scale": lambda: example.Survival(censoring_scale=NAN),
-    "example.Survival.seed": lambda: example.Survival(seed=NAN),
+    "example.task.Copy.num_symbols": lambda: example.task.Copy(num_symbols=NAN),
+    "example.task.Copy.min_length": lambda: example.task.Copy(min_length=NAN),
+    "example.tabular.Survival.feature_size": lambda: example.tabular.Survival(feature_size=NAN),
+    "example.tabular.Survival.shape": lambda: example.tabular.Survival(shape=NAN),
+    "example.tabular.Survival.scale": lambda: example.tabular.Survival(scale=NAN),
+    "example.tabular.Survival.censoring_scale": lambda: example.tabular.Survival(
+        censoring_scale=NAN
+    ),
+    "example.tabular.Survival.seed": lambda: example.tabular.Survival(seed=NAN),
     "sequence.PoissonProcess.rate": lambda: sequence.PoissonProcess(rate=NAN),
-    "example.Parentheses.num_types": lambda: example.Parentheses(num_types=NAN),
-    "example.Parentheses.min_pairs": lambda: example.Parentheses(min_pairs=NAN),
-    "example.SpiralsClassification.num_turns": lambda: example.SpiralsClassification(num_turns=NAN),
-    "example.SpiralsClassification.noise_std": lambda: example.SpiralsClassification(noise_std=NAN),
-    "example.SpiralsClassification.ratio": lambda: example.SpiralsClassification(ratio=NAN),
+    "example.task.Parentheses.num_types": lambda: example.task.Parentheses(num_types=NAN),
+    "example.task.Parentheses.min_pairs": lambda: example.task.Parentheses(min_pairs=NAN),
+    "example.tabular.SpiralsClassification.num_turns": lambda: (
+        example.tabular.SpiralsClassification(num_turns=NAN)
+    ),
+    "example.tabular.SpiralsClassification.noise_std": lambda: (
+        example.tabular.SpiralsClassification(noise_std=NAN)
+    ),
+    "example.tabular.SpiralsClassification.ratio": lambda: example.tabular.SpiralsClassification(
+        ratio=NAN
+    ),
     "sequence.Garch.omega": lambda: sequence.Garch(omega=NAN),
     "sequence.Garch.alpha": lambda: sequence.Garch(alpha=NAN),
     "sequence.Garch.beta": lambda: sequence.Garch(beta=NAN),
     "sequence.Garch.warmup": lambda: sequence.Garch(warmup=NAN),
-    "example.Reverse.num_symbols": lambda: example.Reverse(num_symbols=NAN),
-    "example.Reverse.min_length": lambda: example.Reverse(min_length=NAN),
-    "example.CheckerboardClassification.num_squares": lambda: example.CheckerboardClassification(
-        num_squares=NAN
+    "example.task.Reverse.num_symbols": lambda: example.task.Reverse(num_symbols=NAN),
+    "example.task.Reverse.min_length": lambda: example.task.Reverse(min_length=NAN),
+    "example.tabular.CheckerboardClassification.num_squares": lambda: (
+        example.tabular.CheckerboardClassification(num_squares=NAN)
     ),
-    "example.CheckerboardClassification.noise_std": lambda: example.CheckerboardClassification(
-        noise_std=NAN
+    "example.tabular.CheckerboardClassification.noise_std": lambda: (
+        example.tabular.CheckerboardClassification(noise_std=NAN)
     ),
     "sequence.OrnsteinUhlenbeck.mean": lambda: sequence.OrnsteinUhlenbeck(mean=NAN),
     "sequence.OrnsteinUhlenbeck.theta": lambda: sequence.OrnsteinUhlenbeck(theta=NAN),
     "sequence.OrnsteinUhlenbeck.sigma": lambda: sequence.OrnsteinUhlenbeck(sigma=NAN),
     "sequence.OrnsteinUhlenbeck.dt": lambda: sequence.OrnsteinUhlenbeck(dt=NAN),
-    "example.SortTask.num_symbols": lambda: example.SortTask(num_symbols=NAN),
-    "example.SortTask.min_length": lambda: example.SortTask(min_length=NAN),
-    "example.SCurve.noise_std": lambda: example.SCurve(noise_std=NAN),
+    "example.task.SortTask.num_symbols": lambda: example.task.SortTask(num_symbols=NAN),
+    "example.task.SortTask.min_length": lambda: example.task.SortTask(min_length=NAN),
+    "example.tabular.SCurve.noise_std": lambda: example.tabular.SCurve(noise_std=NAN),
     "sequence.ColoredNoise.exponent": lambda: sequence.ColoredNoise(exponent=NAN),
-    "example.MultiLabel.num_labels": lambda: example.MultiLabel(num_labels=NAN),
-    "example.MultiLabel.feature_size": lambda: example.MultiLabel(feature_size=NAN),
-    "example.MultiLabel.scale": lambda: example.MultiLabel(scale=NAN),
-    "example.MultiLabel.seed": lambda: example.MultiLabel(seed=NAN),
+    "example.tabular.MultiLabel.num_labels": lambda: example.tabular.MultiLabel(num_labels=NAN),
+    "example.tabular.MultiLabel.feature_size": lambda: example.tabular.MultiLabel(feature_size=NAN),
+    "example.tabular.MultiLabel.scale": lambda: example.tabular.MultiLabel(scale=NAN),
+    "example.tabular.MultiLabel.seed": lambda: example.tabular.MultiLabel(seed=NAN),
     "sequence.LogisticMap.r": lambda: sequence.LogisticMap(r=NAN),
     "sequence.LogisticMap.warmup": lambda: sequence.LogisticMap(warmup=NAN),
-    "example.Arithmetic.min_digits": lambda: example.Arithmetic(min_digits=NAN),
+    "example.task.Arithmetic.min_digits": lambda: example.task.Arithmetic(min_digits=NAN),
     "sequence.HawkesProcess.baseline": lambda: sequence.HawkesProcess(baseline=NAN),
     "sequence.HawkesProcess.branching": lambda: sequence.HawkesProcess(branching=NAN),
     "sequence.HawkesProcess.decay": lambda: sequence.HawkesProcess(decay=NAN),
-    "example.Ranking.num_items": lambda: example.Ranking(num_items=NAN),
-    "example.Ranking.feature_size": lambda: example.Ranking(feature_size=NAN),
-    "example.Ranking.num_levels": lambda: example.Ranking(num_levels=NAN),
-    "example.Ranking.noise_std": lambda: example.Ranking(noise_std=NAN),
-    "example.Ranking.seed": lambda: example.Ranking(seed=NAN),
-    "example.Lorenz.sigma": lambda: example.Lorenz(sigma=NAN),
-    "example.Lorenz.rho": lambda: example.Lorenz(rho=NAN),
-    "example.Lorenz.beta": lambda: example.Lorenz(beta=NAN),
-    "example.Lorenz.dt": lambda: example.Lorenz(dt=NAN),
-    "example.Lorenz.warmup": lambda: example.Lorenz(warmup=NAN),
-    "example.NGram.num_tokens": lambda: example.NGram(num_tokens=NAN),
-    "example.NGram.order": lambda: example.NGram(order=NAN),
-    "example.NGram.concentration": lambda: example.NGram(concentration=NAN),
-    "example.NGram.seed": lambda: example.NGram(seed=NAN),
-    "example.Interactions.num_users": lambda: example.Interactions(num_users=NAN),
-    "example.Interactions.num_items": lambda: example.Interactions(num_items=NAN),
-    "example.Interactions.num_factors": lambda: example.Interactions(num_factors=NAN),
-    "example.Interactions.noise_std": lambda: example.Interactions(noise_std=NAN),
-    "example.Interactions.seed": lambda: example.Interactions(seed=NAN),
-    "example.VectorAutoRegressive.coefficients": lambda: example.VectorAutoRegressive([[NAN]]),
-    "example.VectorAutoRegressive.noise_std": lambda: example.VectorAutoRegressive(
-        [[0.5]], noise_std=NAN
+    "example.tabular.Ranking.num_items": lambda: example.tabular.Ranking(num_items=NAN),
+    "example.tabular.Ranking.feature_size": lambda: example.tabular.Ranking(feature_size=NAN),
+    "example.tabular.Ranking.num_levels": lambda: example.tabular.Ranking(num_levels=NAN),
+    "example.tabular.Ranking.noise_std": lambda: example.tabular.Ranking(noise_std=NAN),
+    "example.tabular.Ranking.seed": lambda: example.tabular.Ranking(seed=NAN),
+    "example.timeseries.Lorenz.sigma": lambda: example.timeseries.Lorenz(sigma=NAN),
+    "example.timeseries.Lorenz.rho": lambda: example.timeseries.Lorenz(rho=NAN),
+    "example.timeseries.Lorenz.beta": lambda: example.timeseries.Lorenz(beta=NAN),
+    "example.timeseries.Lorenz.dt": lambda: example.timeseries.Lorenz(dt=NAN),
+    "example.timeseries.Lorenz.warmup": lambda: example.timeseries.Lorenz(warmup=NAN),
+    "example.task.NGram.num_tokens": lambda: example.task.NGram(num_tokens=NAN),
+    "example.task.NGram.order": lambda: example.task.NGram(order=NAN),
+    "example.task.NGram.concentration": lambda: example.task.NGram(concentration=NAN),
+    "example.task.NGram.seed": lambda: example.task.NGram(seed=NAN),
+    "example.tabular.Interactions.num_users": lambda: example.tabular.Interactions(num_users=NAN),
+    "example.tabular.Interactions.num_items": lambda: example.tabular.Interactions(num_items=NAN),
+    "example.tabular.Interactions.num_factors": lambda: example.tabular.Interactions(
+        num_factors=NAN
     ),
-    "example.VectorAutoRegressive.warmup": lambda: example.VectorAutoRegressive(
-        [[0.5]], warmup=NAN
+    "example.tabular.Interactions.noise_std": lambda: example.tabular.Interactions(noise_std=NAN),
+    "example.tabular.Interactions.seed": lambda: example.tabular.Interactions(seed=NAN),
+    "example.timeseries.VectorAutoRegressive.coefficients": lambda: (
+        example.timeseries.VectorAutoRegressive([[NAN]])
     ),
-    "example.KeyValueRecall.num_pairs": lambda: example.KeyValueRecall(num_pairs=NAN),
-    "example.KeyValueRecall.num_keys": lambda: example.KeyValueRecall(num_keys=NAN),
-    "example.KeyValueRecall.num_values": lambda: example.KeyValueRecall(num_values=NAN),
-    "example.Anomaly.feature_size": lambda: example.Anomaly(feature_size=NAN),
-    "example.Anomaly.latent_size": lambda: example.Anomaly(latent_size=NAN),
-    "example.Anomaly.rate": lambda: example.Anomaly(rate=NAN),
-    "example.Anomaly.scale": lambda: example.Anomaly(scale=NAN),
-    "example.Anomaly.seed": lambda: example.Anomaly(seed=NAN),
-    "example.ChangePoints.rate": lambda: example.ChangePoints(rate=NAN),
-    "example.ChangePoints.level_std": lambda: example.ChangePoints(level_std=NAN),
-    "example.ChangePoints.noise_std": lambda: example.ChangePoints(noise_std=NAN),
+    "example.timeseries.VectorAutoRegressive.noise_std": lambda: (
+        example.timeseries.VectorAutoRegressive([[0.5]], noise_std=NAN)
+    ),
+    "example.timeseries.VectorAutoRegressive.warmup": lambda: (
+        example.timeseries.VectorAutoRegressive([[0.5]], warmup=NAN)
+    ),
+    "example.task.KeyValueRecall.num_pairs": lambda: example.task.KeyValueRecall(num_pairs=NAN),
+    "example.task.KeyValueRecall.num_keys": lambda: example.task.KeyValueRecall(num_keys=NAN),
+    "example.task.KeyValueRecall.num_values": lambda: example.task.KeyValueRecall(num_values=NAN),
+    "example.tabular.Anomaly.feature_size": lambda: example.tabular.Anomaly(feature_size=NAN),
+    "example.tabular.Anomaly.latent_size": lambda: example.tabular.Anomaly(latent_size=NAN),
+    "example.tabular.Anomaly.rate": lambda: example.tabular.Anomaly(rate=NAN),
+    "example.tabular.Anomaly.scale": lambda: example.tabular.Anomaly(scale=NAN),
+    "example.tabular.Anomaly.seed": lambda: example.tabular.Anomaly(seed=NAN),
+    "example.timeseries.ChangePoints.rate": lambda: example.timeseries.ChangePoints(rate=NAN),
+    "example.timeseries.ChangePoints.level_std": lambda: example.timeseries.ChangePoints(
+        level_std=NAN
+    ),
+    "example.timeseries.ChangePoints.noise_std": lambda: example.timeseries.ChangePoints(
+        noise_std=NAN
+    ),
 }
 
 # The classes without a numeric parameter: their arguments are data, children or flags.
@@ -294,12 +348,10 @@ WITHOUT_PARAMETER = {
         "Tanh",
     },
     "sequence": {"Arange", "Constant", "Cumsum", "Sort"},
-    "example": {
-        "Graph",
-        "FlatExampleGenerator",
-        "Node",
-        "Adding",
-    },
+    "example": {"Graph", "Node"},
+    "example.tabular": {"FlatExampleGenerator"},
+    "example.task": {"Adding"},
+    "example.timeseries": set(),
 }
 
 
@@ -311,9 +363,17 @@ def test_nan_parameter_raises_at_construction(name: str) -> None:
         CASES[name]()
 
 
-@pytest.mark.parametrize("module", [compose, op, tensor, sequence, example])
+@pytest.mark.parametrize(
+    "module",
+    [compose, op, tensor, sequence, example, example.tabular, example.task, example.timeseries],
+)
 def test_every_generator_is_checked(module: object) -> None:
-    package = module.__name__.rsplit(".", maxsplit=1)[-1]
-    checked = {name.split(".")[1] for name in CASES if name.startswith(f"{package}.")}
+    package = module.__name__.removeprefix("startorch.")
+    # the names of the cases of a sub-package are not classes of its parent
+    checked = {
+        name.removeprefix(f"{package}.").split(".")[0]
+        for name in CASES
+        if name.startswith(f"{package}.")
+    } - {"tabular", "task", "timeseries"}
     classes = {name for name in module.__all__ if isinstance(getattr(module, name), type)}
     assert classes == checked | WITHOUT_PARAMETER[package]

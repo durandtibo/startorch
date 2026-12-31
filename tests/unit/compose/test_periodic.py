@@ -6,7 +6,8 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.compose import Periodic
-from startorch.example import Copy, Graph
+from startorch.example import Graph
+from startorch.example.task import Copy
 from startorch.sequence import Arange
 from startorch.tensor import Uniform
 
