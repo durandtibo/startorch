@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING
 
 from startorch.core.domain import resolve
 from startorch.core.generator import Generator
-from startorch.random import bernoulli, binomial, negative_binomial
+from startorch.random import kernels
 from startorch.random.domains import DOMAINS
 from startorch.tensor.base import (
-    sample_parameters,
+    sample_checked_parameters,
 )
 
 if TYPE_CHECKING:
@@ -53,8 +53,8 @@ class Bernoulli(Generator):
         self._prob = resolve(prob, "prob", DOMAINS["bernoulli"]["prob"])
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (prob,), rng = sample_parameters(size, rng, prob=self._prob)
-        return bernoulli(prob, rng=rng)
+        (prob,), rng = sample_checked_parameters(size, rng, "bernoulli", {"prob": self._prob})
+        return kernels.bernoulli(size, prob, rng=rng)
 
 
 class Binomial(Generator):
@@ -99,10 +99,10 @@ class Binomial(Generator):
         self._prob = resolve(prob, "prob", DOMAINS["binomial"]["prob"])
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (num_trials, prob), rng = sample_parameters(
-            size, rng, num_trials=self._num_trials, prob=self._prob
+        (num_trials, prob), rng = sample_checked_parameters(
+            size, rng, "binomial", {"num_trials": self._num_trials, "prob": self._prob}
         )
-        return binomial(num_trials, prob, rng=rng)
+        return kernels.binomial(size, num_trials, prob, rng=rng)
 
 
 class NegativeBinomial(Generator):
@@ -152,7 +152,10 @@ class NegativeBinomial(Generator):
         self._prob = resolve(prob, "prob", DOMAINS["negative_binomial"]["prob"])
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (num_successes, prob), rng = sample_parameters(
-            size, rng, num_successes=self._num_successes, prob=self._prob
+        (num_successes, prob), rng = sample_checked_parameters(
+            size,
+            rng,
+            "negative_binomial",
+            {"num_successes": self._num_successes, "prob": self._prob},
         )
-        return negative_binomial(num_successes, prob, rng=rng)
+        return kernels.negative_binomial(size, num_successes, prob, rng=rng)

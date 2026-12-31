@@ -16,6 +16,7 @@ __all__ = [
     "BoundedGenerator",
     "resolve_bounds",
     "resolve_data",
+    "sample_checked_parameters",
     "sample_float",
     "sample_int",
     "sample_parameters",
@@ -25,6 +26,9 @@ from typing import TYPE_CHECKING, ClassVar, overload
 
 import torch
 
+from startorch import random
+from startorch.random import DOMAINS, kernels
+from startorch.utils.device import get_device
 from startorch.utils.domain import POSITIVE_BOUND
 from startorch.utils.tensor import to_data_tensor
 
@@ -95,6 +99,12 @@ class BoundedGenerator(Generator):
             POSITIVE_BOUND.check(torch.as_tensor(self._max_value._value, device="cpu"), "max_value")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
+        # a law of ``startorch.random`` has a kernel of the same name without checks
+        name = getattr(self._law, "__name__", "")
+        unbounded = self._min_value is None and self._max_value is None
+        if unbounded and getattr(random, name, None) is self._law:
+            parameters, rng = sample_checked_parameters(size, rng, name, self._parameters)
+            return getattr(kernels, name)(size, *parameters, rng=rng)
         (*parameters, min_value, max_value), rng = sample_parameters(
             size, rng, **self._parameters, min_value=self._min_value, max_value=self._max_value
         )
@@ -262,7 +272,11 @@ def sample_int(
 
     ```
     """
-    value = generate_tensor(generator, (1,), rng=rng)
+    if isinstance(generator, Full):
+        # read on the CPU, which needs no synchronisation with the device
+        value = torch.full((1,), generator._value, dtype=generator._dtype, device="cpu")
+    else:
+        value = generate_tensor(generator, (1,), rng=rng)
     domain.check(value, name)
     return int(value.item())
 
@@ -312,15 +326,125 @@ def sample_parameters(
 
     ```
     """
-    # ``Full`` draws no random number, so it does not need a stream.
-    names = [
-        name
-        for name, generator in parameters.items()
-        if generator is not None and not isinstance(generator, Full)
-    ]
-    streams = split(rng, [*names, "values"])
+    streams = _split_parameters(rng, parameters)
     values = [
         sample_float(generator, size, streams.get(name, rng))
         for name, generator in parameters.items()
     ]
     return values, streams["values"]
+
+
+def _split_parameters(
+    rng: torch.Generator | None, parameters: Mapping[str, Generator | None]
+) -> dict[str, torch.Generator]:
+    r"""Make the random streams of the parameters of a law and of its
+    values.
+
+    Args:
+        rng: An optional random number generator.
+        parameters: The generator of each parameter, or ``None``, by
+            name.
+
+    Returns:
+        The stream of ``values`` and of each parameter that draws random
+            numbers: ``Full`` draws none, so it does not need a stream.
+    """
+    names = [
+        name
+        for name, generator in parameters.items()
+        if generator is not None and not isinstance(generator, Full)
+    ]
+    return split(rng, [*names, "values"])
+
+
+def sample_checked_parameters(
+    size: Size,
+    rng: torch.Generator | None,
+    law: str,
+    parameters: Mapping[str, Generator],
+    *,
+    relations: Callable[[dict[str, float | torch.Tensor]], None] | None = None,
+    conditions: Callable[[dict[str, float | torch.Tensor]], list[torch.Tensor]] | None = None,
+) -> tuple[list[float | torch.Tensor], torch.Generator]:
+    r"""Sample the parameters of a law and check them, for a kernel of
+    the law.
+
+    A constant parameter (``Full``) was checked when its generator was
+    built, so it is returned as a number, without a tensor. The other
+    parameters are sampled as ``sample_parameters`` does, and all their
+    checks are combined in one reduction, so there is at most one
+    synchronisation with the device.
+
+    Args:
+        size: The shape of the parameters.
+        rng: An optional random number generator. One integer is drawn
+            from it.
+        law: The name of the law in ``DOMAINS``.
+        parameters: The generator of each parameter, by name, in the
+            order of the arguments of the law.
+        relations: A function that raises a ``ValueError`` if the
+            values of the parameters are not consistent with each other.
+            It is only called to explain a failed check.
+        conditions: A function that returns the conditions of
+            ``relations`` as boolean tensors with no dimension.
+
+    Returns:
+        The values of the parameters, in the order of the arguments, and
+            the random number generator of the values of the law.
+
+    Raises:
+        ValueError: if a generated parameter does not have the shape
+            ``size``, is not in its domain or does not satisfy the
+            relations.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core import Full
+    >>> from startorch.tensor.base import sample_checked_parameters
+    >>> values, rng = sample_checked_parameters((3,), None, "exponential", {"rate": Full(2)})
+    >>> values
+    [2.0]
+
+    ```
+    """
+    streams = _split_parameters(rng, parameters)
+    values: dict[str, float | torch.Tensor] = {}
+    generated: dict[str, torch.Tensor] = {}
+    for name, generator in parameters.items():
+        if isinstance(generator, Full):
+            values[name] = _to_number(generator)
+            continue
+        value = sample_float(generator, size, streams[name]).to(get_device(rng))
+        if value.shape != tuple(size):
+            msg = f"Incorrect shape of `{name}`: {tuple(value.shape)} instead of {tuple(size)}"
+            raise ValueError(msg)
+        values[name] = generated[name] = value
+    if generated:
+        checks = [DOMAINS[law][name].contains(value) for name, value in generated.items()]
+        if conditions is not None:
+            checks += conditions(values)
+        if not torch.stack(checks).all():
+            # find the first failed check to explain it
+            for name, value in generated.items():
+                DOMAINS[law][name].check(value, name)
+            if relations is not None:
+                relations(values)
+            msg = f"The parameters of the law {law!r} are not consistent"
+            raise ValueError(msg)
+    return list(values.values()), streams["values"]
+
+
+def _to_number(generator: Full) -> float:
+    r"""Get the value of a constant parameter as a number.
+
+    Args:
+        generator: The constant generator.
+
+    Returns:
+        The value rounded to the default floating data type, as the
+            generator would give it.
+    """
+    value = torch.full((), generator._value, dtype=generator._dtype, device="cpu")
+    return value.to(torch.get_default_dtype()).item()

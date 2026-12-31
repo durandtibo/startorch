@@ -49,6 +49,41 @@ class Domain:
     high: float = math.inf
     low_inclusive: bool = True
 
+    def contains(self, value: torch.Tensor) -> torch.Tensor:
+        r"""Indicate if all the values are in the domain, without reading
+        the result.
+
+        The result stays on the device of ``value``, so several checks
+        can be combined before one synchronisation with the device.
+
+        Args:
+            value: The values to check.
+
+        Returns:
+            A boolean tensor with no dimension.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch.utils.domain import POSITIVE
+        >>> POSITIVE.contains(torch.tensor([1.0, -1.0]))
+        tensor(False)
+
+        ```
+        """
+        valid = torch.ones_like(value, dtype=torch.bool)
+        if self.finite:
+            valid &= torch.isfinite(value)
+        if self.integer and value.is_floating_point():
+            valid &= value == value.trunc()
+        if self.low > -math.inf:
+            valid &= value >= self.low if self.low_inclusive else value > self.low
+        if self.high < math.inf:
+            valid &= value <= self.high
+        return valid.all()
+
     def check(self, value: torch.Tensor, name: str) -> None:
         r"""Check that all the values are in the domain.
 

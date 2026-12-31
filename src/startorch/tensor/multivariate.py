@@ -16,7 +16,7 @@ from coola.validation import validate_ge, validate_int
 from startorch.core.domain import resolve
 from startorch.core.generator import Generator, generate_tensor
 from startorch.core.rng import split
-from startorch.random import dirichlet, multivariate_normal
+from startorch.random import dirichlet, kernels, multivariate_normal
 from startorch.random.domains import DOMAINS
 from startorch.tensor.base import resolve_data
 from startorch.utils.device import get_device
@@ -96,7 +96,12 @@ class Dirichlet(Generator):
                 f"{num_features} features"
             )
             raise ValueError(msg)
-        return dirichlet(concentration.expand(size), rng=streams["values"])
+        values = concentration.expand(size)
+        if isinstance(self._concentration, Generator):
+            return dirichlet(values, rng=streams["values"])
+        # stored concentrations were checked at construction
+        values = values.to(device=get_device(rng), dtype=torch.get_default_dtype())
+        return kernels.dirichlet(size, values, rng=streams["values"])
 
 
 class LowRank(Generator):
@@ -271,7 +276,12 @@ class MultivariateNormal(Generator):
             covariance = generate_tensor(
                 covariance, (num_features, num_features), rng=streams["covariance"]
             )
-        return multivariate_normal(mean.expand(size), covariance, rng=streams["values"])
+        if isinstance(self._mean, Generator) or isinstance(self._covariance, Generator):
+            return multivariate_normal(mean.expand(size), covariance, rng=streams["values"])
+        # stored parameters were checked at construction
+        mean = mean.to(device=get_device(rng), dtype=torch.get_default_dtype())
+        factor = compute_cholesky(covariance)
+        return kernels.multivariate_normal(mean.expand(size), factor, rng=streams["values"])
 
 
 def _resolve_mean(

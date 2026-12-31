@@ -15,8 +15,11 @@ from startorch.core.rng import split
 from startorch.tensor import Cauchy, Exponential, HalfCauchy, HalfNormal, LogNormal, Normal, Uniform
 from startorch.tensor.base import (
     BoundedGenerator,
+    _split_parameters,
+    _to_number,
     resolve_bounds,
     resolve_data,
+    sample_checked_parameters,
     sample_float,
     sample_int,
     sample_parameters,
@@ -245,3 +248,89 @@ def test_sample_parameters_law_stream_independent_of_parameters() -> None:
     _, first = sample_parameters((3,), make_torch_generator(1), a=Full(1.0))
     _, second = sample_parameters((3,), make_torch_generator(1), a=Uniform())
     assert objects_are_equal(torch.rand(3, generator=first), torch.rand(3, generator=second))
+
+
+###############################################
+#     Tests for sample_checked_parameters     #
+###############################################
+
+
+def test_sample_checked_parameters_constants_are_numbers() -> None:
+    values, _ = sample_checked_parameters((3,), None, "normal", {"mean": Full(1), "std": Full(2.0)})
+    assert values == [1.0, 2.0]
+
+
+def test_sample_checked_parameters_generated() -> None:
+    values, _ = sample_checked_parameters((3,), None, "exponential", {"rate": Uniform(1.0, 2.0)})
+    assert values[0].shape == (3,)
+
+
+def test_sample_checked_parameters_same_streams_as_sample_parameters() -> None:
+    parameters = {"mean": Uniform(), "std": Uniform(1.0, 2.0)}
+    values, rng = sample_checked_parameters((3,), make_torch_generator(1), "normal", parameters)
+    expected, expected_rng = sample_parameters((3,), make_torch_generator(1), **parameters)
+    assert objects_are_equal([values, rng.get_state()], [list(expected), expected_rng.get_state()])
+
+
+def test_sample_checked_parameters_out_of_domain() -> None:
+    with pytest.raises(ValueError, match=r"All the `rate` values have to be greater than 0"):
+        sample_checked_parameters((3,), None, "exponential", {"rate": Uniform(-2.0, -1.0)})
+
+
+class _WrongShape(Generator):
+    def _generate(self, size: tuple[int, ...], *, rng: torch.Generator | None) -> torch.Tensor:
+        return torch.rand(len(size), generator=rng)
+
+
+def test_sample_checked_parameters_incorrect_shape() -> None:
+    with pytest.raises(ValueError, match=r"Incorrect shape of `rate`"):
+        sample_checked_parameters((3,), None, "exponential", {"rate": _WrongShape()})
+
+
+def test_sample_checked_parameters_relations() -> None:
+    relations = Mock(side_effect=ValueError("inconsistent"))
+
+    with pytest.raises(ValueError, match=r"inconsistent"):
+        sample_checked_parameters(
+            (3,),
+            None,
+            "exponential",
+            {"rate": Uniform(1.0, 2.0)},
+            relations=relations,
+            conditions=lambda _: [torch.tensor(False)],
+        )
+
+
+def test_sample_checked_parameters_conditions_without_relations() -> None:
+    with pytest.raises(ValueError, match=r"parameters of the law 'exponential' are not consistent"):
+        sample_checked_parameters(
+            (3,),
+            None,
+            "exponential",
+            {"rate": Uniform(1.0, 2.0)},
+            conditions=lambda _: [torch.tensor(False)],
+        )
+
+
+########################################
+#     Tests for _split_parameters      #
+########################################
+
+
+def test__split_parameters_skips_constants() -> None:
+    streams = _split_parameters(None, {"a": Full(1.0), "b": None, "c": Uniform()})
+    assert list(streams) == ["c", "values"]
+
+
+################################
+#     Tests for _to_number     #
+################################
+
+
+@pytest.mark.parametrize(
+    ("generator", "expected"),
+    # 0.1 in float32 is 0.10000000149011612
+    [(Full(2), 2.0), (Full(True), 1.0), (Full(0.1), 0.10000000149011612)],
+)
+def test__to_number(generator: Full, expected: float) -> None:
+    assert _to_number(generator) == expected

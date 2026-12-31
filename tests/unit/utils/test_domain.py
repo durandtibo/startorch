@@ -74,3 +74,23 @@ def test_domain_check_out_of_bounds(domain: Domain, value: float, message: str) 
 def test_domain_check_integer_tensor_too_low() -> None:
     with pytest.raises(ValueError, match=r"greater or equal to 0"):
         NON_NEGATIVE_INTEGER.check(torch.tensor([-1]), name="x")
+
+
+@pytest.mark.parametrize(
+    ("domain", "values", "expected"),
+    [
+        (REAL, [1.0, -1.0], True),
+        (REAL, [math.inf], False),
+        (POSITIVE, [1.0], True),
+        (POSITIVE, [0.0], False),
+        (PROBABILITY, [0.0, 1.0], True),
+        (PROBABILITY, [1.5], False),
+        (NON_NEGATIVE_INTEGER, [0.0, 2.0], True),
+        (NON_NEGATIVE_INTEGER, [0.5], False),
+        (POSITIVE_BOUND, [math.inf], True),
+        (POSITIVE_BOUND, [math.nan], False),
+        (POSITIVE, [], True),
+    ],
+)
+def test_domain_contains(domain: Domain, values: list[float], expected: bool) -> None:
+    assert bool(domain.contains(torch.tensor(values))) == expected
