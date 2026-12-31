@@ -27,7 +27,7 @@ class Transformer(Component, ABC):
     ```pycon
 
     >>> import torch
-    >>> from startorch.transformer.example import Select
+    >>> from startorch.transformer import Select
     >>> transformer = Select(["a"])
     >>> transformer.transform({"a": torch.ones(2), "b": torch.zeros(2)})
     {'a': tensor([1., 1.])}
@@ -55,7 +55,7 @@ class Transformer(Component, ABC):
         ```pycon
 
         >>> import torch
-        >>> from startorch.transformer.example import Remove
+        >>> from startorch.transformer import Remove
         >>> Remove(["b"]).transform({"a": torch.ones(2), "b": torch.zeros(2)})
         {'a': tensor([1., 1.])}
 
@@ -80,7 +80,7 @@ class Transformer(Component, ABC):
 
         ```pycon
 
-        >>> from startorch.transformer.example import Remove
+        >>> from startorch.transformer import Remove
         >>> Remove(["b"]).out_keys(("a", "b"))
         ('a',)
 

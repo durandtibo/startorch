@@ -30,13 +30,14 @@ truncated or clamped. A parameter that is a generator is checked when it is samp
 
 ## Combine and transform
 
-`Add`, `Mul`, `Sub`, `Div` and `Fmod` combine generators, `Transform` applies a tensor
-transformer, which has to keep the shape, and `Choice` draws one generator for each row.
+`Add`, `Mul`, `Sub`, `Div` and `Fmod` combine generators, `Transform` applies an
+[operation](operations.md), which has to keep the shape, and `Choice` draws one generator for each
+row.
 
 ```pycon
 >>> from startorch.tensor import Add, Transform
->>> from startorch.transformer import Unary
->>> Transform(Add([-3.0, 1.0]), Unary("abs")).generate((3,))
+>>> from startorch.op import Abs
+>>> Transform(Add([-3.0, 1.0]), Abs()).generate((3,))
 tensor([2., 2., 2.])
 
 ```
@@ -45,18 +46,18 @@ tensor([2., 2., 2.])
 
 `example.Fields` draws each key independently. In `example.DAG`, a key can be computed from other
 keys: a root is a tensor generator, and a `Node` gives the concatenated values of its parents to a
-mechanism, then adds an optional noise. A causal intervention is the same graph with one node
+[operation](operations.md), then adds an optional noise. A causal intervention is the same graph with one node
 replaced.
 
 ```pycon
 >>> from startorch.example import DAG, Node
->>> from startorch.mechanism import Linear
+>>> from startorch.op import Affine
 >>> from startorch.tensor import Normal, Shaped
 >>> generator = DAG(
 ...     {
 ...         "z": Shaped(Normal(), 4),
-...         "x": Node(["z"], Linear(4, 8, seed=1), noise=Normal(std=0.1)),
-...         "y": Node(["x", "z"], Linear(12, 1, seed=2)),
+...         "x": Node(["z"], Affine(4, 8, seed=1), noise=Normal(std=0.1)),
+...         "y": Node(["x", "z"], Affine(12, 1, seed=2)),
 ...     }
 ... )
 >>> sorted(generator.generate((128,)))
@@ -85,7 +86,7 @@ The kind of the object is checked:
 
 ```pycon
 >>> from startorch.core import Generator
->>> Generator.resolve_tensor({"_target_": "startorch.transformer.Round"})
+>>> Generator.resolve_tensor({"_target_": "startorch.op.Round"})
 Traceback (most recent call last):
 ...
 TypeError: ...

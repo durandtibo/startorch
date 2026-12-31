@@ -10,8 +10,8 @@ import torch
 from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
-from startorch import example, random, sequence, tensor, transformer
-from startorch.transformer.example import (
+from startorch import example, op, random, sequence, tensor
+from startorch.transformer import (
     AdditiveNoise,
     BlockMissing,
     Drift,
@@ -93,9 +93,7 @@ def test_dataset_device(name: str, device: str) -> None:
 
 @pytest.mark.parametrize("device", DEVICES)
 def test_mask_square_device(device: str) -> None:
-    out = transformer.MaskSquare(1).transform(
-        torch.ones(3, 3), rng=make_torch_generator(1, device=device)
-    )
+    out = op.MaskSquare(1).apply(torch.ones(3, 3), rng=make_torch_generator(1, device=device))
     assert out.device.type == "cpu"
 
 

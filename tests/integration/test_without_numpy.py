@@ -11,9 +11,8 @@ import sys
 sys.modules["numpy"] = None
 
 import startorch.data
-import startorch.mechanism
+import startorch.op
 import startorch.plot
-import startorch.transformer.example
 from startorch.example import make_uniform_blobs
 from startorch.sequence import Markov
 from startorch.tensor import Multinomial

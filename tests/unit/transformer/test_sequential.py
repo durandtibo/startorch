@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import pytest
 import torch
-from coola.factory.config import OBJECT_TARGET
+from coola.equality import objects_are_equal
 
-from startorch.transformer import Sequential, Unary
+from startorch.op import Add
+from startorch.transformer import Apply, Remove, Sequential
 
 ################################
 #     Tests for Sequential     #
@@ -12,12 +13,16 @@ from startorch.transformer import Sequential, Unary
 
 
 def test_sequential_transform_order() -> None:
-    transformer = Sequential(
-        [Unary("neg"), {OBJECT_TARGET: "startorch.transformer.Unary", "op": "exp"}]
-    )
-    assert torch.equal(transformer.transform(torch.tensor([0.0])), torch.tensor([1.0]))
+    transformer = Sequential([Apply(Add(), ["a", "a"], "b"), Remove(["a"])])
+    out = transformer.transform({"a": torch.ones(1)})
+    assert objects_are_equal(out, {"b": torch.tensor([2.0])})
 
 
 def test_sequential_empty() -> None:
     with pytest.raises(ValueError, match=r"transformers must not be empty"):
         Sequential([])
+
+
+def test_sequential_out_keys() -> None:
+    transformer = Sequential([Apply(Add(), ["a", "b"], "c"), Remove(["a", "b"])])
+    assert transformer.out_keys(("a", "b")) == ("c",)

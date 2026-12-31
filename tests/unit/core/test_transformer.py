@@ -4,7 +4,7 @@ import pytest
 from coola.factory import OBJECT_TARGET
 
 from startorch.core import Transformer
-from startorch.transformer.example import Remove
+from startorch.transformer import Remove
 
 #################################
 #     Tests for Transformer     #
@@ -18,7 +18,7 @@ class Identity(Transformer):
 
 def test_transformer_resolve_dict() -> None:
     transformer = Transformer.resolve(
-        {OBJECT_TARGET: "startorch.transformer.example.Remove", "keys": ["a"]}
+        {OBJECT_TARGET: "startorch.transformer.Remove", "keys": ["a"]}
     )
     assert isinstance(transformer, Remove)
 
