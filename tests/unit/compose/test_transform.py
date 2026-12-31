@@ -5,9 +5,8 @@ import torch
 from coola.equality import objects_are_equal
 from typing_extensions import override
 
-from startorch.compose import Transform
+from startorch.compose import Graph, Transform
 from startorch.core import Full, Op, Stream
-from startorch.example import Graph
 from startorch.op import Abs, Lut, Sub
 from startorch.transformer import Apply
 

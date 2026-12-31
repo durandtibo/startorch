@@ -37,7 +37,7 @@ class Union(Generator):
     ```pycon
 
     >>> from startorch.compose import Union
-    >>> from startorch.example import Graph
+    >>> from startorch.compose import Graph
     >>> generator = Union([Graph({"a": 1.0}), Graph({"b": 2.0})])
     >>> generator.generate((2,))
     {'a': tensor([1., 1.]), 'b': tensor([2., 2.])}

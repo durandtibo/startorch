@@ -49,7 +49,7 @@ class Transform(Generator):
 
     >>> from startorch.compose import Transform
     >>> from startorch.op import Abs
-    >>> from startorch.example import Graph
+    >>> from startorch.compose import Graph
     >>> from startorch.transformer import Apply
     >>> Transform(-2.0, Abs()).generate((2,))
     tensor([2., 2.])

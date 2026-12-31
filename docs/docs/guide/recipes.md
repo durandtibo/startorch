@@ -62,7 +62,7 @@ deviation. `Lut` looks them up, and the `Linear` operation computes `std * noise
 
 ```pycon
 >>> from startorch.compose import Transform
->>> from startorch.example import Graph
+>>> from startorch.compose import Graph
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Normal
 >>> from startorch.op import Linear, Lut
@@ -90,7 +90,7 @@ Gaussian values around its own level. Remove the `state` key to hide it from a m
 
 ```pycon
 >>> from startorch.compose import Transform
->>> from startorch.example import Graph
+>>> from startorch.compose import Graph
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Normal
 >>> from startorch.op import Lut
@@ -115,7 +115,7 @@ In a `Graph`, a root can be a Markov chain and the next nodes can read a table f
 states need a feature dimension, which `Shaped` adds.
 
 ```pycon
->>> from startorch.example import Graph, Node
+>>> from startorch.compose import Graph, Node
 >>> from startorch.op import Lookup
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Normal, Shaped
@@ -153,7 +153,7 @@ maps the cluster to the class.
 
 ```pycon
 >>> from startorch.compose import Choice
->>> from startorch.example import Graph
+>>> from startorch.compose import Graph
 >>> from startorch.core import Full
 >>> from startorch.tensor import Normal
 >>> mixture = Choice(

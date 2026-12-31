@@ -72,7 +72,7 @@ batch = generator.generate((4, 128, 1))  # (batch_size, seq_len, features)
 A batch is a dictionary of tensors, whose keys can depend on each other:
 
 ```python
-from startorch.example import Graph, Node
+from startorch.compose import Graph, Node
 from startorch.op import Affine
 from startorch.tensor import Normal, Shaped
 

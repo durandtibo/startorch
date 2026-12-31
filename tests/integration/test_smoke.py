@@ -21,8 +21,8 @@ from coola.factory.config import OBJECT_TARGET
 from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
+from startorch.compose import Node
 from startorch.core import Component, Generator, Op, Transformer
-from startorch.example import Node
 from startorch.example.tabular import make_uniform_blobs, make_uniform_linear_regression
 
 if TYPE_CHECKING:
@@ -53,7 +53,7 @@ def config(name: str, **kwargs: Any) -> dict:
 
 
 UNIFORM = config("tensor.Uniform")
-FIELDS = config("example.Graph", nodes={"value": UNIFORM, "time": UNIFORM})
+FIELDS = config("compose.Graph", nodes={"value": UNIFORM, "time": UNIFORM})
 
 TENSOR_GENERATORS = {
     "compose.Map": {"op": config("op.Add"), "generators": [UNIFORM, 1.0]},
@@ -114,7 +114,7 @@ TENSOR_GENERATORS = {
 }
 
 NODE = config(
-    "example.Node",
+    "compose.Node",
     parents=["z"],
     op=config("op.Affine", in_size=3, out_size=2, seed=1),
     noise=UNIFORM,
@@ -141,7 +141,7 @@ EXAMPLE_GENERATORS = {
     "example.tabular.MoonsClassification": {"noise_std": 0.1},
     "example.tabular.SparseUncorrelated": {},
     "example.tabular.SwissRoll": {"hole": True},
-    "example.Graph": {
+    "compose.Graph": {
         "nodes": {"z": config("tensor.Shaped", generator=UNIFORM, feature_size=3), "y": NODE}
     },
     "example.tabular.Classification": {"seed": 1},
@@ -741,8 +741,8 @@ POSITIONAL_PARAMETERS = {
     "transformer.AdditiveNoise": ["key", "generator"],
     "transformer.Quantize": ["key", "step"],
     "transformer.Drift": ["key", "generator"],
-    "example.Graph": ["nodes"],
-    "example.Node": ["parents", "op", "noise"],
+    "compose.Graph": ["nodes"],
+    "compose.Node": ["parents", "op", "noise"],
     "example.tabular.Classification": [],
     "sequence.Arma": [],
     "example.task.Copy": [],

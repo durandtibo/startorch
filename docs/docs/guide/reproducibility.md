@@ -47,7 +47,7 @@ Adding, removing or reordering a key, or changing how a parameter is generated, 
 the other values. A position is a name too: inserting an item changes the following ones.
 
 ```pycon
->>> from startorch.example import Graph
+>>> from startorch.compose import Graph
 >>> alone = Graph({"b": Normal()}).generate((3,), rng=make_torch_generator(1))
 >>> both = Graph({"a": Normal(), "b": Normal()}).generate((3,), rng=make_torch_generator(1))
 >>> torch.equal(alone["b"], both["b"])

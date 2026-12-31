@@ -4,8 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.compose import Union
-from startorch.example import Graph
+from startorch.compose import Graph, Union
 
 ###########################
 #     Tests for Union     #

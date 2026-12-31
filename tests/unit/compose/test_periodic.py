@@ -5,9 +5,8 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.compose import Periodic
+from startorch.compose import Graph, Periodic
 from startorch.core import Field
-from startorch.example import Graph
 from startorch.example.tabular import SwissRoll
 from startorch.example.task import Copy
 from startorch.sequence import Arange

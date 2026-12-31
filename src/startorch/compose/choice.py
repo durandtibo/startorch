@@ -55,7 +55,7 @@ class Choice(Generator):
     ```pycon
 
     >>> from startorch.compose import Choice
-    >>> from startorch.example import Graph
+    >>> from startorch.compose import Graph
     >>> Choice([0.0, 1.0]).generate((4,))
     tensor([...])
     >>> Choice([Graph({"a": 0.0}), Graph({"a": 1.0})]).generate((4,))

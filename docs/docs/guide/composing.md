@@ -46,13 +46,14 @@ tensor([2., 2., 2.])
 
 ## Keys that depend on each other
 
-`example.Graph` creates the keys of a batch. A node is a tensor generator (a root), which draws its
+`compose.Graph` creates the keys of a batch. A node is a tensor generator (a root), which draws its
 key independently of the others, or a `Node`, which computes its key from other keys: it gives the
 values of its parents to an [operation](operations.md), then adds an optional noise. A causal
-intervention is the same graph with one node replaced.
+intervention is the same graph with one node replaced. A node that creates a key reads parents of
+shape `(*size, d)`; a parent of shape `size` counts as one feature.
 
 ```pycon
->>> from startorch.example import Graph, Node
+>>> from startorch.compose import Graph, Node
 >>> from startorch.op import Affine
 >>> from startorch.tensor import Normal, Shaped
 >>> generator = Graph(
@@ -64,6 +65,38 @@ intervention is the same graph with one node replaced.
 ... )
 >>> sorted(generator.generate((128,)))
 ['x', 'y', 'z']
+
+```
+
+## Start from a dataset
+
+`sources` are generators of batches that give the first keys of a graph, so any dataset can be the
+start of one. `outputs` keeps some keys, in this order.
+
+```pycon
+>>> from startorch.example.tabular import Friedman1Regression
+>>> generator = Graph(
+...     {"cost": Node(["target"], Affine(1, 1, seed=2), noise=Normal(std=0.1))},
+...     sources=[Friedman1Regression()],
+...     outputs=["feature", "cost"],
+... )
+>>> {key: tuple(value.shape) for key, value in generator.generate((8,)).items()}
+{'feature': (8, 10), 'cost': (8, 1)}
+
+```
+
+A node that has its own name as parent **overwrites** the key of a source: the other nodes read the
+new value. If the batch has a padding `mask`, only the real steps change. An operation with several
+outputs names the other ones with `extra`.
+
+```pycon
+>>> from startorch.example.task import Copy
+>>> from startorch.op import Clamp
+>>> source = Copy(min_length=1)
+>>> generator = Graph({"input": Node(["input"], Clamp(min_value=5))}, sources=[source])
+>>> batch = generator.generate((2, 9), rng=1)
+>>> bool((batch["input"][~batch["mask"]] == 0).all())
+True
 
 ```
 

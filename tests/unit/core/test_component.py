@@ -392,7 +392,7 @@ def _make_children(annotation: str) -> Any:
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "AdditiveNoise": {"generator": 1.0},
     "Choice": {"generators": [example.tabular.SwissRoll()]},
-    "Merge": {"generators": [example.Graph({"time": tensor.Uniform()})]},
+    "Merge": {"generators": [compose.Graph({"time": tensor.Uniform()})]},
     "Periodic": {"generator": example.task.Copy(), "period": 2},
     "Transform": {
         "generator": example.tabular.SwissRoll(),

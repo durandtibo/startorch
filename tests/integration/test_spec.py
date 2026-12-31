@@ -112,16 +112,16 @@ TENSORS: dict[str, Callable[[], Generator]] = {
 COMPOSITIONS: dict[str, Callable[[], Generator]] = {
     "Choice": lambda: compose.Choice([tensor.Normal(), 1.0]),
     "Map": lambda: compose.Map(op.Exp(), [tensor.Normal()]),
-    "Merge": lambda: compose.Merge([example.Graph({"time": tensor.Shaped(tensor.Uniform(), 1)})]),
+    "Merge": lambda: compose.Merge([compose.Graph({"time": tensor.Shaped(tensor.Uniform(), 1)})]),
     "Periodic": lambda: compose.Periodic(example.task.Copy(), period=5),
     "Transform": lambda: compose.Transform(tensor.Normal(), op.Threshold()),
     "Union": lambda: compose.Union([example.tabular.SwissRoll()]),
     "Vanilla": lambda: compose.Vanilla(torch.ones(2, 9)),
     "VariableLength": lambda: compose.VariableLength(tensor.Shaped(tensor.Normal(), 3), seq_len=2),
-    "Graph": lambda: example.Graph(
+    "Graph": lambda: compose.Graph(
         {
             "z": tensor.Shaped(tensor.Normal(), 3),
-            "x": example.Node(["z", "z"], op.Affine(6, 2, seed=1), noise=tensor.Normal()),
+            "x": compose.Node(["z", "z"], op.Affine(6, 2, seed=1), noise=tensor.Normal()),
         }
     ),
 }
@@ -163,7 +163,7 @@ def test_generated_data_matches_spec(
 def test_every_public_class_has_a_case(module: object) -> None:
     names = {name.split("-")[0] for name in TABULAR | SERIES | TENSORS | COMPOSITIONS}
     public = {name for name in module.__all__ if name[0].isupper()}
-    assert public - names - {"FlatExampleGenerator"} == set()
+    assert public - names - {"FlatExampleGenerator", "Node"} == set()
 
 
 @pytest.mark.parametrize(
@@ -182,10 +182,10 @@ def test_time_operation_on_data_without_time(make: Callable[[], Generator]) -> N
 def test_graph_incorrect_feature_size() -> None:
     nodes = {
         "z": tensor.Shaped(tensor.Normal(), 3),
-        "x": example.Node(["z"], op.Affine(4, 1, seed=1)),
+        "x": compose.Node(["z"], op.Affine(4, 1, seed=1)),
     }
     with pytest.raises(ValueError, match=r"`inputs` has to have 4 features"):
-        example.Graph(nodes)
+        compose.Graph(nodes)
 
 
 def test_map_incorrect_kind() -> None:
@@ -196,10 +196,10 @@ def test_map_incorrect_kind() -> None:
 def test_graph_noise_on_integers() -> None:
     nodes = {
         "z": tensor.Integer(0, 3),
-        "x": example.Node(["z"], op.Neg(), noise=tensor.Normal()),
+        "x": compose.Node(["z"], op.Neg(), noise=tensor.Normal()),
     }
     with pytest.raises(TypeError, match=r"Noise cannot be added to an output of kind 'int'"):
-        example.Graph(nodes)
+        compose.Graph(nodes)
 
 
 def test_graph_spec() -> None:

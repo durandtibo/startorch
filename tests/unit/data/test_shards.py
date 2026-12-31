@@ -9,9 +9,9 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch import __version__
+from startorch.compose import Graph
 from startorch.core import Component, Full
 from startorch.data import BlockDataset, write_shards
-from startorch.example import Graph
 from startorch.tensor import Normal
 
 if TYPE_CHECKING:

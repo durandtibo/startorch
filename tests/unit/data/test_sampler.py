@@ -4,8 +4,8 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
+from startorch.compose import Graph
 from startorch.data import BlockDataset, BlockSampler
-from startorch.example import Graph
 from startorch.tensor import Normal
 
 ##################################
