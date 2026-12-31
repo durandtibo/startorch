@@ -263,3 +263,36 @@ def test_device(name: str, device: str) -> None:
 def test_nan_parameter_raises_at_construction(factory: Callable[[], object]) -> None:
     with pytest.raises(ValueError, match=r"nan|finite"):
         factory()
+
+
+# the laws without a density
+NO_DENSITY = {"Permutation"}
+
+
+@pytest.mark.parametrize("name", sorted(set(LAWS) - NO_DENSITY - {"Mixture"}))
+def test_log_prob_of_samples_is_finite(name: str) -> None:
+    model = make_model(LAWS[name])
+    assert torch.isfinite(model.log_prob(model.sample(64, rng=1))).all()
+
+
+@pytest.mark.parametrize(
+    "factory",
+    [
+        partial(tabular.LinearRegression, weights=[1.0, 2.0], noise_std=0.5),
+        partial(tabular.Friedman1Regression, noise_std=0.5),
+    ],
+)
+def test_log_prob_of_noisy_dataset(factory: Callable[[], Model]) -> None:
+    model = factory()
+    assert torch.isfinite(model.log_prob(model.sample(8, rng=1, keep="all"))).all()
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_keep_all_keeps_the_outputs(name: str) -> None:
+    model = CASES[name]()
+    if not isinstance(model, Model):
+        pytest.skip("Only a model has latent variables")
+    batch = sample(model, keep="all")
+    assert objects_are_equal(
+        {key: batch[key] for key in model.schema}, sample(model), equal_nan=True
+    )

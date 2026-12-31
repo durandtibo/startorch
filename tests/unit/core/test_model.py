@@ -9,11 +9,21 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch import Model
-from startorch.core import Var
+from startorch.core import Constant, Ref, Var
 from startorch.core.expr import make_context
-from startorch.core.model import _describe, _find_references, _sort_variables, _validate_outputs
-from startorch.laws import Categorical, Normal, Uniform
-from startorch.op import Sort
+from startorch.core.model import (
+    _build_nodes,
+    _describe,
+    _DrawError,
+    _find_references,
+    _make_intervention,
+    _Node,
+    _NoDraw,
+    _sort_variables,
+    _validate_outputs,
+)
+from startorch.laws import Bernoulli, Categorical, Normal, Permutation, Uniform
+from startorch.op import MissingValues, Quantize, Sort
 
 ###########################
 #     Tests for Model     #
@@ -200,8 +210,12 @@ def test_find_references() -> None:
 
 
 def test_sort_variables() -> None:
-    variables = make_model()._variables
-    assert _sort_variables(variables) == ["x", "s", "y"]
+    assert _sort_variables({"y": ["x", "s"], "x": [], "s": []}) == ["x", "s", "y"]
+
+
+def test_sort_variables_cycle() -> None:
+    with pytest.raises(ValueError, match=r"cycle"):
+        _sort_variables({"a": ["b"], "b": ["a"]})
 
 
 def make_series_model() -> Model:
@@ -283,5 +297,308 @@ def test_model_sample_after_deepcopy() -> None:
 
 def test_describe() -> None:
     x = Normal(shape=(2,))
-    descriptions, schema = _describe({"x": x}, ["x"])
+    descriptions, schema = _describe({"x": _Node(x, {})}, ["x"])
     assert (descriptions["x"][id(x)], schema) == (Var("float", (2,)), {"x": Var("float", (2,))})
+
+
+##########################
+#     Tests for keep     #
+##########################
+
+
+def test_model_sample_keep_all() -> None:
+    model = Model({"z": Normal(), "x": Ref("z") * 2}, outputs=["x"])
+    assert list(model.sample(2, rng=1, keep="all")) == ["z", "x"]
+
+
+def test_model_sample_keep_all_does_not_change_outputs() -> None:
+    model = Model({"z": Normal(), "x": Normal(mean="z")}, outputs=["x"])
+    assert objects_are_equal(model.sample(4, rng=1, keep="all")["x"], model.sample(4, rng=1)["x"])
+
+
+def test_model_sample_incorrect_keep() -> None:
+    with pytest.raises(ValueError, match=r"`keep` has to be"):
+        Model({"x": Normal()}).sample(1, keep="x")
+
+
+########################
+#     Tests for do     #
+########################
+
+
+def test_model_do_number() -> None:
+    batch = Model({"x": Normal(shape=(2,))}).do(x=1).sample(2, rng=1)
+    assert objects_are_equal(batch, {"x": torch.ones(2, 2)})
+
+
+def test_model_do_tensor() -> None:
+    batch = Model({"x": Normal(shape=(2,))}).do(x=torch.tensor([1.0, 2.0])).sample(1)
+    assert batch["x"].tolist() == [[1.0, 2.0]]
+
+
+def test_model_do_time_axis() -> None:
+    batch = Model({"x": Normal(time=True)}).do(x=1.0).sample(1, length=3)
+    assert batch["x"].tolist() == [[1.0, 1.0, 1.0]]
+
+
+def test_model_do_expression() -> None:
+    batch = Model({"x": Normal()}).do(x=Uniform(2.0, 3.0)).sample(10, rng=1)
+    assert bool((batch["x"] >= 2.0).all())
+
+
+def test_model_do_changes_descendants_only() -> None:
+    model = Model({"x": Normal(), "w": Normal(), "y": Normal(mean="x")})
+    factual = model.sample(5, rng=7)
+    counterfactual = model.do(x=1.0).sample(5, rng=7)
+    assert objects_are_equal(counterfactual["w"], factual["w"])
+
+
+def test_model_do_shares_the_noise() -> None:
+    model = Model({"x": Normal(), "y": Normal(mean="x")})
+    factual = model.sample(5, rng=7)
+    counterfactual = model.do(x=1.0).sample(5, rng=7)
+    assert torch.allclose(counterfactual["y"] - 1.0, factual["y"] - factual["x"])
+
+
+def test_model_do_does_not_change_the_model() -> None:
+    model = Model({"x": Normal()})
+    expected = repr(model)
+    model.do(x=1.0)
+    assert repr(model) == expected
+
+
+def test_model_do_removes_the_updates() -> None:
+    model = Model({"x": Normal()}).update(x=Ref("x") + 10.0).do(x=1.0)
+    assert model.sample(1)["x"].tolist() == [1.0]
+
+
+def test_model_do_variable_of_an_update() -> None:
+    model = Model({"x": Normal()}).update(y=Ref("x") * 2).do(y=1.0)
+    assert model.sample(1, rng=1)["y"].tolist() == [1.0]
+
+
+def test_model_do_no_value() -> None:
+    with pytest.raises(ValueError, match=r"values"):
+        Model({"x": Normal()}).do()
+
+
+def test_model_do_unknown_variable() -> None:
+    with pytest.raises(ValueError, match=r"Unknown variables"):
+        Model({"x": Normal()}).do(y=1.0)
+
+
+def test_model_do_other_kind() -> None:
+    with pytest.raises(TypeError, match=r"has the kind 'int'"):
+        Model({"x": Categorical(torch.ones(2))}).do(x=1.5)
+
+
+def test_model_do_shape_does_not_fit() -> None:
+    with pytest.raises(ValueError, match=r"does not fit"):
+        Model({"x": Normal(shape=(2,))}).do(x=torch.ones(3))
+
+
+def test_model_do_expression_of_another_shape() -> None:
+    with pytest.raises(ValueError, match=r"has to keep its kind"):
+        Model({"x": Normal(shape=(2,))}).do(x=Normal())
+
+
+############################
+#     Tests for update     #
+############################
+
+
+def test_model_update_reads_the_previous_value() -> None:
+    model = Model({"x": Uniform()})
+    expected = model.sample(5, rng=1)["x"] + 1.0
+    assert torch.allclose(model.update(x=Ref("x") + 1.0).sample(5, rng=1)["x"], expected)
+
+
+def test_model_update_is_seen_by_the_readers() -> None:
+    model = Model({"x": Normal(), "y": Ref("x") * 2}).update(x=Constant(3.0))
+    assert model.sample(1)["y"].tolist() == [6.0]
+
+
+def test_model_update_twice() -> None:
+    model = Model({"x": Constant(1.0)}).update(x=Ref("x") + 1).update(x=Ref("x") * 3)
+    assert model.sample(1)["x"].tolist() == [6.0]
+
+
+def test_model_update_is_simultaneous() -> None:
+    model = Model({"a": Constant(1.0), "b": Constant(2.0)}).update(a=Ref("b"), b=Ref("a"))
+    assert objects_are_equal(model.sample(1), {"a": torch.tensor([2.0]), "b": torch.tensor([1.0])})
+
+
+def test_model_update_new_variable() -> None:
+    model = Model({"x": Constant(1.0)}, outputs=["x"]).update(y=Ref("x") + 1)
+    assert list(model.sample(1)) == ["x", "y"]
+
+
+def test_model_update_several_outputs() -> None:
+    values, flags = MissingValues(rate=0.5)("x")
+    batch = Model({"x": Normal()}).update(x=values, missing=flags).sample(20, rng=1)
+    assert torch.equal(batch["x"].isnan(), batch["missing"])
+
+
+def test_model_update_schema() -> None:
+    model = Model({"x": Categorical(torch.ones(2))}).update(x=Ref("x") * 0.5)
+    assert model.schema["x"].kind == "float"
+
+
+def test_model_update_configuration() -> None:
+    model = Model({"x": Normal()}).update(x=Quantize(step=0.5)("x"))
+    resolved = Model.resolve(model.to_config())
+    assert objects_are_equal(resolved.sample(3, rng=1), model.sample(3, rng=1))
+
+
+def test_model_update_no_variable() -> None:
+    with pytest.raises(ValueError, match=r"variables"):
+        Model({"x": Normal()}).update()
+
+
+def test_model_update_unknown_name() -> None:
+    with pytest.raises(ValueError, match=r"not a variable"):
+        Model({"x": Normal()}).update(x=Ref("z"))
+
+
+def test_model_update_cycle() -> None:
+    with pytest.raises(ValueError, match=r"cycle"):
+        Model({"x": Normal(), "y": Ref("x")}).update(x=Ref("y"))
+
+
+def test_model_incorrect_updates() -> None:
+    with pytest.raises(TypeError, match=r"updates"):
+        Model({"x": Normal()}, updates={"x": 1.0})
+
+
+def test_model_name_with_separator() -> None:
+    with pytest.raises(ValueError, match=r"cannot contain '@'"):
+        Model({"x@1": Normal()})
+
+
+##############################
+#     Tests for log_prob     #
+##############################
+
+
+def test_model_log_prob() -> None:
+    model = Model({"x": Normal(), "y": Normal(mean="x")})
+    values = {"x": torch.tensor([0.0]), "y": torch.tensor([1.0])}
+    # -log(2 pi) - 0.5
+    assert model.log_prob(values).item() == pytest.approx(-2.3378770664093453)
+
+
+def test_model_log_prob_sums_the_event() -> None:
+    model = Model({"x": Uniform(0.0, 2.0, shape=(3,))})
+    # 3 * log(0.5)
+    assert model.log_prob({"x": torch.ones(1, 3)}).tolist() == pytest.approx([-2.0794415416798357])
+
+
+def test_model_log_prob_time_and_mask() -> None:
+    model = Model({"x": Uniform(0.0, 2.0, time=True)})
+    values = {"x": torch.ones(1, 3), "mask": torch.tensor([[True, False, False]])}
+    assert model.log_prob(values).tolist() == pytest.approx([-0.6931471805599453])
+
+
+def test_model_log_prob_computes_deterministic_variables() -> None:
+    model = Model({"x": Normal(), "m": Ref("x") * 2, "y": Normal(mean="m")})
+    batch = model.sample(4, rng=1, keep="all")
+    expected = model.log_prob(batch)
+    del batch["m"]
+    assert objects_are_equal(model.log_prob(batch), expected)
+
+
+def test_model_log_prob_deterministic_value_adds_nothing() -> None:
+    model = Model({"x": Constant(1.0)})
+    assert model.log_prob({"x": torch.ones(2)}).tolist() == [0.0, 0.0]
+
+
+def test_model_log_prob_missing_random_variable() -> None:
+    model = Model({"x": Normal(), "y": Normal(mean="x")})
+    with pytest.raises(ValueError, match=r"cannot compute 'x'"):
+        model.log_prob({"y": torch.zeros(1)})
+
+
+def test_model_log_prob_missing_time_variable() -> None:
+    model = Model({"x": Normal(time=True), "y": Normal()})
+    with pytest.raises(ValueError, match=r"time axis is missing"):
+        model.log_prob({"y": torch.zeros(1)})
+
+
+def test_model_log_prob_no_value() -> None:
+    with pytest.raises(ValueError, match=r"values"):
+        Model({"x": Normal()}).log_prob({})
+
+
+def test_model_log_prob_unknown_name() -> None:
+    with pytest.raises(ValueError, match=r"Unknown variables"):
+        Model({"x": Normal()}).log_prob({"z": torch.zeros(1)})
+
+
+def test_model_log_prob_incorrect_shape() -> None:
+    with pytest.raises(ValueError, match=r"values of shape"):
+        Model({"x": Normal(shape=(2,))}).log_prob({"x": torch.zeros(1, 3)})
+
+
+@pytest.mark.parametrize(
+    "variables",
+    [{"x": Permutation(3)}, {"x": Normal(mean=Uniform())}, {"x": Normal() * 2}],
+)
+def test_model_log_prob_no_density(variables: dict) -> None:
+    model = Model(variables)
+    batch = model.sample(2, rng=1)
+    with pytest.raises((NotImplementedError, ValueError), match=r"density|random"):
+        model.log_prob(batch)
+
+
+def test_model_log_prob_with_updates() -> None:
+    model = Model({"x": Bernoulli()}).update(x=Ref("x"))
+    with pytest.raises(NotImplementedError, match=r"updates"):
+        model.log_prob({"x": torch.zeros(1)})
+
+
+#############################
+#     Tests for _NoDraw     #
+#############################
+
+
+def test_no_draw_child() -> None:
+    stream = _NoDraw()
+    assert stream.child("a") is stream
+
+
+def test_no_draw_torch() -> None:
+    with pytest.raises(_DrawError, match=r"random"):
+        _NoDraw().torch("cpu")
+
+
+##################################
+#     Tests for _build_nodes     #
+##################################
+
+
+def test_build_nodes() -> None:
+    x, y, update = Normal(), Ref("x"), Ref("x")
+    nodes, current = _build_nodes({"x": x, "y": y}, [{"x": update}])
+    assert (nodes, current) == (
+        {
+            "x": _Node(x, {}),
+            "y": _Node(y, {"x": "x@1"}),
+            "x@1": _Node(update, {"x": "x"}),
+        },
+        {"x": "x@1", "y": "y"},
+    )
+
+
+########################################
+#     Tests for _make_intervention     #
+########################################
+
+
+def test_make_intervention_expression() -> None:
+    expr = Normal()
+    assert _make_intervention(expr, Var("float"), "x") is expr
+
+
+def test_make_intervention_number() -> None:
+    constant = _make_intervention(2, Var("float", (2,), time=True), "x")
+    assert repr(constant) == "Constant(value=tensor([2., 2.]), time=True)"

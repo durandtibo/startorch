@@ -19,8 +19,8 @@ from coola.validation import (
 )
 from typing_extensions import override
 
-from startorch.core.expr import Constant, Expr, Ref, as_expr, compile_tree, infer_tree, unwrap
-from startorch.core.model import _sort_variables
+from startorch.core.expr import Expr, Ref, as_expr, compile_tree, infer_tree, unwrap
+from startorch.core.model import _find_references, _sort_variables
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -281,8 +281,8 @@ class Scan(Expr):
             **{f"external.{name}": Ref(name) for name in self._external},
         }
         # the external variables are known before the variables of the step
-        placeholders = {name: Constant(0) for name in self._external}
-        order = _sort_variables({**placeholders, **self._step})
+        read = {name: _find_references(expr) for name, expr in self._step.items()}
+        order = _sort_variables({**{name: [] for name in self._external}, **read})
         self._order = [name for name in order if name in self._step]
 
     @property
