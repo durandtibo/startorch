@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __all__ = [
     "check_feature_size",
+    "check_value_and_mask",
     "combine_fields",
     "keep_time",
     "validate_has_dimension",
@@ -17,6 +18,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     import torch
+
+    from startorch.core.op import Op
 
 
 def validate_has_dimension(inputs: torch.Tensor) -> None:
@@ -65,6 +68,35 @@ def check_feature_size(field: Field, size: int) -> None:
     """
     if field.shape and field.shape[-1] not in (None, size):
         msg = f"`inputs` has to have {size} features (received the feature shape {field.shape})"
+        raise ValueError(msg)
+
+
+def check_value_and_mask(op: Op, num_inputs: int) -> None:
+    r"""Check the number of inputs of an operation that takes values and
+    an optional padding mask.
+
+    Args:
+        op: The operation.
+        num_inputs: The number of inputs.
+
+    Raises:
+        ValueError: if there is not one or two inputs.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.op import Sort
+    >>> from startorch.op.utils import check_value_and_mask
+    >>> check_value_and_mask(Sort(), 2)
+
+    ```
+    """
+    if num_inputs not in (1, 2):
+        msg = (
+            f"{type(op).__qualname__} takes the values and optionally the padding mask "
+            f"(received {num_inputs} inputs)"
+        )
         raise ValueError(msg)
 
 

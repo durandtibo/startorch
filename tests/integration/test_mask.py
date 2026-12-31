@@ -10,7 +10,7 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
-from startorch import compose, op, sequence, tensor
+from startorch import compose, op, tensor
 
 if TYPE_CHECKING:
     from startorch.core import Generator, Op
@@ -72,7 +72,7 @@ def test_corruption_keeps_padding(operation: Op) -> None:
     assert torch.equal(batch["a"][~batch["mask"]], batch["b"][~batch["mask"]])
 
 
-@pytest.mark.parametrize("noise", [1.0, sequence.Cumsum(1.0)])
+@pytest.mark.parametrize("noise", [1.0, compose.Map(op.Cumsum(), [1.0])])
 def test_noise_keeps_padding(noise: float | Generator) -> None:
     graph = compose.Graph({"a": compose.Node(["a"], op.Add(), noise=noise)}, sources=[masked()])
     batch = graph.generate(SIZE, rng=1)

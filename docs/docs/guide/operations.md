@@ -44,6 +44,7 @@ need operations with one output.
 | Matrices    | `Normalize`, `MaskSquare`                                                    |
 | Models      | `Affine`, `MLP`, `Lookup`, `Argmax`, `Threshold`                             |
 | Values      | `Lut`, `SampleExponential`, `SamplePoisson`                                  |
+| Over time   | `Cumsum`, `Sort`                                                             |
 | Corruptions | `BlockMissing`, `LabelNoise`, `MissingValues`, `Outliers`, `Quantize`        |
 | Composition | `Sequential`                                                                 |
 

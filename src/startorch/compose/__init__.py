@@ -4,6 +4,7 @@ of tensors or of batches."""
 from __future__ import annotations
 
 __all__ = [
+    "Cat",
     "Choice",
     "Graph",
     "Map",
@@ -14,6 +15,7 @@ __all__ = [
     "VariableLength",
 ]
 
+from startorch.compose.cat import Cat
 from startorch.compose.choice import Choice
 from startorch.compose.graph import Graph, Node
 from startorch.compose.map import Map

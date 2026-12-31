@@ -13,11 +13,8 @@ from startorch.core import Generator
 from startorch.sequence import (
     Arange,
     AutoRegressive,
-    Cat,
     Constant,
-    Cumsum,
     Markov,
-    Sort,
     Wiener,
 )
 from startorch.tensor import Normal, Uniform
@@ -30,12 +27,9 @@ AR = AutoRegressive(
 )
 GENERATORS = [
     AR,
-    Cat([Uniform(), Normal()], changepoints=[0]),
     Constant(Uniform()),
-    Cumsum(Uniform()),
     Markov(torch.ones(3, 3)),
     Periodic(Uniform(), period=3),
-    Sort(Uniform()),
     Wiener(),
 ]
 

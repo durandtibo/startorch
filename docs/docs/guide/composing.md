@@ -32,7 +32,7 @@ truncated or clamped. A parameter that is a generator is checked when it is samp
 
 The combinators of `startorch.compose` work on any generator. `Map` applies an
 [operation](operations.md) to the tensors of several generators, `Choice` draws one generator for
-each row, `Graph` computes keys from other keys, and `Periodic`, `VariableLength`, `Vanilla` and
+each row, `Cat` concatenates segments over time, `Graph` computes keys from other keys, and `Periodic`, `VariableLength`, `Vanilla` and
 `Merge` are described in [Examples and time series](examples.md).
 
 ```pycon
@@ -171,15 +171,17 @@ structure varies too. It is not a generator, because two recipes can give differ
 ## Recipe: the same generator in Python and as a configuration
 
 ```pycon
->>> from startorch.sequence import Cumsum
+>>> from startorch.compose import Map
+>>> from startorch.op import Cumsum
 >>> from startorch.core import Generator
 >>> from startorch.tensor import Exponential
 >>> from coola.random import make_torch_generator
->>> built = Cumsum(Exponential(rate=2.0))
+>>> built = Map(Cumsum(), [Exponential(rate=2.0)])
 >>> configured = Generator.resolve_tensor(
 ...     {
-...         "_target_": "startorch.sequence.Cumsum",
-...         "generator": {"_target_": "startorch.tensor.Exponential", "rate": 2.0},
+...         "_target_": "startorch.compose.Map",
+...         "op": {"_target_": "startorch.op.Cumsum"},
+...         "generators": [{"_target_": "startorch.tensor.Exponential", "rate": 2.0}],
 ...     }
 ... )
 >>> repr(built) == repr(configured)
