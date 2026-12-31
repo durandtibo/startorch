@@ -24,6 +24,9 @@ class Constant(SequenceGenerator):
             creates the value of each sequence. It is called with the
             size ``(batch_size, 1, *)``.
 
+    Raises:
+        TypeError: if ``generator`` does not give a tensor generator.
+
     Example usage:
 
     ```pycon

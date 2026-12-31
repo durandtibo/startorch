@@ -27,6 +27,7 @@ class Union(ExampleGenerator):
         generators: The example generators or their configurations.
 
     Raises:
+        TypeError: if a generator is not an example generator.
         ValueError: if there is no generator.
         KeyError: at generation, if two generators create the same key.
 

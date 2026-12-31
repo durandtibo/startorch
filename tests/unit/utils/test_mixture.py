@@ -5,7 +5,30 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.utils.mixture import combine_rows, sample_rows, to_probabilities
+from startorch.utils.mixture import combine_rows, rescale_weights, sample_rows, to_probabilities
+
+#####################################
+#     Tests for rescale_weights     #
+#####################################
+
+
+def test_rescale_weights_finite_sum() -> None:
+    weights = torch.tensor([1.0, 3.0])
+    assert rescale_weights(weights) is weights
+
+
+def test_rescale_weights_overflowing_sum() -> None:
+    assert rescale_weights(torch.tensor([3e38, 1.5e38])).equal(torch.tensor([1.0, 0.5]))
+
+
+def test_rescale_weights_overflowing_sum_of_one_row() -> None:
+    weights = torch.tensor([[3e38, 3e38], [1.0, 3.0]])
+    assert rescale_weights(weights).allclose(torch.tensor([[1.0, 1.0], [1 / 3, 1.0]]))
+
+
+def test_to_probabilities_large_weights() -> None:
+    assert to_probabilities([3e38, 3e38]).equal(torch.tensor([0.5, 0.5]))
+
 
 ######################################
 #     Tests for to_probabilities     #

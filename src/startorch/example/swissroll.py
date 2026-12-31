@@ -34,6 +34,8 @@ class SwissRoll(FlatExampleGenerator):
         hole: If ``True`` generates the Swiss roll with a hole.
 
     Raises:
+        TypeError: if ``noise_std`` or ``spin`` is not a number or ``hole``
+            is not a ``bool``.
         ValueError: if one of the parameters is not valid, or if
             ``spin`` is given while ``hole`` is ``True``.
 

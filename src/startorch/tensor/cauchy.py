@@ -25,6 +25,8 @@ class Cauchy(BoundedGenerator):
         max_value: The optional maximum value.
 
     Raises:
+        TypeError: if a parameter or a bound does not give a tensor
+            generator.
         ValueError: if a constant ``loc`` or ``scale`` is not finite, if
             ``scale`` is not greater than 0 or if the bounds are not
             valid.
@@ -67,6 +69,7 @@ class HalfCauchy(BoundedGenerator):
         max_value: The optional maximum value.
 
     Raises:
+        TypeError: if ``scale`` or a bound does not give a tensor generator.
         ValueError: if a constant parameter is not finite, if ``scale`` is not
             greater than 0 or if the bounds are not valid.
 

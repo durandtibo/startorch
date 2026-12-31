@@ -29,6 +29,8 @@ class Apply(ExampleTransformer):
             already exists.
 
     Raises:
+        TypeError: if ``transformer`` is not a tensor transformer or
+            ``exist_ok`` is not a ``bool``.
         KeyError: if an input key is missing, or if the output key exists
             and ``exist_ok`` is ``False``.
 

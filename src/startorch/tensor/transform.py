@@ -25,6 +25,8 @@ class Transform(TensorGenerator):
         transformer: A tensor transformer or its configuration.
 
     Raises:
+        TypeError: if ``generator`` or ``transformer`` has not the right
+            type.
         ValueError: at generation, if the transformer changes the
             shape of the tensor.
 

@@ -24,6 +24,8 @@ class Transform(ExampleGenerator):
         transformer: An example transformer or its configuration.
 
     Raises:
+        TypeError: if ``generator`` is not an example generator or
+            ``transformer`` is not an example transformer.
         ValueError: at generation, if the shape of a value of the
             output does not start with ``size``.
 

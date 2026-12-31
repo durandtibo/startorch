@@ -26,6 +26,7 @@ class Wiener(SequenceGenerator):
         std: The standard deviation of each increment.
 
     Raises:
+        TypeError: if ``std`` is not a number.
         ValueError: if ``std`` is negative or not finite.
 
     Example usage:

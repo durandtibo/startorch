@@ -82,6 +82,7 @@ class Pow(TensorTransformer):
         exponent: The exponent.
 
     Raises:
+        TypeError: if ``exponent`` is not a number.
         ValueError: if ``exponent`` is not finite.
 
     Example usage:
@@ -157,6 +158,7 @@ class Logit(TensorTransformer):
             or ``None``.
 
     Raises:
+        TypeError: if ``eps`` is not a number.
         ValueError: if ``eps`` is not in ``[0, 0.5]``.
 
     Example usage:

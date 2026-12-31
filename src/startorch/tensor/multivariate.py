@@ -46,6 +46,8 @@ class Dirichlet(TensorGenerator):
             called with the size ``(d,)``.
 
     Raises:
+        TypeError: if ``concentration`` is not data and does not give a
+            tensor generator.
         ValueError: if the data or a constant ``concentration`` are not
             a finite vector of values greater than 0. At generation, if
             the number of stored values is not ``d``, or if a generated
@@ -205,6 +207,8 @@ class MultivariateNormal(TensorGenerator):
             ``None`` means the identity matrix.
 
     Raises:
+        TypeError: if ``mean`` or ``covariance`` is not data and does not
+            give a tensor generator.
         ValueError: if the data of ``mean`` are not a finite vector, or
             the data of ``covariance`` are not a symmetric positive
             definite matrix, or their sizes differ. At generation, if

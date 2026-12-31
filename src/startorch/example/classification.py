@@ -15,6 +15,7 @@ from coola.validation import validate_finite, validate_ge, validate_int
 from startorch import constants as ct
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
+from startorch.utils.mixture import rescale_weights
 from startorch.utils.number import to_python_number
 from startorch.utils.validation import validate_all_finite
 
@@ -161,5 +162,5 @@ def _make_cdf(weights: Sequence[float] | None, num_classes: int) -> torch.Tensor
     if torch.any(values < 0) or not torch.any(values > 0):
         msg = f"`weights` has to be non-negative and not all zero (received {values.tolist()})"
         raise ValueError(msg)
-    cdf = values.cumsum(dim=0)
+    cdf = rescale_weights(values).cumsum(dim=0)
     return cdf / cdf[-1]

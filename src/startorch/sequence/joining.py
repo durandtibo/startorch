@@ -32,6 +32,8 @@ class Cat(SequenceGenerator):
             generators or their configurations.
 
     Raises:
+        TypeError: if a generator or a change point does not give a tensor
+            generator.
         ValueError: if the number of change points is not the number of
             generators minus 1, or if a change point is not an integer
             or is negative, if the constant change points decrease, or

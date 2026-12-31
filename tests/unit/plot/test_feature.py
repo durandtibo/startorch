@@ -76,6 +76,12 @@ def test_hist_feature_no_matplotlib() -> None:
         hist_feature(np.ones((2, 3)))
 
 
+@matplotlib_available
+def test_hist_feature_no_feature() -> None:
+    with pytest.raises(ValueError, match=r"Number of rows must be a positive integer"):
+        hist_feature(torch.zeros(3, 0))
+
+
 #######################################
 #     Tests for _prepare_features     #
 #######################################

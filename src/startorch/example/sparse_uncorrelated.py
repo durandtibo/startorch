@@ -21,8 +21,10 @@ class SparseUncorrelated(NoisyRegression):
         noise_std: The standard deviation of the noise of the targets.
 
     Raises:
-        ValueError: if ``noise_std`` is negative or ``feature_size``
-            is lower than 4.
+        TypeError: if ``feature_size`` is not an integer or ``noise_std`` is
+            not a number.
+        ValueError: if ``noise_std`` is negative or not finite, or
+            ``feature_size`` is lower than 4.
 
     Example usage:
 

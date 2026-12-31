@@ -50,10 +50,9 @@ def hist_feature(
 
     Raises:
         TypeError: if ``ncols`` is not an integer.
-        ValueError: if ``ncols`` is lower than 1
-        ValueError: if the ``features`` shape is invalid
-        ValueError: if ``features`` and ``feature_names`` are not
-            consistent
+        ValueError: if ``ncols`` is lower than 1, if ``features`` is
+            not 2D or has no feature, or if ``features`` and
+            ``feature_names`` are not consistent.
 
     Example usage:
 

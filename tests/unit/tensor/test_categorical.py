@@ -64,3 +64,8 @@ def test_multinomial_incorrect_weights_dimensions(weights: object) -> None:
 def test_multinomial_incorrect_weights(weights: list[float]) -> None:
     with pytest.raises(ValueError, match=r"The weights have to be finite, non-negative"):
         Multinomial(weights)
+
+
+def test_multinomial_generate_never_samples_zero_weight() -> None:
+    values = Multinomial([1.0, 0.0, 1.0]).generate((1000,), rng=make_torch_generator(1))
+    assert values.unique().tolist() == [0, 2]

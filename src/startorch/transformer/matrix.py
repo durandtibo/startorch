@@ -35,7 +35,7 @@ class Normalize(TensorTransformer):
     Raises:
         TypeError: if ``p`` is not a number or ``dim`` is not an
             integer, or at transformation if the tensor is not a
-            floating tensor.
+            floating or complex tensor.
         ValueError: if ``p`` is not greater than 0, or at
             transformation if the tensor has no dimension ``dim``.
 
@@ -85,6 +85,7 @@ class MaskSquare(TensorTransformer):
         num_mask: The number of values to mask in each row and column.
 
     Raises:
+        TypeError: if ``num_mask`` is not an integer.
         ValueError: if ``num_mask`` is negative, or at transformation if
             the input is not a batch of square matrices or ``num_mask``
             is greater than ``n``.

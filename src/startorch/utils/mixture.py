@@ -3,7 +3,7 @@ one of several children."""
 
 from __future__ import annotations
 
-__all__ = ["combine_rows", "sample_rows", "to_probabilities"]
+__all__ = ["combine_rows", "rescale_weights", "sample_rows", "to_probabilities"]
 
 from typing import TYPE_CHECKING
 
@@ -14,6 +14,34 @@ from startorch.utils.device import get_device
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+
+def rescale_weights(weights: torch.Tensor) -> torch.Tensor:
+    r"""Rescale weights whose sum overflows their data type.
+
+    Args:
+        weights: The weights, finite, non-negative and with a positive
+            sum along the last dimension.
+
+    Returns:
+        ``weights`` itself if all the sums are finite. Otherwise the
+            weights divided by the largest one of the last dimension,
+            which keeps their proportions.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.mixture import rescale_weights
+    >>> rescale_weights(torch.tensor([3e38, 3e38]))
+    tensor([1., 1.])
+
+    ```
+    """
+    if torch.isfinite(weights.sum(dim=-1)).all():
+        return weights
+    return weights / weights.amax(dim=-1, keepdim=True)
 
 
 def to_probabilities(
@@ -68,6 +96,7 @@ def to_probabilities(
     ):
         msg = f"The {name} have to be finite, non-negative and have a positive sum: {weights}"
         raise ValueError(msg)
+    weights = rescale_weights(weights)
     return weights / weights.sum(dim=-1, keepdim=True)
 
 

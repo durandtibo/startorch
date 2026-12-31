@@ -54,6 +54,14 @@ def test_markov_incorrect_num_states() -> None:
         Markov(Eye(), num_states=0)
 
 
+def test_markov_generate_large_weights() -> None:
+    large = Markov(torch.full((2, 2), 3e38), init=[3e38, 3e38])
+    small = Markov(torch.ones(2, 2), init=[1.0, 1.0])
+    assert large.generate((4, 16), rng=make_torch_generator(1)).equal(
+        small.generate((4, 16), rng=make_torch_generator(1))
+    )
+
+
 ########################################
 #     Tests for _make_markov_chain     #
 ########################################

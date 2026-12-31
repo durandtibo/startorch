@@ -39,10 +39,12 @@ class Merge(ExampleGenerator):
         time_key: The key of the time.
 
     Raises:
+        TypeError: if a generator is not an example generator.
         ValueError: if there is no generator, or at generation if the
-            generators create different feature shapes or the time does
+            generators create different feature shapes, the time does
             not have shape ``(batch_size, seq_len)`` or
-            ``(batch_size, seq_len, 1)``.
+            ``(batch_size, seq_len, 1)``, or the padding mask is not a
+            boolean tensor of shape ``(batch_size, seq_len)``.
         KeyError: at generation, if the generators create different
             keys or no time.
 
@@ -115,6 +117,13 @@ def _merge_by_time(
     Returns:
         The merged time series. The dictionary has the same structure
             that the input time series.
+
+    Raises:
+        KeyError: if the time series have different keys or no time.
+        ValueError: if the feature shapes differ, the time does not have the
+            shape ``(batch_size, seq_len)`` or ``(batch_size, seq_len, 1)``,
+            or the padding mask is not a boolean tensor of shape
+            ``(batch_size, seq_len)``.
 
     Example usage:
 

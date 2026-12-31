@@ -25,6 +25,11 @@ def test_normalize_transform_p2() -> None:
     assert torch.allclose(values, torch.tensor([[0.6], [0.8]]))
 
 
+def test_normalize_transform_complex() -> None:
+    values = Normalize(p=2).transform(torch.tensor([3.0 + 0.0j, 4.0j]))
+    assert values.allclose(torch.tensor([0.6 + 0.0j, 0.8j]))
+
+
 ################################
 #     Tests for MaskSquare     #
 ################################

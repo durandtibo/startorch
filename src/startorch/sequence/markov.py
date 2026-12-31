@@ -15,7 +15,7 @@ import torch
 from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import TensorGenerator, resolve_data
 from startorch.utils.device import get_device
-from startorch.utils.mixture import to_probabilities
+from startorch.utils.mixture import rescale_weights, to_probabilities
 from startorch.utils.validation import validate_ndim
 
 if TYPE_CHECKING:
@@ -43,6 +43,8 @@ class Markov(SequenceGenerator):
             ``transition`` is data.
 
     Raises:
+        TypeError: if ``transition`` or ``init`` is not data and does not
+            give a tensor generator, or ``num_states`` is not an integer.
         ValueError: if ``num_states`` is missing or lower than 1, or if
             it contradicts the shape of ``transition``, if the
             transition is not a square matrix, if the initial weights
@@ -199,5 +201,5 @@ def _make_cdf(weights: torch.Tensor) -> torch.Tensor:
         The cumulative probabilities along the last dimension, whose
             last value is exactly 1.
     """
-    cdf = weights.to(torch.get_default_dtype()).cumsum(dim=-1)
+    cdf = rescale_weights(weights.to(torch.get_default_dtype())).cumsum(dim=-1)
     return cdf / cdf[..., -1:]

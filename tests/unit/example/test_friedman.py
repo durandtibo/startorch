@@ -73,6 +73,18 @@ def test_friedman1_regression_generate_different_random_seeds(noise_std: float) 
     )
 
 
+def test_friedman1_regression_generate_targets_without_noise() -> None:
+    data = Friedman1Regression(feature_size=7).generate((64,), rng=make_torch_generator(1))
+    x = data[ct.FEATURE]
+    expected = (
+        10 * torch.sin(math.pi * x[:, 0] * x[:, 1])
+        + 20 * (x[:, 2] - 0.5) ** 2
+        + 10 * x[:, 3]
+        + 5 * x[:, 4]
+    )
+    assert data[ct.TARGET].allclose(expected)
+
+
 #########################################
 #     Tests for Friedman2Regression     #
 #########################################
@@ -130,6 +142,13 @@ def test_friedman2_regression_generate_different_random_seeds(noise_std: float) 
         generator.generate((64,), rng=make_torch_generator(1)),
         generator.generate((64,), rng=make_torch_generator(2)),
     )
+
+
+def test_friedman2_regression_generate_targets_without_noise() -> None:
+    data = Friedman2Regression(feature_size=6).generate((64,), rng=make_torch_generator(1))
+    x = data[ct.FEATURE]
+    expected = torch.hypot(x[:, 0], x[:, 1] * x[:, 2] - 1 / (x[:, 1] * x[:, 3]))
+    assert data[ct.TARGET].allclose(expected)
 
 
 #########################################
@@ -425,6 +444,13 @@ def test_friedman2_regression_generate_size(size: tuple[int, ...]) -> None:
 def test_friedman3_regression_generate_size(size: tuple[int, ...]) -> None:
     data = Friedman3Regression(noise_std=0.1).generate(size)
     assert all(value.shape[: len(size)] == size for value in data.values())
+
+
+def test_friedman3_regression_generate_targets_without_noise() -> None:
+    data = Friedman3Regression(feature_size=6).generate((64,), rng=make_torch_generator(1))
+    x = data[ct.FEATURE]
+    expected = torch.atan((x[:, 1] * x[:, 2] - 1 / (x[:, 1] * x[:, 3])) / x[:, 0])
+    assert data[ct.TARGET].allclose(expected)
 
 
 ####################################
