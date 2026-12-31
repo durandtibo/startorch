@@ -70,3 +70,20 @@ variants of a dataset.
 torch.Size([8])
 
 ```
+
+## Priors
+
+A prior samples a model, for in-context learning, meta-learning and the pre-training of foundation
+models. `CausalGraphPrior` gives tabular regression tasks and `TimeSeriesPrior` gives time series.
+The model only depends on the seed, and can be saved and queried like any model.
+
+```pycon
+>>> from startorch.priors import CausalGraphPrior, TimeSeriesPrior
+>>> task = CausalGraphPrior(num_features=(5, 50), max_parents=3).sample(seed=12)
+>>> table = task.sample(1024, rng=0)
+>>> table["feature"].shape[0]
+1024
+>>> TimeSeriesPrior().sample(seed=12).sample(8, length=128, rng=0)["value"].shape
+torch.Size([8, 128])
+
+```

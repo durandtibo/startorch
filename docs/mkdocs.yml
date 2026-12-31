@@ -36,6 +36,7 @@ nav:
       - datasets: refs/datasets.md
       - op: refs/op.md
       - plot: refs/plot.md
+      - priors: refs/priors.md
       - utils: refs/utils.md
   - GitHub: https://github.com/durandtibo/startorch
 

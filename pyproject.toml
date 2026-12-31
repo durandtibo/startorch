@@ -284,6 +284,7 @@ source_modules = [
   "startorch.laws",
   "startorch.op",
   "startorch.plot",
+  "startorch.priors",
   "startorch.temporal",
   "startorch.utils",
 ]
@@ -309,7 +310,7 @@ name = "Packages only import the packages below them"
 type = "layers"
 containers = ["startorch"]
 layers = [
-  "data | plot",
+  "data | priors | plot",
   "datasets",
   "temporal",
   "op | laws",

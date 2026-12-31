@@ -1,0 +1,103 @@
+r"""Contain functions to draw the choices of a prior."""
+
+from __future__ import annotations
+
+__all__ = ["draw_int", "draw_uniform", "validate_bounds"]
+
+from typing import TYPE_CHECKING
+
+import torch
+from coola.validation import validate_finite, validate_ge, validate_isinstance
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+
+def validate_bounds(bounds: Sequence[float], *, low: float, name: str) -> tuple[float, float]:
+    r"""Check the bounds of a choice of a prior.
+
+    Args:
+        bounds: The lower and upper bounds, both included.
+        low: The smallest valid lower bound.
+        name: The name of the argument, for the error messages.
+
+    Returns:
+        The bounds as a tuple.
+
+    Raises:
+        TypeError: if ``bounds`` is not a list or a tuple, or a bound is
+            not a number.
+        ValueError: if there are not two bounds, a bound is not finite or
+            ``low <= bounds[0] <= bounds[1]`` does not hold.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.priors.utils import validate_bounds
+    >>> validate_bounds([1, 5], low=1, name="num_features")
+    (1, 5)
+
+    ```
+    """
+    validate_isinstance(bounds, (list, tuple), name=name)
+    if len(bounds) != 2:
+        msg = f"`{name}` has to have two bounds (received {bounds})"
+        raise ValueError(msg)
+    first, second = bounds
+    for value in (first, second):
+        validate_finite(value, name=name)
+    validate_ge(first, low, name=name)
+    validate_ge(second, first, name=name)
+    return first, second
+
+
+def draw_int(low: int, high: int, generator: torch.Generator) -> int:
+    r"""Draw an integer.
+
+    Args:
+        low: The lower bound.
+        high: The upper bound, included.
+        generator: The random number generator, on the CPU.
+
+    Returns:
+        An integer in ``[low, high]``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.priors.utils import draw_int
+    >>> draw_int(3, 3, torch.Generator())
+    3
+
+    ```
+    """
+    return int(torch.randint(low, high + 1, (), generator=generator, device="cpu").item())
+
+
+def draw_uniform(low: float, high: float, generator: torch.Generator) -> float:
+    r"""Draw a floating value.
+
+    Args:
+        low: The lower bound.
+        high: The upper bound.
+        generator: The random number generator, on the CPU.
+
+    Returns:
+        A value uniform between ``low`` and ``high``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.priors.utils import draw_uniform
+    >>> draw_uniform(2.0, 2.0, torch.Generator())
+    2.0
+
+    ```
+    """
+    fraction = torch.rand((), generator=generator, dtype=torch.float64, device="cpu").item()
+    return low + (high - low) * fraction
