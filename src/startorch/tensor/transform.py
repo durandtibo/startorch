@@ -8,8 +8,8 @@ __all__ = ["Transform"]
 from typing import TYPE_CHECKING
 
 from startorch.core.generator import Generator, generate_tensor
+from startorch.core.op import Op
 from startorch.core.rng import split
-from startorch.transformer.base import TensorTransformer
 
 if TYPE_CHECKING:
     import torch
@@ -18,12 +18,12 @@ if TYPE_CHECKING:
 
 
 class Transform(Generator):
-    r"""Implement a tensor generator that applies a tensor transformer
+    r"""Implement a tensor generator that applies a operation
     to the output of a tensor generator.
 
     Args:
         generator: A tensor generator or its configuration.
-        transformer: A tensor transformer or its configuration.
+        transformer: A operation or its configuration.
 
     Raises:
         TypeError: if ``generator`` or ``transformer`` has not the right
@@ -37,8 +37,8 @@ class Transform(Generator):
 
     >>> from startorch.core import Full
     >>> from startorch.tensor import Transform
-    >>> from startorch.transformer import Unary
-    >>> generator = Transform(generator=Full(-1.0), transformer=Unary("abs"))
+    >>> from startorch.op import Abs
+    >>> generator = Transform(generator=Full(-1.0), transformer=Abs())
     >>> generator.generate((2, 3))
     tensor([[1., 1., 1.],
             [1., 1., 1.]])
@@ -49,15 +49,16 @@ class Transform(Generator):
     def __init__(
         self,
         generator: Generator | dict | float,
-        transformer: TensorTransformer | dict,
+        transformer: Op | dict,
     ) -> None:
         super().__init__()
         self._generator = Generator.resolve_tensor(generator)
-        self._transformer = TensorTransformer.resolve(transformer)
+        self._transformer = Op.resolve(transformer)
+        self._transformer.check_num_inputs(1)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         streams = split(rng, ["generator", "transformer"])
-        output = self._transformer.transform(
+        output = self._transformer.apply(
             generate_tensor(self._generator, size, rng=streams["generator"]),
             rng=streams["transformer"],
         )

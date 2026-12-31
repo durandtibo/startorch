@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from startorch import example, mechanism, sequence, tensor
+from startorch import example, op, sequence, tensor
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -147,15 +147,23 @@ CASES: dict[str, Callable[[], object]] = {
     "tensor.LowRank.mean": lambda: tensor.LowRank([[1.0]], mean=NAN),
     "tensor.LowRank.noise_std": lambda: tensor.LowRank([[1.0]], noise_std=NAN),
     "tensor.LowRank.rank": lambda: tensor.LowRank(UNIFORM, rank=NAN),
-    "mechanism.Linear.in_size": lambda: mechanism.Linear(NAN, 1),
-    "mechanism.Linear.out_size": lambda: mechanism.Linear(1, NAN),
-    "mechanism.Linear.seed": lambda: mechanism.Linear(1, 1, seed=NAN),
-    "mechanism.MLP.in_size": lambda: mechanism.MLP(NAN, 1, 1),
-    "mechanism.MLP.hidden_size": lambda: mechanism.MLP(1, NAN, 1),
-    "mechanism.MLP.out_size": lambda: mechanism.MLP(1, 1, NAN),
-    "mechanism.MLP.seed": lambda: mechanism.MLP(1, 1, 1, seed=NAN),
-    "mechanism.Threshold.threshold": lambda: mechanism.Threshold(NAN),
-    "mechanism.Lookup.table": lambda: mechanism.Lookup([[NAN]]),
+    "op.Clamp.min_value": lambda: op.Clamp(min_value=NAN),
+    "op.Clamp.max_value": lambda: op.Clamp(max_value=NAN),
+    "op.Pow.exponent": lambda: op.Pow(NAN),
+    "op.Round.decimals": lambda: op.Round(decimals=NAN),
+    "op.Logit.eps": lambda: op.Logit(eps=NAN),
+    "op.Normalize.p": lambda: op.Normalize(p=NAN),
+    "op.Normalize.dim": lambda: op.Normalize(dim=NAN),
+    "op.MaskSquare.num_mask": lambda: op.MaskSquare(NAN),
+    "op.Affine.in_size": lambda: op.Affine(NAN, 1),
+    "op.Affine.out_size": lambda: op.Affine(1, NAN),
+    "op.Affine.seed": lambda: op.Affine(1, 1, seed=NAN),
+    "op.MLP.in_size": lambda: op.MLP(NAN, 1, 1),
+    "op.MLP.hidden_size": lambda: op.MLP(1, NAN, 1),
+    "op.MLP.out_size": lambda: op.MLP(1, 1, NAN),
+    "op.MLP.seed": lambda: op.MLP(1, 1, 1, seed=NAN),
+    "op.Threshold.threshold": lambda: op.Threshold(NAN),
+    "op.Lookup.table": lambda: op.Lookup([[NAN]]),
     "example.Classification.num_classes": lambda: example.Classification(num_classes=NAN),
     "example.Classification.feature_size": lambda: example.Classification(feature_size=NAN),
     "example.Classification.informative_size": lambda: example.Classification(informative_size=NAN),
@@ -252,7 +260,43 @@ CASES: dict[str, Callable[[], object]] = {
 # The classes without a numeric parameter: their arguments are data, children or flags.
 WITHOUT_PARAMETER = {
     "tensor": {"Add", "Div", "Eye", "Fmod", "Mul", "Permutation", "Sub", "Transform"} | {"Vanilla"},
-    "mechanism": {"Mechanism", "Argmax"},
+    "op": {
+        "Abs",
+        "Acosh",
+        "Add",
+        "Argmax",
+        "Asinh",
+        "Atanh",
+        "Cast",
+        "Ceil",
+        "Cos",
+        "Cosh",
+        "Div",
+        "Exp",
+        "Expm1",
+        "Floor",
+        "Fmod",
+        "Frac",
+        "Linear",
+        "Log",
+        "Log1p",
+        "Lut",
+        "Mul",
+        "Neg",
+        "Rsqrt",
+        "SampleExponential",
+        "SamplePoisson",
+        "Sequential",
+        "Sigmoid",
+        "Sin",
+        "Sinc",
+        "SineWave",
+        "Sinh",
+        "Sqrt",
+        "Sub",
+        "Tan",
+        "Tanh",
+    },
     "sequence": {"Arange", "Constant", "Cumsum", "Sort"},
     "example": {
         "Fields",
@@ -275,7 +319,7 @@ def test_nan_parameter_raises_at_construction(name: str) -> None:
         CASES[name]()
 
 
-@pytest.mark.parametrize("module", [mechanism, tensor, sequence, example])
+@pytest.mark.parametrize("module", [op, tensor, sequence, example])
 def test_every_generator_is_checked(module: object) -> None:
     package = module.__name__.rsplit(".", maxsplit=1)[-1]
     checked = {name.split(".")[1] for name in CASES if name.startswith(f"{package}.")}

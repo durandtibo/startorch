@@ -14,8 +14,8 @@ from coola.validation import validate_isinstance, validate_not_empty
 
 from startorch.core.component import Component
 from startorch.core.generator import Generator, generate_tensor
+from startorch.core.op import Op
 from startorch.core.rng import split
-from startorch.mechanism.base import Mechanism
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -24,29 +24,32 @@ if TYPE_CHECKING:
 class Node(Component):
     r"""Define a node of a ``DAG`` that is computed from other nodes.
 
-    The values of the parents are concatenated on their last dimension,
-    in the order of ``parents``, and given to the mechanism. The noise,
-    if any, is added to its output.
+    The values of the parents are given to the operation, in the order
+    of ``parents``: an operation of one input receives their
+    concatenation on the last dimension, and an operation of several
+    inputs one tensor for each parent. The noise, if any, is added to
+    the output.
 
     Args:
         parents: The names of the parents, at least one.
-        mechanism: A mechanism or its configuration.
+        op: An operation or its configuration.
         noise: An optional tensor generator, its configuration or a
             number. It is called with the shape of the output of the
-            mechanism.
+            operation.
 
     Raises:
         TypeError: if ``parents`` is not a list or a tuple of strings,
-            or ``mechanism`` or ``noise`` has not the right type.
-        ValueError: if there is no parent.
+            or ``op`` or ``noise`` has not the right type.
+        ValueError: if there is no parent, or the operation does not
+            accept this number of parents.
 
     Example usage:
 
     ```pycon
 
     >>> from startorch.example import Node
-    >>> from startorch.mechanism import Linear
-    >>> node = Node(parents=["z"], mechanism=Linear(in_size=4, out_size=2))
+    >>> from startorch.op import Affine
+    >>> node = Node(parents=["z"], op=Affine(in_size=4, out_size=2))
     >>> node.parents
     ('z',)
 
@@ -56,7 +59,7 @@ class Node(Component):
     def __init__(
         self,
         parents: Sequence[str],
-        mechanism: Mechanism | dict,
+        op: Op | dict,
         noise: Generator | dict | float | None = None,
     ) -> None:
         validate_isinstance(parents, (list, tuple), name="parents")
@@ -64,7 +67,9 @@ class Node(Component):
         for parent in parents:
             validate_isinstance(parent, str, name="parent")
         self._parents = tuple(parents)
-        self._mechanism = Mechanism.resolve(mechanism)
+        self._op = Op.resolve(op)
+        if self._op.num_inputs != 1:
+            self._op.check_num_inputs(len(self._parents))
         self._noise = Generator.resolve_optional(noise)
 
     @property
@@ -80,7 +85,7 @@ class Node(Component):
         Args:
             values: The values of the parents, by name. Each one has
                 the shape ``(*size, d)``.
-            rng: An optional random number generator. The mechanism
+            rng: An optional random number generator. The operation
                 and the noise have their own random streams.
 
         Returns:
@@ -89,7 +94,7 @@ class Node(Component):
         Raises:
             KeyError: if a parent is missing.
             TypeError: if there is noise and the output of the
-                mechanism is not floating.
+                operation is not floating.
 
         Example usage:
 
@@ -97,16 +102,19 @@ class Node(Component):
 
         >>> import torch
         >>> from startorch.example import Node
-        >>> from startorch.mechanism import Linear
-        >>> node = Node(parents=["a", "b"], mechanism=Linear(in_size=3, out_size=1))
+        >>> from startorch.op import Affine
+        >>> node = Node(parents=["a", "b"], op=Affine(in_size=3, out_size=1))
         >>> node.compute({"a": torch.ones(4, 1), "b": torch.ones(4, 2)}).shape
         torch.Size([4, 1])
 
         ```
         """
-        inputs = torch.cat([values[parent] for parent in self._parents], dim=-1)
+        inputs = [values[parent] for parent in self._parents]
+        if self._op.num_inputs == 1:
+            inputs = [torch.cat(inputs, dim=-1)]
+        # The name of the stream of the operation is kept, so the values do not change.
         streams = split(rng, ["mechanism", "noise"])
-        output = self._mechanism.apply(inputs, rng=streams["mechanism"])
+        output = self._op.apply(*inputs, rng=streams["mechanism"])
         if self._noise is None:
             return output
         if not output.is_floating_point():
@@ -129,7 +137,7 @@ class DAG(Generator):
 
     A dependency on the previous time step is not supported: it needs a
     sequence generator. A latent key is removed with
-    ``startorch.transformer.example.Remove``.
+    ``startorch.transformer.Remove``.
 
     Args:
         nodes: The nodes by name: tensor generators, ``Node`` objects,
@@ -147,13 +155,13 @@ class DAG(Generator):
     ```pycon
 
     >>> from startorch.example import DAG, Node
-    >>> from startorch.mechanism import Linear
+    >>> from startorch.op import Affine
     >>> from startorch.tensor import Normal, Shaped
     >>> generator = DAG(
     ...     {
     ...         "z": Shaped(Normal(), 4),
-    ...         "x": Node(["z"], Linear(4, 8, seed=1), noise=Normal(std=0.1)),
-    ...         "y": Node(["x", "z"], Linear(12, 1, seed=2)),
+    ...         "x": Node(["z"], Affine(4, 8, seed=1), noise=Normal(std=0.1)),
+    ...         "y": Node(["x", "z"], Affine(12, 1, seed=2)),
     ...     }
     ... )
     >>> batch = generator.generate((128,))

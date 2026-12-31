@@ -35,22 +35,21 @@ torch.Size([2, 10, 1])
 
 ## Transform the examples
 
-The transformers of `startorch.transformer.example` work on the keys of a batch.
+The transformers of `startorch.transformer` work on the keys of a batch.
 
 ```pycon
 >>> import torch
 >>> from startorch.example import Fields, Transform
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Eye
->>> from startorch.transformer import SampleExponential
->>> from startorch.transformer import Lut
->>> from startorch.transformer.example import Apply, Sequential
+>>> from startorch.op import Lut, SampleExponential
+>>> from startorch.transformer import Apply, Sequential
 >>> events = Transform(
 ...     Fields({"action": Markov(Eye(), num_states=3)}),
 ...     Sequential(
 ...         [
-...             Apply(Lut([1.0, 2.0, 3.0]), input_key="action", output_key="rate"),
-...             Apply(SampleExponential(), input_key="rate", output_key="time"),
+...             Apply(Lut([1.0, 2.0, 3.0]), ["action"], "rate"),
+...             Apply(SampleExponential(), ["rate"], "time"),
 ...         ]
 ...     ),
 ... )
@@ -61,12 +60,12 @@ The transformers of `startorch.transformer.example` work on the keys of a batch.
 
 ## Corrupt the data
 
-The corruptions are example transformers, so each one applies to every dataset. `MissingValues`
+The corruptions are transformers of batches, so each one applies to every dataset. `MissingValues`
 sets random values to `nan` and adds the mask of the missing values.
 
 ```pycon
 >>> from startorch.example import Friedman1Regression, Transform
->>> from startorch.transformer.example import MissingValues
+>>> from startorch.transformer import MissingValues
 >>> generator = Transform(Friedman1Regression(), MissingValues("feature", rate=0.1))
 >>> sorted(generator.generate((8,)))
 ['feature', 'feature_missing', 'target']
@@ -81,7 +80,7 @@ The other corruptions are `BlockMissing` (intervals of a time series), `Outliers
 >>> from startorch.example import Fields, Transform
 >>> from startorch.sequence import Arange
 >>> from startorch.tensor import Uniform
->>> from startorch.transformer.example import Drift, Outliers, Quantize, Sequential
+>>> from startorch.transformer import Drift, Outliers, Quantize, Sequential
 >>> sensor = Transform(
 ...     Fields({"value": Uniform(), "time": Arange()}),
 ...     Sequential(

@@ -1,32 +1,29 @@
-r"""Contain the transformers.
-
-This package contains the tensor transformers. The transformers of
-batches of examples are in ``startorch.transformer.example``.
-"""
+r"""Contain the transformers of batches of examples."""
 
 from __future__ import annotations
 
 __all__ = [
-    "UNARY_OPS",
-    "Cast",
-    "Clamp",
-    "Logit",
-    "Lut",
-    "MaskSquare",
-    "Normalize",
-    "Pow",
-    "Round",
-    "SampleExponential",
-    "SamplePoisson",
+    "AdditiveNoise",
+    "Apply",
+    "BlockMissing",
+    "Drift",
+    "LabelNoise",
+    "MissingValues",
+    "Outliers",
+    "Quantize",
+    "Remove",
+    "Select",
     "Sequential",
-    "TensorTransformer",
-    "Unary",
 ]
 
-from startorch.transformer.base import TensorTransformer
-from startorch.transformer.lut import Lut
-from startorch.transformer.math import Cast, Clamp, Logit, Pow, Round
-from startorch.transformer.matrix import MaskSquare, Normalize
-from startorch.transformer.noise import SampleExponential, SamplePoisson
+from startorch.transformer.apply import Apply
+from startorch.transformer.corruption import (
+    BlockMissing,
+    LabelNoise,
+    MissingValues,
+    Outliers,
+    Quantize,
+)
+from startorch.transformer.noise import AdditiveNoise, Drift
+from startorch.transformer.selection import Remove, Select
 from startorch.transformer.sequential import Sequential
-from startorch.transformer.unary import UNARY_OPS, Unary

@@ -6,23 +6,23 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from typing_extensions import override
 
-from startorch.core import Full
+from startorch.core import Full, Op
 from startorch.example import DAG, Node
 from startorch.example.dag import _resolve_node, _sort_nodes
-from startorch.mechanism import Linear, Mechanism
+from startorch.op import Add, Affine, Sub
 from startorch.tensor import Normal, Shaped, Uniform
 
 
-class Total(Mechanism):
+class Total(Op):
     @override
-    def _apply(self, inputs: torch.Tensor, *, rng: torch.Generator | None) -> torch.Tensor:
-        return inputs.sum(dim=-1, keepdim=True)
+    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+        return inputs[0].sum(dim=-1, keepdim=True)
 
 
-class Round(Mechanism):
+class Round(Op):
     @override
-    def _apply(self, inputs: torch.Tensor, *, rng: torch.Generator | None) -> torch.Tensor:
-        return inputs.long()
+    def _apply(self, *inputs: torch.Tensor, rng: torch.Generator | None) -> torch.Tensor:
+        return inputs[0].long()
 
 
 ##########################
@@ -75,9 +75,25 @@ def test_node_incorrect_parent() -> None:
         Node([1], Total())
 
 
-def test_node_incorrect_mechanism() -> None:
-    with pytest.raises(TypeError, match=r"Mechanism"):
+def test_node_incorrect_op() -> None:
+    with pytest.raises(TypeError, match=r"Op"):
         Node(["a"], Uniform())
+
+
+def test_node_compute_one_tensor_for_each_parent() -> None:
+    node = Node(["b", "a"], Sub())
+    values = {"a": torch.full((2, 1), 1.0), "b": torch.full((2, 1), 3.0)}
+    assert objects_are_equal(node.compute(values), torch.full((2, 1), 2.0))
+
+
+def test_node_compute_any_number_of_inputs() -> None:
+    node = Node(["a", "a", "a"], Add())
+    assert objects_are_equal(node.compute({"a": torch.ones(2, 1)}), torch.full((2, 1), 3.0))
+
+
+def test_node_incorrect_number_of_parents() -> None:
+    with pytest.raises(ValueError, match=r"Sub takes 2 input"):
+        Node(["a"], Sub())
 
 
 #########################
@@ -137,8 +153,8 @@ def test_dag_configuration() -> None:
             "y": {
                 "_target_": "startorch.example.Node",
                 "parents": ["z"],
-                "mechanism": {
-                    "_target_": "startorch.mechanism.Linear",
+                "op": {
+                    "_target_": "startorch.op.Affine",
                     "in_size": 3,
                     "out_size": 2,
                 },
@@ -149,7 +165,7 @@ def test_dag_configuration() -> None:
 
 
 def test_dag_intervention_replaces_one_node() -> None:
-    nodes = {"z": Shaped(Uniform(), 2), "y": Node(["z"], Linear(2, 1))}
+    nodes = {"z": Shaped(Uniform(), 2), "y": Node(["z"], Affine(2, 1))}
     batch = DAG({**nodes, "z": Shaped(Full(0.0), 2)}).generate((3,))
     assert objects_are_equal(batch["z"], torch.zeros(3, 2))
 
@@ -201,7 +217,7 @@ def test_resolve_node_configuration() -> None:
 
 def test_resolve_node_incorrect_configuration() -> None:
     with pytest.raises(TypeError, match=r"A node has to be"):
-        _resolve_node({"_target_": "startorch.mechanism.Linear", "in_size": 1, "out_size": 1})
+        _resolve_node({"_target_": "startorch.op.Affine", "in_size": 1, "out_size": 1})
 
 
 def test_resolve_node_incorrect_type() -> None:

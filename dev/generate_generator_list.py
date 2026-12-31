@@ -12,13 +12,12 @@ from pathlib import Path
 
 PACKAGES = [
     "startorch.core",
-    "startorch.mechanism",
+    "startorch.op",
     "startorch.data",
     "startorch.tensor",
     "startorch.sequence",
     "startorch.example",
     "startorch.transformer",
-    "startorch.transformer.example",
 ]
 PATH = Path(__file__).parents[1] / "docs" / "docs" / "guide" / "generators.md"
 

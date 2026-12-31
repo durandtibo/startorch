@@ -9,19 +9,20 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch import example, mechanism, sequence, tensor, transformer
+from startorch import example, op, sequence, tensor, transformer
 from startorch.core import split
-from startorch.transformer import example as example_transformer
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from startorch.core import Op
 
 #################################################
 #     Tests for the draws of the composites     #
 #################################################
 
 FIELDS = example.Fields({"a": tensor.Uniform()})
-NODES = {"a": tensor.Shaped(tensor.Uniform(), 2), "b": example.Node(["a"], mechanism.Argmax())}
+NODES = {"a": tensor.Shaped(tensor.Uniform(), 2), "b": example.Node(["a"], op.Argmax())}
 
 GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
     "law": (tensor.Normal, (2, 3)),
@@ -31,7 +32,7 @@ GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
     "linear": (lambda: tensor.Linear(tensor.Uniform(), 1.0, 0.0), (2, 3)),
     "sine-wave": (lambda: tensor.SineWave(tensor.Uniform(), 1.0, 0.0, 1.0), (2, 3)),
     "choice": (lambda: tensor.Choice([tensor.Uniform()]), (2, 3)),
-    "transform": (lambda: tensor.Transform(tensor.Uniform(), transformer.Round()), (2, 3)),
+    "transform": (lambda: tensor.Transform(tensor.Uniform(), op.Round()), (2, 3)),
     "dirichlet": (tensor.Dirichlet, (2, 3)),
     "low-rank": (lambda: tensor.LowRank(tensor.Uniform(), rank=2), (2, 3)),
     "multivariate-normal": (tensor.MultivariateNormal, (2, 3)),
@@ -54,7 +55,7 @@ GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
     "union": (lambda: example.Union([FIELDS]), (2, 3)),
     "example-periodic": (lambda: example.Periodic(FIELDS, period=2), (2, 3)),
     "example-transform": (
-        lambda: example.Transform(FIELDS, example_transformer.Remove(["z"], missing_ok=True)),
+        lambda: example.Transform(FIELDS, transformer.Remove(["z"], missing_ok=True)),
         (2, 3),
     ),
     "variable-length": (lambda: example.VariableLength(FIELDS, seq_len=3), (2,)),
@@ -82,20 +83,24 @@ GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
 }
 
 TRANSFORMERS: dict[str, tuple[Callable[[], object], object]] = {
-    "sequential": (lambda: transformer.Sequential([transformer.Round()]), torch.ones(2, 3)),
-    "example-sequential": (
-        lambda: example_transformer.Sequential([example_transformer.Select(["x"])]),
+    "sequential": (
+        lambda: transformer.Sequential([transformer.Select(["x"])]),
         {"x": torch.ones(2, 3)},
     ),
-    "mask-square": (lambda: transformer.MaskSquare(1), torch.ones(2, 3, 3)),
     "outliers": (
-        lambda: example_transformer.Outliers("x", rate=0.5, scale=1.0),
+        lambda: transformer.Outliers("x", rate=0.5, scale=1.0),
         {"x": torch.ones(2, 3)},
     ),
     "label-noise": (
-        lambda: example_transformer.LabelNoise("x", num_classes=2, rate=0.5),
+        lambda: transformer.LabelNoise("x", num_classes=2, rate=0.5),
         {"x": torch.ones(2, 3, dtype=torch.long)},
     ),
+}
+
+
+OPS: dict[str, tuple[Callable[[], Op], torch.Tensor]] = {
+    "sequential": (lambda: op.Sequential([op.Round()]), torch.ones(2, 3)),
+    "mask-square": (lambda: op.MaskSquare(1), torch.ones(2, 3, 3)),
 }
 
 
@@ -118,6 +123,14 @@ def test_transformer_consumes_one_draw(name: str) -> None:
     factory, data = TRANSFORMERS[name]
     rng = make_torch_generator(1)
     factory().transform(data, rng=rng)
+    assert objects_are_equal(torch.rand(4, generator=rng), draw_after_split())
+
+
+@pytest.mark.parametrize("name", OPS)
+def test_op_consumes_one_draw(name: str) -> None:
+    factory, inputs = OPS[name]
+    rng = make_torch_generator(1)
+    factory().apply(inputs, rng=rng)
     assert objects_are_equal(torch.rand(4, generator=rng), draw_after_split())
 
 

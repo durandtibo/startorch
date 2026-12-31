@@ -14,7 +14,7 @@ from coola.equality import objects_are_equal
 from coola.factory import OBJECT_TARGET
 
 import startorch
-from startorch import example, mechanism, sequence, tensor, transformer
+from startorch import example, op, sequence, tensor, transformer
 from startorch.core import Component, Full, Generator
 from startorch.core.component import (
     _decode_arguments,
@@ -27,7 +27,6 @@ from startorch.core.component import (
     _to_config_value,
 )
 from startorch.tensor import Uniform
-from startorch.transformer import example as example_transformer
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -340,10 +339,9 @@ def _make_child(annotation: str) -> Component:
     r"""Make a minimal object of the first base class of an
     annotation."""
     factories = {
-        "Mechanism": partial(mechanism.Linear, 2, 2),
+        "Op": op.Round,
         "Generator": tensor.Uniform,
-        "Transformer": partial(example_transformer.Remove, ["a"]),
-        "TensorTransformer": transformer.Round,
+        "Transformer": partial(transformer.Remove, ["a"]),
     }
     name = next(part.strip() for part in annotation.split("|") if part.strip() in factories)
     return factories[name]()
@@ -365,7 +363,6 @@ def _make_argument(parameter: inspect.Parameter) -> Any:
         "max_value": 1.0,
         "min_value": 0.0,
         "num_categories": 3,
-        "op": "abs",
         "dtype": "long",
         "num_mask": 1,
         "transition": torch.ones(3, 3),
@@ -374,7 +371,7 @@ def _make_argument(parameter: inspect.Parameter) -> Any:
     }
     if parameter.name == "data" and annotation == "torch.Tensor":
         return torch.ones(2, 3)
-    if not any(name in annotation for name in ("Generator", "Transformer")):
+    if not any(name in annotation for name in ("Generator", "Transformer", "Op |")):
         return values.get(parameter.name, "key")
     return _make_children(annotation)
 
@@ -399,18 +396,19 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "example.periodic.Periodic": {"generator": example.SwissRoll(), "period": 2},
     "example.transform.Transform": {
         "generator": example.SwissRoll(),
-        "transformer": example_transformer.Remove(["target"]),
+        "transformer": transformer.Remove(["target"]),
     },
     "Union": {"generators": [example.SwissRoll()]},
     "VariableLength": {"generator": example.SwissRoll(), "seq_len": 2},
     "BlockMissing": {"num_blocks": 1, "length": 2},
     "Cat": {"generators": [tensor.Uniform(), tensor.Uniform()], "changepoints": [1]},
     "Clamp": {"min_value": 0.0},
-    "Combine": {"op": "add", "input_keys": ["a", "b"]},
+    "Apply": {"op": op.Add(), "input_keys": ["a", "b"]},
     "DAG": {"nodes": {"a": tensor.Uniform()}},
-    "Node": {"parents": ["a"], "mechanism": mechanism.Linear(1, 1)},
+    "Node": {"parents": ["a"], "op": op.Affine(1, 1)},
+    "op.sequential.Sequential": {"ops": [op.Round()]},
     "Drift": {"generator": 1.0},
-    "mechanism.linear.Linear": {"in_size": 2, "out_size": 2},
+    "Affine": {"in_size": 2, "out_size": 2},
     "LabelNoise": {"num_classes": 3, "rate": 0.5},
     "LowRank": {"factor": torch.ones(3, 2)},
     "MLP": {"in_size": 2, "hidden_size": 2, "out_size": 2},
@@ -480,8 +478,8 @@ def test_build_under_meta_default_device(cls: type[Component]) -> None:
         partial(example.VectorAutoRegressive, [[0.5]]),
         partial(sequence.Arma, ar=[0.5]),
         partial(sequence.Markov, [[1.0, 1.0], [1.0, 1.0]], init=[1.0, 1.0]),
-        partial(transformer.Lut, [1.0, 2.0]),
-        partial(mechanism.Lookup, [[1.0]]),
+        partial(op.Lut, [1.0, 2.0]),
+        partial(op.Lookup, [[1.0]]),
     ],
 )
 def test_build_from_data_under_meta_default_device(
@@ -499,7 +497,7 @@ def test_build_from_data_under_meta_default_device(
         tensor.Vanilla(torch.tensor([math.nan, math.inf, -math.inf, 1.0])),
         tensor.Normal(min_value=-math.inf, max_value=math.inf),
         Full(math.nan),
-        transformer.Clamp(min_value=-math.inf),
+        op.Clamp(min_value=-math.inf),
     ],
     ids=lambda obj: type(obj).__name__,
 )
