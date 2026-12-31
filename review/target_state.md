@@ -320,7 +320,7 @@ Status of the items:
 | --- | --- | --- |
 | Laws | `ZeroInflated` | #1188 |
 | Laws | `VonMises` | #1189 |
-| Laws | `Zipf` | <!-- zipf --> |
+| Laws | `Zipf` | #1190 |
 | Laws | `InverseGamma` | <!-- inverse-gamma --> |
 | Laws | `GaussianCopula` | <!-- gaussian-copula --> |
 | Laws | `GaussianProcess` and its kernels | <!-- gaussian-process --> |
