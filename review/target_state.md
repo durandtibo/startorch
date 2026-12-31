@@ -281,7 +281,7 @@ One branch and one pull request per step, stacked. Each step updates its tests a
 
 | Step | Branch                                | Change                                                         | Fixes      | PR  |
 | ---- | ------------------------------------- | -------------------------------------------------------------- | ---------- | --- |
-| 1    | `bugfix/fix-seeds-and-mask-shape`     | Required weight seeds; a mask of the wrong shape raises.       | F1, F2     | #1160|
+| 1    | `bugfix/fix-seeds-and-mask-shape`     | Required weight seeds; a mask of the wrong shape raises.       | F1, F2     | #1160 |
 | 2    | `feat/add-block-batching`             | `__getitems__`, `BlockSampler`, versions in `dataset.json`.    | F4, F10    |     |
 | 3    | `perf/skip-constant-checks`           | Section 3.5.                                                   | F9         |     |
 | 4    | `feat/add-path-streams`               | `Stream` and `device`. New golden values.                      | F9         |     |
