@@ -285,7 +285,7 @@ One branch and one pull request per step, stacked. Each step updates its tests a
 | 2    | `feat/add-block-batching`             | `__getitems__`, `BlockSampler`, versions in `dataset.json`.    | F4, F10    | #1161 |
 | 3    | `perf/skip-constant-checks`           | Section 3.5.                                                   | F9         | #1163 |
 | 4    | `feat/add-path-streams`               | `Stream` and `device`. New golden values.                      | F9         | #1164 |
-| 5    | `feat/add-field-specs`                | `Field`, `spec`, `Op.infer`, checks at construction.           | F3, F5     |     |
+| 5    | `feat/add-field-specs`                | `Field`, `spec`, `Op.infer`, checks at construction.           | F3, F5     | #1165 |
 | 6    | `feat/extend-graph`                   | `sources`, `outputs`, `extra`, overwrite rule, move to compose. | F7        |     |
 | 7    | `refactor/remove-transformers`        | Corruptions as ops; remove `transformer`, `Union`, `Transform`. | F6, F8    |     |
 | 8    | `refactor/move-time-ops`              | Section 3.4.                                                   | F6         |     |
