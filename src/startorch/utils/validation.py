@@ -11,12 +11,9 @@ __all__ = [
     "resolve_dtype",
     "validate_all_finite",
     "validate_finite_width",
-    "validate_integer",
     "validate_ndim",
     "validate_noise_std",
     "validate_ordered",
-    "validate_positive",
-    "validate_probability",
     "validate_same_shape",
     "validate_size",
     "validate_stationary",
@@ -112,41 +109,6 @@ def validate_finite_width(
         raise ValueError(msg)
 
 
-def validate_integer(value: torch.Tensor, name: str, *, low: int | None = None) -> None:
-    r"""Check that all the values of a tensor are integers.
-
-    A floating value without fractional part, such as ``2.0``, is an
-    integer.
-
-    Args:
-        value: The tensor to check.
-        name: The variable name.
-        low: The minimum value (inclusive), or ``None``.
-
-    Raises:
-        ValueError: if at least one value is not a finite integer or is
-            lower than ``low``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.utils.validation import validate_integer
-    >>> validate_integer(torch.tensor([1.0, 2.0]), name="period", low=1)
-
-    ```
-    """
-    if value.is_floating_point():
-        validate_all_finite(value, name)
-        if torch.any(value != value.trunc()):
-            msg = f"All the `{name}` values have to be integers"
-            raise ValueError(msg)
-    if low is not None and torch.any(value < low):
-        msg = f"All the `{name}` values have to be greater or equal to {low}"
-        raise ValueError(msg)
-
-
 def validate_ndim(value: torch.Tensor, ndim: int, name: str) -> None:
     r"""Check the number of dimensions of a tensor.
 
@@ -235,58 +197,6 @@ def validate_ordered(low: torch.Tensor, high: torch.Tensor, low_name: str, high_
             f"Found at least one value in `{low_name}` that is higher than its associated "
             f"value in `{high_name}`"
         )
-        raise ValueError(msg)
-
-
-def validate_positive(value: torch.Tensor, name: str) -> None:
-    r"""Check if all the values of a tensor are greater than 0.
-
-    Args:
-        value: The tensor to check.
-        name: The variable name.
-
-    Raises:
-        ValueError: if at least one value is not greater than 0
-            (``nan`` is not).
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.utils.validation import validate_positive
-    >>> validate_positive(torch.tensor([1.0, 2.0]), name="scale")
-
-    ```
-    """
-    if not torch.all(value > 0):
-        msg = f"All the `{name}` values have to be greater than 0"
-        raise ValueError(msg)
-
-
-def validate_probability(value: torch.Tensor, name: str) -> None:
-    r"""Check if all the values of a tensor are probabilities.
-
-    Args:
-        value: The tensor to check.
-        name: The variable name.
-
-    Raises:
-        ValueError: if at least one value is not in ``[0, 1]`` (``nan``
-            is not).
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.utils.validation import validate_probability
-    >>> validate_probability(torch.tensor([0.0, 0.5, 1.0]), name="prob")
-
-    ```
-    """
-    if not torch.all((value >= 0) & (value <= 1)):
-        msg = f"All the `{name}` values have to be in [0, 1]"
         raise ValueError(msg)
 
 

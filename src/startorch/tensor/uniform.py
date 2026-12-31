@@ -8,12 +8,15 @@ __all__ = ["AsinhUniform", "Integer", "LogUniform", "Uniform"]
 
 import torch
 
+from startorch.core.domain import resolve
 from startorch.core.generator import Full, Generator, generate_tensor
 from startorch.core.rng import split
 from startorch.random import asinh_uniform, log_uniform, uniform
-from startorch.tensor.base import resolve_bounds, resolve_parameter, sample_float, sample_parameters
+from startorch.random.domains import DOMAINS
+from startorch.tensor.base import resolve_bounds, sample_float, sample_parameters
 from startorch.utils.device import get_device
-from startorch.utils.validation import validate_finite_width, validate_integer
+from startorch.utils.domain import INTEGER
+from startorch.utils.validation import validate_finite_width
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -90,8 +93,8 @@ class Uniform(_UniformFamilyGenerator):
         low: Generator | dict | float = 0.0,
         high: Generator | dict | float = 1.0,
     ) -> None:
-        low = resolve_parameter(low, "low")
-        high = resolve_parameter(high, "high")
+        low = resolve(low, "low", DOMAINS["uniform"]["low"])
+        high = resolve(high, "high", DOMAINS["uniform"]["high"])
         super().__init__(uniform, low, high)
         if isinstance(low, Full) and isinstance(high, Full):
             # A constant generator draws no random number.
@@ -135,8 +138,8 @@ class LogUniform(_UniformFamilyGenerator):
         low: Generator | dict | float,
         high: Generator | dict | float,
     ) -> None:
-        low = resolve_parameter(low, "low", positive=True)
-        high = resolve_parameter(high, "high")
+        low = resolve(low, "low", DOMAINS["log_uniform"]["low"])
+        high = resolve(high, "high", DOMAINS["log_uniform"]["high"])
         super().__init__(log_uniform, low, high)
 
 
@@ -173,8 +176,8 @@ class AsinhUniform(_UniformFamilyGenerator):
         low: Generator | dict | float,
         high: Generator | dict | float,
     ) -> None:
-        low = resolve_parameter(low, "low")
-        high = resolve_parameter(high, "high")
+        low = resolve(low, "low", DOMAINS["asinh_uniform"]["low"])
+        high = resolve(high, "high", DOMAINS["asinh_uniform"]["high"])
         super().__init__(asinh_uniform, low, high)
 
 
@@ -248,8 +251,8 @@ def _validate_integer_range(low: torch.Tensor, high: torch.Tensor) -> None:
             ``low`` is not lower than its value in ``high``, or if a
             range has more than ``2**53`` integers.
     """
-    validate_integer(low, "low")
-    validate_integer(high, "high")
+    INTEGER.check(low, "low")
+    INTEGER.check(high, "high")
     if torch.any(low >= high):
         msg = "All the `low` values have to be lower than their associated `high` values"
         raise ValueError(msg)

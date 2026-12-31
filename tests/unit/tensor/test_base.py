@@ -17,58 +17,11 @@ from startorch.tensor.base import (
     BoundedGenerator,
     resolve_bounds,
     resolve_data,
-    resolve_int,
-    resolve_parameter,
-    resolve_probability,
     sample_float,
     sample_int,
     sample_parameters,
 )
-
-#######################################
-#     Tests for resolve_parameter     #
-#######################################
-
-
-def test_resolve_parameter_number() -> None:
-    assert repr(resolve_parameter(2.0, "std")) == "Full(value=2.0, dtype=None)"
-
-
-def test_resolve_parameter_generator() -> None:
-    generator = Uniform()
-    assert resolve_parameter(generator, "std") is generator
-
-
-@pytest.mark.parametrize("value", [-1.0, 0.0, 1.0])
-def test_resolve_parameter_not_positive_allowed(value: float) -> None:
-    assert isinstance(resolve_parameter(value, "mean"), Full)
-
-
-@pytest.mark.parametrize("value", [math.nan, math.inf, -math.inf])
-def test_resolve_parameter_not_finite(value: float) -> None:
-    with pytest.raises(ValueError, match=r"All the `mean` values have to be finite"):
-        resolve_parameter(value, "mean")
-
-
-@pytest.mark.parametrize("value", [0.0, -1.0, math.nan])
-def test_resolve_parameter_positive_invalid(value: float) -> None:
-    with pytest.raises(ValueError, match=r"All the `std` values have to be greater than 0"):
-        resolve_parameter(value, "std", positive=True)
-
-
-def test_resolve_parameter_positive_infinite() -> None:
-    with pytest.raises(ValueError, match=r"All the `std` values have to be finite"):
-        resolve_parameter(math.inf, "std", positive=True)
-
-
-def test_resolve_parameter_non_constant_is_not_checked() -> None:
-    assert isinstance(resolve_parameter(Uniform(-2.0, -1.0), "std", positive=True), Uniform)
-
-
-def test_resolve_parameter_incorrect_type() -> None:
-    with pytest.raises(TypeError, match=r"is not a Generator instance"):
-        resolve_parameter("a", "std")
-
+from startorch.utils.domain import NON_NEGATIVE_INTEGER, POSITIVE_INTEGER
 
 ##################################
 #     Tests for sample_float     #
@@ -129,31 +82,6 @@ def test_resolve_bounds_names() -> None:
         resolve_bounds(2.0, 1.0, min_name="low", max_name="high")
 
 
-#################################
-#     Tests for resolve_int     #
-#################################
-
-
-@pytest.mark.parametrize("value", [1, 3, 2.0])
-def test_resolve_int(value: float) -> None:
-    assert isinstance(resolve_int(value, "period", low=1), Full)
-
-
-def test_resolve_int_non_constant_is_not_checked() -> None:
-    assert isinstance(resolve_int(Uniform(), "period", low=1), Uniform)
-
-
-@pytest.mark.parametrize("value", [2.7, math.nan])
-def test_resolve_int_not_integer(value: float) -> None:
-    with pytest.raises(ValueError, match=r"All the `period` values have to be"):
-        resolve_int(value, "period", low=1)
-
-
-def test_resolve_int_too_low() -> None:
-    with pytest.raises(ValueError, match=r"greater or equal to 1"):
-        resolve_int(0, "period", low=1)
-
-
 ################################
 #     Tests for sample_int     #
 ################################
@@ -161,23 +89,23 @@ def test_resolve_int_too_low() -> None:
 
 @pytest.mark.parametrize("value", [0, 3, 2.0])
 def test_sample_int(value: float) -> None:
-    out = sample_int(Full(value), None, name="period", low=0)
+    out = sample_int(Full(value), None, name="period", domain=NON_NEGATIVE_INTEGER)
     assert type(out) is int
 
 
 def test_sample_int_value() -> None:
-    assert sample_int(Full(3.0), None, name="period", low=1) == 3
+    assert sample_int(Full(3.0), None, name="period", domain=POSITIVE_INTEGER) == 3
 
 
 @pytest.mark.parametrize("value", [2.7, math.nan, math.inf])
 def test_sample_int_not_integer(value: float) -> None:
     with pytest.raises(ValueError, match=r"All the `period` values have to be"):
-        sample_int(Full(value), None, name="period", low=1)
+        sample_int(Full(value), None, name="period", domain=POSITIVE_INTEGER)
 
 
 def test_sample_int_too_low() -> None:
     with pytest.raises(ValueError, match=r"greater or equal to 1"):
-        sample_int(Full(0), None, name="period", low=1)
+        sample_int(Full(0), None, name="period", domain=POSITIVE_INTEGER)
 
 
 ######################################
@@ -249,32 +177,6 @@ def test_bounded_generator_positive_law_incorrect_max_value(cls: type, max_value
 @pytest.mark.parametrize("cls", [Cauchy, Normal])
 def test_bounded_generator_negative_max_value(cls: type) -> None:
     assert cls(max_value=-1.0).generate((4,)).max() <= -1.0
-
-
-#########################################
-#     Tests for resolve_probability     #
-#########################################
-
-
-@pytest.mark.parametrize("value", [0.0, 0.5, 1])
-def test_resolve_probability_constant(value: float) -> None:
-    assert repr(resolve_probability(value, "prob")) == f"Full(value={value}, dtype=None)"
-
-
-@pytest.mark.parametrize("value", [-0.1, 1.1])
-def test_resolve_probability_out_of_range(value: float) -> None:
-    with pytest.raises(ValueError, match=r"All the `prob` values have to be in \[0, 1\]"):
-        resolve_probability(value, "prob")
-
-
-def test_resolve_probability_positive() -> None:
-    with pytest.raises(ValueError, match=r"All the `prob` values have to be greater than 0"):
-        resolve_probability(0.0, "prob", positive=True)
-
-
-def test_resolve_probability_incorrect_type() -> None:
-    with pytest.raises(TypeError, match=r"Generator"):
-        resolve_probability(True, "prob")
 
 
 ##################################

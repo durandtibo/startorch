@@ -9,20 +9,13 @@ import math
 from startorch.core.generator import Full, Generator, generate_tensor
 from startorch.core.rng import split
 from startorch.utils.validation import (
-    validate_all_finite,
-    validate_integer,
     validate_ordered,
-    validate_positive,
-    validate_probability,
 )
 
 __all__ = [
     "BoundedGenerator",
     "resolve_bounds",
     "resolve_data",
-    "resolve_int",
-    "resolve_parameter",
-    "resolve_probability",
     "sample_float",
     "sample_int",
     "sample_parameters",
@@ -32,11 +25,13 @@ from typing import TYPE_CHECKING, ClassVar, overload
 
 import torch
 
+from startorch.utils.domain import POSITIVE_BOUND
 from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
+    from startorch.utils.domain import Domain
     from startorch.utils.typing import Size
 
 
@@ -97,89 +92,13 @@ class BoundedGenerator(Generator):
         self._parameters = dict(parameters)
         self._min_value, self._max_value = resolve_bounds(min_value, max_value)
         if self._positive and isinstance(self._max_value, Full):
-            validate_positive(torch.as_tensor(self._max_value._value, device="cpu"), "max_value")
+            POSITIVE_BOUND.check(torch.as_tensor(self._max_value._value, device="cpu"), "max_value")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         (*parameters, min_value, max_value), rng = sample_parameters(
             size, rng, **self._parameters, min_value=self._min_value, max_value=self._max_value
         )
         return self._law(*parameters, min_value=min_value, max_value=max_value, rng=rng)
-
-
-def resolve_parameter(value: object, name: str, *, positive: bool = False) -> Generator:
-    r"""Get the generator of a value parameter, such as a mean or a
-    scale.
-
-    A constant value is checked here. The values of another generator
-    are checked when they are sampled.
-
-    Args:
-        value: A tensor generator, its configuration or a number.
-        name: The name of the parameter.
-        positive: If ``True``, a constant value has to be greater than
-            0.
-
-    Returns:
-        The tensor generator.
-
-    Raises:
-        TypeError: if the value does not give a tensor generator.
-        ValueError: if the value is constant and is not finite, or not
-            greater than 0 while ``positive`` is ``True``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor.base import resolve_parameter
-    >>> resolve_parameter(2.0, "std", positive=True)
-    Full(value=2.0, dtype=None)
-
-    ```
-    """
-    generator = Generator.resolve_tensor(value)
-    if isinstance(generator, Full):
-        tensor = torch.as_tensor(generator._value, device="cpu")
-        if positive:
-            validate_positive(tensor, name)
-        validate_all_finite(tensor, name)
-    return generator
-
-
-def resolve_probability(value: object, name: str, *, positive: bool = False) -> Generator:
-    r"""Get the generator of a probability.
-
-    A constant value is checked here. The values of another generator
-    are checked when they are sampled.
-
-    Args:
-        value: A tensor generator, its configuration or a number.
-        name: The name of the parameter.
-        positive: If ``True``, a constant value has to be greater than
-            0.
-
-    Returns:
-        The tensor generator.
-
-    Raises:
-        TypeError: if the value does not give a tensor generator.
-        ValueError: if the value is constant and is not in ``[0, 1]``,
-            or is 0 while ``positive`` is ``True``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor.base import resolve_probability
-    >>> resolve_probability(0.5, "prob")
-    Full(value=0.5, dtype=None)
-
-    ```
-    """
-    generator = resolve_parameter(value, name, positive=positive)
-    if isinstance(generator, Full):
-        validate_probability(torch.as_tensor(generator._value, device="cpu"), name)
-    return generator
 
 
 def resolve_bounds(
@@ -269,41 +188,6 @@ def resolve_data(
     return Generator.resolve_tensor(value)
 
 
-def resolve_int(value: object, name: str, *, low: int) -> Generator:
-    r"""Get the generator of a structural integer, such as a period.
-
-    A constant value is checked here. The values of another generator
-    are checked by ``sample_int``.
-
-    Args:
-        value: A tensor generator, its configuration or a number.
-        name: The name of the parameter.
-        low: The minimum value (inclusive).
-
-    Returns:
-        The tensor generator.
-
-    Raises:
-        TypeError: if the value does not give a tensor generator.
-        ValueError: if the value is constant and is not an integer or
-            is lower than ``low``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.tensor.base import resolve_int
-    >>> resolve_int(3, "period", low=1)
-    Full(value=3, dtype=None)
-
-    ```
-    """
-    generator = Generator.resolve_tensor(value)
-    if isinstance(generator, Full):
-        validate_integer(torch.as_tensor(generator._value, device="cpu"), name, low=low)
-    return generator
-
-
 @overload
 def sample_float(generator: Generator, size: Size, rng: torch.Generator | None) -> torch.Tensor: ...
 
@@ -350,7 +234,7 @@ def sample_int(
     rng: torch.Generator | None,
     *,
     name: str,
-    low: int,
+    domain: Domain,
 ) -> int:
     r"""Sample a structural integer, such as a period or a length.
 
@@ -358,27 +242,28 @@ def sample_int(
         generator: The generator of the value.
         rng: An optional random number generator.
         name: The name of the parameter.
-        low: The minimum value (inclusive).
+        domain: The integers that the value can take.
 
     Returns:
         The value.
 
     Raises:
-        ValueError: if the value is not an integer or is lower than
-            ``low``. Nothing is truncated or clamped.
+        ValueError: if the value is not in ``domain``. Nothing is
+            truncated or clamped.
 
     Example usage:
 
     ```pycon
 
     >>> from startorch.tensor.base import Full, sample_int
-    >>> sample_int(Full(3), None, name="period", low=1)
+    >>> from startorch.utils.domain import POSITIVE_INTEGER
+    >>> sample_int(Full(3), None, name="period", domain=POSITIVE_INTEGER)
     3
 
     ```
     """
     value = generate_tensor(generator, (1,), rng=rng)
-    validate_integer(value, name, low=low)
+    domain.check(value, name)
     return int(value.item())
 
 

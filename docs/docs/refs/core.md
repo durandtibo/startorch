@@ -2,6 +2,8 @@
 
 ::: startorch.core.component
 
+::: startorch.core.domain
+
 ::: startorch.core.generator
 
 ::: startorch.core.op

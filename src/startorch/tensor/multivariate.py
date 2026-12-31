@@ -13,17 +13,18 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_ge, validate_int
 
+from startorch.core.domain import resolve
 from startorch.core.generator import Generator, generate_tensor
 from startorch.core.rng import split
 from startorch.random import dirichlet, multivariate_normal
-from startorch.tensor.base import resolve_data, resolve_parameter
+from startorch.random.domains import DOMAINS
+from startorch.tensor.base import resolve_data
 from startorch.utils.device import get_device
+from startorch.utils.domain import REAL
 from startorch.utils.tensor import add_gaussian_noise, compute_cholesky
 from startorch.utils.validation import (
-    validate_all_finite,
     validate_ndim,
     validate_noise_std,
-    validate_positive,
 )
 
 if TYPE_CHECKING:
@@ -76,11 +77,10 @@ class Dirichlet(Generator):
         super().__init__()
         self._concentration = resolve_data(concentration)
         if isinstance(self._concentration, Generator):
-            resolve_parameter(self._concentration, "concentration", positive=True)
+            resolve(self._concentration, "concentration", DOMAINS["dirichlet"]["concentration"])
         else:
             validate_ndim(self._concentration, 1, "concentration")
-            validate_all_finite(self._concentration, "concentration")
-            validate_positive(self._concentration, "concentration")
+            DOMAINS["dirichlet"]["concentration"].check(self._concentration, "concentration")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         num_features = size[-1]
@@ -159,13 +159,13 @@ class LowRank(Generator):
         self._mean = _resolve_mean(mean)
         self._noise_std = validate_noise_std(noise_std)
         if isinstance(self._factor, Generator):
-            resolve_parameter(self._factor, "factor")
+            resolve(self._factor, "factor", REAL)
             if rank is None:
                 msg = "`rank` is required if `factor` is not a tensor"
                 raise ValueError(msg)
         else:
             validate_ndim(self._factor, 2, "factor")
-            validate_all_finite(self._factor, "factor")
+            REAL.check(self._factor, "factor")
             if rank is None:
                 rank = self._factor.shape[1]
         validate_int(rank, name="rank")
@@ -248,7 +248,9 @@ class MultivariateNormal(Generator):
         if covariance is not None:
             self._covariance = resolve_data(covariance)
             if isinstance(self._covariance, Generator):
-                resolve_parameter(self._covariance, "covariance")
+                resolve(
+                    self._covariance, "covariance", DOMAINS["multivariate_normal"]["covariance"]
+                )
             else:
                 size = compute_cholesky(self._covariance).shape[0]
                 if isinstance(self._mean, torch.Tensor) and self._mean.shape != (size,):
@@ -290,9 +292,9 @@ def _resolve_mean(
     """
     value = resolve_data(mean)
     if isinstance(value, Generator):
-        return resolve_parameter(value, "mean")
+        return resolve(value, "mean", DOMAINS["multivariate_normal"]["mean"])
     validate_ndim(value, 1, "mean")
-    validate_all_finite(value, "mean")
+    DOMAINS["multivariate_normal"]["mean"].check(value, "mean")
     return value
 
 

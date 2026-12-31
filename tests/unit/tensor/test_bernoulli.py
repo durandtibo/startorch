@@ -117,7 +117,7 @@ def test_negative_binomial_incorrect_num_successes() -> None:
         NegativeBinomial(0.0)
 
 
-@pytest.mark.parametrize(("prob", "match"), [(0.0, "greater than 0"), (1.1, r"in \[0, 1\]")])
+@pytest.mark.parametrize(("prob", "match"), [(0.0, r"in \(0, 1\]"), (1.1, r"in \(0, 1\]")])
 def test_negative_binomial_incorrect_prob(prob: float, match: str) -> None:
     with pytest.raises(ValueError, match=match):
         NegativeBinomial(prob=prob)

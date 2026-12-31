@@ -903,25 +903,27 @@ def test_log_normal_not_positive_max_value(max_value: float) -> None:
 
 @pytest.mark.parametrize("dtype", [torch.long, torch.float16, torch.float64])
 def test_prepare_dtype(dtype: torch.dtype) -> None:
-    mean, std = _prepare(None, mean=torch.zeros(2, dtype=dtype), std=torch.ones(2, dtype=dtype))
+    mean, std = _prepare(
+        None, "normal", mean=torch.zeros(2, dtype=dtype), std=torch.ones(2, dtype=dtype)
+    )
     assert objects_are_equal([mean, std], [torch.zeros(2), torch.ones(2)])
 
 
 def test_prepare_does_not_modify_parameters() -> None:
     rate = torch.ones(2, dtype=torch.float64)
-    _prepare(None, rate=rate)
+    _prepare(None, "exponential", rate=rate)
     assert objects_are_equal(rate, torch.ones(2, dtype=torch.float64))
 
 
 def test_prepare_different_shapes() -> None:
     with pytest.raises(ValueError, match=r"Incorrect shapes"):
-        _prepare(None, mean=torch.zeros(2), std=torch.ones(3))
+        _prepare(None, "normal", mean=torch.zeros(2), std=torch.ones(3))
 
 
 @pytest.mark.parametrize("value", [math.nan, math.inf, 1e39])
 def test_prepare_not_finite(value: float) -> None:
     with pytest.raises(ValueError, match=r"All the `rate` values have to be finite"):
-        _prepare(None, rate=torch.tensor([value], dtype=torch.float64))
+        _prepare(None, "exponential", rate=torch.tensor([value], dtype=torch.float64))
 
 
 ##################################
@@ -1021,8 +1023,8 @@ def test_negative_binomial_same_seed() -> None:
     ("num_successes", "prob", "match"),
     [
         (0.0, 0.5, r"All the `num_successes` values have to be greater than 0"),
-        (1.0, 0.0, r"All the `prob` values have to be greater than 0"),
-        (1.0, 1.5, r"All the `prob` values have to be in \[0, 1\]"),
+        (1.0, 0.0, r"All the `prob` values have to be in \(0, 1\]"),
+        (1.0, 1.5, r"All the `prob` values have to be in \(0, 1\]"),
         (1e30, 1e-30, r"All the `rate` values have to be finite"),
     ],
 )

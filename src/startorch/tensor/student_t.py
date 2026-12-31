@@ -6,9 +6,11 @@ __all__ = ["StudentT"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.domain import resolve
 from startorch.core.generator import Generator
 from startorch.random import student_t
-from startorch.tensor.base import resolve_parameter, sample_parameters
+from startorch.random.domains import DOMAINS
+from startorch.tensor.base import sample_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -55,9 +57,9 @@ class StudentT(Generator):
         scale: Generator | dict | float = 1.0,
     ) -> None:
         super().__init__()
-        self._df = resolve_parameter(df, "df", positive=True)
-        self._loc = resolve_parameter(loc, "loc")
-        self._scale = resolve_parameter(scale, "scale", positive=True)
+        self._df = resolve(df, "df", DOMAINS["student_t"]["df"])
+        self._loc = resolve(loc, "loc", DOMAINS["student_t"]["loc"])
+        self._scale = resolve(scale, "scale", DOMAINS["student_t"]["scale"])
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         (df, loc, scale), rng = sample_parameters(

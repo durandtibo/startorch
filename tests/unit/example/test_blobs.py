@@ -224,7 +224,7 @@ def test_blobs_classification_centers_not_finite() -> None:
         BlobsClassification([[0.0, float("inf")]])
 
 
-@pytest.mark.parametrize("cluster_std", [0.0, -1.0, float("nan")])
+@pytest.mark.parametrize("cluster_std", [0.0, -1.0])
 def test_blobs_classification_cluster_std_not_positive(cluster_std: float) -> None:
     with pytest.raises(ValueError, match=r"All the `cluster_std` values have to be greater than 0"):
         BlobsClassification(torch.ones(2, 3), cluster_std=cluster_std)
@@ -235,9 +235,10 @@ def test_blobs_classification_cluster_std_tensor_not_positive() -> None:
         BlobsClassification(torch.ones(2, 3), cluster_std=torch.zeros(2, 3))
 
 
-def test_blobs_classification_cluster_std_infinite() -> None:
+@pytest.mark.parametrize("cluster_std", [float("inf"), float("nan")])
+def test_blobs_classification_cluster_std_not_finite(cluster_std: float) -> None:
     with pytest.raises(ValueError, match=r"All the `cluster_std` values have to be finite"):
-        BlobsClassification(torch.ones(2, 3), cluster_std=float("inf"))
+        BlobsClassification(torch.ones(2, 3), cluster_std=cluster_std)
 
 
 def test_blobs_classification_cluster_std_numpy_scalar() -> None:

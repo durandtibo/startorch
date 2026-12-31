@@ -10,8 +10,7 @@ The method has to follow these rules:
 - use only `rng` for the randomness. A generator with several random children, or with random
   values of its own next to a child, gives each one a stream with `startorch.core.split`,
 - resolve the generator arguments with `Generator.resolve_tensor` or `Generator.resolve_batch`,
-  which accept an object or a configuration (and a number for a tensor). `resolve_parameter`,
-  `resolve_bounds` and `resolve_int` of `startorch.tensor.base` also check the constant values.
+  which accept an object or a configuration (and a number for a tensor). `resolve` of `startorch.core` checks a constant value against a domain of `startorch.utils.domain`.
 
 `Generator.generate` can return a tensor or a batch, so call a child with
 `startorch.core.generate_tensor` or `generate_batch`.

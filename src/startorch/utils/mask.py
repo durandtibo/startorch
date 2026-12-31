@@ -11,7 +11,7 @@ __all__ = ["make_mask"]
 
 import torch
 
-from startorch.utils.validation import validate_integer
+from startorch.utils.domain import NON_NEGATIVE_INTEGER
 
 
 def make_mask(lengths: torch.Tensor, seq_len: int) -> torch.Tensor:
@@ -42,7 +42,7 @@ def make_mask(lengths: torch.Tensor, seq_len: int) -> torch.Tensor:
 
     ```
     """
-    validate_integer(lengths, "lengths", low=0)
+    NON_NEGATIVE_INTEGER.check(lengths, "lengths")
     if torch.any(lengths > seq_len):
         msg = f"All the `lengths` values have to be lower or equal to {seq_len}"
         raise ValueError(msg)
