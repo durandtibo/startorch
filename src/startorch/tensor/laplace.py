@@ -7,8 +7,10 @@ __all__ = ["Laplace"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.domain import resolve
 from startorch.random import laplace
-from startorch.tensor.base import BoundedGenerator, resolve_parameter
+from startorch.random.domains import DOMAINS
+from startorch.tensor.base import BoundedGenerator
 
 if TYPE_CHECKING:
     from startorch.core.generator import Generator
@@ -55,8 +57,8 @@ class Laplace(BoundedGenerator):
         min_value: Generator | dict | float | None = None,
         max_value: Generator | dict | float | None = None,
     ) -> None:
-        self._loc = resolve_parameter(loc, "loc")
-        self._scale = resolve_parameter(scale, "scale", positive=True)
+        self._loc = resolve(loc, "loc", DOMAINS["laplace"]["loc"])
+        self._scale = resolve(scale, "scale", DOMAINS["laplace"]["scale"])
         super().__init__(
             laplace,
             {"loc": self._loc, "scale": self._scale},

@@ -10,10 +10,12 @@ __all__ = ["AutoRegressive"]
 
 import torch
 
+from startorch.core.domain import resolve
 from startorch.core.generator import Generator, generate_tensor
 from startorch.core.rng import split
-from startorch.tensor.base import resolve_int, resolve_parameter, sample_int
+from startorch.tensor.base import sample_int
 from startorch.utils.device import get_device
+from startorch.utils.domain import POSITIVE_INTEGER, REAL
 
 if TYPE_CHECKING:
     from startorch.utils.typing import Size
@@ -83,10 +85,10 @@ class AutoRegressive(Generator):
         warmup: int = 10,
     ) -> None:
         super().__init__()
-        self._value = resolve_parameter(value, "value")
-        self._coefficient = resolve_parameter(coefficient, "coefficient")
-        self._noise = resolve_parameter(noise, "noise")
-        self._order = resolve_int(order, "order", low=1)
+        self._value = resolve(value, "value", REAL)
+        self._coefficient = resolve(coefficient, "coefficient", REAL)
+        self._noise = resolve(noise, "noise", REAL)
+        self._order = resolve(order, "order", POSITIVE_INTEGER)
         validate_finite(max_abs_value, name="max_abs_value")
         validate_gt(max_abs_value, 0, name="max_abs_value")
         self._max_abs_value = float(max_abs_value)
@@ -96,7 +98,7 @@ class AutoRegressive(Generator):
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         streams = split(rng, ["order", "value", "noise", "coefficient"])
-        order = sample_int(self._order, streams["order"], name="order", low=1)
+        order = sample_int(self._order, streams["order"], name="order", domain=POSITIVE_INTEGER)
         total = size[1] + order * self._warmup
         full_size = (size[0], total, *size[2:])
         x = torch.empty(full_size, device=get_device(rng))

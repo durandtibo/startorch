@@ -193,7 +193,8 @@ POSITIVE = Domain(finite=True, low=0.0, low_inclusive=False)
 PROBABILITY = Domain(finite=True, low=0.0, high=1.0)
 ```
 
-A law declares the domain of each parameter **once**. The function of `random` uses it on the
+A law declares the domain of each parameter **once**, in `random.DOMAINS`. `Domain` is in
+`utils`, because `random` is below `core`. The function of `random` uses it on the
 sampled values; the generator uses it on constant values at construction. `resolve_parameter`,
 `resolve_probability`, `resolve_int` and most `validate_*` calls of the laws become one
 `resolve(value, name, domain)` (F6). Each law keeps an explicit `__init__`, so that signatures stay
@@ -207,7 +208,7 @@ whose companion matrix has a spectral radius of 1 or more (F10).
 
 ```text
 startorch/
-  core/         Component, Generator, Op, Transformer, Full, rng, domain, recipe
+  core/         Component, Generator, Op, Transformer, Full, rng, resolve, recipe
   random/       one function per law, the truncated sampler
   op/           arithmetic and elementwise ops, matrix ops, Affine, MLP, Lookup
   tensor/       laws and tensor generators without a time axis
@@ -217,7 +218,7 @@ startorch/
   example/      Graph; tabular/, task/, timeseries/ (one sub-package per family of datasets)
   data/         BlockDataset, write_shards
   plot/         matplotlib
-  utils/        device, mask, tensor, validation
+  utils/        device, domain, mask, tensor, validation
 ```
 
 Layers, from the top: `data`, then `example | plot`, `compose`, `sequence`,
@@ -288,7 +289,7 @@ One branch and one pull request per step, stacked. Each step updates its tests a
 | 4    | `refactor/unify-ops`               | `op` package; remove mechanisms, tensor transformers, the two dictionaries, `Combine`.        | F4, F5      | #1151 |
 | 5    | `refactor/unify-combinators`       | `compose` package.                                                                            | F3          | #1152 |
 | 6    | `feat/add-graph-generator`         | `Graph` replaces `Fields` and `DAG`.                                                          | F5          | #1153 |
-| 7    | `refactor/declare-law-domains`     | Section 3.5.                                                                                  | F6          |     |
+| 7    | `refactor/declare-law-domains`     | Section 3.5.                                                                                  | F6          | #1154 |
 | 8    | `refactor/split-example-packages`  | Dataset families.                                                                             | F7          |     |
 | 9    | `docs/update-properties`           | Properties of section 1, guides, README, notebooks.                                           |             |     |
 

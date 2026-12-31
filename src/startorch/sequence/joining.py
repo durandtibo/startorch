@@ -9,9 +9,11 @@ from typing import TYPE_CHECKING
 
 import torch
 
+from startorch.core.domain import resolve
 from startorch.core.generator import Full, Generator, generate_tensor
 from startorch.core.rng import split
-from startorch.tensor.base import resolve_int, sample_int
+from startorch.tensor.base import sample_int
+from startorch.utils.domain import NON_NEGATIVE_INTEGER
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -70,7 +72,7 @@ class Cat(Generator):
             raise ValueError(msg)
         self._generators = tuple(Generator.resolve_tensor(generator) for generator in generators)
         self._changepoints = tuple(
-            resolve_int(point, "changepoints", low=0) for point in changepoints
+            resolve(point, "changepoints", NON_NEGATIVE_INTEGER) for point in changepoints
         )
         constants = [point._value for point in self._changepoints if isinstance(point, Full)]
         if any(start > end for start, end in pairwise(constants)):
@@ -84,7 +86,9 @@ class Cat(Generator):
         ends = []
         start = 0
         for name, changepoint in zip(point_names, self._changepoints, strict=True):
-            value = sample_int(changepoint, streams[name], name="changepoints", low=0)
+            value = sample_int(
+                changepoint, streams[name], name="changepoints", domain=NON_NEGATIVE_INTEGER
+            )
             if not start <= value <= size[1]:
                 msg = (
                     f"A change point has to be in [{start}, {size[1]}], between the previous "

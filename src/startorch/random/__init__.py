@@ -3,6 +3,7 @@ r"""Contain functions to generate tensors filled with random values."""
 from __future__ import annotations
 
 __all__ = [
+    "DOMAINS",
     "asinh_uniform",
     "bernoulli",
     "beta",
@@ -26,6 +27,7 @@ __all__ = [
     "weibull",
 ]
 
+from startorch.random.domains import DOMAINS
 from startorch.random.functions import (
     asinh_uniform,
     bernoulli,

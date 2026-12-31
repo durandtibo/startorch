@@ -7,8 +7,10 @@ from typing import TYPE_CHECKING, ClassVar
 __all__ = ["Exponential"]
 
 
+from startorch.core.domain import resolve
 from startorch.random import exponential
-from startorch.tensor.base import BoundedGenerator, resolve_parameter
+from startorch.random.domains import DOMAINS
+from startorch.tensor.base import BoundedGenerator
 
 if TYPE_CHECKING:
     from startorch.core.generator import Generator
@@ -52,7 +54,7 @@ class Exponential(BoundedGenerator):
         min_value: Generator | dict | float | None = None,
         max_value: Generator | dict | float | None = None,
     ) -> None:
-        self._rate = resolve_parameter(rate, "rate", positive=True)
+        self._rate = resolve(rate, "rate", DOMAINS["exponential"]["rate"])
         super().__init__(
             exponential, {"rate": self._rate}, min_value=min_value, max_value=max_value
         )

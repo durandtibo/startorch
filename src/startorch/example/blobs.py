@@ -17,8 +17,9 @@ from startorch import constants as ct
 from startorch.core.rng import split
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
+from startorch.utils.domain import POSITIVE
 from startorch.utils.tensor import to_data_tensor
-from startorch.utils.validation import validate_all_finite, validate_ndim, validate_positive
+from startorch.utils.validation import validate_all_finite, validate_ndim
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -103,8 +104,7 @@ class BlobsClassification(FlatExampleGenerator):
                 f"vs {self._cluster_std.shape}"
             )
             raise ValueError(msg)
-        validate_positive(self._cluster_std, "cluster_std")
-        validate_all_finite(self._cluster_std, "cluster_std")
+        POSITIVE.check(self._cluster_std, "cluster_std")
 
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None

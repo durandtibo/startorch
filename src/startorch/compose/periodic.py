@@ -9,10 +9,12 @@ from typing import TYPE_CHECKING
 from typing_extensions import override
 
 from startorch import constants as ct
+from startorch.core.domain import resolve
 from startorch.core.generator import Generator
 from startorch.core.rng import split
-from startorch.tensor.base import resolve_int, sample_int
+from startorch.tensor.base import sample_int
 from startorch.utils.data import map_data
+from startorch.utils.domain import POSITIVE_INTEGER
 from startorch.utils.periodic import repeat_to_length
 
 if TYPE_CHECKING:
@@ -64,7 +66,7 @@ class Periodic(Generator):
     def __init__(self, generator: Generator | dict | float, period: Generator | dict | int) -> None:
         super().__init__()
         self._generator = Generator.resolve(generator)
-        self._period = resolve_int(period, "period", low=1)
+        self._period = resolve(period, "period", POSITIVE_INTEGER)
         self.keys = self._generator.keys
         if self.keys is not None and ct.MASK in self.keys:
             msg = f"A batch with a padding mask cannot be repeated (it has the key {ct.MASK!r})"
@@ -73,6 +75,6 @@ class Periodic(Generator):
     @override
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> Data:
         streams = split(rng, ["period", "generator"])
-        period = sample_int(self._period, streams["period"], name="period", low=1)
+        period = sample_int(self._period, streams["period"], name="period", domain=POSITIVE_INTEGER)
         data = self._generator.generate((size[0], period, *size[2:]), rng=streams["generator"])
         return map_data(lambda value: repeat_to_length(value, size[1]), data)

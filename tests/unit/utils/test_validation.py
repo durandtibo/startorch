@@ -10,12 +10,9 @@ from startorch.utils.validation import (
     resolve_dtype,
     validate_all_finite,
     validate_finite_width,
-    validate_integer,
     validate_ndim,
     validate_noise_std,
     validate_ordered,
-    validate_positive,
-    validate_probability,
     validate_same_shape,
     validate_size,
     validate_stationary,
@@ -38,39 +35,6 @@ def test_validate_all_finite_invalid(value: float) -> None:
 
 
 ######################################
-#     Tests for validate_integer     #
-######################################
-
-
-@pytest.mark.parametrize(
-    "value", [torch.tensor([1, 2]), torch.tensor([1.0, -2.0]), torch.tensor([])]
-)
-def test_validate_integer_valid(value: torch.Tensor) -> None:
-    validate_integer(value, "period")
-
-
-def test_validate_integer_low_valid() -> None:
-    validate_integer(torch.tensor([1, 2]), "period", low=1)
-
-
-@pytest.mark.parametrize("value", [torch.tensor([0, 2]), torch.tensor([0.0])])
-def test_validate_integer_low_invalid(value: torch.Tensor) -> None:
-    with pytest.raises(ValueError, match=r"`period` values have to be greater or equal to 1"):
-        validate_integer(value, "period", low=1)
-
-
-def test_validate_integer_fraction() -> None:
-    with pytest.raises(ValueError, match=r"`period` values have to be integers"):
-        validate_integer(torch.tensor([2.7]), "period")
-
-
-@pytest.mark.parametrize("value", [math.nan, math.inf])
-def test_validate_integer_not_finite(value: float) -> None:
-    with pytest.raises(ValueError, match=r"`period` values have to be finite"):
-        validate_integer(torch.tensor([value]), "period")
-
-
-######################################
 #     Tests for validate_ordered     #
 ######################################
 
@@ -88,27 +52,6 @@ def test_validate_ordered_invalid() -> None:
 def test_validate_ordered_nan(low: float, high: float) -> None:
     with pytest.raises(ValueError, match=r"values cannot be nan"):
         validate_ordered(torch.tensor([low]), torch.tensor([high]), "low", "high")
-
-
-#######################################
-#     Tests for validate_positive     #
-#######################################
-
-
-@pytest.mark.parametrize("value", [torch.tensor([1.0, 2.0]), torch.tensor([]), torch.tensor(1)])
-def test_validate_positive_valid(value: torch.Tensor) -> None:
-    validate_positive(value, name="scale")
-
-
-@pytest.mark.parametrize("value", [0.0, -1.0])
-def test_validate_positive_invalid(value: float) -> None:
-    with pytest.raises(ValueError, match=r"All the `scale` values have to be greater than 0"):
-        validate_positive(torch.tensor([1.0, value]), name="scale")
-
-
-def test_validate_positive_nan() -> None:
-    with pytest.raises(ValueError, match=r"have to be greater than 0"):
-        validate_positive(torch.tensor([math.nan]), "std")
 
 
 #########################################
@@ -251,22 +194,6 @@ def test_validate_finite_width(low: float | list, high: float | list) -> None:
 def test_validate_finite_width_incorrect(low: float | list, high: float | list) -> None:
     with pytest.raises(ValueError, match=r"All the `high - low` values have to be finite"):
         validate_finite_width(torch.tensor(low), torch.tensor(high), "low", "high")
-
-
-##########################################
-#     Tests for validate_probability     #
-##########################################
-
-
-@pytest.mark.parametrize("value", [[], [0.0], [0.5, 1.0]])
-def test_validate_probability_valid(value: list[float]) -> None:
-    validate_probability(torch.tensor(value), "prob")
-
-
-@pytest.mark.parametrize("value", [-0.1, 1.1, math.nan, math.inf])
-def test_validate_probability_invalid(value: float) -> None:
-    with pytest.raises(ValueError, match=r"All the `prob` values have to be in \[0, 1\]"):
-        validate_probability(torch.tensor([0.5, value]), "prob")
 
 
 #########################################

@@ -6,9 +6,11 @@ __all__ = ["Poisson"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.domain import resolve
 from startorch.core.generator import Generator
 from startorch.random import poisson
-from startorch.tensor.base import resolve_parameter, sample_parameters
+from startorch.random.domains import DOMAINS
+from startorch.tensor.base import sample_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -44,7 +46,7 @@ class Poisson(Generator):
 
     def __init__(self, rate: Generator | dict | float = 1.0) -> None:
         super().__init__()
-        self._rate = resolve_parameter(rate, "rate", positive=True)
+        self._rate = resolve(rate, "rate", DOMAINS["poisson"]["rate"])
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         (rate,), rng = sample_parameters(size, rng, rate=self._rate)

@@ -6,12 +6,11 @@ __all__ = ["Bernoulli", "Binomial", "NegativeBinomial"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.domain import resolve
 from startorch.core.generator import Generator
 from startorch.random import bernoulli, binomial, negative_binomial
+from startorch.random.domains import DOMAINS
 from startorch.tensor.base import (
-    resolve_int,
-    resolve_parameter,
-    resolve_probability,
     sample_parameters,
 )
 
@@ -51,7 +50,7 @@ class Bernoulli(Generator):
 
     def __init__(self, prob: Generator | dict | float = 0.5) -> None:
         super().__init__()
-        self._prob = resolve_probability(prob, "prob")
+        self._prob = resolve(prob, "prob", DOMAINS["bernoulli"]["prob"])
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         (prob,), rng = sample_parameters(size, rng, prob=self._prob)
@@ -96,8 +95,8 @@ class Binomial(Generator):
         prob: Generator | dict | float = 0.5,
     ) -> None:
         super().__init__()
-        self._num_trials = resolve_int(num_trials, "num_trials", low=0)
-        self._prob = resolve_probability(prob, "prob")
+        self._num_trials = resolve(num_trials, "num_trials", DOMAINS["binomial"]["num_trials"])
+        self._prob = resolve(prob, "prob", DOMAINS["binomial"]["prob"])
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         (num_trials, prob), rng = sample_parameters(
@@ -147,8 +146,10 @@ class NegativeBinomial(Generator):
         prob: Generator | dict | float = 0.5,
     ) -> None:
         super().__init__()
-        self._num_successes = resolve_parameter(num_successes, "num_successes", positive=True)
-        self._prob = resolve_probability(prob, "prob", positive=True)
+        self._num_successes = resolve(
+            num_successes, "num_successes", DOMAINS["negative_binomial"]["num_successes"]
+        )
+        self._prob = resolve(prob, "prob", DOMAINS["negative_binomial"]["prob"])
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         (num_successes, prob), rng = sample_parameters(

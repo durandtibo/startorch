@@ -8,9 +8,11 @@ from typing import TYPE_CHECKING
 
 from typing_extensions import override
 
+from startorch.core.domain import resolve
 from startorch.core.generator import Generator
 from startorch.core.rng import split
-from startorch.tensor.base import resolve_int, sample_int
+from startorch.tensor.base import sample_int
+from startorch.utils.domain import NON_NEGATIVE_INTEGER
 
 if TYPE_CHECKING:
     import torch
@@ -54,11 +56,13 @@ class VariableLength(Generator):
     ) -> None:
         super().__init__()
         self._generator = Generator.resolve(generator)
-        self._seq_len = resolve_int(seq_len, "seq_len", low=0)
+        self._seq_len = resolve(seq_len, "seq_len", NON_NEGATIVE_INTEGER)
         self.keys = self._generator.keys
 
     @override
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> Data:
         streams = split(rng, ["seq_len", "generator"])
-        seq_len = sample_int(self._seq_len, streams["seq_len"], name="seq_len", low=0)
+        seq_len = sample_int(
+            self._seq_len, streams["seq_len"], name="seq_len", domain=NON_NEGATIVE_INTEGER
+        )
         return self._generator.generate((*size, seq_len), rng=streams["generator"])

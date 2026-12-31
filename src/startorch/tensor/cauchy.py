@@ -7,8 +7,10 @@ from typing import TYPE_CHECKING, ClassVar
 __all__ = ["Cauchy", "HalfCauchy"]
 
 
+from startorch.core.domain import resolve
 from startorch.random import cauchy, half_cauchy
-from startorch.tensor.base import BoundedGenerator, resolve_parameter
+from startorch.random.domains import DOMAINS
+from startorch.tensor.base import BoundedGenerator
 
 if TYPE_CHECKING:
     from startorch.core.generator import Generator
@@ -54,8 +56,8 @@ class Cauchy(BoundedGenerator):
         min_value: Generator | dict | float | None = None,
         max_value: Generator | dict | float | None = None,
     ) -> None:
-        self._loc = resolve_parameter(loc, "loc")
-        self._scale = resolve_parameter(scale, "scale", positive=True)
+        self._loc = resolve(loc, "loc", DOMAINS["cauchy"]["loc"])
+        self._scale = resolve(scale, "scale", DOMAINS["cauchy"]["scale"])
         super().__init__(
             cauchy,
             {"loc": self._loc, "scale": self._scale},
@@ -102,7 +104,7 @@ class HalfCauchy(BoundedGenerator):
         min_value: Generator | dict | float | None = None,
         max_value: Generator | dict | float | None = None,
     ) -> None:
-        self._scale = resolve_parameter(scale, "scale", positive=True)
+        self._scale = resolve(scale, "scale", DOMAINS["half_cauchy"]["scale"])
         super().__init__(
             half_cauchy, {"scale": self._scale}, min_value=min_value, max_value=max_value
         )

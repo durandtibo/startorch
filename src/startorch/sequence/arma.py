@@ -9,8 +9,9 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_finite, validate_ge, validate_int
 
+from startorch.core.domain import resolve
 from startorch.core.generator import Generator, generate_tensor
-from startorch.tensor.base import resolve_parameter
+from startorch.utils.domain import REAL
 from startorch.utils.validation import validate_stationary
 
 if TYPE_CHECKING:
@@ -80,8 +81,8 @@ class Arma(Generator):
         self._ma = _validate_coefficients(ma, "ma")
         if self._ar:
             validate_stationary(_make_companion_matrix(self._ar), "ar")
-        self._noise = resolve_parameter(
-            {"_target_": "startorch.tensor.Normal"} if noise is None else noise, "noise"
+        self._noise = resolve(
+            {"_target_": "startorch.tensor.Normal"} if noise is None else noise, "noise", REAL
         )
         validate_int(warmup, name="warmup")
         validate_ge(warmup, 0, name="warmup")

@@ -7,8 +7,10 @@ from typing import TYPE_CHECKING, ClassVar
 __all__ = ["Weibull"]
 
 
+from startorch.core.domain import resolve
 from startorch.random import weibull
-from startorch.tensor.base import BoundedGenerator, resolve_parameter
+from startorch.random.domains import DOMAINS
+from startorch.tensor.base import BoundedGenerator
 
 if TYPE_CHECKING:
     from startorch.core.generator import Generator
@@ -56,8 +58,10 @@ class Weibull(BoundedGenerator):
         min_value: Generator | dict | float | None = None,
         max_value: Generator | dict | float | None = None,
     ) -> None:
-        self._concentration = resolve_parameter(concentration, "concentration", positive=True)
-        self._scale = resolve_parameter(scale, "scale", positive=True)
+        self._concentration = resolve(
+            concentration, "concentration", DOMAINS["weibull"]["concentration"]
+        )
+        self._scale = resolve(scale, "scale", DOMAINS["weibull"]["scale"])
         super().__init__(
             weibull,
             {"concentration": self._concentration, "scale": self._scale},

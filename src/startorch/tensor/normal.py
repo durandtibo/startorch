@@ -7,8 +7,10 @@ from typing import TYPE_CHECKING, ClassVar
 __all__ = ["HalfNormal", "LogNormal", "Normal"]
 
 
+from startorch.core.domain import resolve
 from startorch.random import half_normal, log_normal, normal
-from startorch.tensor.base import BoundedGenerator, resolve_parameter
+from startorch.random.domains import DOMAINS
+from startorch.tensor.base import BoundedGenerator
 
 if TYPE_CHECKING:
     from startorch.core.generator import Generator
@@ -53,8 +55,8 @@ class Normal(BoundedGenerator):
         min_value: Generator | dict | float | None = None,
         max_value: Generator | dict | float | None = None,
     ) -> None:
-        self._mean = resolve_parameter(mean, "mean")
-        self._std = resolve_parameter(std, "std", positive=True)
+        self._mean = resolve(mean, "mean", DOMAINS["normal"]["mean"])
+        self._std = resolve(std, "std", DOMAINS["normal"]["std"])
         super().__init__(
             normal, {"mean": self._mean, "std": self._std}, min_value=min_value, max_value=max_value
         )
@@ -98,7 +100,7 @@ class HalfNormal(BoundedGenerator):
         min_value: Generator | dict | float | None = None,
         max_value: Generator | dict | float | None = None,
     ) -> None:
-        self._std = resolve_parameter(std, "std", positive=True)
+        self._std = resolve(std, "std", DOMAINS["half_normal"]["std"])
         super().__init__(half_normal, {"std": self._std}, min_value=min_value, max_value=max_value)
 
 
@@ -144,8 +146,8 @@ class LogNormal(BoundedGenerator):
         min_value: Generator | dict | float | None = None,
         max_value: Generator | dict | float | None = None,
     ) -> None:
-        self._mean = resolve_parameter(mean, "mean")
-        self._std = resolve_parameter(std, "std", positive=True)
+        self._mean = resolve(mean, "mean", DOMAINS["log_normal"]["mean"])
+        self._std = resolve(std, "std", DOMAINS["log_normal"]["std"])
         super().__init__(
             log_normal,
             {"mean": self._mean, "std": self._std},
