@@ -21,7 +21,7 @@ def test_generate_like() -> None:
 
 def test_generate_like_rng() -> None:
     values = _generate_like(Uniform(), torch.zeros(4), make_torch_generator(1))
-    assert objects_are_equal(values, torch.rand(4, generator=make_torch_generator(1)))
+    assert objects_are_equal(values, Uniform().generate((4,), rng=make_torch_generator(1)))
 
 
 ###################################
@@ -94,9 +94,8 @@ def test_drift_transform_accumulates_over_time_only() -> None:
 
 def test_drift_transform_random_increments() -> None:
     out = Drift("x", Uniform()).transform({"x": torch.zeros(2, 4)}, rng=make_torch_generator(1))
-    assert objects_are_equal(
-        out["x"], torch.rand(2, 4, generator=make_torch_generator(1)).cumsum(1)
-    )
+    values = Uniform().generate((2, 4), rng=make_torch_generator(1))
+    assert objects_are_equal(out["x"], values.cumsum(1))
 
 
 @pytest.mark.parametrize("shape", [(0, 3), (2, 0)])

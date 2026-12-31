@@ -36,6 +36,7 @@ from coola.validation import (
 from typing_extensions import override
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.transformer.example.base import ExampleTransformer
 from startorch.utils.keys import add_item, validate_keys
 
@@ -410,9 +411,10 @@ class Outliers(_Corruption):
         self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
     ) -> tuple[torch.Tensor, torch.Tensor]:
         _validate_floating(value, self._key)
-        mask = _sample_uniform(value.shape, value, rng) < self._rate
-        magnitude = self._scale * (1.0 + _sample_uniform(value.shape, value, rng))
-        negative = _sample_uniform(value.shape, value, rng) < 0.5
+        streams = split(rng, ["mask", "magnitude", "sign"])
+        mask = _sample_uniform(value.shape, value, streams["mask"]) < self._rate
+        magnitude = self._scale * (1.0 + _sample_uniform(value.shape, value, streams["magnitude"]))
+        negative = _sample_uniform(value.shape, value, streams["sign"]) < 0.5
         error = torch.where(negative, -magnitude, magnitude).to(value.dtype)
         return torch.where(mask, value + error, value), mask
 
@@ -492,8 +494,9 @@ class LabelNoise(_Corruption):
         if torch.any((checked < 0) | (checked >= self._num_classes)):
             msg = f"The values of {self._key!r} have to be in [0, {self._num_classes})"
             raise ValueError(msg)
-        mask = _sample_uniform(value.shape, value, rng) < self._rate
-        uniform = _sample_uniform(value.shape, value, rng)
+        streams = split(rng, ["mask", "shift"])
+        mask = _sample_uniform(value.shape, value, streams["mask"]) < self._rate
+        uniform = _sample_uniform(value.shape, value, streams["shift"])
         # a shift in [1, num_classes) never gives back the clean label
         shift = (uniform * (self._num_classes - 1)).long() + 1
         noisy = torch.where(mask, (labels + shift) % self._num_classes, labels)

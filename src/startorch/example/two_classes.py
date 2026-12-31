@@ -18,6 +18,7 @@ from coola.validation import (
 )
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.tensor import add_gaussian_noise, shuffle_batch
@@ -59,7 +60,10 @@ class _TwoCurvesClassification(FlatExampleGenerator, ABC):
         num_first = math.ceil(num_examples * self._ratio)
         num_second = num_examples - num_first
         first, second = self._make_curves(num_first, num_second, device=device)
-        features = add_gaussian_noise(torch.cat([first, second], dim=0), self._noise_std, rng=rng)
+        streams = split(rng, ["noise", "shuffle"])
+        features = add_gaussian_noise(
+            torch.cat([first, second], dim=0), self._noise_std, rng=streams["noise"]
+        )
         targets = torch.cat(
             [
                 torch.zeros(num_first, dtype=torch.long, device=device),
@@ -69,7 +73,7 @@ class _TwoCurvesClassification(FlatExampleGenerator, ABC):
         )
         batch = {ct.TARGET: targets, ct.FEATURE: features}
         if self._shuffle:
-            batch = shuffle_batch(batch, rng=rng)
+            batch = shuffle_batch(batch, rng=streams["shuffle"])
         return batch
 
     @abstractmethod

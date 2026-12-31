@@ -17,6 +17,7 @@ from batchtensor.nested import (
 )
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 
 if TYPE_CHECKING:
@@ -79,7 +80,11 @@ class Merge(ExampleGenerator):
         *,
         rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
-        batches = [generator.generate(size, rng=rng) for generator in self._generators]
+        streams = split(rng, [str(i) for i in range(len(self._generators))])
+        batches = [
+            generator.generate(size, rng=streams[str(i)])
+            for i, generator in enumerate(self._generators)
+        ]
         data = _merge_by_time(batches, time_key=self._time_key)
         return slice_along_seq(data, stop=size[1])
 

@@ -12,6 +12,7 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 from startorch.utils.device import get_device
 
@@ -100,10 +101,14 @@ class NGram(ExampleGenerator):
         batch_size, seq_len = size
         device = get_device(rng)
         cdf = self._cdf.to(device)
+        streams = split(rng, ["context", "tokens"])
         context = torch.randint(
-            self._num_tokens**self._order, (batch_size,), generator=rng, device=device
+            self._num_tokens**self._order,
+            (batch_size,),
+            generator=streams["context"],
+            device=device,
         )
-        uniform = torch.rand(batch_size, seq_len + 1, generator=rng, device=device)
+        uniform = torch.rand(batch_size, seq_len + 1, generator=streams["tokens"], device=device)
         tokens = torch.zeros_like(uniform, dtype=torch.long)
         num_contexts = cdf.shape[0]
         for t in range(seq_len + 1):

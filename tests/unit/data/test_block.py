@@ -8,24 +8,8 @@ from coola.equality import objects_are_equal
 
 from startorch.base import Configurable
 from startorch.data import BlockDataset
-from startorch.data.block import _derive_seed
 from startorch.example import Fields, SwissRoll
 from startorch.tensor import Normal
-
-##################################
-#     Tests for _derive_seed     #
-##################################
-
-
-def test_derive_seed() -> None:
-    # the first 8 bytes of the SHA-256 of "1:2", shifted by one bit
-    assert _derive_seed(1, 2) == 3719260088301377541
-
-
-@pytest.mark.parametrize(("seed", "block_index"), [(1, 3), (2, 2)])
-def test_derive_seed_different(seed: int, block_index: int) -> None:
-    assert _derive_seed(seed, block_index) != _derive_seed(1, 2)
-
 
 ##################################
 #     Tests for BlockDataset     #

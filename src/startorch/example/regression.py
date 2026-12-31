@@ -13,6 +13,7 @@ import torch
 from coola.random import make_torch_generator
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.number import to_python_number
@@ -51,19 +52,19 @@ class LinearRegression(FlatExampleGenerator):
     >>> generator = make_uniform_linear_regression()
     >>> generator
     LinearRegression(
-      (weights): tensor([ 0.0000, 67.6504,  0.0000, 34.1394, 47.7842,  0.0000,  0.0000,  0.0000,
+      (weights): tensor([ 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 2.5129,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 19.7445,  0.0000,  0.0000,
+                 0.0000,  0.0000,  2.4273,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 1.0994,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000, 63.9648, 22.3327,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000, 84.8212,  0.0000,  0.0000, 84.8734, 52.0514,  0.0000,
+                 1.9533,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
                  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
                  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000, 95.9403,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000, 76.6880,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000, 60.6571,  0.0000,  0.0000, 48.6718,  0.0000,  0.0000,  0.0000,
-                 0.0000, 31.0088,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 11.3059,
-                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000, 49.4926,  0.0000])
+                 0.0000,  0.0000,  0.0000,  0.0000])
       (bias): 0.0
       (noise_std): 0.0
     )
@@ -95,11 +96,14 @@ class LinearRegression(FlatExampleGenerator):
     ) -> dict[str, torch.Tensor]:
         device = get_device(rng)
         feature_size = self._weights.shape[0]
-        features = torch.randn(num_examples, feature_size, generator=rng, device=device)
+        streams = split(rng, ["features", "noise"])
+        features = torch.randn(
+            num_examples, feature_size, generator=streams["features"], device=device
+        )
         weights = self._weights.to(device=device, dtype=features.dtype)
         targets = torch.mm(features, weights.view(feature_size, 1)) + self._bias
         targets = targets.flatten()
-        targets = add_gaussian_noise(targets, self._noise_std, rng=rng)
+        targets = add_gaussian_noise(targets, self._noise_std, rng=streams["noise"])
         return {ct.TARGET: targets, ct.FEATURE: features}
 
 
@@ -196,9 +200,10 @@ def _get_uniform_weights(
     ```
     """
     device = get_device(rng)
+    streams = split(rng, ["weights", "permutation"])
     weights = torch.zeros(feature_size, device=device)
     weights[:informative_feature_size] = 100 * torch.rand(
-        informative_feature_size, generator=rng, device=device
+        informative_feature_size, generator=streams["weights"], device=device
     )
-    permutation = torch.randperm(feature_size, generator=rng, device=device)
+    permutation = torch.randperm(feature_size, generator=streams["permutation"], device=device)
     return weights[permutation]

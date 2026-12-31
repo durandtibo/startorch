@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from coola.validation import validate_finite, validate_ge, validate_isinstance
 
+from startorch.core.rng import split
 from startorch.utils.device import get_device
 from startorch.utils.tensor import add_gaussian_noise
 
@@ -79,6 +80,7 @@ class SwissRoll(FlatExampleGenerator):
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
         device = get_device(rng)
+        streams = split(rng, ["corner", "position", "height", "noise"])
         if self._hole:
             corners = torch.tensor(
                 [
@@ -90,25 +92,25 @@ class SwissRoll(FlatExampleGenerator):
                 device=device,
             )
             corner_index = torch.randint(
-                len(corners), (num_examples,), generator=rng, device=device
+                len(corners), (num_examples,), generator=streams["corner"], device=device
             )
-            parameters = torch.rand(num_examples, 2, generator=rng, device=device) * torch.tensor(
-                [[math.pi, 7.0]], device=device
-            )
+            parameters = torch.rand(
+                num_examples, 2, generator=streams["position"], device=device
+            ) * torch.tensor([[math.pi, 7.0]], device=device)
             values = corners[corner_index] + parameters
             targets, y = values[:, 0:1], values[:, 1:2]
         else:
             targets = (
-                torch.rand(num_examples, 1, generator=rng, device=device)
+                torch.rand(num_examples, 1, generator=streams["position"], device=device)
                 .mul(2.0)
                 .add(1.0)
                 .mul((1.5 if self._spin is None else self._spin) * math.pi)
             )
-            y = torch.rand(num_examples, 1, generator=rng, device=device).mul(21.0)
+            y = torch.rand(num_examples, 1, generator=streams["height"], device=device).mul(21.0)
 
         x = targets.cos().mul(targets)
         z = targets.sin().mul(targets)
 
         features = torch.cat((x, y, z), dim=1)
-        features = add_gaussian_noise(features, self._noise_std, rng=rng)
+        features = add_gaussian_noise(features, self._noise_std, rng=streams["noise"])
         return {ct.TARGET: targets.flatten(), ct.FEATURE: features}

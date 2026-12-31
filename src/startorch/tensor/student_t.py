@@ -7,7 +7,7 @@ __all__ = ["StudentT"]
 from typing import TYPE_CHECKING
 
 from startorch.random import student_t
-from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_float
+from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -59,7 +59,7 @@ class StudentT(TensorGenerator):
         self._scale = resolve_parameter(scale, "scale", positive=True)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        df = sample_float(self._df, size, rng)
-        loc = sample_float(self._loc, size, rng)
-        scale = sample_float(self._scale, size, rng)
+        (df, loc, scale), rng = sample_parameters(
+            size, rng, df=self._df, loc=self._loc, scale=self._scale
+        )
         return student_t(df, loc, scale, rng=rng)

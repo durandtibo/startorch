@@ -13,6 +13,7 @@ import torch
 from coola.validation import validate_isinstance, validate_not_empty
 
 from startorch.base import Configurable
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 from startorch.mechanism.base import Mechanism
 from startorch.tensor.base import TensorGenerator
@@ -81,7 +82,7 @@ class Node(Configurable):
             values: The values of the parents, by name. Each one has
                 the shape ``(*size, d)``.
             rng: An optional random number generator. The mechanism
-                draws first, then the noise.
+                and the noise have their own random streams.
 
         Returns:
             The value of the node, of shape ``(*size, out_size)``.
@@ -105,13 +106,14 @@ class Node(Configurable):
         ```
         """
         inputs = torch.cat([values[parent] for parent in self._parents], dim=-1)
-        output = self._mechanism.apply(inputs, rng=rng)
+        streams = split(rng, ["mechanism", "noise"])
+        output = self._mechanism.apply(inputs, rng=streams["mechanism"])
         if self._noise is None:
             return output
         if not output.is_floating_point():
             msg = f"Noise cannot be added to an output of data type {output.dtype}"
             raise TypeError(msg)
-        noise = self._noise.generate(output.shape, rng=rng)
+        noise = self._noise.generate(output.shape, rng=streams["noise"])
         return output + noise.to(device=output.device, dtype=output.dtype)
 
 
@@ -170,10 +172,11 @@ class DAG(ExampleGenerator):
         self._nodes = {name: resolved[name] for name in _sort_nodes(resolved)}
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
+        streams = split(rng, list(self._nodes))
         data = {}
         for name, node in self._nodes.items():
             if isinstance(node, TensorGenerator):
-                data[name] = node.generate(size, rng=rng)
+                data[name] = node.generate(size, rng=streams[name])
                 continue
             for parent in node.parents:
                 shape = data[parent].shape
@@ -183,7 +186,7 @@ class DAG(ExampleGenerator):
                         f"(*{size}, d) (received {tuple(shape)})"
                     )
                     raise ValueError(msg)
-            data[name] = node.compute(data, rng=rng)
+            data[name] = node.compute(data, rng=streams[name])
         return data
 
 

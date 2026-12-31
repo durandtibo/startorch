@@ -9,6 +9,7 @@ import math
 import torch
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.tensor import add_gaussian_noise
@@ -53,8 +54,11 @@ class SCurve(FlatExampleGenerator):
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        uniform = torch.rand(num_examples, 2, generator=rng, device=get_device(rng))
+        streams = split(rng, ["positions", "noise"])
+        uniform = torch.rand(
+            num_examples, 2, generator=streams["positions"], device=get_device(rng)
+        )
         t = 3.0 * math.pi * (uniform[:, 0] - 0.5)
         features = torch.stack([t.sin(), 2.0 * uniform[:, 1], t.sign() * (t.cos() - 1.0)], dim=1)
-        features = add_gaussian_noise(features, self._noise_std, rng=rng)
+        features = add_gaussian_noise(features, self._noise_std, rng=streams["noise"])
         return {ct.TARGET: t, ct.FEATURE: features}

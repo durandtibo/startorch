@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from coola.random import make_torch_generator
 
-from startorch.utils.recipe import _sample_value, sample_recipe
+from startorch.core.recipe import _sample_value, _split_containers, sample_recipe
 
 
 def sample_many(spec: dict[str, Any]) -> list[Any]:
@@ -44,6 +44,19 @@ def test_sample_recipe_order_of_keys_does_not_matter() -> None:
     assert sample_recipe(template, rng=make_torch_generator(1)) == sample_recipe(
         dict(reversed(template.items())), rng=make_torch_generator(1)
     )
+
+
+def test_sample_recipe_added_key() -> None:
+    spec = {"_sample_": "uniform", "low": 0.0, "high": 1.0}
+    first = sample_recipe({"b": spec}, rng=make_torch_generator(1))
+    second = sample_recipe({"a": spec, "b": spec}, rng=make_torch_generator(1))
+    assert first["b"] == second["b"]
+
+
+def test_sample_recipe_items_are_independent() -> None:
+    spec = {"_sample_": "uniform", "low": 0.0, "high": 1.0}
+    first, second = sample_recipe([spec, spec], rng=make_torch_generator(1))
+    assert first != second
 
 
 ###################################
@@ -132,3 +145,13 @@ def test_sample_value_choice_empty() -> None:
 def test_sample_value_uniform_range_overflow() -> None:
     with pytest.raises(ValueError, match=r"high - low must be finite"):
         sample_recipe({"_sample_": "uniform", "low": -1e308, "high": 1e308})
+
+
+#######################################
+#     Tests for _split_containers     #
+#######################################
+
+
+def test_split_containers_only_containers() -> None:
+    children = {"a": {}, "b": [], "c": (), "d": 1, "e": "x"}
+    assert list(_split_containers(make_torch_generator(1), children)) == ["a", "b", "c"]

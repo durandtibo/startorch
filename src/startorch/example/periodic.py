@@ -7,6 +7,7 @@ __all__ = ["Periodic"]
 from typing import TYPE_CHECKING, ClassVar
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 from startorch.tensor.base import TensorGenerator, resolve_int, sample_int
 from startorch.utils.periodic import repeat_to_length
@@ -67,8 +68,9 @@ class Periodic(ExampleGenerator):
         *,
         rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
-        period = sample_int(self._period, rng, name="period", low=1)
-        data = self._generator.generate((size[0], period, *size[2:]), rng=rng)
+        streams = split(rng, ["period", "generator"])
+        period = sample_int(self._period, streams["period"], name="period", low=1)
+        data = self._generator.generate((size[0], period, *size[2:]), rng=streams["generator"])
         if ct.MASK in data:
             msg = f"A batch with a padding mask cannot be repeated (it has the key {ct.MASK!r})"
             raise ValueError(msg)

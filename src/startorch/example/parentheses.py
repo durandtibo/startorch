@@ -11,6 +11,7 @@ import torch
 from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.mask import make_mask
@@ -86,16 +87,19 @@ class Parentheses(ExampleGenerator):
             msg = f"`seq_len` has to be at least {required} (received {seq_len})"
             raise ValueError(msg)
         device = get_device(rng)
+        streams = split(rng, ["lengths", "brackets", "types"])
         if self._min_pairs is None:
             pairs = torch.full((batch_size,), max_pairs, device=device)
         else:
             pairs = torch.randint(
-                min_pairs, max_pairs + 1, (batch_size,), generator=rng, device=device
+                min_pairs, max_pairs + 1, (batch_size,), generator=streams["lengths"], device=device
             )
-        keys = torch.rand(batch_size, 2 * max_pairs + 1, generator=rng, device=device)
+        keys = torch.rand(
+            batch_size, 2 * max_pairs + 1, generator=streams["brackets"], device=device
+        )
         brackets = _make_brackets(keys, pairs)
         types = torch.randint(
-            self._num_types, (batch_size, 2 * max_pairs), generator=rng, device=device
+            self._num_types, (batch_size, 2 * max_pairs), generator=streams["types"], device=device
         )
         data = _make_dyck_tokens(brackets, types, self._num_types, seq_len)
         if self._min_pairs is not None:

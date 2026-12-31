@@ -11,6 +11,7 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
 
@@ -86,10 +87,17 @@ class Ranking(FlatExampleGenerator):
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
         device = get_device(rng)
+        streams = split(rng, ["features", "noise"])
         features = torch.randn(
-            num_examples, self._num_items, self._feature_size, generator=rng, device=device
+            num_examples,
+            self._num_items,
+            self._feature_size,
+            generator=streams["features"],
+            device=device,
         )
-        noise = torch.randn(num_examples, self._num_items, generator=rng, device=device)
+        noise = torch.randn(
+            num_examples, self._num_items, generator=streams["noise"], device=device
+        )
         score = features @ self._weights.to(features) + self._noise_std * noise
         # the probability of a lower score
         rank = torch.special.ndtr(score / math.hypot(1.0, self._noise_std))

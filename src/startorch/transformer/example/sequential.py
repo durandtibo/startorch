@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from coola.validation import validate_not_empty
 
+from startorch.core.rng import split
 from startorch.transformer.example.base import ExampleTransformer
 
 if TYPE_CHECKING:
@@ -51,6 +52,7 @@ class Sequential(ExampleTransformer):
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:
-        for transformer in self._transformers:
-            data = transformer.transform(data, rng=rng)
+        streams = split(rng, [str(i) for i in range(len(self._transformers))])
+        for i, transformer in enumerate(self._transformers):
+            data = transformer.transform(data, rng=streams[str(i)])
         return data

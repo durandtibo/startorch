@@ -8,6 +8,7 @@ __all__ = ["AsinhUniform", "Integer", "LogUniform", "Uniform"]
 
 import torch
 
+from startorch.core.rng import split
 from startorch.random import asinh_uniform, log_uniform, uniform
 from startorch.tensor.base import (
     Full,
@@ -15,6 +16,7 @@ from startorch.tensor.base import (
     resolve_bounds,
     resolve_parameter,
     sample_float,
+    sample_parameters,
 )
 from startorch.utils.device import get_device
 from startorch.utils.validation import validate_finite_width, validate_integer
@@ -29,8 +31,8 @@ class _UniformFamilyGenerator(TensorGenerator):
     r"""Define the base class of the generators of values sampled between
     two bounds.
 
-    The bounds are sampled first, ``low`` then ``high``, then the values
-    of the law.
+    The bounds and the values of the law are drawn from separate random
+    streams (``sample_parameters``).
 
     Args:
         law: The function that samples the law. It takes ``low``,
@@ -57,8 +59,7 @@ class _UniformFamilyGenerator(TensorGenerator):
         self._high = high
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        low = sample_float(self._low, size, rng)
-        high = sample_float(self._high, size, rng)
+        (low, high), rng = sample_parameters(size, rng, low=self._low, high=self._high)
         return self._law(low, high, rng=rng)
 
 
@@ -228,11 +229,14 @@ class Integer(TensorGenerator):
                 _validate_integer_range(self._low.generate((1,)), self._high.generate((1,)))
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        low = self._low.generate(size, rng=rng)
-        high = self._high.generate(size, rng=rng)
+        streams = split(rng, ["low", "high", "values"])
+        low = self._low.generate(size, rng=streams["low"])
+        high = self._high.generate(size, rng=streams["high"])
         _validate_integer_range(low, high)
         low, high = low.long(), high.long()
-        values = torch.rand(size, generator=rng, dtype=torch.float64, device=get_device(rng))
+        values = torch.rand(
+            size, generator=streams["values"], dtype=torch.float64, device=get_device(rng)
+        )
         return low + values.mul(high - low).long()
 
 

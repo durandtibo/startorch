@@ -8,6 +8,7 @@ __all__ = ["Choice"]
 
 from typing import TYPE_CHECKING, ClassVar
 
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 from startorch.utils.mixture import combine_rows, sample_rows, to_probabilities
 from startorch.utils.tensor import to_data_tensor
@@ -76,10 +77,11 @@ class Choice(ExampleGenerator):
         *,
         rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
-        rows = sample_rows(self._probabilities, size[0], rng=rng)
+        streams = split(rng, ["index", *(str(i) for i in range(len(self._generators)))])
+        rows = sample_rows(self._probabilities, size[0], rng=streams["index"])
         pieces = [
-            generator.generate((index.numel(), *size[1:]), rng=rng)
-            for generator, index in zip(self._generators, rows, strict=True)
+            generator.generate((index.numel(), *size[1:]), rng=streams[str(i)])
+            for i, (generator, index) in enumerate(zip(self._generators, rows, strict=True))
         ]
         keys = pieces[0].keys()
         if any(piece.keys() != keys for piece in pieces):

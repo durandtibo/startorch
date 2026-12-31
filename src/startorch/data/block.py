@@ -4,7 +4,6 @@ from __future__ import annotations
 
 __all__ = ["BlockDataset"]
 
-import hashlib
 import operator
 from typing import TYPE_CHECKING, Any
 
@@ -14,6 +13,7 @@ from torch.utils.data import Dataset
 
 from startorch import constants as ct
 from startorch.base import Configurable
+from startorch.core.rng import derive_seed
 from startorch.example.base import ExampleGenerator
 from startorch.utils.validation import validate_size
 
@@ -147,20 +147,5 @@ class BlockDataset(Configurable, Dataset):
         """
         validate_int(block_index, name="block_index")
         validate_ge(block_index, 0, name="block_index")
-        rng = make_torch_generator(_derive_seed(self._seed, int(block_index)))
+        rng = make_torch_generator(derive_seed(self._seed, int(block_index)))
         return self._generator.generate((self._block_size, *self._example_size), rng=rng)
-
-
-def _derive_seed(seed: int, block_index: int) -> int:
-    r"""Derive the seed of a block from the seed of a dataset.
-
-    Args:
-        seed: The seed of the dataset.
-        block_index: The index of the block.
-
-    Returns:
-        A seed in ``[0, 2**63)``, which is the same on all the
-            platforms.
-    """
-    digest = hashlib.sha256(f"{seed}:{block_index}".encode()).digest()
-    return int.from_bytes(digest[:8], "big") >> 1

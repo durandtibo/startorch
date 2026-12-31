@@ -10,6 +10,7 @@ import torch
 from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 from startorch.utils.device import get_device
 
@@ -76,16 +77,24 @@ class KeyValueRecall(ExampleGenerator):
         batch_size = size[0]
         device = get_device(rng)
         # the first positions of a random order are distinct keys
-        order = torch.rand(batch_size, self._num_keys, generator=rng, device=device).argsort(dim=1)
+        streams = split(rng, ["keys", "values", "query"])
+        order = torch.rand(
+            batch_size, self._num_keys, generator=streams["keys"], device=device
+        ).argsort(dim=1)
         keys = order[:, : self._num_pairs] + 1
         values = (
             torch.randint(
-                self._num_values, (batch_size, self._num_pairs), generator=rng, device=device
+                self._num_values,
+                (batch_size, self._num_pairs),
+                generator=streams["values"],
+                device=device,
             )
             + self._num_keys
             + 1
         )
-        query = torch.randint(self._num_pairs, (batch_size, 1), generator=rng, device=device)
+        query = torch.randint(
+            self._num_pairs, (batch_size, 1), generator=streams["query"], device=device
+        )
         inputs = keys.new_zeros(size)
         inputs[:, : 2 * self._num_pairs : 2] = keys
         inputs[:, 1 : 2 * self._num_pairs : 2] = values

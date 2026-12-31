@@ -36,7 +36,7 @@ def test_ngram_generate_tokens() -> None:
 
 def test_ngram_generate_follows_the_table() -> None:
     generator = NGram(num_tokens=2, order=2, seed=1)
-    batch = generator.generate((1000, 50), rng=make_torch_generator(1))
+    batch = generator.generate((4000, 50), rng=make_torch_generator(1))
     logits = torch.randn(4, 2, generator=make_torch_generator(1))
     probability = (2.0 * logits).softmax(dim=1)[1, 1].item()
     # the steps after the tokens 0 and then 1

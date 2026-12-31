@@ -8,6 +8,7 @@ __all__ = ["Choice"]
 
 from typing import TYPE_CHECKING, ClassVar
 
+from startorch.core.rng import split
 from startorch.tensor.base import TensorGenerator
 from startorch.utils.mixture import combine_rows, sample_rows, to_probabilities
 from startorch.utils.tensor import to_data_tensor
@@ -24,10 +25,11 @@ class Choice(TensorGenerator):
     r"""Implement a tensor generator that selects one tensor generator
     for each example (dimension 0).
 
-    The indices are drawn first, then each generator creates the
-    examples it was chosen for, in the order of ``generators``. Every
-    generator is called, with 0 rows if it was not selected, so the data
-    type of the output does not depend on the draws.
+    The indices are drawn, then each generator creates the examples it
+    was chosen for. The indices and each generator have their own random
+    streams, named by the position of the generator. Every generator is
+    called, with 0 rows if it was not selected, so the data type of the
+    output does not depend on the draws.
 
     ``generate`` needs a ``size`` with at least 1 dimension.
 
@@ -68,9 +70,10 @@ class Choice(TensorGenerator):
         self._probabilities = to_probabilities(self._weights, len(self._generators))
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        rows = sample_rows(self._probabilities, size[0], rng=rng)
+        streams = split(rng, ["index", *(str(i) for i in range(len(self._generators)))])
+        rows = sample_rows(self._probabilities, size[0], rng=streams["index"])
         pieces = [
-            generator.generate((index.numel(), *size[1:]), rng=rng)
-            for generator, index in zip(self._generators, rows, strict=True)
+            generator.generate((index.numel(), *size[1:]), rng=streams[str(i)])
+            for i, (generator, index) in enumerate(zip(self._generators, rows, strict=True))
         ]
         return combine_rows(rows, pieces)
