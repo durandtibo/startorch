@@ -3,9 +3,11 @@ of data."""
 
 from __future__ import annotations
 
-__all__ = ["__version__"]
+__all__ = ["Model", "__version__"]
 
 from importlib.metadata import PackageNotFoundError, version
+
+from startorch.core.model import Model
 
 try:
     __version__ = version(__name__)

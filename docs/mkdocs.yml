@@ -36,6 +36,7 @@ nav:
       - core: refs/core.md
       - data: refs/data.md
       - example: refs/example.md
+      - laws: refs/laws.md
       - op: refs/op.md
       - plot: refs/plot.md
       - random: refs/random.md

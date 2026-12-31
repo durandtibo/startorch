@@ -419,6 +419,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
         ]
     },
     "Markov": {"transition": torch.ones(3, 3)},
+    "Model": {"variables": {"a": 1.0}},
     "MissingValues": {"rate": 0.5},
     "Outliers": {"rate": 0.5, "scale": 2.0},
     "Quantize": {"step": 0.5},
