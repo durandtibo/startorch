@@ -62,7 +62,7 @@ class ParenthesesTokens(TokenOp):
         self._min_pairs = min_pairs
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         keys, types, fraction = inputs
         length = types.shape[1]
         check_length(length, 2 * (self._min_pairs or 1))

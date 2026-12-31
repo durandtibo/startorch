@@ -1,15 +1,14 @@
 r"""Contain the operations that corrupt values, such as missing values or
 outliers.
 
-In a ``compose.Graph``, a node that overwrites a key with one of these
-operations changes the real steps of padded sequences only.
+An operation that works on time series receives the padding mask of a
+model, so it changes the real steps of padded sequences only.
 """
 
 from __future__ import annotations
 
 __all__ = ["BlockMissing", "LabelNoise", "MissingValues", "Outliers", "Quantize"]
 
-from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
@@ -24,13 +23,12 @@ from coola.validation import (
 from typing_extensions import override
 
 from startorch.core.op import Op
+from startorch.core.var import Var
 from startorch.op.utils import check_value_and_mask
 from startorch.utils.mask import find_real_steps
 
 if TYPE_CHECKING:
-    from startorch.core.field import Field
     from startorch.core.stream import Stream
-    from startorch.core.var import Var
 
 
 class MissingValues(Op):
@@ -68,16 +66,16 @@ class MissingValues(Op):
         self._rate = _validate_rate(rate)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> tuple[torch.Tensor, torch.Tensor]:
         (value,) = inputs
         _validate_floating(value)
         mask = _sample_uniform(value.shape, value.device, stream) < self._rate
         return value.masked_fill(mask, float("nan")), mask
 
     @override
-    def _infer(self, *fields: Field) -> tuple[Field, Field]:
-        (field,) = fields
-        return _infer_flags(field)
+    def infer(self, *variables: Var) -> tuple[Var, Var]:
+        (var,) = variables
+        return _infer_flags(var)
 
 
 class BlockMissing(Op):
@@ -143,7 +141,7 @@ class BlockMissing(Op):
         check_value_and_mask(self, num_inputs)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> tuple[torch.Tensor, torch.Tensor]:
         value = inputs[0]
         _validate_floating(value)
         if value.ndim < 2:
@@ -171,12 +169,8 @@ class BlockMissing(Op):
         return value.masked_fill(mask, float("nan")), mask
 
     @override
-    def _infer(self, *fields: Field) -> tuple[Field, Field]:
-        field = fields[0]
-        if field.time is False:
-            msg = "BlockMissing needs a time axis, but the values have none"
-            raise ValueError(msg)
-        return _infer_flags(field)
+    def infer(self, *variables: Var) -> tuple[Var, Var]:
+        return _infer_flags(variables[0])
 
 
 class Outliers(Op):
@@ -222,7 +216,7 @@ class Outliers(Op):
         self._scale = float(scale)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> tuple[torch.Tensor, torch.Tensor]:
         (value,) = inputs
         _validate_floating(value)
         mask = _sample_uniform(value.shape, value.device, stream.child("mask")) < self._rate
@@ -234,9 +228,9 @@ class Outliers(Op):
         return torch.where(mask, value + error, value), mask
 
     @override
-    def _infer(self, *fields: Field) -> tuple[Field, Field]:
-        (field,) = fields
-        return _infer_flags(field)
+    def infer(self, *variables: Var) -> tuple[Var, Var]:
+        (var,) = variables
+        return _infer_flags(var)
 
 
 class LabelNoise(Op):
@@ -289,11 +283,7 @@ class LabelNoise(Op):
         check_value_and_mask(self, num_inputs)
 
     @override
-    def infer_categories(self, *variables: Var) -> int | None:
-        return self._num_classes
-
-    @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> tuple[torch.Tensor, torch.Tensor]:
         value = inputs[0]
         if value.is_floating_point() or value.is_complex() or value.dtype == torch.bool:
             msg = f"The labels have to be integers (received {value.dtype})"
@@ -318,12 +308,13 @@ class LabelNoise(Op):
         return noisy.to(value.dtype), value.clone()
 
     @override
-    def _infer(self, *fields: Field) -> tuple[Field, Field]:
-        field = fields[0]
-        if field.kind not in (None, "int"):
-            msg = f"The labels have to be integers (received the kind {field.kind!r})"
+    def infer(self, *variables: Var) -> tuple[Var, Var]:
+        var = variables[0]
+        if var.kind != "int":
+            msg = f"The labels have to be integers (received the kind {var.kind!r})"
             raise TypeError(msg)
-        return field, field
+        output = Var("int", var.shape, categories=self._num_classes)
+        return output, output
 
 
 class Quantize(Op):
@@ -360,16 +351,16 @@ class Quantize(Op):
         self._step = float(step)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (value,) = inputs
         _validate_floating(value)
         return value.div(self._step).round().mul(self._step)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
-        _validate_floating_field(field)
-        return replace(field, kind="float")
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        _validate_floating_var(var)
+        return Var("float", var.shape)
 
 
 def _validate_rate(rate: float) -> float:
@@ -404,35 +395,35 @@ def _validate_floating(value: torch.Tensor) -> None:
         raise TypeError(msg)
 
 
-def _validate_floating_field(field: Field) -> None:
-    r"""Check that described values can be floating.
+def _validate_floating_var(var: Var) -> None:
+    r"""Check that described values are floating.
 
     Args:
-        field: The description of the values.
+        var: The description of the values.
 
     Raises:
-        TypeError: if the values are known not to be floating.
+        TypeError: if the values are not floating.
     """
-    if field.kind not in (None, "float"):
-        msg = f"The values have to be floating (received the kind {field.kind!r})"
+    if var.kind != "float":
+        msg = f"The values have to be floating (received the kind {var.kind!r})"
         raise TypeError(msg)
 
 
-def _infer_flags(field: Field) -> tuple[Field, Field]:
+def _infer_flags(var: Var) -> tuple[Var, Var]:
     r"""Describe the outputs of a corruption that flags the changed
     values.
 
     Args:
-        field: The description of the values.
+        var: The description of the values.
 
     Returns:
         The descriptions of the values and of the flags.
 
     Raises:
-        TypeError: if the values are known not to be floating.
+        TypeError: if the values are not floating.
     """
-    _validate_floating_field(field)
-    return replace(field, kind="float"), replace(field, kind="bool")
+    _validate_floating_var(var)
+    return Var("float", var.shape), Var("bool", var.shape)
 
 
 def _sample_uniform(

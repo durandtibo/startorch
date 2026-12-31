@@ -5,22 +5,19 @@ from __future__ import annotations
 
 __all__ = ["Cumsum", "Sort"]
 
-from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_isinstance
 from typing_extensions import override
 
-from startorch.core.field import add_time, as_field
 from startorch.core.op import Op
+from startorch.core.var import Var
 from startorch.op.utils import check_value_and_mask
 from startorch.utils.mask import find_real_steps
 
 if TYPE_CHECKING:
-    from startorch.core.field import Field
     from startorch.core.stream import Stream
-    from startorch.core.var import Var
 
 
 class Cumsum(Op):
@@ -51,17 +48,16 @@ class Cumsum(Op):
         return True
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (value,) = inputs
         _validate_time_axis(value)
         return value.cumsum(dim=1)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
         # the sum of booleans counts them
-        kind = "int" if field.kind == "bool" else field.kind
-        return as_field(add_time(replace(field, kind=kind), "Cumsum"))
+        return Var("int" if var.kind == "bool" else var.kind, var.shape)
 
 
 class Sort(Op):
@@ -112,11 +108,7 @@ class Sort(Op):
         check_value_and_mask(self, num_inputs)
 
     @override
-    def infer_categories(self, *variables: Var) -> int | None:
-        return variables[0].categories
-
-    @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         value = inputs[0]
         _validate_time_axis(value)
         real = find_real_steps(inputs[1], value, "value") if len(inputs) > 1 else None
@@ -130,8 +122,9 @@ class Sort(Op):
         return torch.where(real, value.gather(1, order), value)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return as_field(add_time(fields[0], "Sort"))
+    def infer(self, *variables: Var) -> Var:
+        var = variables[0]
+        return Var(var.kind, var.shape, categories=var.categories)
 
 
 def _validate_time_axis(value: torch.Tensor) -> None:

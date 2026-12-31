@@ -60,38 +60,36 @@ distribution.
 
 ## Quick start
 
-A generator fills the shape that the caller gives:
+Laws describe values, and the caller gives the number of examples:
 
 ```python
-from startorch.tensor import Normal
+from startorch.laws import Normal
 
-generator = Normal(mean=0.0, std=1.0)
-batch = generator.generate((4, 128, 1))  # (batch_size, seq_len, features)
+batch = Normal(shape=(128,)).sample(4, rng=1)  # (num_examples, 128)
 ```
 
-A batch is a dictionary of tensors, whose keys can depend on each other:
+A model names the variables of a batch, which can depend on each other:
 
 ```python
-from startorch.compose import Graph, Node
+from startorch import Model
+from startorch.laws import Normal
 from startorch.op import Affine
-from startorch.tensor import Normal, Shaped
 
-generator = Graph(
+model = Model(
     {
-        "z": Shaped(Normal(), 4),
-        "x": Node(["z"], Affine(4, 8, seed=1), noise=Normal(std=0.1)),
+        "z": Normal(shape=(4,)),
+        "x": Affine(4, 8, seed=1)("z") + Normal(std=0.1, shape=(8,)),
     }
 )
-batch = generator.generate((128,))  # {"z": (128, 4), "x": (128, 8)}
+batch = model.sample(128, rng=1)  # {"z": (128, 4), "x": (128, 8)}
 ```
 
-Ready-made datasets are in `startorch.example.tabular`, `startorch.example.task` and
-`startorch.example.timeseries`.
+Ready-made datasets are in `startorch.datasets.tabular`, `startorch.datasets.sequence` and
+`startorch.datasets.timeseries`.
 
-The [user guide](https://durandtibo.github.io/startorch/guide/quickstart/) explains how to compose
-generators, create examples and time series, and control the randomness.
-The [properties](https://durandtibo.github.io/startorch/guide/properties/) that the package
-guarantees are listed there too.
+The [quickstart](https://durandtibo.github.io/startorch/guide/quickstart/) shows the main features,
+and the [properties](https://durandtibo.github.io/startorch/guide/properties/) list what the package
+guarantees.
 The changes of each release are in the
 [release notes](https://github.com/durandtibo/startorch/releases).
 

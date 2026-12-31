@@ -4,18 +4,16 @@ from __future__ import annotations
 
 __all__ = ["Fmod", "Linear", "SineWave"]
 
-from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from typing_extensions import override
 
 from startorch.core.arithmetic import BroadcastOp
-from startorch.op.utils import combine_fields
+from startorch.core.var import Var, combine_kinds
 from startorch.utils.tensor import linear, sine_wave
 
 if TYPE_CHECKING:
-    from startorch.core.field import Field
     from startorch.core.stream import Stream
 
 
@@ -38,12 +36,12 @@ class Fmod(BroadcastOp):
     num_inputs: ClassVar[int | None] = 2
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return torch.fmod(*inputs)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return combine_fields(fields)
+    def infer(self, *variables: Var) -> Var:
+        return Var(combine_kinds(variables), variables[0].shape)
 
 
 class Linear(BroadcastOp):
@@ -67,12 +65,12 @@ class Linear(BroadcastOp):
     num_inputs: ClassVar[int | None] = 3
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return linear(*inputs)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return combine_fields(fields)
+    def infer(self, *variables: Var) -> Var:
+        return Var(combine_kinds(variables), variables[0].shape)
 
 
 class SineWave(BroadcastOp):
@@ -97,9 +95,9 @@ class SineWave(BroadcastOp):
     num_inputs: ClassVar[int | None] = 4
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return sine_wave(*inputs)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return replace(combine_fields(fields), kind="float")
+    def infer(self, *variables: Var) -> Var:
+        return Var("float", variables[0].shape)

@@ -8,9 +8,6 @@ __all__ = [
     "Component",
     "Constant",
     "Expr",
-    "Field",
-    "Full",
-    "Generator",
     "Law",
     "Model",
     "Op",
@@ -20,18 +17,12 @@ __all__ = [
     "Stream",
     "Truncation",
     "Var",
-    "generate_batch",
-    "generate_tensor",
-    "resolve",
     "sample_recipe",
 ]
 
 from startorch.core.arithmetic import BroadcastOp
 from startorch.core.component import Component
-from startorch.core.domain import resolve
 from startorch.core.expr import Constant, Expr, Ref
-from startorch.core.field import Field
-from startorch.core.generator import Full, Generator, generate_batch, generate_tensor
 from startorch.core.law import Law, RejectionLaw, Truncation
 from startorch.core.model import Model
 from startorch.core.op import Apply, Op

@@ -171,7 +171,7 @@ def combine_rows(rows: Sequence[torch.Tensor], pieces: Sequence[torch.Tensor]) -
     """
     shapes = [tuple(piece.shape[1:]) for piece in pieces]
     if len(set(shapes)) > 1:
-        msg = f"The generators have different trailing shapes: {shapes}"
+        msg = f"The components have different trailing shapes: {shapes}"
         raise ValueError(msg)
     dtype = pieces[0].dtype
     for piece in pieces[1:]:

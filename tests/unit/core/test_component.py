@@ -14,8 +14,8 @@ from coola.equality import objects_are_equal
 from coola.factory import OBJECT_TARGET
 
 import startorch
-from startorch import compose, example, laws, op, sequence, temporal, tensor
-from startorch.core import Component, Full, Generator
+from startorch import datasets, laws, op, temporal
+from startorch.core import Component, Constant, Expr
 from startorch.core.component import (
     _decode_arguments,
     _decode_tensors,
@@ -26,7 +26,7 @@ from startorch.core.component import (
     _scalar_to_config,
     _to_config_value,
 )
-from startorch.tensor import Uniform
+from startorch.laws import Uniform
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -184,7 +184,7 @@ def test_configurable_to_config() -> None:
 
 def test_configurable_to_config_resolve() -> None:
     config = Uniform(low=1.0, high=3.0).to_config()
-    assert repr(Generator.resolve_tensor(config)) == repr(Uniform(low=1.0, high=3.0))
+    assert repr(Expr.resolve(config)) == repr(Uniform(low=1.0, high=3.0))
 
 
 def test_configurable_resolve_tensor_in_config() -> None:
@@ -205,7 +205,7 @@ def test_configurable_resolve_does_not_modify_config() -> None:
 
 
 def test_find_target_shortest_package() -> None:
-    assert _find_target(Uniform) == "startorch.tensor.Uniform"
+    assert _find_target(Uniform) == "startorch.laws.Uniform"
 
 
 def test_find_target_module() -> None:
@@ -278,7 +278,7 @@ def test_decode_tensors_nested() -> None:
 
 
 def test_decode_tensors_keeps_other_configurations() -> None:
-    value = {"_target_": "startorch.core.Full", "value": _to_config_value(torch.ones(2))}
+    value = {"_target_": "startorch.core.Constant", "value": _to_config_value(torch.ones(2))}
     assert _decode_tensors(value) is value
 
 
@@ -340,7 +340,7 @@ def _make_child(annotation: str) -> Component:
     annotation."""
     factories = {
         "Op": op.Round,
-        "Generator": tensor.Uniform,
+        "Expr": laws.Uniform,
     }
     name = next(part.strip() for part in annotation.split("|") if part.strip() in factories)
     return factories[name]()
@@ -370,7 +370,7 @@ def _make_argument(parameter: inspect.Parameter) -> Any:
     }
     if parameter.name == "data" and annotation == "torch.Tensor":
         return torch.ones(2, 3)
-    if not any(name in annotation for name in ("Generator", "Op |")):
+    if not any(name in annotation for name in ("Op |",)):
         return values.get(parameter.name, "key")
     return _make_children(annotation)
 
@@ -378,8 +378,6 @@ def _make_argument(parameter: inspect.Parameter) -> Any:
 def _make_children(annotation: str) -> Any:
     r"""Make the object, or the container of objects, of an
     annotation."""
-    if annotation.startswith("Sequence[dict"):
-        return [{"weight": 1.0, "generator": _make_child(annotation.split("dict[str,")[1][:-2])}]
     if annotation.startswith("Sequence["):
         return [_make_child(annotation[len("Sequence[") : -1])]
     if annotation.startswith("Mapping[str,"):
@@ -389,37 +387,27 @@ def _make_children(annotation: str) -> Any:
 
 # The arguments that cannot be guessed from the annotations.
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
-    "Choice": {"generators": [example.tabular.SwissRoll()]},
-    "Merge": {"generators": [compose.Graph({"time": tensor.Uniform()})]},
-    "Periodic": {"generator": example.task.Copy(), "period": 2},
-    "VariableLength": {"generator": example.task.Copy(), "seq_len": 2},
     "BlockMissing": {"num_blocks": 1, "length": 2},
-    "Cat": {"generators": [tensor.Uniform(), tensor.Uniform()], "changepoints": [1]},
     "Clamp": {"min_value": 0.0},
-    "Graph": {"nodes": {"a": tensor.Uniform()}},
-    "Node": {"parents": ["a"], "op": op.Affine(1, 1, seed=1)},
     "op.sequential.Sequential": {"ops": [op.Round()]},
     "Affine": {"in_size": 2, "out_size": 2, "seed": 1},
     "LabelNoise": {"num_classes": 3, "rate": 0.5},
-    "LowRank": {"factor": torch.ones(3, 2)},
     "MLP": {"in_size": 2, "hidden_size": 2, "out_size": 2, "seed": 1},
     "Lookup": {"table": [[1.0]]},
     "VectorAutoRegressive": {"coefficients": [[0.5]]},
-    "BlockDataset": {"generator": example.tabular.SwissRoll(), "num_examples": 1, "seed": 1},
     **{
         name: {"seed": 1}
         for name in [
-            "Anomaly",
-            "Classification",
-            "Interactions",
             "MultiLabel",
             "NGram",
-            "Ranking",
-            "Survival",
         ]
     },
-    "Markov": {"transition": torch.ones(3, 3)},
     "Model": {"variables": {"a": 1.0}},
+    "Dataset": {
+        "model": {"_target_": "startorch.core.Model", "variables": {"a": 1.0}},
+        "num_examples": 1,
+        "seed": 1,
+    },
     "Lags": {"name": "x", "num": 2},
     "temporal.combine.Periodic": {"value": temporal.Arange(), "period": 2},
     "temporal.signals.Constant": {"value": 1.0},
@@ -500,19 +488,15 @@ def test_build_under_meta_default_device(cls: type[Component]) -> None:
 @pytest.mark.parametrize(
     "factory",
     [
-        partial(compose.Vanilla, [[1.0, 2.0]]),
-        partial(tensor.Multinomial, [1.0, 2.0]),
-        partial(compose.Choice, [1.0], weights=[1.0]),
-        partial(tensor.Pareto, max_value=3.0),
-        partial(tensor.Cauchy, min_value=0.0, max_value=3.0),
-        partial(tensor.MultivariateNormal, mean=[0.0], covariance=[[1.0]]),
-        partial(compose.Vanilla, {"value": [1.0]}),
-        partial(example.tabular.LinearRegression, weights=[1.0]),
-        partial(example.tabular.BlobsClassification, [[0.0, 1.0]], cluster_std=[[1.0, 1.0]]),
-        partial(example.tabular.Classification, weights=[1.0, 1.0], seed=1),
-        partial(example.timeseries.VectorAutoRegressive, [[0.5]]),
-        partial(sequence.Arma, ar=[0.5]),
-        partial(sequence.Markov, [[1.0, 1.0], [1.0, 1.0]], init=[1.0, 1.0]),
+        partial(laws.Categorical, [1.0, 2.0]),
+        partial(laws.Pareto, 1.0, 2.0),
+        partial(laws.MultivariateNormal, mean=[0.0], covariance=[[1.0]]),
+        partial(datasets.tabular.LinearRegression, weights=[1.0]),
+        partial(datasets.tabular.BlobsClassification, [[0.0, 1.0]], cluster_std=[[1.0, 1.0]]),
+        partial(datasets.tabular.Classification, weights=[1.0, 1.0], seed=1),
+        partial(datasets.timeseries.VectorAutoRegressive, [[0.5]]),
+        partial(temporal.Arma, ar=[0.5]),
+        partial(temporal.Markov, [[1.0, 1.0], [1.0, 1.0]], init=[1.0, 1.0]),
         partial(op.Lut, [1.0, 2.0]),
         partial(op.Lookup, [[1.0]]),
     ],
@@ -529,9 +513,8 @@ def test_build_from_data_under_meta_default_device(
 @pytest.mark.parametrize(
     "obj",
     [
-        compose.Vanilla(torch.tensor([math.nan, math.inf, -math.inf, 1.0])),
-        tensor.Normal(min_value=-math.inf, max_value=math.inf),
-        Full(math.nan),
+        Constant(torch.tensor([math.nan, math.inf, -math.inf, 1.0])),
+        Constant(math.nan),
         op.Clamp(min_value=-math.inf),
     ],
     ids=lambda obj: type(obj).__name__,

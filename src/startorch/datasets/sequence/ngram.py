@@ -58,7 +58,7 @@ class NGramTokens(TokenOp):
         self._cdf = cdf
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         uniform, context, first = inputs
         batch_size, length = uniform.shape
         cdf = self._cdf.to(uniform.device)

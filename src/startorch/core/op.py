@@ -13,9 +13,7 @@ from typing_extensions import override
 
 from startorch.core.component import Component
 from startorch.core.expr import Expr, as_expr, repeat_over_time, unwrap
-from startorch.core.field import Field
 from startorch.core.stream import Stream
-from startorch.core.var import Var
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -23,15 +21,16 @@ if TYPE_CHECKING:
     import torch
 
     from startorch.core.expr import Context
+    from startorch.core.var import Var
 
 
 class Op(Component, ABC):
     r"""Define the base class of the operations on tensors.
 
     An operation computes a new tensor from one or several tensors. It
-    is used on the tensors of a generator, on the values of a batch and
-    in a graph of variables. A child class implements ``_apply``, and
-    ``apply`` checks the number of inputs first. ``num_inputs`` is the
+    is used on tensors, on the values of a batch and
+    in a graph of variables. A child class implements ``forward`` and
+    ``infer``, and ``apply`` checks the number of inputs first. ``num_inputs`` is the
     number of inputs, or ``None`` for any positive number.
     ``num_outputs`` is the number of outputs: an operation with more
     than one returns a tuple.
@@ -134,43 +133,11 @@ class Op(Component, ABC):
         ```
         """
         self.check_num_inputs(len(inputs))
-        return self._apply(*inputs, stream=Stream.from_rng(rng))
-
-    def infer(self, *fields: Field) -> Any:
-        r"""Describe the output from the description of the inputs.
-
-        Args:
-            *fields: The description of each input.
-
-        Returns:
-            The description of the output, or a tuple of one
-                description for each output.
-
-        Raises:
-            ValueError: if the number of inputs is not the one of the
-                operation, or a shape is not supported.
-            TypeError: if a kind is not supported.
-
-        Example usage:
-
-        ```pycon
-
-        >>> from startorch.core import Field
-        >>> from startorch.op import Affine
-        >>> Affine(4, 2, seed=1).infer(Field("float", (4,)))
-        Field(kind='float', shape=(2,), time=None)
-
-        ```
-        """
-        self.check_num_inputs(len(fields))
-        return self._infer(*fields)
+        return self.forward(*inputs, stream=Stream.from_rng(rng))
 
     def infer_var(self, *variables: Var) -> Any:
-        r"""Describe the values of an expression that applies the
-        operation.
-
-        The event shape is described by ``infer``, and the number of
-        categories by ``infer_categories``.
+        r"""Check the inputs and describe the values of an expression
+        that applies the operation.
 
         Args:
             *variables: The description of each input.
@@ -182,7 +149,7 @@ class Op(Component, ABC):
         Raises:
             TypeError: if a kind is not supported.
             ValueError: if the number of inputs or a shape is not
-                supported, or the operation does not describe its output.
+                supported.
 
         Example usage:
 
@@ -202,46 +169,7 @@ class Op(Component, ABC):
                 f"dimension(s) (received the event shape {variables[0].shape})"
             )
             raise ValueError(msg)
-        fields = self.infer(*(Field(var.kind, var.shape) for var in variables))
-        categories = self.infer_categories(*variables)
-        outputs = fields if self.num_outputs > 1 else (fields,)
-        described = []
-        for field in outputs:
-            if field.kind is None or field.shape is None or None in field.shape:
-                msg = f"{type(self).__qualname__} does not describe its output (received {field})"
-                raise ValueError(msg)
-            described.append(
-                Var(
-                    field.kind,
-                    field.shape,
-                    categories=categories if field.kind == "int" else None,
-                )
-            )
-        return tuple(described) if self.num_outputs > 1 else described[0]
-
-    def infer_categories(self, *variables: Var) -> int | None:
-        r"""Get the number of categories of the integer outputs.
-
-        Args:
-            *variables: The description of each input.
-
-        Returns:
-            The number of categories, or ``None`` if the values are not
-                categories.
-
-        Example usage:
-
-        ```pycon
-
-        >>> from startorch.core import Var
-        >>> from startorch.op import Threshold
-        >>> Threshold().infer_categories(Var("float"))
-        2
-
-        ```
-        """
-        del variables  # most operations give no categories
-        return None
+        return self.infer(*variables)
 
     def compute_batch(
         self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
@@ -300,31 +228,35 @@ class Op(Component, ABC):
             raise ValueError(msg)
 
     @abstractmethod
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> Any:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> Any:
         r"""Compute the value of a checked number of inputs.
 
         Args:
-            *inputs: The inputs.
+            *inputs: The inputs, which must not be modified.
             stream: The random stream of the operation.
 
         Returns:
-            A new tensor.
+            A new tensor, or a tuple of ``num_outputs`` tensors.
         """
 
-    def _infer(self, *fields: Field) -> Any:
-        r"""Describe the output of a checked number of inputs.
+    @abstractmethod
+    def infer(self, *variables: Var) -> Any:
+        r"""Describe the output from the description of the inputs.
 
-        A child class describes its output, and raises on inputs that it
-        does not support. By default, nothing is known.
+        The number of inputs and ``min_event_ndim`` are already checked,
+        see ``infer_var``.
 
         Args:
-            *fields: The description of each input.
+            *variables: The description of each input.
 
         Returns:
-            The description of the output.
+            The description of the output, or a tuple of one
+                description for each output.
+
+        Raises:
+            TypeError: if a kind is not supported.
+            ValueError: if a shape is not supported.
         """
-        del fields  # nothing is known by default
-        return Field()
 
 
 class Apply(Expr):

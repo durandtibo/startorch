@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.core import Field, Var
+from startorch.core import Var
 from startorch.op import Cumsum, Sort
 from startorch.op.time import _validate_time_axis
 
@@ -33,12 +33,7 @@ def test_cumsum_apply_one_dimension() -> None:
 
 
 def test_cumsum_infer_booleans() -> None:
-    assert Cumsum().infer(Field("bool", ())) == Field("int", (), time=True)
-
-
-def test_cumsum_infer_without_time() -> None:
-    with pytest.raises(ValueError, match=r"needs a time axis"):
-        Cumsum().infer(Field("float", time=False))
+    assert Cumsum().infer(Var("bool", ())) == Var("int", ())
 
 
 ##########################
@@ -104,12 +99,7 @@ def test_sort_incorrect_number_of_inputs() -> None:
 
 
 def test_sort_infer() -> None:
-    assert Sort().infer(Field("float", ())) == Field("float", (), time=True)
-
-
-def test_sort_infer_without_time() -> None:
-    with pytest.raises(ValueError, match=r"needs a time axis"):
-        Sort().infer(Field("float", time=False))
+    assert Sort().infer(Var("float", ())) == Var("float", ())
 
 
 #########################################
@@ -128,7 +118,7 @@ def test_validate_time_axis_incorrect(shape: tuple[int, ...]) -> None:
 
 
 def test_sort_infer_categories() -> None:
-    assert Sort().infer_categories(Var("int", (3,), categories=5)) == 5
+    assert Sort().infer(Var("int", (3,), categories=5)).categories == 5
 
 
 def test_cumsum_over_time() -> None:

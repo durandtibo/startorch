@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.core import Field, Op, Var
+from startorch.core import Op, Var
 from startorch.op import Argmax, Threshold
 
 ############################
@@ -72,18 +72,18 @@ def test_threshold_incorrect_type() -> None:
 @pytest.mark.parametrize(
     ("operation", "inputs", "output"),
     [
-        (Argmax(), [Field("float", (3,), time=True)], Field("int", (1,), time=True)),
-        (Argmax(), [Field()], Field("int", (1,))),
-        (Threshold(), [Field("float", (3,), time=True)], Field("int", (3,), time=True)),
+        (Argmax(), [Var("float", (3,))], Var("int", (1,), categories=3)),
+        (Argmax(), [Var("float", (2, 5))], Var("int", (2, 1), categories=5)),
+        (Threshold(), [Var("float", (3,))], Var("int", (3,), categories=2)),
     ],
 )
-def test_classes_infer(operation: Op, inputs: list[Field], output: Field) -> None:
+def test_classes_infer(operation: Op, inputs: list[Var], output: Var) -> None:
     assert operation.infer(*inputs) == output
 
 
 def test_argmax_infer_categories() -> None:
-    assert Argmax().infer_categories(Var("float", (3,))) == 3
+    assert Argmax().infer(Var("float", (3,))).categories == 3
 
 
 def test_threshold_infer_categories() -> None:
-    assert Threshold().infer_categories(Var("float")) == 2
+    assert Threshold().infer(Var("float")).categories == 2

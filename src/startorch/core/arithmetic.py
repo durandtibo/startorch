@@ -15,9 +15,8 @@ from coola.validation import validate_finite, validate_in
 from typing_extensions import override
 
 from startorch.core.expr import OPERATORS
-from startorch.core.field import Field, combine_fields
 from startorch.core.op import Op
-from startorch.core.var import Var
+from startorch.core.var import Var, combine_kinds
 from startorch.utils.number import to_python_number
 
 if TYPE_CHECKING:
@@ -102,12 +101,12 @@ class Add(BroadcastOp):
     num_inputs: ClassVar[int | None] = None
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return functools.reduce(torch.add, inputs[1:], inputs[0].clone())
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return combine_fields(fields)
+    def infer(self, *variables: Var) -> Var:
+        return Var(combine_kinds(variables), variables[0].shape)
 
 
 class Mul(BroadcastOp):
@@ -130,12 +129,12 @@ class Mul(BroadcastOp):
     num_inputs: ClassVar[int | None] = None
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return functools.reduce(torch.mul, inputs[1:], inputs[0].clone())
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return combine_fields(fields)
+    def infer(self, *variables: Var) -> Var:
+        return Var(combine_kinds(variables), variables[0].shape)
 
 
 class Sub(BroadcastOp):
@@ -156,12 +155,12 @@ class Sub(BroadcastOp):
     num_inputs: ClassVar[int | None] = 2
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return torch.sub(*inputs)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return combine_fields(fields)
+    def infer(self, *variables: Var) -> Var:
+        return Var(combine_kinds(variables), variables[0].shape)
 
 
 class Div(BroadcastOp):
@@ -194,13 +193,13 @@ class Div(BroadcastOp):
         self._rounding_mode = rounding_mode
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return torch.div(*inputs, rounding_mode=self._rounding_mode)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        output = combine_fields(fields)
-        return replace(output, kind="float") if self._rounding_mode is None else output
+    def infer(self, *variables: Var) -> Var:
+        kind = "float" if self._rounding_mode is None else combine_kinds(variables)
+        return Var(kind, variables[0].shape)
 
 
 class Pow(Op):
@@ -232,14 +231,15 @@ class Pow(Op):
         self._exponent = to_python_number(exponent)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.pow(self._exponent)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
-        return replace(field, kind="float") if isinstance(self._exponent, float) else field
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        kind = "float" if isinstance(self._exponent, float) else var.kind
+        return Var(kind, var.shape)
 
 
 class Neg(Op):
@@ -258,14 +258,14 @@ class Neg(Op):
     """
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (value,) = inputs
         return value.neg()
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
-        return field
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        return Var(var.kind, var.shape)
 
 
 class MatMul(Op):
@@ -297,8 +297,7 @@ class MatMul(Op):
     num_inputs: ClassVar[int | None] = 2
 
     @override
-    def infer_var(self, *variables: Var) -> Any:
-        self.check_num_inputs(len(variables))
+    def infer(self, *variables: Var) -> Var:
         left, right = variables
         if not left.shape or not right.shape:
             msg = f"MatMul needs event dimensions (received {left.shape} and {right.shape})"
@@ -332,7 +331,7 @@ class MatMul(Op):
         return output.squeeze(-1 if column else -2) if row else output
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         return torch.matmul(*inputs)
 
 

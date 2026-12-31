@@ -25,9 +25,8 @@ from coola.validation import validate_ge, validate_int, validate_isinstance
 from typing_extensions import override
 
 from startorch.core.component import Component
-from startorch.core.field import kind_of
 from startorch.core.stream import Stream, resolve_device
-from startorch.core.var import Var
+from startorch.core.var import Var, kind_of
 from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:

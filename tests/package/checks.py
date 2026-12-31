@@ -33,14 +33,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import torch
-from torch import Tensor
 
 import startorch
 from startorch import constants as ct
-from startorch.example.tabular import CirclesClassification
-from startorch.random import uniform
-from startorch.sequence import Arange
-from startorch.tensor import Uniform as TUniform
+from startorch.datasets.tabular import CirclesClassification
+from startorch.laws import Uniform
+from startorch.temporal import Arange
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -191,11 +189,11 @@ def check_imports() -> None:
     r"""Check that all main package objects can be imported
     correctly."""
     objects_to_import = [
-        "startorch.example.tabular.CirclesClassification",
-        "startorch.random.uniform",
-        "startorch.tensor.Uniform",
-        "startorch.tensor.Uniform",
-        "startorch.compose.Graph",
+        "startorch.data.Dataset",
+        "startorch.datasets.tabular.CirclesClassification",
+        "startorch.laws.Uniform",
+        "startorch.op.Add",
+        "startorch.temporal.Arange",
     ]
     for a in objects_to_import:
         module_path, name = a.rsplit(".", maxsplit=1)
@@ -208,9 +206,9 @@ def check_imports() -> None:
 ################################
 
 
-def check_example() -> None:
-    logger.info("Checking startorch.example package...")
-    data = CirclesClassification().generate((12,))
+def check_dataset() -> None:
+    logger.info("Checking startorch.datasets package...")
+    data = CirclesClassification().sample(12)
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)
@@ -221,23 +219,18 @@ def check_example() -> None:
     assert data[ct.FEATURE].dtype == torch.float
 
 
-def check_random() -> None:
-    logger.info("Checking startorch.random package...")
-    assert isinstance(uniform(torch.zeros(4, 12), torch.ones(4, 12)), torch.Tensor)
+def check_law() -> None:
+    logger.info("Checking startorch.laws package...")
+    values = Uniform(shape=(12,)).sample(4)
+    assert isinstance(values, torch.Tensor)
+    assert values.shape == (4, 12)
 
 
-def check_sequence() -> None:
-    logger.info("Checking startorch.sequence package...")
-    seq = Arange().generate((4, 12, 1))
-    assert isinstance(seq, torch.Tensor)
-    assert seq.shape == (4, 12, 1)
-
-
-def check_tensor() -> None:
-    logger.info("Checking startorch.tensor package...")
-    tensor = TUniform().generate(size=(4, 12))
-    assert isinstance(tensor, Tensor)
-    assert tensor.shape == (4, 12)
+def check_temporal() -> None:
+    logger.info("Checking startorch.temporal package...")
+    values = Arange().sample(4, length=12)
+    assert isinstance(values, torch.Tensor)
+    assert values.shape == (4, 12)
 
 
 def check_plot_matplotlib() -> None:
@@ -257,10 +250,9 @@ CHECKS: tuple[FunctionType, ...] = (
     check_lazy_imports,
     check_import_all_modules,
     check_imports,
-    check_example,
-    check_random,
-    check_sequence,
-    check_tensor,
+    check_dataset,
+    check_law,
+    check_temporal,
     check_plot_matplotlib,
 )
 

@@ -10,14 +10,14 @@ import torch
 from coola.validation import validate_isinstance
 from torch.utils.data import Sampler
 
-from startorch.data.block import BlockDataset
+from startorch.data.dataset import Dataset
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
 
 class BlockSampler(Sampler[int]):
-    r"""Implement a sampler that shuffles a ``BlockDataset`` block by
+    r"""Implement a sampler that shuffles a ``Dataset`` block by
     block.
 
     The blocks are read in a random order, and the examples of a block in
@@ -37,7 +37,7 @@ class BlockSampler(Sampler[int]):
             global CPU generator of ``torch``.
 
     Raises:
-        TypeError: if ``dataset`` is not a ``BlockDataset`` or ``rng``
+        TypeError: if ``dataset`` is not a ``Dataset`` or ``rng``
             is not a ``torch.Generator``.
 
     Example usage:
@@ -45,9 +45,9 @@ class BlockSampler(Sampler[int]):
     ```pycon
 
     >>> from torch.utils.data import DataLoader
-    >>> from startorch.data import BlockDataset, BlockSampler
-    >>> from startorch.example.tabular import SwissRoll
-    >>> dataset = BlockDataset(SwissRoll(), num_examples=10, block_size=4, seed=1)
+    >>> from startorch.data import Dataset, BlockSampler
+    >>> from startorch.datasets.tabular import SwissRoll
+    >>> dataset = Dataset(SwissRoll(), num_examples=10, block_size=4, seed=1)
     >>> loader = DataLoader(dataset, batch_size=5, sampler=BlockSampler(dataset))
     >>> [batch["feature"].shape for batch in loader]
     [torch.Size([5, 3]), torch.Size([5, 3])]
@@ -55,9 +55,9 @@ class BlockSampler(Sampler[int]):
     ```
     """
 
-    def __init__(self, dataset: BlockDataset, *, rng: torch.Generator | None = None) -> None:
+    def __init__(self, dataset: Dataset, *, rng: torch.Generator | None = None) -> None:
         super().__init__()
-        validate_isinstance(dataset, BlockDataset, name="dataset")
+        validate_isinstance(dataset, Dataset, name="dataset")
         if rng is not None:
             validate_isinstance(rng, torch.Generator, name="rng")
         self._dataset = dataset

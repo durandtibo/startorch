@@ -10,8 +10,8 @@ from coola.validation import validate_finite, validate_ge, validate_number, vali
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.core.field import Field
 from startorch.core.op import Op
+from startorch.core.var import Var
 from startorch.datasets.base import DatasetModel
 from startorch.laws import Bernoulli, Normal
 from startorch.utils.validation import validate_noise_std
@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     import torch
 
     from startorch.core.stream import Stream
-    from startorch.core.var import Var
 
 
 class ChangeFlags(Op):
@@ -47,18 +46,14 @@ class ChangeFlags(Op):
         return True
 
     @override
-    def infer_categories(self, *variables: Var) -> int:
-        return 2
-
-    @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         flags = inputs[0].clone()
         flags[:, :1] = 0
         return flags
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return Field("int", ())
+    def infer(self, *variables: Var) -> Var:
+        return Var("int", (), categories=2)
 
 
 class SegmentValues(Op):
@@ -88,13 +83,13 @@ class SegmentValues(Op):
         return True
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         flags, values = inputs
         return values.gather(1, flags.cumsum(dim=1))
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return Field("float", ())
+    def infer(self, *variables: Var) -> Var:
+        return Var("float")
 
 
 class ChangePoints(DatasetModel):

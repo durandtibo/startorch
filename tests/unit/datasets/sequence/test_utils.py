@@ -5,13 +5,13 @@ import torch
 from coola.equality import objects_are_equal
 from typing_extensions import override
 
-from startorch.core.field import Field
+from startorch.core import Var
 from startorch.datasets.sequence.utils import TokenOp, check_length, draw_lengths
 
 
 class Zeros(TokenOp):
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: object) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: object) -> torch.Tensor:
         return inputs[0]
 
 
@@ -25,11 +25,13 @@ def test_token_op_over_time() -> None:
 
 
 def test_token_op_infer_categories() -> None:
-    assert Zeros(num_columns=2, num_tokens=5).infer_categories() == 5
+    assert Zeros(num_columns=2, num_tokens=5).infer(Var("int")).categories == 5
 
 
 def test_token_op_infer() -> None:
-    assert Zeros(num_columns=2, num_tokens=5).infer(Field("int", ())) == Field("int", (2,))
+    assert Zeros(num_columns=2, num_tokens=5).infer(Var("int", ())) == Var(
+        "int", (2,), categories=5
+    )
 
 
 ##################################

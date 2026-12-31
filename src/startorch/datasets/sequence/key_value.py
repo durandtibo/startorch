@@ -66,7 +66,7 @@ class RecallTokens(TokenOp):
         self._num_values = num_values
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         steps, order, values, query = inputs
         length = steps.shape[1]
         num_pairs = self._num_pairs

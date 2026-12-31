@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 import torch
 
-from startorch.core import Field, Op
+from startorch.core import Op, Var
 from startorch.op import Cast, Clamp, Logit, Round
 
 if TYPE_CHECKING:
@@ -102,12 +102,12 @@ def test_logit_bool_eps() -> None:
 @pytest.mark.parametrize(
     ("operation", "inputs", "output"),
     [
-        (Clamp(min_value=0), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
-        (Clamp(min_value=0.5), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
-        (Round(), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
-        (Logit(), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
-        (Cast(torch.long), [Field("float", (3,), time=True)], Field("int", (3,), time=True)),
+        (Clamp(min_value=0), [Var("int", (3,))], Var("int", (3,))),
+        (Clamp(min_value=0.5), [Var("int", (3,))], Var("float", (3,))),
+        (Round(), [Var("int", (3,))], Var("int", (3,))),
+        (Logit(), [Var("int", (3,))], Var("float", (3,))),
+        (Cast(torch.long), [Var("float", (3,))], Var("int", (3,))),
     ],
 )
-def test_math_infer(operation: Op, inputs: list[Field], output: Field) -> None:
+def test_math_infer(operation: Op, inputs: list[Var], output: Var) -> None:
     assert operation.infer(*inputs) == output

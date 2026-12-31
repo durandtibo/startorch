@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
     from startorch.core.stream import Stream
     from startorch.core.var import Kind
-    from startorch.random import laws as standard
+    from startorch.utils import standard
     from startorch.utils.domain import Domain
 
 

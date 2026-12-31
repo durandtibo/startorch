@@ -12,8 +12,8 @@ from typing_extensions import override
 
 from startorch.core.expr import as_expr
 from startorch.core.law import Law
-from startorch.random.laws import invert_uniform
 from startorch.utils.domain import Domain
+from startorch.utils.standard import invert_uniform
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr

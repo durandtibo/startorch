@@ -4,19 +4,17 @@ import pytest
 import torch
 from coola.random import make_torch_generator
 
-from startorch.compose import Graph
-from startorch.data import BlockDataset, BlockSampler
-from startorch.tensor import Normal
+from startorch.core import Model
+from startorch.data import BlockSampler, Dataset
+from startorch.laws import Normal
 
 ##################################
 #     Tests for BlockSampler     #
 ##################################
 
 
-def make_dataset(num_examples: int = 10, block_size: int = 4) -> BlockDataset:
-    return BlockDataset(
-        Graph({"x": Normal()}), num_examples=num_examples, block_size=block_size, seed=1
-    )
+def make_dataset(num_examples: int = 10, block_size: int = 4) -> Dataset:
+    return Dataset(Model({"x": Normal()}), num_examples=num_examples, block_size=block_size, seed=1)
 
 
 def test_block_sampler_len() -> None:

@@ -102,9 +102,9 @@ class Component:
 
         ```pycon
 
-        >>> from startorch.tensor import Uniform
+        >>> from startorch.laws import Uniform
         >>> Uniform(high=2.0).to_config()
-        {'_target_': 'startorch.tensor.Uniform', 'low': 0.0, 'high': 2.0}
+        {'_target_': 'startorch.laws.Uniform', 'low': 0.0, 'high': 2.0, 'shape': None, 'time': False}
 
         ```
         """
@@ -137,9 +137,9 @@ class Component:
 
         ```pycon
 
-        >>> from startorch.core import Generator
-        >>> Generator.resolve_tensor({"_target_": "startorch.tensor.Uniform"})
-        Uniform(low=0.0, high=1.0)
+        >>> from startorch.core import Expr
+        >>> Expr.resolve({"_target_": "startorch.laws.Uniform"})
+        Uniform(low=0.0, high=1.0, shape=None, time=False)
 
         ```
         """
@@ -189,7 +189,7 @@ def _find_target(cls: type) -> str:
     r"""Find the import path of a class.
 
     The shortest package that exports the class is used, such as
-    ``startorch.tensor.Uniform``.
+    ``startorch.laws.Uniform``.
 
     Args:
         cls: The class.

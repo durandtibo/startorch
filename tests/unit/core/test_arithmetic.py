@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.core import Constant, Field, Model, Op, Var
+from startorch.core import Constant, Model, Op, Var
 from startorch.core.arithmetic import Add, Div, MatMul, Mul, Neg, Pow, Sub, _insert_dims
 from startorch.core.expr import OPERATORS
 
@@ -112,13 +112,13 @@ def test_div_incorrect_rounding_mode() -> None:
     ids=["add", "mul", "sub", "div"],
 )
 def test_binary_infer(op: Op, kind: str) -> None:
-    fields = [Field("int", (3,), time=True)] * 2
-    assert op.infer(*fields) == Field(kind, (3,), time=True)
+    fields = [Var("int", (3,))] * 2
+    assert op.infer(*fields) == Var(kind, (3,))
 
 
 def test_div_infer_rounding_mode() -> None:
-    fields = [Field("int", (3,))] * 2
-    assert Div(rounding_mode="floor").infer(*fields) == Field("int", (3,))
+    fields = [Var("int", (3,))] * 2
+    assert Div(rounding_mode="floor").infer(*fields) == Var("int", (3,))
 
 
 #########################
@@ -133,7 +133,7 @@ def test_pow_apply() -> None:
 
 @pytest.mark.parametrize(("exponent", "kind"), [(2, "int"), (0.5, "float")])
 def test_pow_infer(exponent: float, kind: str) -> None:
-    assert Pow(exponent).infer(Field("int", (3,))) == Field(kind, (3,))
+    assert Pow(exponent).infer(Var("int", (3,))) == Var(kind, (3,))
 
 
 @pytest.mark.parametrize("exponent", [float("inf"), float("nan")])
@@ -152,7 +152,7 @@ def test_neg_apply() -> None:
 
 
 def test_neg_infer() -> None:
-    assert Neg().infer(Field("int", (3,))) == Field("int", (3,))
+    assert Neg().infer(Var("int", (3,))) == Var("int", (3,))
 
 
 ############################

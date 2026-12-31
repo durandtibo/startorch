@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.core import Field, Op
+from startorch.core import Op, Var
 from startorch.op import MLP, Affine
 from startorch.op.affine import _prepare_inputs, _sample_weights, _validate_dimension
 
@@ -168,20 +168,20 @@ def test_mlp_incorrect_seed() -> None:
 @pytest.mark.parametrize(
     ("operation", "inputs", "output"),
     [
-        (Affine(3, 2, seed=1), [Field("float", (3,), time=True)], Field("float", (2,), time=True)),
-        (Affine(3, 2, seed=1), [Field()], Field("float", (2,))),
-        (MLP(3, 4, 2, seed=1), [Field("float", (3,), time=True)], Field("float", (2,), time=True)),
+        (Affine(3, 2, seed=1), [Var("float", (3,))], Var("float", (2,))),
+        (Affine(3, 2, seed=1), [Var("int", (4, 3))], Var("float", (4, 2))),
+        (MLP(3, 4, 2, seed=1), [Var("float", (3,))], Var("float", (2,))),
     ],
 )
-def test_affine_infer(operation: Op, inputs: list[Field], output: Field) -> None:
+def test_affine_infer(operation: Op, inputs: list[Var], output: Var) -> None:
     assert operation.infer(*inputs) == output
 
 
 def test_affine_infer_incorrect_shape() -> None:
     with pytest.raises(ValueError, match=r"`inputs` has to have 4 features"):
-        Affine(4, 1, seed=1).infer(Field(shape=(3,)))
+        Affine(4, 1, seed=1).infer(Var("float", (3,)))
 
 
 def test_mlp_infer_incorrect_shape() -> None:
     with pytest.raises(ValueError, match=r"`inputs` has to have 4 features"):
-        MLP(4, 2, 1, seed=1).infer(Field(shape=(3,)))
+        MLP(4, 2, 1, seed=1).infer(Var("float", (3,)))

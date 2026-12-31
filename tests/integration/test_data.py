@@ -8,8 +8,8 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from torch.utils.data import DataLoader
 
-from startorch.data import BlockDataset, BlockSampler
-from startorch.example.tabular import Friedman1Regression
+from startorch.data import BlockSampler, Dataset
+from startorch.datasets.tabular import Friedman1Regression
 
 ######################################
 #     Integration tests of data      #
@@ -17,7 +17,7 @@ from startorch.example.tabular import Friedman1Regression
 
 
 def load(batch_size: int, num_workers: int) -> list:
-    dataset = BlockDataset(Friedman1Regression(), num_examples=20, block_size=8, seed=1)
+    dataset = Dataset(Friedman1Regression(), num_examples=20, block_size=8, seed=1)
     loader = DataLoader(dataset, batch_size=batch_size, num_workers=num_workers)
     return [value for batch in loader for value in batch["feature"]]
 
@@ -30,7 +30,7 @@ def test_data_loader_does_not_depend_on_batches_or_workers(
 
 
 def test_data_loader_shuffled_generates_each_block_once() -> None:
-    dataset = BlockDataset(Friedman1Regression(), num_examples=1000, block_size=64, seed=1)
+    dataset = Dataset(Friedman1Regression(), num_examples=1000, block_size=64, seed=1)
     loader = DataLoader(
         dataset, batch_size=10, sampler=BlockSampler(dataset, rng=make_torch_generator(1))
     )
@@ -40,7 +40,7 @@ def test_data_loader_shuffled_generates_each_block_once() -> None:
 
 
 def test_data_loader_shuffled_keeps_the_values() -> None:
-    dataset = BlockDataset(Friedman1Regression(), num_examples=20, block_size=8, seed=1)
+    dataset = Dataset(Friedman1Regression(), num_examples=20, block_size=8, seed=1)
     sampler = BlockSampler(dataset, rng=make_torch_generator(1))
     loader = DataLoader(dataset, batch_size=3, sampler=sampler, num_workers=2)
     values = torch.cat([batch["feature"] for batch in loader])

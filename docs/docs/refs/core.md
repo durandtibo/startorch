@@ -2,10 +2,6 @@
 
 ::: startorch.core.component
 
-::: startorch.core.field
-
-::: startorch.core.domain
-
 ::: startorch.core.var
 
 ::: startorch.core.expr
@@ -13,8 +9,6 @@
 ::: startorch.core.law
 
 ::: startorch.core.model
-
-::: startorch.core.generator
 
 ::: startorch.core.op
 

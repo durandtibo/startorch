@@ -9,13 +9,11 @@ from typing import TYPE_CHECKING, ClassVar
 
 from typing_extensions import override
 
-from startorch.core.field import Field
 from startorch.core.op import Op
+from startorch.core.var import Var
 
 if TYPE_CHECKING:
     import torch
-
-    from startorch.core.var import Var
 
 
 class TokenOp(Op, ABC):
@@ -54,12 +52,8 @@ class TokenOp(Op, ABC):
         return True
 
     @override
-    def infer_categories(self, *variables: Var) -> int:
-        return self._num_tokens
-
-    @override
-    def _infer(self, *fields: Field) -> Field:
-        return Field("int", (self._num_columns,))
+    def infer(self, *variables: Var) -> Var:
+        return Var("int", (self._num_columns,), categories=self._num_tokens)
 
 
 def check_length(length: int, required: int) -> None:

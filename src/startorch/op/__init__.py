@@ -47,8 +47,6 @@ __all__ = [
     "Quantize",
     "Round",
     "Rsqrt",
-    "SampleExponential",
-    "SamplePoisson",
     "Select",
     "Sequential",
     "Sigmoid",
@@ -82,7 +80,6 @@ from startorch.op.corruption import (
 from startorch.op.lookup import Lookup, Lut
 from startorch.op.math import Cast, Clamp, Logit, Round
 from startorch.op.matrix import MaskSquare, Normalize
-from startorch.op.sample import SampleExponential, SamplePoisson
 from startorch.op.sequential import Sequential
 from startorch.op.time import Cumsum, Sort
 from startorch.op.unary import (

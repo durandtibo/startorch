@@ -4,21 +4,19 @@ from __future__ import annotations
 
 __all__ = ["Argmax", "Threshold"]
 
-from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite
 from typing_extensions import override
 
-from startorch.core.field import Field
 from startorch.core.op import Op
-from startorch.op.utils import keep_time, validate_has_dimension
+from startorch.core.var import Var
+from startorch.op.utils import validate_has_dimension
 
 if TYPE_CHECKING:
     import torch
 
     from startorch.core.stream import Stream
-    from startorch.core.var import Var
 
 
 class Argmax(Op):
@@ -49,11 +47,7 @@ class Argmax(Op):
     min_event_ndim: ClassVar[int] = 1
 
     @override
-    def infer_categories(self, *variables: Var) -> int | None:
-        return variables[0].shape[-1]
-
-    @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (scores,) = inputs
         validate_has_dimension(scores)
         if scores.shape[-1] == 0:
@@ -62,10 +56,9 @@ class Argmax(Op):
         return scores.argmax(dim=-1, keepdim=True)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
-        shape = (*field.shape[:-1], 1) if field.shape else (1,)
-        return Field("int", shape, keep_time(field))
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        return Var("int", (*var.shape[:-1], 1), categories=var.shape[-1])
 
 
 class Threshold(Op):
@@ -102,15 +95,10 @@ class Threshold(Op):
         self._threshold = float(threshold)
 
     @override
-    def infer_categories(self, *variables: Var) -> int | None:
-        return 2
-
-    @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (values,) = inputs
         return (values > self._threshold).long()
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
-        return replace(field, kind="int")
+    def infer(self, *variables: Var) -> Var:
+        return Var("int", variables[0].shape, categories=2)

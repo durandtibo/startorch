@@ -103,14 +103,24 @@ class Model(Component):
         self._variables = {name: as_expr(value) for name, value in variables.items()}
         self._outputs = None if outputs is None else _validate_outputs(outputs, self._variables)
         self._order = _sort_variables(self._variables)
-        schema: dict[str, Var] = {}
-        self._descriptions: dict[str, dict[int, Var]] = {}
-        for name in self._order:
-            expr = self._variables[name]
-            self._descriptions[name] = infer_tree(expr, schema)
-            schema[name] = self._descriptions[name][id(expr)]
+        self._descriptions, schema = _describe(self._variables, self._order)
         self._time = any(var.time for var in schema.values())
         self._schema = {name: schema[name] for name in self._outputs or self._variables}
+
+    def __getstate__(self) -> dict[str, Any]:
+        # the descriptions are keyed by the identity of the expressions,
+        # which a copy does not keep
+        return {**self.__dict__, "_descriptions": {}}
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        self.__dict__.update(state)
+        self._descriptions, _ = _describe(self._variables, self._order)
+
+    @property
+    def has_time(self) -> bool:
+        r"""``True`` if a variable has a time axis, so ``sample`` needs a
+        ``length``."""
+        return self._time
 
     @property
     def schema(self) -> Schema:
@@ -231,6 +241,33 @@ class Model(Component):
             device=context.device,
         )
         return make_mask(lengths, length)
+
+
+def _describe(
+    variables: Mapping[str, Expr], order: Sequence[str]
+) -> tuple[dict[str, dict[int, Var]], dict[str, Var]]:
+    r"""Describe the expressions of the variables.
+
+    Args:
+        variables: The expression of each variable.
+        order: The names of the variables, each one after the ones it
+            reads.
+
+    Returns:
+        The description of each expression of each variable, see
+            ``infer_tree``, and the description of each variable.
+
+    Raises:
+        TypeError: if a kind is not supported.
+        ValueError: if a shape is not supported.
+    """
+    descriptions: dict[str, dict[int, Var]] = {}
+    schema: dict[str, Var] = {}
+    for name in order:
+        expr = variables[name]
+        descriptions[name] = infer_tree(expr, schema)
+        schema[name] = descriptions[name][id(expr)]
+    return descriptions, schema
 
 
 def _validate_outputs(outputs: Sequence[str], variables: Mapping[str, Expr]) -> tuple[str, ...]:

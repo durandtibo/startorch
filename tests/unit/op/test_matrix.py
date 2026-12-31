@@ -7,7 +7,7 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.core import Field, Op, Var
+from startorch.core import Op, Var
 from startorch.op import MaskSquare, Normalize
 from startorch.op.matrix import _mask_square_matrices
 
@@ -152,17 +152,17 @@ def test_normalize_incorrect_p_type() -> None:
 @pytest.mark.parametrize(
     ("operation", "inputs", "output"),
     [
-        (Normalize(), [Field("float", (3,), time=True)], Field("float", (3,), time=True)),
-        (MaskSquare(1), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
+        (Normalize(), [Var("float", (3,))], Var("float", (3,))),
+        (MaskSquare(1), [Var("int", (3, 3))], Var("int", (3, 3))),
     ],
 )
-def test_matrix_infer(operation: Op, inputs: list[Field], output: Field) -> None:
+def test_matrix_infer(operation: Op, inputs: list[Var], output: Var) -> None:
     assert operation.infer(*inputs) == output
 
 
 def test_normalize_infer_integers() -> None:
     with pytest.raises(TypeError, match=r"`inputs` has to be floating"):
-        Normalize().infer(Field("int"))
+        Normalize().infer(Var("int"))
 
 
 @pytest.mark.parametrize("dim", [-2, -1, 1, 2])

@@ -65,7 +65,7 @@ class CopyTokens(TokenOp):
         self._answer = answer
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         symbols, fraction = inputs
         batch_size, length = symbols.shape
         check_length(length, 2 * (self._min_length or 1) + 1)

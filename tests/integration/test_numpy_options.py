@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 from coola.utils.imports import module_available
 
-from startorch.example.tabular import Classification, LinearRegression
+from startorch.datasets.tabular import Classification, LinearRegression
 from startorch.op import Clamp, Logit, Normalize, Pow
 
 if module_available("numpy"):

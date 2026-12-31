@@ -12,7 +12,7 @@ import torch
 from coola.validation import validate_ge, validate_int, validate_isinstance
 
 from startorch import __version__
-from startorch.data.block import BlockDataset
+from startorch.data.dataset import Dataset
 
 if TYPE_CHECKING:
     import os
@@ -23,7 +23,7 @@ _FORMAT = 1
 
 
 def write_shards(
-    dataset: BlockDataset, path: str | os.PathLike[str], *, blocks_per_shard: int = 1
+    dataset: Dataset, path: str | os.PathLike[str], *, blocks_per_shard: int = 1
 ) -> list[Path]:
     r"""Save a dataset in files of consecutive examples, without holding
     it in memory.
@@ -46,7 +46,7 @@ def write_shards(
         The paths of the shards, in the order of the examples.
 
     Raises:
-        TypeError: if ``dataset`` is not a ``BlockDataset`` or
+        TypeError: if ``dataset`` is not a ``Dataset`` or
             ``blocks_per_shard`` is not an integer.
         ValueError: if ``blocks_per_shard`` is lower than 1.
         FileExistsError: if the directory already has shards or a
@@ -57,9 +57,9 @@ def write_shards(
     ```pycon
 
     >>> import tempfile
-    >>> from startorch.data import BlockDataset, write_shards
-    >>> from startorch.example.tabular import SwissRoll
-    >>> dataset = BlockDataset(SwissRoll(), num_examples=10, block_size=4, seed=1)
+    >>> from startorch.data import Dataset, write_shards
+    >>> from startorch.datasets.tabular import SwissRoll
+    >>> dataset = Dataset(SwissRoll(), num_examples=10, block_size=4, seed=1)
     >>> with tempfile.TemporaryDirectory() as tmp:
     ...     [path.name for path in write_shards(dataset, tmp)]
     ...
@@ -67,7 +67,7 @@ def write_shards(
 
     ```
     """
-    validate_isinstance(dataset, BlockDataset, name="dataset")
+    validate_isinstance(dataset, Dataset, name="dataset")
     validate_int(blocks_per_shard, name="blocks_per_shard")
     validate_ge(blocks_per_shard, 1, name="blocks_per_shard")
     path = Path(path)

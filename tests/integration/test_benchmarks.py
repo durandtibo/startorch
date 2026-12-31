@@ -15,10 +15,10 @@ SCRIPT = Path(__file__).parents[2] / "benchmarks" / "speed.py"
 ###########################################
 
 
-def test_benchmark_measures_every_generator() -> None:
+def test_benchmark_measures_every_function() -> None:
     benchmark = runpy.run_path(str(SCRIPT))
     times = benchmark["measure"](2, 8, repeat=1)
-    assert list(times) == list(benchmark["make_generators"]())
+    assert list(times) == list(benchmark["make_samplers"]())
 
 
 def test_benchmark_script_prints_times(

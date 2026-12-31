@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 import torch
 
+from startorch.core import Var
 from startorch.core.expr import make_context
-from startorch.core.var import Var
 from startorch.laws import Normal, Uniform
 from startorch.temporal import Arange, ColoredNoise, Constant
 from startorch.temporal.signals import _make_gain

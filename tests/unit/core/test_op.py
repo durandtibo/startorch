@@ -6,7 +6,7 @@ from coola.equality import objects_are_equal
 from coola.factory.config import OBJECT_TARGET
 from typing_extensions import override
 
-from startorch.core import Apply, Field, Model, Op, Stream, Var
+from startorch.core import Apply, Model, Op, Stream, Var
 from startorch.core.expr import Context
 from startorch.laws import Normal
 from startorch.op import Abs, Add, Argmax, Cumsum, MissingValues
@@ -17,8 +17,12 @@ from startorch.op import Abs, Add, Argmax, Cumsum, MissingValues
 
 
 class Double(Op):
-    def _apply(self, *inputs: torch.Tensor, **kwargs: object) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, **kwargs: object) -> torch.Tensor:
         return inputs[0] * kwargs.get("factor", 2)
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        return variables[0]
 
 
 class Count(Double):
@@ -51,29 +55,12 @@ def test_op_resolve_dict() -> None:
 
 def test_op_resolve_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"Op"):
-        Op.resolve({OBJECT_TARGET: "startorch.tensor.Uniform"})
+        Op.resolve({OBJECT_TARGET: "startorch.laws.Uniform"})
 
 
 def test_op_abstract() -> None:
     with pytest.raises(TypeError, match=r"abstract"):
         Op()
-
-
-def test_op_infer_default_is_unknown() -> None:
-    assert Double().infer(Field("float", (2,))) == Field()
-
-
-def test_op_infer_incorrect_number_of_inputs() -> None:
-    with pytest.raises(ValueError, match=r"takes 1 input"):
-        Double().infer(Field(), Field())
-
-
-class Unknown(Op):
-    r"""Do not describe the output."""
-
-    @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
-        return inputs[0]
 
 
 def test_op_call() -> None:
@@ -98,22 +85,9 @@ def test_op_infer_var_several_outputs() -> None:
     assert MissingValues(0.5).infer_var(Var("float", (2,))) == expected
 
 
-def test_op_infer_var_categories_of_integers_only() -> None:
-    assert Argmax().infer_var(Var("float", (4,))) == Var("int", (1,), categories=4)
-
-
 def test_op_infer_var_min_event_ndim() -> None:
     with pytest.raises(ValueError, match=r"at least 1 event"):
         Argmax().infer_var(Var("float"))
-
-
-def test_op_infer_var_unknown_output() -> None:
-    with pytest.raises(ValueError, match=r"does not describe its output"):
-        Unknown().infer_var(Var("float"))
-
-
-def test_op_infer_categories() -> None:
-    assert Abs().infer_categories(Var("float")) is None
 
 
 def test_op_compute_batch() -> None:

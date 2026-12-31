@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.utils.mask import make_mask
+from startorch.utils.mask import find_real_steps, make_mask
 
 ###############################
 #     Tests for make_mask     #
@@ -29,3 +29,29 @@ def test_make_mask_shape(shape: tuple[int, ...], seq_len: int) -> None:
 def test_make_mask_incorrect_length(length: float, match: str) -> None:
     with pytest.raises(ValueError, match=match):
         make_mask(torch.tensor([length]), 3)
+
+
+#####################################
+#     Tests for find_real_steps     #
+#####################################
+
+
+def test_find_real_steps() -> None:
+    real = find_real_steps(torch.tensor([[True, False]]), torch.zeros(1, 2, 1), "x")
+    assert objects_are_equal(real, torch.tensor([[[True], [False]]]))
+
+
+def test_find_real_steps_no_time_axis() -> None:
+    assert find_real_steps(torch.tensor([[True]]), torch.zeros(1), "x") is None
+
+
+def test_find_real_steps_not_boolean() -> None:
+    with pytest.raises(TypeError, match=r"has to be boolean"):
+        find_real_steps(torch.ones(1, 2), torch.zeros(1, 2), "x")
+
+
+@pytest.mark.parametrize("shape", [(2, 2), (1, 3), (2,)])
+def test_find_real_steps_incorrect_shape(shape: tuple[int, ...]) -> None:
+    mask = torch.ones(shape, dtype=torch.bool)
+    with pytest.raises(ValueError, match=r"has to have the shape"):
+        find_real_steps(mask, torch.zeros(1, 2), "x")

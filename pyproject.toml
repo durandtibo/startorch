@@ -278,18 +278,13 @@ include_external_packages = false
 name = "Library code must not import the testing helpers"
 type = "forbidden"
 source_modules = [
-  "startorch.compose",
   "startorch.core",
   "startorch.datasets",
   "startorch.data",
-  "startorch.example",
   "startorch.laws",
   "startorch.op",
   "startorch.plot",
-  "startorch.random",
-  "startorch.sequence",
   "startorch.temporal",
-  "startorch.tensor",
   "startorch.utils",
 ]
 forbidden_modules = ["startorch.testing"]
@@ -299,18 +294,13 @@ name = "Utils must not import other startorch packages"
 type = "forbidden"
 source_modules = ["startorch.utils"]
 forbidden_modules = [
-  "startorch.compose",
   "startorch.core",
   "startorch.datasets",
   "startorch.data",
-  "startorch.example",
   "startorch.laws",
   "startorch.op",
   "startorch.plot",
-  "startorch.random",
-  "startorch.sequence",
   "startorch.temporal",
-  "startorch.tensor",
   "startorch.testing",
 ]
 
@@ -319,14 +309,10 @@ name = "Packages only import the packages below them"
 type = "layers"
 containers = ["startorch"]
 layers = [
-  "data",
-  "example | plot",
-  "compose",
-  "sequence",
+  "data | plot",
   "datasets",
   "temporal",
-  "tensor | op | laws",
+  "op | laws",
   "core",
-  "random",
   "utils",
 ]

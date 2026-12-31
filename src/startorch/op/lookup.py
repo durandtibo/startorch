@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING, ClassVar
 import torch
 from typing_extensions import override
 
-from startorch.core.field import Field, kind_of
 from startorch.core.op import Op
-from startorch.op.utils import check_feature_size, keep_time, validate_has_dimension
+from startorch.core.var import Var, kind_of
+from startorch.op.utils import check_feature_size, validate_has_dimension
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim
 
@@ -62,7 +62,7 @@ class Lookup(Op):
         validate_all_finite(self._table, "table")
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (states,) = inputs
         validate_has_dimension(states)
         if states.is_floating_point() or states.is_complex() or states.dtype == torch.bool:
@@ -78,16 +78,13 @@ class Lookup(Op):
         return self._table.to(states.device)[states.squeeze(-1).long()].clone()
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
-        if field.kind not in (None, "int"):
-            msg = f"The states have to be integers (received the kind {field.kind!r})"
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        if var.kind != "int":
+            msg = f"The states have to be integers (received the kind {var.kind!r})"
             raise TypeError(msg)
-        check_feature_size(field, 1)
-        shape = (
-            (*field.shape[:-1], self._table.shape[1]) if field.shape else (self._table.shape[1],)
-        )
-        return Field(kind_of(self._table.dtype), shape, keep_time(field))
+        check_feature_size(var, 1)
+        return Var(kind_of(self._table.dtype), (*var.shape[:-1], self._table.shape[1]))
 
 
 class Lut(Op):
@@ -126,7 +123,7 @@ class Lut(Op):
             raise ValueError(msg)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (indices,) = inputs
         if indices.dtype == torch.bool or indices.is_floating_point() or indices.is_complex():
             msg = f"The indices have to be integers (received {indices.dtype})"
@@ -139,11 +136,9 @@ class Lut(Op):
         return self._weights.to(indices.device)[indices.long()].clone()
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
-        if field.kind not in (None, "int"):
-            msg = f"The indices have to be integers (received the kind {field.kind!r})"
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        if var.kind != "int":
+            msg = f"The indices have to be integers (received the kind {var.kind!r})"
             raise TypeError(msg)
-        entry = tuple(self._weights.shape[1:])
-        shape = (*field.shape, *entry) if field.shape is not None else entry or None
-        return Field(kind_of(self._weights.dtype), shape, field.time)
+        return Var(kind_of(self._weights.dtype), (*var.shape, *self._weights.shape[1:]))

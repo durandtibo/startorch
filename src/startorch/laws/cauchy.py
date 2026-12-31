@@ -10,8 +10,8 @@ import torch
 from typing_extensions import override
 
 from startorch.core.law import Law, Truncation
-from startorch.random.laws import CAUCHY, HALF_CAUCHY
 from startorch.utils.domain import POSITIVE, REAL, Domain
+from startorch.utils.standard import CAUCHY, HALF_CAUCHY
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
