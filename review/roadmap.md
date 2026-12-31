@@ -1,9 +1,9 @@
 # `startorch`: roadmap to generate more synthetic datasets
 
 The goal is to generate as many synthetic datasets as possible, for tabular data, time series and
-sequences. This document proposes how to get there. It complements `target_state.md` (pull request
-1059), which fixes the current behaviour: the wrong results listed there should be fixed first,
-because new features would build on them.
+sequences. This document proposes how to get there. All its phases are merged (section 7).
+The next changes of the design are in [`target_state.md`](target_state.md), which renames several of
+the classes used below.
 
 The API sketches are proposals. **None of them exists or has been prototyped.**
 
