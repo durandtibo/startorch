@@ -40,9 +40,9 @@ class VariableLength(Generator):
     ```pycon
 
     >>> from startorch.compose import VariableLength
-    >>> from startorch.example import Fields
+    >>> from startorch.example import Graph
     >>> from startorch.tensor import Integer
-    >>> generator = VariableLength(Fields({"value": 1.0}), seq_len=Integer(2, 5))
+    >>> generator = VariableLength(Graph({"value": 1.0}), seq_len=Integer(2, 5))
     >>> generator.generate((2,))
     {'value': tensor([[...]])}
 

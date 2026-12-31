@@ -31,16 +31,16 @@ True
 ## Random streams
 
 A composite gives each of its children its own random stream, so the values of a child depend on
-the seed and on its **name** in its parent, not on its siblings. The name is the key (`Fields`,
-`DAG`, a dictionary of `sample_recipe`), the name of the parameter (`mean`, `std`) or the
+the seed and on its **name** in its parent, not on its siblings. The name is the key (`Graph`,
+a dictionary of `sample_recipe`), the name of the parameter (`mean`, `std`) or the
 position (the terms of `Add`, the generators of `Choice`, the transformers of `Sequential`).
 Adding, removing or reordering a key, or changing how a parameter is generated, does not change
 the other values. A position is a name too: inserting an item changes the following ones.
 
 ```pycon
->>> from startorch.example import Fields
->>> alone = Fields({"b": Normal()}).generate((3,), rng=make_torch_generator(1))
->>> both = Fields({"a": Normal(), "b": Normal()}).generate((3,), rng=make_torch_generator(1))
+>>> from startorch.example import Graph
+>>> alone = Graph({"b": Normal()}).generate((3,), rng=make_torch_generator(1))
+>>> both = Graph({"a": Normal(), "b": Normal()}).generate((3,), rng=make_torch_generator(1))
 >>> torch.equal(alone["b"], both["b"])
 True
 

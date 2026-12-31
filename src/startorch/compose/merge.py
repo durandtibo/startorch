@@ -54,10 +54,10 @@ class Merge(Generator):
     ```pycon
 
     >>> from startorch.compose import Merge
-    >>> from startorch.example import Fields
+    >>> from startorch.example import Graph
     >>> from startorch.sequence import Sort
     >>> from startorch.tensor import Shaped, Uniform
-    >>> series = Fields({"time": Shaped(Sort(Uniform()), 1)})
+    >>> series = Graph({"time": Shaped(Sort(Uniform()), 1)})
     >>> generator = Merge([series, series])
     >>> generator.generate((2, 4))
     {'time': tensor([[[...]]])}

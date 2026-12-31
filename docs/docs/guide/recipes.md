@@ -62,13 +62,13 @@ deviation. `Lut` looks them up, and the `Linear` operation computes `std * noise
 
 ```pycon
 >>> from startorch.compose import Transform
->>> from startorch.example import Fields
+>>> from startorch.example import Graph
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Normal
 >>> from startorch.op import Linear, Lut
 >>> from startorch.transformer import Apply, Sequential
 >>> series = Transform(
-...     Fields({"regime": Markov([[0.95, 0.05], [0.10, 0.90]]), "noise": Normal()}),
+...     Graph({"regime": Markov([[0.95, 0.05], [0.10, 0.90]]), "noise": Normal()}),
 ...     Sequential(
 ...         [
 ...             Apply(Lut([0.0, 3.0]), ["regime"], "mean"),
@@ -90,13 +90,13 @@ Gaussian values around its own level. Remove the `state` key to hide it from a m
 
 ```pycon
 >>> from startorch.compose import Transform
->>> from startorch.example import Fields
+>>> from startorch.example import Graph
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Normal
 >>> from startorch.op import Lut
 >>> from startorch.transformer import AdditiveNoise, Apply, Sequential
 >>> series = Transform(
-...     Fields({"state": Markov([[0.8, 0.1, 0.1], [0.1, 0.8, 0.1], [0.1, 0.1, 0.8]])}),
+...     Graph({"state": Markov([[0.8, 0.1, 0.1], [0.1, 0.8, 0.1], [0.1, 0.1, 0.8]])}),
 ...     Sequential(
 ...         [
 ...             Apply(Lut([-4.0, 0.0, 4.0]), ["state"], "observation"),
@@ -111,15 +111,15 @@ Gaussian values around its own level. Remove the `state` key to hide it from a m
 
 ## Regimes with a table for each state
 
-In a `DAG`, a root can be a Markov chain and the next nodes can read a table for each state. The
+In a `Graph`, a root can be a Markov chain and the next nodes can read a table for each state. The
 states need a feature dimension, which `Shaped` adds.
 
 ```pycon
->>> from startorch.example import DAG, Node
+>>> from startorch.example import Graph, Node
 >>> from startorch.op import Lookup
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Normal, Shaped
->>> series = DAG(
+>>> series = Graph(
 ...     {
 ...         "state": Shaped(Markov([[0.9, 0.1], [0.1, 0.9]]), 1),
 ...         "value": Node(["state"], Lookup([[-1.0], [1.0]]), noise=Normal(std=0.1)),
@@ -155,13 +155,13 @@ maps the cluster to the class.
 
 ```pycon
 >>> from startorch.compose import Choice
->>> from startorch.example import Fields
+>>> from startorch.example import Graph
 >>> from startorch.core import Full
 >>> from startorch.tensor import Normal
 >>> mixture = Choice(
 ...     [
-...         Fields({"value": Normal(mean=-2.0, std=0.5), "component": Full(0)}),
-...         Fields({"value": Normal(mean=3.0, std=1.0), "component": Full(1)}),
+...         Graph({"value": Normal(mean=-2.0, std=0.5), "component": Full(0)}),
+...         Graph({"value": Normal(mean=3.0, std=1.0), "component": Full(1)}),
 ...     ],
 ...     weights=[1.0, 3.0],
 ... )

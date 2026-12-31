@@ -8,7 +8,7 @@ from coola.equality import objects_are_equal
 
 from startorch.core import Component
 from startorch.data import BlockDataset
-from startorch.example import Fields, SwissRoll
+from startorch.example import Graph, SwissRoll
 from startorch.tensor import Normal
 
 ##################################
@@ -18,7 +18,7 @@ from startorch.tensor import Normal
 
 def make_dataset(num_examples: int = 10, block_size: int = 4, seed: int = 1) -> BlockDataset:
     return BlockDataset(
-        Fields({"x": Normal()}), num_examples=num_examples, block_size=block_size, seed=seed
+        Graph({"x": Normal()}), num_examples=num_examples, block_size=block_size, seed=seed
     )
 
 
@@ -79,7 +79,7 @@ def test_block_dataset_getitem_incorrect_type() -> None:
 
 
 def test_block_dataset_example_size() -> None:
-    dataset = BlockDataset(Fields({"x": Normal()}), num_examples=3, example_size=(5, 2))
+    dataset = BlockDataset(Graph({"x": Normal()}), num_examples=3, example_size=(5, 2))
     assert dataset[0]["x"].shape == (5, 2)
 
 

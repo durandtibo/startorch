@@ -195,7 +195,7 @@ def check_imports() -> None:
         "startorch.random.uniform",
         "startorch.tensor.Uniform",
         "startorch.tensor.Uniform",
-        "startorch.example.Fields",
+        "startorch.example.Graph",
     ]
     for a in objects_to_import:
         module_path, name = a.rsplit(".", maxsplit=1)

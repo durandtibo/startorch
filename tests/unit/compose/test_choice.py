@@ -7,7 +7,7 @@ from coola.random import make_torch_generator
 
 from startorch.compose import Choice, Vanilla
 from startorch.core import Full
-from startorch.example import Fields
+from startorch.example import Graph
 from startorch.tensor import Normal, Shaped, Uniform
 
 ############################
@@ -16,22 +16,22 @@ from startorch.tensor import Normal, Shaped, Uniform
 
 
 def test_choice_generate_values() -> None:
-    generator = Choice([Fields({"a": 0.0}), Fields({"a": 1.0})])
+    generator = Choice([Graph({"a": 0.0}), Graph({"a": 1.0})])
     batch = generator.generate((100,), rng=make_torch_generator(1))
     assert torch.equal(batch["a"].unique(), torch.tensor([0.0, 1.0]))
 
 
 def test_choice_generate_weights() -> None:
-    generator = Choice([Fields({"a": 0.0}), Fields({"a": 1.0})], weights=[0.0, 1.0])
+    generator = Choice([Graph({"a": 0.0}), Graph({"a": 1.0})], weights=[0.0, 1.0])
     assert objects_are_equal(generator.generate((3,)), {"a": torch.ones(3)})
 
 
 def test_choice_generate_empty_batch() -> None:
-    assert objects_are_equal(Choice([Fields({"a": 0.0})]).generate((0,)), {"a": torch.ones(0)})
+    assert objects_are_equal(Choice([Graph({"a": 0.0})]).generate((0,)), {"a": torch.ones(0)})
 
 
 def test_choice_generate_same_random_seed() -> None:
-    generator = Choice([Fields({"a": 0.0}), Fields({"a": 1.0})])
+    generator = Choice([Graph({"a": 0.0}), Graph({"a": 1.0})])
     assert objects_are_equal(
         generator.generate((20,), rng=make_torch_generator(1)),
         generator.generate((20,), rng=make_torch_generator(1)),
@@ -40,12 +40,12 @@ def test_choice_generate_same_random_seed() -> None:
 
 def test_choice_generate_different_keys() -> None:
     with pytest.raises(KeyError, match=r"different keys"):
-        Choice([Fields({"a": 0.0}), Fields({"b": 1.0})])
+        Choice([Graph({"a": 0.0}), Graph({"b": 1.0})])
 
 
 def test_choice_generate_empty_size() -> None:
     with pytest.raises(ValueError, match=r"at least 1 dimension"):
-        Choice([Fields({"a": 0.0})]).generate(())
+        Choice([Graph({"a": 0.0})]).generate(())
 
 
 def test_choice_no_generator() -> None:
@@ -55,7 +55,7 @@ def test_choice_no_generator() -> None:
 
 def test_choice_different_keys_generator_without_weight() -> None:
     with pytest.raises(KeyError, match=r"different keys"):
-        Choice([Fields({"a": 0.0}), Fields({"b": 1.0})], weights=[1.0, 0.0])
+        Choice([Graph({"a": 0.0}), Graph({"b": 1.0})], weights=[1.0, 0.0])
 
 
 def test_choice_generate_dtype_of_generator_without_row() -> None:
@@ -152,11 +152,11 @@ def test_choice_does_not_share_weights_tensor() -> None:
 
 def test_choice_mix_tensors_and_batches() -> None:
     with pytest.raises(TypeError, match=r"cannot mix"):
-        Choice([Fields({"a": 0.0}), 1.0])
+        Choice([Graph({"a": 0.0}), 1.0])
 
 
 def test_choice_keys() -> None:
-    assert Choice([Fields({"a": 0.0}), Fields({"a": 1.0})]).keys == ("a",)
+    assert Choice([Graph({"a": 0.0}), Graph({"a": 1.0})]).keys == ("a",)
 
 
 def test_choice_keys_tensors() -> None:

@@ -7,8 +7,8 @@ from coola.random import make_torch_generator
 from typing_extensions import override
 
 from startorch.core import Full, Op
-from startorch.example import DAG, Node
-from startorch.example.dag import _resolve_node, _sort_nodes
+from startorch.example import Graph, Node
+from startorch.example.graph import _resolve_node, _sort_nodes
 from startorch.op import Add, Affine, Sub
 from startorch.tensor import Normal, Shaped, Uniform
 
@@ -96,13 +96,39 @@ def test_node_incorrect_number_of_parents() -> None:
         Node(["a"], Sub())
 
 
-#########################
-#     Tests for DAG     #
-#########################
+###########################
+#     Tests for Graph     #
+###########################
 
 
-def make_dag() -> DAG:
-    return DAG(
+def test_graph_generate_roots() -> None:
+    batch = Graph({"a": 1.0, "b": 2}).generate((2,))
+    assert objects_are_equal(batch, {"a": torch.ones(2), "b": torch.full((2,), 2)})
+
+
+def test_graph_generate_shaped_roots() -> None:
+    batch = Graph({"a": Shaped(1.0, 3), "b": 1.0}).generate((2, 4))
+    assert {key: tuple(value.shape) for key, value in batch.items()} == {
+        "a": (2, 4, 3),
+        "b": (2, 4),
+    }
+
+
+def test_graph_keys_keep_the_order_of_the_roots() -> None:
+    assert Graph({"b": 1.0, "a": 2.0}).keys == ("b", "a")
+
+
+@pytest.mark.parametrize("seed", [1, 2])
+def test_graph_generate_same_random_seed(seed: int) -> None:
+    generator = Graph({"a": Uniform()})
+    assert objects_are_equal(
+        generator.generate((4,), rng=make_torch_generator(seed)),
+        generator.generate((4,), rng=make_torch_generator(seed)),
+    )
+
+
+def make_graph() -> Graph:
+    return Graph(
         {
             "y": Node(["x", "z"], Total()),
             "x": Node(["z"], Total(), noise=Normal(std=0.1)),
@@ -111,13 +137,13 @@ def make_dag() -> DAG:
     )
 
 
-def test_dag_repr() -> None:
-    assert str(make_dag()).startswith("DAG(")
+def test_graph_repr() -> None:
+    assert str(make_graph()).startswith("Graph(")
 
 
 @pytest.mark.parametrize("size", [(4,), (2, 5), (0,)])
-def test_dag_generate_shape(size: tuple[int, ...]) -> None:
-    batch = make_dag().generate(size)
+def test_graph_generate_shape(size: tuple[int, ...]) -> None:
+    batch = make_graph().generate(size)
     assert {key: value.shape for key, value in batch.items()} == {
         "z": (*size, 3),
         "x": (*size, 1),
@@ -125,8 +151,8 @@ def test_dag_generate_shape(size: tuple[int, ...]) -> None:
     }
 
 
-def test_dag_generate_values() -> None:
-    generator = DAG({"z": Full(1.0), "a": Shaped(Full(2.0), 2), "y": Node(["a"], Total())})
+def test_graph_generate_values() -> None:
+    generator = Graph({"z": Full(1.0), "a": Shaped(Full(2.0), 2), "y": Node(["a"], Total())})
     batch = generator.generate((2,))
     assert objects_are_equal(
         batch,
@@ -134,20 +160,20 @@ def test_dag_generate_values() -> None:
     )
 
 
-def test_dag_generate_order_of_the_mapping_does_not_matter() -> None:
+def test_graph_generate_order_of_the_mapping_does_not_matter() -> None:
     nodes = {"b": Uniform(), "a": Uniform()}
     assert objects_are_equal(
-        DAG(nodes).generate((4,), rng=make_torch_generator(1)),
-        DAG(dict(reversed(nodes.items()))).generate((4,), rng=make_torch_generator(1)),
+        Graph(nodes).generate((4,), rng=make_torch_generator(1)),
+        Graph(dict(reversed(nodes.items()))).generate((4,), rng=make_torch_generator(1)),
     )
 
 
-def test_dag_generate_keys_in_topological_order() -> None:
-    assert list(make_dag().generate((2,))) == ["z", "x", "y"]
+def test_graph_generate_keys_in_topological_order() -> None:
+    assert list(make_graph().generate((2,))) == ["z", "x", "y"]
 
 
-def test_dag_configuration() -> None:
-    generator = DAG(
+def test_graph_configuration() -> None:
+    generator = Graph(
         {
             "z": {"_target_": "startorch.tensor.Shaped", "generator": 1.0, "feature_size": 3},
             "y": {
@@ -164,37 +190,37 @@ def test_dag_configuration() -> None:
     assert generator.generate((4,))["y"].shape == (4, 2)
 
 
-def test_dag_intervention_replaces_one_node() -> None:
+def test_graph_intervention_replaces_one_node() -> None:
     nodes = {"z": Shaped(Uniform(), 2), "y": Node(["z"], Affine(2, 1))}
-    batch = DAG({**nodes, "z": Shaped(Full(0.0), 2)}).generate((3,))
+    batch = Graph({**nodes, "z": Shaped(Full(0.0), 2)}).generate((3,))
     assert objects_are_equal(batch["z"], torch.zeros(3, 2))
 
 
 @pytest.mark.parametrize("parent_size", [(), (2, 2)])
-def test_dag_generate_incorrect_parent_shape(parent_size: tuple[int, ...]) -> None:
-    generator = DAG({"z": Shaped(Uniform(), parent_size), "y": Node(["z"], Total())})
+def test_graph_generate_incorrect_parent_shape(parent_size: tuple[int, ...]) -> None:
+    generator = Graph({"z": Shaped(Uniform(), parent_size), "y": Node(["z"], Total())})
     with pytest.raises(ValueError, match=r"parent 'z' of 'y' has to have the shape"):
         generator.generate((4,))
 
 
-def test_dag_empty() -> None:
+def test_graph_empty() -> None:
     with pytest.raises(ValueError, match=r"nodes"):
-        DAG({})
+        Graph({})
 
 
-def test_dag_not_a_mapping() -> None:
+def test_graph_not_a_mapping() -> None:
     with pytest.raises(TypeError, match=r"nodes"):
-        DAG([Uniform()])
+        Graph([Uniform()])
 
 
-def test_dag_unknown_parent() -> None:
+def test_graph_unknown_parent() -> None:
     with pytest.raises(ValueError, match=r"parent 'z' of 'y' is not a node"):
-        DAG({"y": Node(["z"], Total())})
+        Graph({"y": Node(["z"], Total())})
 
 
-def test_dag_cycle() -> None:
+def test_graph_cycle() -> None:
     with pytest.raises(ValueError, match=r"cycle"):
-        DAG({"a": Node(["b"], Total()), "b": Node(["a"], Total())})
+        Graph({"a": Node(["b"], Total()), "b": Node(["a"], Total())})
 
 
 ###################################
@@ -230,9 +256,9 @@ def test_resolve_node_incorrect_type() -> None:
 #################################
 
 
-def test_sort_nodes_ties_by_name() -> None:
+def test_sort_nodes_ties_by_position() -> None:
     nodes = {"c": Uniform(), "a": Node(["c"], Total()), "b": Uniform()}
-    assert _sort_nodes(nodes) == ["b", "c", "a"]
+    assert _sort_nodes(nodes) == ["c", "a", "b"]
 
 
 def test_sort_nodes_diamond() -> None:
@@ -242,7 +268,7 @@ def test_sort_nodes_diamond() -> None:
         "b": Node(["a"], Total()),
         "a": Uniform(),
     }
-    assert _sort_nodes(nodes) == ["a", "b", "c", "d"]
+    assert _sort_nodes(nodes) == ["a", "c", "b", "d"]
 
 
 def test_sort_nodes_repeated_parent() -> None:

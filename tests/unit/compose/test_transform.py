@@ -7,7 +7,7 @@ from typing_extensions import override
 
 from startorch.compose import Transform
 from startorch.core import Full, Op
-from startorch.example import Fields
+from startorch.example import Graph
 from startorch.op import Abs, Lut, Sub
 from startorch.transformer import Apply
 
@@ -17,14 +17,14 @@ from startorch.transformer import Apply
 
 
 def test_transform_generate() -> None:
-    generator = Transform(Fields({"a": -1.0}), Apply(Abs(), ["a"], "b"))
+    generator = Transform(Graph({"a": -1.0}), Apply(Abs(), ["a"], "b"))
     assert objects_are_equal(
         generator.generate((2,)), {"a": torch.full((2,), -1.0), "b": torch.ones(2)}
     )
 
 
 def test_transform_generate_extra_dimensions() -> None:
-    generator = Transform(Fields({"a": 1}), Apply(Lut(torch.ones(2, 3)), ["a"], "b"))
+    generator = Transform(Graph({"a": 1}), Apply(Lut(torch.ones(2, 3)), ["a"], "b"))
     assert generator.generate((4,))["b"].shape == (4, 3)
 
 
@@ -36,7 +36,7 @@ class Truncate(Op):
 
 @pytest.mark.parametrize("size", [(4,), (4, 1), (5, 3)])
 def test_transform_generate_incorrect_leading_shape(size: tuple[int, ...]) -> None:
-    generator = Transform(Fields({"a": 1.0}), Apply(Truncate(), ["a"], "b"))
+    generator = Transform(Graph({"a": 1.0}), Apply(Truncate(), ["a"], "b"))
     with pytest.raises(ValueError, match=r"The shape of the value of 'b' has to start with"):
         generator.generate(size)
 
@@ -63,7 +63,7 @@ def test_transform_operation_with_two_inputs() -> None:
 
 def test_transform_batch_with_operation() -> None:
     with pytest.raises(TypeError, match=r"Transformer"):
-        Transform(Fields({"a": 1.0}), Abs())
+        Transform(Graph({"a": 1.0}), Abs())
 
 
 def test_transform_tensor_with_transformer() -> None:
@@ -72,7 +72,7 @@ def test_transform_tensor_with_transformer() -> None:
 
 
 def test_transform_keys() -> None:
-    assert Transform(Fields({"a": 1.0}), Apply(Abs(), ["a"], "b")).keys == ("a", "b")
+    assert Transform(Graph({"a": 1.0}), Apply(Abs(), ["a"], "b")).keys == ("a", "b")
 
 
 def test_transform_keys_tensor() -> None:

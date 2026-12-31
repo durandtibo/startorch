@@ -6,10 +6,10 @@ A time series is an example whose size is `(batch_size, seq_len)`.
 
 ```pycon
 >>> from startorch.compose import Union
->>> from startorch.example import Fields
+>>> from startorch.example import Graph
 >>> from startorch.sequence import Arange
 >>> from startorch.tensor import Uniform
->>> series = Union([Fields({"value": Uniform()}), Fields({"time": Arange()})])
+>>> series = Union([Graph({"value": Uniform()}), Graph({"time": Arange()})])
 >>> batch = series.generate((2, 5))
 >>> {key: tuple(value.shape) for key, value in batch.items()}
 {'value': (2, 5), 'time': (2, 5)}
@@ -22,10 +22,10 @@ A time series is an example whose size is `(batch_size, seq_len)`.
 
 ```pycon
 >>> from startorch.compose import Merge, Periodic, VariableLength
->>> from startorch.example import Fields
+>>> from startorch.example import Graph
 >>> from startorch.sequence import Sort
 >>> from startorch.tensor import Integer, Shaped, Uniform
->>> series = Fields({"value": Shaped(Uniform(), 1), "time": Shaped(Sort(Uniform()), 1)})
+>>> series = Graph({"value": Shaped(Uniform(), 1), "time": Shaped(Sort(Uniform()), 1)})
 >>> VariableLength(series, seq_len=Integer(8, 16)).generate((2,))["value"].ndim
 3
 >>> Periodic(series, period=4).generate((2, 10))["value"].shape
@@ -42,13 +42,13 @@ The transformers of `startorch.transformer` work on the keys of a batch.
 ```pycon
 >>> import torch
 >>> from startorch.compose import Transform
->>> from startorch.example import Fields
+>>> from startorch.example import Graph
 >>> from startorch.sequence import Markov
 >>> from startorch.tensor import Eye
 >>> from startorch.op import Lut, SampleExponential
 >>> from startorch.transformer import Apply, Sequential
 >>> events = Transform(
-...     Fields({"action": Markov(Eye(), num_states=3)}),
+...     Graph({"action": Markov(Eye(), num_states=3)}),
 ...     Sequential(
 ...         [
 ...             Apply(Lut([1.0, 2.0, 3.0]), ["action"], "rate"),
@@ -82,12 +82,12 @@ The other corruptions are `BlockMissing` (intervals of a time series), `Outliers
 
 ```pycon
 >>> from startorch.compose import Transform
->>> from startorch.example import Fields
+>>> from startorch.example import Graph
 >>> from startorch.sequence import Arange
 >>> from startorch.tensor import Uniform
 >>> from startorch.transformer import Drift, Outliers, Quantize, Sequential
 >>> sensor = Transform(
-...     Fields({"value": Uniform(), "time": Arange()}),
+...     Graph({"value": Uniform(), "time": Arange()}),
 ...     Sequential(
 ...         [Drift("value", 0.01), Outliers("value", rate=0.05, scale=5.0), Quantize("value", 0.1)]
 ...     ),

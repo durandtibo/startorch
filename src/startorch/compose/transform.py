@@ -47,11 +47,11 @@ class Transform(Generator):
 
     >>> from startorch.compose import Transform
     >>> from startorch.op import Abs
-    >>> from startorch.example import Fields
+    >>> from startorch.example import Graph
     >>> from startorch.transformer import Apply
     >>> Transform(-2.0, Abs()).generate((2,))
     tensor([2., 2.])
-    >>> Transform(Fields({"a": -1.0}), Apply(Abs(), ["a"], "b")).generate((2,))
+    >>> Transform(Graph({"a": -1.0}), Apply(Abs(), ["a"], "b")).generate((2,))
     {'a': tensor([-1., -1.]), 'b': tensor([1., 1.])}
 
     ```
