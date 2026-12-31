@@ -16,6 +16,7 @@ __all__ = [
     "LAPLACE",
     "NORMAL",
     "Law",
+    "invert_uniform",
     "sample_between",
     "sample_truncated",
 ]
@@ -270,13 +271,48 @@ def _invert_uniform(
         torch.as_tensor(value, dtype=torch.float64, device=u.device)
         for value in (loc, scale, min_value, max_value)
     )
-    low = ((min_value - loc) / scale).clamp(min=law.low)
-    high = ((max_value - loc) / scale).clamp(min=law.low)
+    low = (min_value - loc) / scale
+    high = (max_value - loc) / scale
+    return loc + scale * invert_uniform(law, u, low, high)
+
+
+def invert_uniform(
+    law: Law, uniform: torch.Tensor, low: torch.Tensor, high: torch.Tensor
+) -> torch.Tensor:
+    r"""Map uniform values to values of a truncated standardized law.
+
+    The survival function is inverted when the lower bound is in the
+    upper half of the law, and the cumulative distribution function
+    otherwise.
+
+    Args:
+        law: The standardized law.
+        uniform: Values in ``(0, 1)``, in float64.
+        low: The minimum value of the standardized law.
+        high: The maximum value.
+
+    Returns:
+        The values. A value is not finite if the interval has no
+            representable probability mass.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.random.laws import NORMAL, invert_uniform
+    >>> half = torch.tensor(0.5, dtype=torch.float64)
+    >>> invert_uniform(NORMAL, half, -half, half)
+    tensor(0., dtype=torch.float64)
+
+    ```
+    """
+    low = low.clamp(min=law.low)
+    high = high.clamp(min=law.low)
     cdf_low, cdf_high = law.cdf(low), law.cdf(high)
     sf_low, sf_high = law.sf(low), law.sf(high)
-    values = torch.where(
+    return torch.where(
         cdf_low > 0.5,
-        law.isf(sf_high + u * (sf_low - sf_high)),
-        law.icdf(cdf_low + u * (cdf_high - cdf_low)),
+        law.isf(sf_high + uniform * (sf_low - sf_high)),
+        law.icdf(cdf_low + uniform * (cdf_high - cdf_low)),
     )
-    return loc + scale * values

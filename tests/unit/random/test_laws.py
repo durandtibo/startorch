@@ -15,6 +15,7 @@ from startorch.random.laws import (
     NORMAL,
     Law,
     _invert_uniform,
+    invert_uniform,
     sample_between,
     sample_truncated,
 )
@@ -244,3 +245,28 @@ def test_sample_truncated_dtype() -> None:
         dtype=torch.float64,
     )
     assert values.dtype == torch.float64
+
+
+####################################
+#     Tests for invert_uniform     #
+####################################
+
+
+def test_invert_uniform_upper_tail() -> None:
+    value = invert_uniform(
+        NORMAL,
+        torch.tensor(0.5, dtype=torch.float64),
+        torch.tensor(10.0, dtype=torch.float64),
+        torch.tensor(math.inf, dtype=torch.float64),
+    )
+    assert 10.0 < value.item() < 10.2
+
+
+def test_invert_uniform_below_support() -> None:
+    value = invert_uniform(
+        EXPONENTIAL,
+        torch.tensor(0.5, dtype=torch.float64),
+        torch.tensor(-5.0, dtype=torch.float64),
+        torch.tensor(math.inf, dtype=torch.float64),
+    )
+    assert value.item() == pytest.approx(0.6931471805599453)

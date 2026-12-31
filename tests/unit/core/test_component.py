@@ -14,7 +14,7 @@ from coola.equality import objects_are_equal
 from coola.factory import OBJECT_TARGET
 
 import startorch
-from startorch import compose, example, op, sequence, tensor
+from startorch import compose, example, laws, op, sequence, tensor
 from startorch.core import Component, Full, Generator
 from startorch.core.component import (
     _decode_arguments,
@@ -420,6 +420,9 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     },
     "Markov": {"transition": torch.ones(3, 3)},
     "Model": {"variables": {"a": 1.0}},
+    "Mixture": {"components": [1.0]},
+    "Truncated": {"law": laws.Normal()},
+    "laws.categorical.Permutation": {"size": 2},
     "MissingValues": {"rate": 0.5},
     "Outliers": {"rate": 0.5, "scale": 2.0},
     "Quantize": {"step": 0.5},

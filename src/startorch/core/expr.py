@@ -350,7 +350,8 @@ def unwrap(value: Any) -> Any:
 
     Returns:
         The name of a ``Ref``, the value of a ``Constant``, the
-            unwrapped items of a dictionary, otherwise the value itself.
+            unwrapped items of a dictionary, a list or a tuple, otherwise
+            the value itself.
 
     Example usage:
 
@@ -369,6 +370,8 @@ def unwrap(value: Any) -> Any:
         return value._value
     if isinstance(value, dict):
         return {key: unwrap(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(unwrap(item) for item in value)
     return value
 
 

@@ -2,10 +2,10 @@ r"""Contain the base class of the laws."""
 
 from __future__ import annotations
 
-__all__ = ["Law"]
+__all__ = ["Law", "RejectionLaw", "Truncation"]
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 
 import torch
 from typing_extensions import override
@@ -15,11 +15,40 @@ from startorch.core.var import Var
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
     from startorch.core.stream import Stream
     from startorch.core.var import Kind
+    from startorch.random import laws as standard
     from startorch.utils.domain import Domain
+
+
+class Truncation(NamedTuple):
+    r"""Describe how to truncate a law: the standardized law of which it
+    is an increasing transformation.
+
+    Args:
+        law: The standardized law.
+        forward: The function from the values of the law to the values
+            of the standardized law.
+        inverse: The inverse of ``forward``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.laws import Normal
+    >>> truncation = Normal().truncation(torch.tensor(1.0), torch.tensor(2.0))
+    >>> truncation.forward(torch.tensor(5.0))
+    tensor(2.)
+
+    ```
+    """
+
+    law: standard.Law
+    forward: Callable[[torch.Tensor], torch.Tensor]
+    inverse: Callable[[torch.Tensor], torch.Tensor]
 
 
 class Law(Expr, ABC):
@@ -30,8 +59,10 @@ class Law(Expr, ABC):
     the order of the arguments of ``transform``, passes its parameters
     to ``Law.__init__`` by name and implements ``noise`` and
     ``transform``. It can implement ``log_prob``, ``relations`` for the
-    conditions between parameters, and ``event_shape`` and ``infer`` if
-    the values are not floating values of the shape of the parameters.
+    conditions between parameters, ``truncation`` so that
+    ``laws.Truncated`` can truncate it, and ``event_shape``,
+    ``core_shape`` and ``infer`` if the values are not floating values of
+    the shape of the parameters.
 
     A parameter is a number, a tensor, the name of a variable, an
     expression or its configuration. The value of a parameter has the
@@ -84,7 +115,10 @@ class Law(Expr, ABC):
     r"""The kind of the values."""
 
     domains: ClassVar[dict[str, Domain]]
-    r"""The domain of each parameter."""
+    r"""The domain of each parameter of the class, see ``parameter_domains``."""
+
+    reparameterized: ClassVar[bool] = True
+    r"""``True`` if the law is written as noise then transform."""
 
     core_ndim: ClassVar[dict[str, int]] = {}
     r"""The number of dimensions of a parameter that are not event
@@ -93,14 +127,20 @@ class Law(Expr, ABC):
     def __init__(self, *, shape: tuple[int, ...] | None = None, **parameters: object) -> None:
         super().__init__()
         self._shape = None if shape is None else validate_size(shape, name="shape")
-        for name in self.domains:
+        for name in self.parameter_domains:
             setattr(self, f"_{name}", as_expr(parameters[name]))
         self._check_constants()
 
     @property
+    def parameter_domains(self) -> dict[str, Domain]:
+        r"""The domain of each parameter, in the order of the arguments of
+        ``transform``."""
+        return self.domains
+
+    @property
     @override
     def inputs(self) -> dict[str, Expr]:
-        return {name: getattr(self, f"_{name}") for name in self.domains}
+        return {name: getattr(self, f"_{name}") for name in self.parameter_domains}
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
@@ -108,7 +148,33 @@ class Law(Expr, ABC):
             if var.kind == "bool":
                 msg = f"The parameter `{name}` of {type(self).__qualname__} cannot be boolean"
                 raise TypeError(msg)
-        return Var(self.kind, self.event_shape(variables))
+        return Var(self.kind, (*self.event_shape(variables), *self.core_shape(variables)))
+
+    def core_shape(self, variables: Mapping[str, Var]) -> tuple[int, ...]:
+        r"""Get the dimensions of a value that follow the event shape,
+        such as the dimension of a vector of a multivariate law.
+
+        Args:
+            variables: The description of each parameter.
+
+        Returns:
+            The dimensions, empty by default.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.core import Var
+        >>> from startorch.laws import Dirichlet, Normal
+        >>> Normal().core_shape({})
+        ()
+        >>> Dirichlet([1.0, 1.0]).core_shape({"concentration": Var("float", (2,))})
+        (2,)
+
+        ```
+        """
+        del variables  # no core dimension by default
+        return ()
 
     def event_shape(self, variables: Mapping[str, Var]) -> tuple[int, ...]:
         r"""Get the event shape of the values.
@@ -168,14 +234,39 @@ class Law(Expr, ABC):
         stream: Stream,
     ) -> torch.Tensor:
         event = self.event_shape(variables)
-        parameters = [self._align(name, values[name], event) for name in self.domains]
+        parameters = [
+            self.cast(self._align(name, values[name], event)) for name in self.parameter_domains
+        ]
         self._check_values(parameters)
         return self.draw(
-            (context.num_examples, *event),
+            (context.num_examples, *event, *self.core_shape(variables)),
             parameters,
             generator=stream.torch(context.device),
             device=context.device,
         )
+
+    def cast(self, value: torch.Tensor) -> torch.Tensor:
+        r"""Convert the value of a parameter to the data type that the law
+        uses.
+
+        Args:
+            value: The value.
+
+        Returns:
+            The value with the default floating data type.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch.laws import Normal
+        >>> Normal().cast(torch.tensor(1))
+        tensor(1.)
+
+        ```
+        """
+        return value.to(torch.get_default_dtype())
 
     def draw(
         self,
@@ -191,7 +282,8 @@ class Law(Expr, ABC):
         law sampled by rejection, overrides this method.
 
         Args:
-            shape: The shape of the values, ``(num_examples, *event)``.
+            shape: The shape of the values,
+                ``(num_examples, *event, *core_shape)``.
             parameters: The value of each parameter, in the order of
                 ``domains``, broadcast to ``(*shape, *core)``.
             generator: The random number generator.
@@ -305,6 +397,35 @@ class Law(Expr, ABC):
         del args, kwargs  # no condition by default
         return []
 
+    def truncation(self, *args: Any, **kwargs: Any) -> Truncation:
+        r"""Describe how to truncate the law.
+
+        Args:
+            *args: The value of each parameter, in the order of
+                ``domains``.
+            **kwargs: Not used. A child class names its parameters.
+
+        Returns:
+            The description.
+
+        Raises:
+            NotImplementedError: if the law cannot be truncated.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch.laws import Exponential
+        >>> Exponential().truncation(torch.tensor(2.0)).forward(torch.tensor(1.0))
+        tensor(2.)
+
+        ```
+        """
+        del args, kwargs
+        msg = f"{type(self).__qualname__} cannot be truncated"
+        raise NotImplementedError(msg)
+
     def _align(self, name: str, value: torch.Tensor, event: tuple[int, ...]) -> torch.Tensor:
         r"""Broadcast the value of a parameter to the shape of the law.
 
@@ -318,15 +439,13 @@ class Law(Expr, ABC):
 
         Returns:
             A view of the value of shape
-                ``(num_examples, *event, *core)``, with the data type of
-                the law for floating laws.
+                ``(num_examples, *event, *core)``.
         """
         core = self.core_ndim.get(name, 0)
         split = value.ndim - core
         missing = len(event) - (split - 1)
         shape = (value.shape[0], *[1] * missing, *value.shape[1:])
-        value = value.reshape(shape).expand(value.shape[0], *event, *value.shape[split:])
-        return value.to(torch.get_default_dtype())
+        return value.reshape(shape).expand(value.shape[0], *event, *value.shape[split:])
 
     def _check_values(self, parameters: list[torch.Tensor]) -> None:
         r"""Check the values of the parameters that are not constant.
@@ -350,11 +469,11 @@ class Law(Expr, ABC):
         if not generated:
             return
         relations = self.relations(*parameters)
-        checks = [self.domains[name].contains(value) for name, value in generated]
+        checks = [self.parameter_domains[name].contains(value) for name, value in generated]
         if torch.stack(checks + [condition for condition, _ in relations]).all():
             return
         for name, value in generated:
-            self.domains[name].check(value, name)
+            self.parameter_domains[name].check(value, name)
         raise ValueError(next(msg for condition, msg in relations if not condition))
 
     def _check_constants(self) -> None:
@@ -367,10 +486,66 @@ class Law(Expr, ABC):
         values: list[Any] = []
         for name, expr in self.inputs.items():
             if isinstance(expr, Constant):
-                value = expr.tensor.to(torch.get_default_dtype())
-                self.domains[name].check(value, name)
+                value = self.cast(expr.tensor)
+                self.parameter_domains[name].check(value, name)
                 values.append(value)
-        if len(values) == len(self.domains):
+        if len(values) == len(self.parameter_domains):
             for condition, msg in self.relations(*values):
                 if not condition:
                     raise ValueError(msg)
+
+
+class RejectionLaw(Law, ABC):
+    r"""Define the base class of the laws that are sampled by rejection,
+    so they cannot be written as noise then transform.
+
+    A child class implements ``draw``. Such a law does not keep its
+    noise when its parameters change.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.laws import Poisson
+    >>> Poisson.reparameterized
+    False
+
+    ```
+    """
+
+    reparameterized: ClassVar[bool] = False
+
+    @abstractmethod
+    @override
+    def draw(
+        self,
+        shape: tuple[int, ...],
+        parameters: list[torch.Tensor],
+        *,
+        generator: torch.Generator,
+        device: torch.device,
+    ) -> torch.Tensor:
+        r"""Draw values from checked parameters.
+
+        Args:
+            shape: The shape of the values.
+            parameters: The value of each parameter, in the order of
+                ``domains``.
+            generator: The random number generator.
+            device: The device of the values.
+
+        Returns:
+            The values.
+        """
+
+    @override
+    def noise(
+        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
+    ) -> torch.Tensor:
+        msg = f"{type(self).__qualname__} is sampled by rejection: it has no noise"
+        raise NotImplementedError(msg)
+
+    @override
+    def transform(self, noise: torch.Tensor, *args: Any, **kwargs: Any) -> torch.Tensor:
+        msg = f"{type(self).__qualname__} is sampled by rejection: it has no transform"
+        raise NotImplementedError(msg)
