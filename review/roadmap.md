@@ -5,8 +5,9 @@ sequences. This document proposes how to get there. All its phases are merged (s
 The design was then changed by a previous version of [`target_state.md`](target_state.md)
 (pull requests 1147 to 1156), and the sketches below use the names of that design. The status table
 keeps the names of the time.
-The current [`target_state.md`](target_state.md) (pull requests 1160 to 1168 and the next ones of
-its section 7) replaced transformers of batches by nodes of `compose.Graph` and operations of `op`.
+The next version (pull requests 1160 to 1169) replaced transformers of batches by nodes of
+`compose.Graph` and operations of `op`. The current [`target_state.md`](target_state.md) (pull request 1170)
+proposes expressions and models, and its section 5 lists the next generators.
 
 The API sketches are proposals. **None of them exists or has been prototyped.**
 
