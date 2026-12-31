@@ -2,25 +2,45 @@ r"""Contain the model, a graph of named random variables."""
 
 from __future__ import annotations
 
-__all__ = ["Model"]
+__all__ = ["MASK", "Model"]
 
 import heapq
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
-from coola.validation import validate_isinstance, validate_not_empty
+import torch
+from coola.validation import (
+    validate_int,
+    validate_isinstance,
+    validate_not_empty,
+    validate_range,
+)
 from typing_extensions import override
 
 from startorch.core.component import Component
-from startorch.core.expr import Expr, Ref, as_expr, evaluate, infer_tree, make_context, unwrap
+from startorch.core.expr import (
+    Expr,
+    Ref,
+    as_expr,
+    check_length,
+    evaluate,
+    infer_tree,
+    make_context,
+    unwrap,
+)
+from startorch.utils.mask import make_mask
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    import torch
-
+    from startorch.core.expr import Context
     from startorch.core.stream import Stream
     from startorch.core.var import Schema, Var
+
+
+# the key of the padding mask in a batch
+MASK = "mask"
 
 
 class Model(Component):
@@ -89,6 +109,7 @@ class Model(Component):
             expr = self._variables[name]
             self._descriptions[name] = infer_tree(expr, schema)
             schema[name] = self._descriptions[name][id(expr)]
+        self._time = any(var.time for var in schema.values())
         self._schema = {name: schema[name] for name in self._outputs or self._variables}
 
     @property
@@ -105,6 +126,8 @@ class Model(Component):
         self,
         num_examples: int,
         *,
+        length: int | None = None,
+        min_length: int | None = None,
         rng: torch.Generator | Stream | int | None = None,
         device: torch.device | str | None = None,
     ) -> dict[str, torch.Tensor]:
@@ -112,20 +135,30 @@ class Model(Component):
 
         Args:
             num_examples: The number of examples, at least 0.
+            length: The number of time steps, at least 0. It is required
+                if, and only if, a variable has a time axis.
+            min_length: If given, the length of each example is drawn
+                uniformly in ``[min_length, length]``. The batch then has
+                a ``'mask'`` of shape ``(num_examples, length)``, ``True``
+                on the real steps, and the padded steps of the values
+                with a time axis are 0.
             rng: The source of randomness, see ``Stream.from_rng``.
             device: The device of the values. ``None`` means the device
                 of ``rng`` if it is a ``torch.Generator``, otherwise the
                 default device of ``torch``.
 
         Returns:
-            A new tensor of shape ``(num_examples, *event)`` for each
-                output.
+            A new tensor of shape ``(num_examples, *event)``, or
+                ``(num_examples, length, *event)``, for each output.
 
         Raises:
-            TypeError: if ``num_examples`` is not an integer or ``rng``
-                is not a source of randomness.
-            ValueError: if ``num_examples`` is negative or a parameter
-                is not valid.
+            TypeError: if ``num_examples``, ``length`` or
+                ``min_length`` is not an integer or ``rng`` is not a
+                source of randomness.
+            ValueError: if ``num_examples`` or ``length`` is negative,
+                ``length`` does not match the time axis, ``min_length``
+                is not in ``[0, length]`` or is given to a model with a
+                variable named ``'mask'``, or a parameter is not valid.
 
         Example usage:
 
@@ -138,7 +171,10 @@ class Model(Component):
 
         ```
         """
-        context = make_context(num_examples, rng=rng, device=device)
+        context = make_context(num_examples, length=length, rng=rng, device=device)
+        check_length(length, self._time)
+        if min_length is not None:
+            context = replace(context, mask=self._sample_mask(min_length, context))
         values: dict[str, torch.Tensor] = {}
         for name in self._order:
             expr = self._variables[name]
@@ -151,7 +187,50 @@ class Model(Component):
             )
             # a variable that is another variable has its own tensor
             values[name] = value.clone() if isinstance(expr, Ref) else value
-        return {name: values[name] for name in self._schema}
+        batch = {name: values[name] for name in self._schema}
+        if context.mask is None:
+            return batch
+        for name, var in self._schema.items():
+            if var.time:
+                value = batch[name]
+                padding = ~context.mask.view(*context.mask.shape, *[1] * (value.ndim - 2))
+                batch[name] = value.masked_fill(padding, 0)
+        batch[MASK] = context.mask
+        return batch
+
+    def _sample_mask(self, min_length: int, context: Context) -> torch.Tensor:
+        r"""Draw the length of each example and make the padding mask.
+
+        Args:
+            min_length: The minimum length.
+            context: The context of the call.
+
+        Returns:
+            The mask of shape ``(num_examples, length)``.
+
+        Raises:
+            TypeError: if ``min_length`` is not an integer.
+            ValueError: if the model has no time axis or has a variable
+                named ``'mask'``, or ``min_length`` is not in
+                ``[0, length]``.
+        """
+        validate_int(min_length, name="min_length")
+        length = context.length
+        if not self._time or length is None:
+            msg = "`min_length` cannot be given: no variable has a time axis"
+            raise ValueError(msg)
+        validate_range(min_length, 0, length, name="min_length")
+        if MASK in self._variables:
+            msg = f"`min_length` adds {MASK!r} to the batch, which is already a variable"
+            raise ValueError(msg)
+        lengths = torch.randint(
+            min_length,
+            length + 1,
+            (context.num_examples,),
+            generator=context.stream.child(MASK).torch(context.device),
+            device=context.device,
+        )
+        return make_mask(lengths, length)
 
 
 def _validate_outputs(outputs: Sequence[str], variables: Mapping[str, Expr]) -> tuple[str, ...]:

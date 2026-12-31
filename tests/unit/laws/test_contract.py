@@ -83,3 +83,18 @@ def test_law_configuration(law: Expr) -> None:
 def test_rejection_law_has_no_noise(law: Law) -> None:
     with pytest.raises(NotImplementedError, match=r"has no noise"):
         law.noise((1,), generator=torch.Generator(), device=torch.device("cpu"))
+
+
+# ``Truncated`` and ``Mixture`` take their time axis from their inputs
+TEMPORAL = [
+    type(law).resolve({**law.to_config(), "time": True})
+    for law in LAWS
+    if "time" in law.to_config()
+]
+
+
+@pytest.mark.parametrize("size", [(0, 3), (2, 0), (2, 3)])
+@pytest.mark.parametrize("law", TEMPORAL, ids=ids)
+def test_law_time(law: Law, size: tuple[int, int]) -> None:
+    var = Model({"x": law}).schema["x"]
+    assert law.sample(size[0], length=size[1], rng=1).shape == (*size, *var.shape)

@@ -59,6 +59,17 @@ class Op(Component, ABC):
     num_inputs: ClassVar[int | None] = 1
     num_outputs: ClassVar[int] = 1
     min_event_ndim: ClassVar[int] = 0
+    takes_mask: ClassVar[bool] = False
+
+    @property
+    def over_time(self) -> bool:
+        r"""``True`` if the operation combines the time steps.
+
+        Its inputs then need a time axis, the second dimension, and an
+        operation with ``takes_mask`` receives the padding mask of the
+        sequences of variable length.
+        """
+        return False
 
     def __call__(self, *inputs: object, key: str | None = None) -> Any:
         r"""Apply the operation to expressions.
@@ -180,7 +191,7 @@ class Op(Component, ABC):
         >>> from startorch.core import Var
         >>> from startorch.op import Argmax
         >>> Argmax().infer_var(Var("float", (5,)))
-        Var(kind='int', shape=(1,), categories=5)
+        Var(kind='int', shape=(1,), time=False, categories=5)
 
         ```
         """
@@ -200,7 +211,11 @@ class Op(Component, ABC):
                 msg = f"{type(self).__qualname__} does not describe its output (received {field})"
                 raise ValueError(msg)
             described.append(
-                Var(field.kind, field.shape, categories if field.kind == "int" else None)
+                Var(
+                    field.kind,
+                    field.shape,
+                    categories=categories if field.kind == "int" else None,
+                )
             )
         return tuple(described) if self.num_outputs > 1 else described[0]
 
@@ -353,7 +368,7 @@ class Apply(Expr):
     Apply(
       (op): Abs()
       (inputs): (
-          (0): Normal(mean=0.0, std=1.0, shape=None)
+          (0): Normal(mean=0.0, std=1.0, shape=None, time=False)
         )
       (output): None
       (key): None
@@ -397,6 +412,11 @@ class Apply(Expr):
 
     @property
     @override
+    def over_time(self) -> bool:
+        return self._op.over_time
+
+    @property
+    @override
     def stream_key(self) -> str | None:
         if self._output is None:
             return None
@@ -415,7 +435,11 @@ class Apply(Expr):
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
-        output = self._op.infer_var(*(variables[name] for name in self.inputs))
+        inputs = [variables[name] for name in self.inputs]
+        if self._op.over_time and not inputs[0].time:
+            msg = f"{type(self._op).__qualname__} needs a time axis, but its input has none"
+            raise ValueError(msg)
+        output = self._op.infer_var(*inputs)
         return output if self._output is None else output[self._output]
 
     @override
@@ -427,7 +451,8 @@ class Apply(Expr):
         context: Context,
         stream: Stream,
     ) -> torch.Tensor:
-        output = self._op.compute_batch(
-            [values[name] for name in self.inputs], rng=stream.child("op")
-        )
+        inputs = [values[name] for name in self.inputs]
+        if context.mask is not None and self._op.takes_mask and len(inputs) == 1:
+            inputs.append(context.mask)
+        output = self._op.compute_batch(inputs, rng=stream.child("op"))
         return output if self._output is None else output[self._output]

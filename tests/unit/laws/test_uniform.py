@@ -15,7 +15,7 @@ from startorch.laws import AsinhUniform, Integer, LogUniform, Uniform
 
 
 def test_uniform_repr() -> None:
-    assert repr(Uniform()) == "Uniform(low=0.0, high=1.0, shape=None)"
+    assert repr(Uniform()) == "Uniform(low=0.0, high=1.0, shape=None, time=False)"
 
 
 def test_uniform_sample_range() -> None:

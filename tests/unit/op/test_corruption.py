@@ -488,3 +488,11 @@ def test_infer_flags() -> None:
 
 def test_label_noise_infer_categories() -> None:
     assert LabelNoise(num_classes=4, rate=0.1).infer_categories(Var("int")) == 4
+
+
+def test_block_missing_over_time() -> None:
+    assert BlockMissing(1, 2).over_time
+
+
+def test_block_missing_takes_mask() -> None:
+    assert BlockMissing.takes_mask

@@ -29,6 +29,8 @@ class Gamma(RejectionLaw):
         rate: The rate, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -53,8 +55,9 @@ class Gamma(RejectionLaw):
         rate: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, concentration=concentration, rate=rate)
+        super().__init__(shape=shape, time=time, concentration=concentration, rate=rate)
 
     @override
     def draw(
@@ -84,6 +87,8 @@ class Beta(RejectionLaw):
         beta: The second shape parameter, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -108,8 +113,9 @@ class Beta(RejectionLaw):
         beta: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, alpha=alpha, beta=beta)
+        super().__init__(shape=shape, time=time, alpha=alpha, beta=beta)
 
     @override
     def draw(
@@ -139,6 +145,8 @@ class Dirichlet(RejectionLaw):
             0, along the last dimension.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -163,8 +171,9 @@ class Dirichlet(RejectionLaw):
         concentration: Parameter,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, concentration=concentration)
+        super().__init__(shape=shape, time=time, concentration=concentration)
 
     @override
     def core_shape(self, variables: Mapping[str, Var]) -> tuple[int, ...]:
@@ -196,6 +205,8 @@ class StudentT(RejectionLaw):
         scale: The scale, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -221,8 +232,9 @@ class StudentT(RejectionLaw):
         scale: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, df=df, loc=loc, scale=scale)
+        super().__init__(shape=shape, time=time, df=df, loc=loc, scale=scale)
 
     @override
     def draw(

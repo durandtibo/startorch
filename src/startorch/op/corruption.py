@@ -119,7 +119,7 @@ class BlockMissing(Op):
     ```
     """
 
-    min_event_ndim: ClassVar[int] = 1
+    takes_mask: ClassVar[bool] = True
 
     num_inputs: ClassVar[int | None] = None
     num_outputs: ClassVar[int] = 2
@@ -132,6 +132,11 @@ class BlockMissing(Op):
         validate_ge(length, 1, name="length")
         self._num_blocks = int(num_blocks)
         self._length = int(length)
+
+    @property
+    @override
+    def over_time(self) -> bool:
+        return True
 
     @override
     def check_num_inputs(self, num_inputs: int) -> None:

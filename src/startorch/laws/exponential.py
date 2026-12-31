@@ -27,6 +27,8 @@ class Exponential(Law):
         rate: The rate, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -50,8 +52,9 @@ class Exponential(Law):
         rate: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, rate=rate)
+        super().__init__(shape=shape, time=time, rate=rate)
 
     @override
     def noise(
@@ -85,6 +88,8 @@ class Laplace(Law):
         scale: The scale, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -109,8 +114,9 @@ class Laplace(Law):
         scale: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, loc=loc, scale=scale)
+        super().__init__(shape=shape, time=time, loc=loc, scale=scale)
 
     @override
     def noise(
@@ -148,6 +154,8 @@ class Pareto(Law):
         scale: The minimum value, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -172,8 +180,9 @@ class Pareto(Law):
         scale: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, concentration=concentration, scale=scale)
+        super().__init__(shape=shape, time=time, concentration=concentration, scale=scale)
 
     @override
     def noise(
@@ -211,6 +220,8 @@ class Weibull(Law):
         scale: The scale, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -235,8 +246,9 @@ class Weibull(Law):
         scale: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, concentration=concentration, scale=scale)
+        super().__init__(shape=shape, time=time, concentration=concentration, scale=scale)
 
     @override
     def noise(

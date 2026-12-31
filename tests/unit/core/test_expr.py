@@ -12,8 +12,10 @@ from startorch.core import Apply, Constant, Expr, Model, Ref, Stream, Var
 from startorch.core.arithmetic import Pow
 from startorch.core.expr import (
     Context,
+    _compute_over_time,
     _operate,
     as_expr,
+    check_length,
     evaluate,
     infer_tree,
     make_context,
@@ -304,3 +306,81 @@ def test_expr_stream_key() -> None:
 
 def test_operate() -> None:
     assert _operate("pow", "x", exponent=2).to_config() == Apply(Pow(2), ["x"]).to_config()
+
+
+def test_expr_sample_time() -> None:
+    assert Normal(time=True).sample(2, length=3).shape == (2, 3)
+
+
+def test_expr_sample_static_input_is_repeated_over_time() -> None:
+    values = Model({"x": Constant(torch.tensor([1.0, 2.0])) + Uniform(0.0, 0.0, time=True)})
+    assert objects_are_equal(
+        values.sample(1, length=2)["x"], torch.tensor([[[1.0, 2.0], [1.0, 2.0]]])
+    )
+
+
+def test_expr_sample_missing_length() -> None:
+    with pytest.raises(ValueError, match=r"`length` is required"):
+        Normal(time=True).sample(2)
+
+
+def test_expr_sample_useless_length() -> None:
+    with pytest.raises(ValueError, match=r"`length` cannot be given"):
+        Normal().sample(2, length=3)
+
+
+def test_expr_over_time() -> None:
+    assert not Constant(1.0).over_time
+
+
+def test_make_context_length() -> None:
+    assert make_context(2, length=3, rng=1, device="cpu").length == 3
+
+
+def test_make_context_negative_length() -> None:
+    with pytest.raises(ValueError, match=r"length"):
+        make_context(2, length=-1, rng=1, device="cpu")
+
+
+def test_infer_tree_time() -> None:
+    expr = Constant(1.0) + Normal(time=True)
+    assert infer_tree(expr, {})[id(expr)] == Var("float", time=True)
+
+
+##################################
+#     Tests for check_length     #
+##################################
+
+
+@pytest.mark.parametrize(("length", "time"), [(None, False), (0, True), (3, True)])
+def test_check_length(length: int | None, time: bool) -> None:
+    check_length(length, time)
+
+
+def test_check_length_missing() -> None:
+    with pytest.raises(ValueError, match=r"`length` is required"):
+        check_length(None, time=True)
+
+
+def test_check_length_useless() -> None:
+    with pytest.raises(ValueError, match=r"`length` cannot be given"):
+        check_length(0, time=False)
+
+
+########################################
+#     Tests for _compute_over_time     #
+########################################
+
+
+def test_compute_over_time_steps_as_examples() -> None:
+    value = _compute_over_time(
+        Constant(2.0), {}, {}, context=Context(2, CPU, Stream(1), length=3), stream=Stream(1)
+    )
+    assert objects_are_equal(value, torch.full((2, 3), 2.0))
+
+
+def test_compute_over_time_without_length() -> None:
+    with pytest.raises(ValueError, match=r"`length` is required"):
+        _compute_over_time(
+            Constant(2.0), {}, {}, context=Context(2, CPU, Stream(1)), stream=Stream(1)
+        )

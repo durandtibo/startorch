@@ -34,6 +34,8 @@ class Binomial(RejectionLaw):
         prob: The probability of success, in ``[0, 1]``.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -59,8 +61,9 @@ class Binomial(RejectionLaw):
         prob: Parameter = 0.5,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, num_trials=num_trials, prob=prob)
+        super().__init__(shape=shape, time=time, num_trials=num_trials, prob=prob)
 
     @override
     def draw(
@@ -91,6 +94,8 @@ class NegativeBinomial(RejectionLaw):
         prob: The probability of success, in ``(0, 1]``.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -116,8 +121,9 @@ class NegativeBinomial(RejectionLaw):
         prob: Parameter = 0.5,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, num_successes=num_successes, prob=prob)
+        super().__init__(shape=shape, time=time, num_successes=num_successes, prob=prob)
 
     @override
     def draw(
@@ -148,6 +154,8 @@ class Poisson(RejectionLaw):
         rate: The rate, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
+        time: If ``True``, the values have a time axis, with one
+            draw for each step.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -172,8 +180,9 @@ class Poisson(RejectionLaw):
         rate: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
+        time: bool = False,
     ) -> None:
-        super().__init__(shape=shape, rate=rate)
+        super().__init__(shape=shape, time=time, rate=rate)
 
     @override
     def draw(
