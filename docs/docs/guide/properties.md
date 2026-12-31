@@ -36,3 +36,12 @@ PyTorch, from expressions that you compose. The properties below hold for every 
   operation: `log` of a negative value is `nan`.
 - **A safe configuration from an untrusted source.** `_target_` can only build the expected kind of
   object, but every class or function of that kind that can be imported is allowed.
+
+## Rules for new features
+
+- A dataset that is a short composition of existing pieces is a documented recipe, not a class.
+- A new dataset should work with the corruptions: its variables can be changed with
+  `Model.update`.
+- A corruption returns its mask or the clean value, so that a model can be evaluated.
+- Images and text are out of scope for now: the package covers tabular data, time series and
+  sequences.
