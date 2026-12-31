@@ -12,7 +12,7 @@ from startorch.tensor.base import (
     resolve_int,
     resolve_parameter,
     resolve_probability,
-    sample_float,
+    sample_parameters,
 )
 
 if TYPE_CHECKING:
@@ -54,7 +54,8 @@ class Bernoulli(TensorGenerator):
         self._prob = resolve_probability(prob, "prob")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        return bernoulli(sample_float(self._prob, size, rng), rng=rng)
+        (prob,), rng = sample_parameters(size, rng, prob=self._prob)
+        return bernoulli(prob, rng=rng)
 
 
 class Binomial(TensorGenerator):
@@ -99,8 +100,9 @@ class Binomial(TensorGenerator):
         self._prob = resolve_probability(prob, "prob")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        num_trials = sample_float(self._num_trials, size, rng)
-        prob = sample_float(self._prob, size, rng)
+        (num_trials, prob), rng = sample_parameters(
+            size, rng, num_trials=self._num_trials, prob=self._prob
+        )
         return binomial(num_trials, prob, rng=rng)
 
 
@@ -149,6 +151,7 @@ class NegativeBinomial(TensorGenerator):
         self._prob = resolve_probability(prob, "prob", positive=True)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        num_successes = sample_float(self._num_successes, size, rng)
-        prob = sample_float(self._prob, size, rng)
+        (num_successes, prob), rng = sample_parameters(
+            size, rng, num_successes=self._num_successes, prob=self._prob
+        )
         return negative_binomial(num_successes, prob, rng=rng)

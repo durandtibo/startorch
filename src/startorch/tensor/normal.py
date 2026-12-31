@@ -52,7 +52,9 @@ class Normal(BoundedGenerator):
     ) -> None:
         self._mean = resolve_parameter(mean, "mean")
         self._std = resolve_parameter(std, "std", positive=True)
-        super().__init__(normal, (self._mean, self._std), min_value=min_value, max_value=max_value)
+        super().__init__(
+            normal, {"mean": self._mean, "std": self._std}, min_value=min_value, max_value=max_value
+        )
 
 
 class HalfNormal(BoundedGenerator):
@@ -94,7 +96,7 @@ class HalfNormal(BoundedGenerator):
         max_value: TensorGenerator | dict | float | None = None,
     ) -> None:
         self._std = resolve_parameter(std, "std", positive=True)
-        super().__init__(half_normal, (self._std,), min_value=min_value, max_value=max_value)
+        super().__init__(half_normal, {"std": self._std}, min_value=min_value, max_value=max_value)
 
 
 class LogNormal(BoundedGenerator):
@@ -142,5 +144,8 @@ class LogNormal(BoundedGenerator):
         self._mean = resolve_parameter(mean, "mean")
         self._std = resolve_parameter(std, "std", positive=True)
         super().__init__(
-            log_normal, (self._mean, self._std), min_value=min_value, max_value=max_value
+            log_normal,
+            {"mean": self._mean, "std": self._std},
+            min_value=min_value,
+            max_value=max_value,
         )

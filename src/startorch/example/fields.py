@@ -9,6 +9,7 @@ __all__ = ["Fields"]
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 from startorch.tensor.base import TensorGenerator
 
@@ -59,6 +60,8 @@ class Fields(ExampleGenerator):
         *,
         rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
+        streams = split(rng, list(self._generators))
         return {
-            key: generator.generate(size, rng=rng) for key, generator in self._generators.items()
+            key: generator.generate(size, rng=streams[key])
+            for key, generator in self._generators.items()
         }

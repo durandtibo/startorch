@@ -12,6 +12,7 @@ import math
 
 import torch
 
+from startorch.core.rng import split
 from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import TensorGenerator, resolve_data
 from startorch.utils.device import get_device
@@ -101,13 +102,14 @@ class Markov(SequenceGenerator):
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
         n = self._num_states
+        streams = split(rng, ["transition", "init", "values"])
         transition = self._transition
         if isinstance(transition, TensorGenerator):
-            transition = transition.generate((n, n), rng=rng)
+            transition = transition.generate((n, n), rng=streams["transition"])
             _validate_transition(transition, n)
         init = self._init
         if isinstance(init, TensorGenerator):
-            init = init.generate((n,), rng=rng)
+            init = init.generate((n,), rng=streams["init"])
             to_probabilities(init, name="init")
         batch_size, seq_len, feature_size = size[0], size[1], size[2:]
         num_chains = math.prod(feature_size)
@@ -116,7 +118,7 @@ class Markov(SequenceGenerator):
             seq_len=seq_len,
             transition=transition,
             init=init,
-            rng=rng,
+            rng=streams["values"],
         )
         return chains.view(batch_size, *feature_size, seq_len).movedim(-1, 1)
 

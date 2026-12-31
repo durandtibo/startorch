@@ -14,6 +14,7 @@ import torch
 from coola.random import make_torch_generator
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.tensor import to_data_tensor
@@ -114,8 +115,11 @@ class BlobsClassification(FlatExampleGenerator):
         validate_all_finite(cluster_std, "cluster_std")
         num_centers, feature_size = centers.shape
         # A permutation of the cluster indices balances the classes.
-        targets = torch.randperm(num_examples, generator=rng, device=device) % num_centers
-        noise = torch.randn(num_examples, feature_size, generator=rng, device=device)
+        streams = split(rng, ["target", "noise"])
+        targets = (
+            torch.randperm(num_examples, generator=streams["target"], device=device) % num_centers
+        )
+        noise = torch.randn(num_examples, feature_size, generator=streams["noise"], device=device)
         features = centers[targets] + cluster_std[targets] * noise
         return {ct.TARGET: targets, ct.FEATURE: features}
 

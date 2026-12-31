@@ -6,6 +6,7 @@ __all__ = ["SineWave"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.rng import split
 from startorch.tensor.base import TensorGenerator, resolve_parameter
 from startorch.utils.tensor import sine_wave
 
@@ -58,8 +59,9 @@ class SineWave(TensorGenerator):
         self._amplitude = resolve_parameter(amplitude, "amplitude")
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        value = self._value.generate(size, rng=rng)
-        frequency = self._frequency.generate(size, rng=rng)
-        phase = self._phase.generate(size, rng=rng)
-        amplitude = self._amplitude.generate(size, rng=rng)
+        streams = split(rng, ["value", "frequency", "phase", "amplitude"])
+        value = self._value.generate(size, rng=streams["value"])
+        frequency = self._frequency.generate(size, rng=streams["frequency"])
+        phase = self._phase.generate(size, rng=streams["phase"])
+        amplitude = self._amplitude.generate(size, rng=streams["amplitude"])
         return sine_wave(value, frequency, phase, amplitude)

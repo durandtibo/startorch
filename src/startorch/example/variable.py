@@ -6,6 +6,7 @@ __all__ = ["VariableLength"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 from startorch.tensor.base import TensorGenerator, resolve_int, sample_int
 
@@ -55,5 +56,6 @@ class VariableLength(ExampleGenerator):
         *,
         rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
-        seq_len = sample_int(self._seq_len, rng, name="seq_len", low=0)
-        return self._generator.generate((*size, seq_len), rng=rng)
+        streams = split(rng, ["seq_len", "generator"])
+        seq_len = sample_int(self._seq_len, streams["seq_len"], name="seq_len", low=0)
+        return self._generator.generate((*size, seq_len), rng=streams["generator"])

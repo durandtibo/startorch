@@ -7,7 +7,8 @@ Store each constructor argument `x` in `self._x`: the representation is built fr
 The method has to follow these rules:
 
 - return a tensor of shape `size` that the caller owns (never a view of stored data),
-- use only `rng` for the randomness,
+- use only `rng` for the randomness. A generator with several random children, or with random
+  values of its own next to a child, gives each one a stream with `startorch.core.split`,
 - resolve the generator arguments with `TensorGenerator.resolve`, which accepts an object, a
   configuration or a number. `resolve_parameter`, `resolve_bounds` and `resolve_int` of
   `startorch.tensor.base` also check the constant values.
@@ -39,7 +40,8 @@ A generator of independent examples subclasses `FlatExampleGenerator` and implem
 Two more base classes hold what several generators share:
 
 - `startorch.tensor.base.BoundedGenerator`, for a law with optional `min_value` and `max_value`: it
-  samples the parameters, then the bounds, and calls the function of the law.
+  samples the parameters and the bounds, each from its own stream, and calls the function of the
+  law.
 - `startorch.example.base.NoisyRegression`, for a regression dataset: a child implements
   `_make_data`, which creates the features and the targets without noise.
 

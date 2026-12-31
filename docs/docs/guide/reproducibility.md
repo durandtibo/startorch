@@ -26,57 +26,37 @@ True
   draw on the CPU, so they give the same data whatever the default device is.
 - `Integer` and the truncated laws (`min_value` or `max_value`) use `float64`, which `torch` does
   not support on MPS, so they do not run there.
-- A composite generator draws its children in a fixed order, and uses the same `rng` for all of
-  them. Changing the order, or adding a random child, changes the following draws.
 - The outputs are stable for a given release of `startorch` and of `torch`, not across releases.
 
-## Order of the draws
+## Random streams
 
-| Generator                    | Order                                                         |
-| ---------------------------- | ------------------------------------------------------------- |
-| `Normal`, ...                | the parameters in the order of the signature, then the values |
-| Truncated laws               | the parameters, `min_value`, `max_value`, then the values     |
-| `Dirichlet`                  | the concentrations, then the values                           |
-| `LowRank`                    | the factor, the mean, the latent values, the noise            |
-| `Classification`             | the classes, the informative features, the useless features   |
-| `Copy`                       | the symbols, then the lengths                                 |
-| `SineWave`                   | the value, the frequency, the phase, the amplitude            |
-| `tensor.Linear`              | the value, the slope, the intercept                           |
-| `Markov`                     | the transition, the initial weights, the chains               |
-| `HypercubeClassification`    | the classes, then the noise                                   |
-| Regression datasets          | the features, then the noise                                  |
-| `CirclesClassification`, ... | the noise, then the permutation                               |
-| `Survival`                   | the features, the event times, the censoring times            |
-| `PoissonProcess`             | the times between the events                                  |
-| `Parentheses`                | the lengths, the arrangements, the types                      |
-| `Garch`                      | the noise                                                     |
-| `CheckerboardClassification` | the features, then the noise                                  |
-| `OrnsteinUhlenbeck`          | the noise                                                     |
-| `SCurve`                     | the positions, then the noise                                 |
-| `ColoredNoise`               | the white noise                                               |
-| `Adding`                     | the values, then the marked steps                             |
-| `MultiLabel`                 | the features, then the labels                                 |
-| `LogisticMap`                | the initial values                                            |
-| `Arithmetic`                 | the digits, then the lengths                                  |
-| `HawkesProcess`              | the uniform values of each event                              |
-| `Ranking`                    | the features, then the noise of the scores                    |
-| `Lorenz`                     | the initial states                                            |
-| `NGram`                      | the initial context, then the tokens                          |
-| `Interactions`               | the users, the items, the noise                               |
-| `VectorAutoRegressive`       | the noise                                                     |
-| `KeyValueRecall`             | the keys, the values, the query                               |
-| `Anomaly`                    | the labels, the normal data, the anomalies                    |
-| `ChangePoints`               | the changes, the levels, the noise                            |
-| `DAG`                        | the nodes in topological order: the mechanism, then the noise |
-| `MultivariateNormal`         | the mean, the covariance, the values                          |
-| `Add`, `Sub`, ...            | the operands from left to right                               |
-| `AutoRegressive`             | the order, the values, the noise, the coefficients            |
-| `Arma`                       | the noise                                                     |
-| `Cat`                        | the change points, then the segments from left to right       |
-| `Periodic`                   | the period, then the values of one period                     |
-| `Choice`                     | the index of each row, then the generators from left to right |
-| `BlobsClassification`        | the cluster of each example, then the noise                   |
-| `SwissRoll(hole=True)`       | the corner of each example, the position, the noise           |
+A composite gives each of its children its own random stream, so the values of a child depend on
+the seed and on its **name** in its parent, not on its siblings. The name is the key (`Fields`,
+`DAG`, a dictionary of `sample_recipe`), the name of the parameter (`mean`, `std`) or the
+position (the terms of `Add`, the generators of `Choice`, the transformers of `Sequential`).
+Adding, removing or reordering a key, or changing how a parameter is generated, does not change
+the other values. A position is a name too: inserting an item changes the following ones.
+
+```pycon
+>>> from startorch.example import Fields
+>>> alone = Fields({"b": Normal()}).generate((3,), rng=make_torch_generator(1))
+>>> both = Fields({"a": Normal(), "b": Normal()}).generate((3,), rng=make_torch_generator(1))
+>>> torch.equal(alone["b"], both["b"])
+True
+
+```
+
+A composite draws one integer from `rng`, whatever the number of its children, and seeds one
+generator per child from this integer and the name (`core.split`). A composite generator of your
+own does the same:
+
+```pycon
+>>> from startorch.core import split
+>>> streams = split(make_torch_generator(1), ["first", "second"])
+>>> sorted(streams)
+['first', 'second']
+
+```
 
 ## Recipe: a reproducible dataset
 

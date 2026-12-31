@@ -11,6 +11,7 @@ from typing import Any
 import torch
 from coola.validation import validate_finite, validate_int
 
+from startorch.core.rng import split
 from startorch.utils.device import get_device
 
 _SAMPLE_KEY = "_sample_"
@@ -39,9 +40,10 @@ def sample_recipe(template: Any, *, rng: torch.Generator | None = None) -> Any:
     - ``{"_sample_": "choice", "values": [...]}``: one of the values,
       which can be a configuration with random values of its own.
 
-    The other values are kept. Dictionaries are sampled in the sorted
-    order of their keys, so the order of a mapping does not change the
-    result.
+    The other values are kept. Each item of a dictionary, a list or a
+    tuple is sampled from its own random stream, named by its key or its
+    position (``core.split``), so adding, removing or reordering the
+    keys of a dictionary does not change the other values.
 
     Args:
         template: The template: usually a configuration, which can
@@ -64,7 +66,7 @@ def sample_recipe(template: Any, *, rng: torch.Generator | None = None) -> Any:
     ```pycon
 
     >>> from coola.random import make_torch_generator
-    >>> from startorch.utils.recipe import sample_recipe
+    >>> from startorch.core import sample_recipe
     >>> template = {
     ...     "_target_": "startorch.example.Friedman1Regression",
     ...     "feature_size": {"_sample_": "int", "low": 5, "high": 100},
@@ -78,11 +80,35 @@ def sample_recipe(template: Any, *, rng: torch.Generator | None = None) -> Any:
     if isinstance(template, dict):
         if _SAMPLE_KEY in template:
             return _sample_value(template, rng=rng)
-        values = {key: sample_recipe(template[key], rng=rng) for key in sorted(template, key=str)}
-        return {key: values[key] for key in template}
+        streams = _split_containers(rng, {repr(key): value for key, value in template.items()})
+        return {
+            key: sample_recipe(value, rng=streams.get(repr(key), rng))
+            for key, value in template.items()
+        }
     if isinstance(template, (list, tuple)):
-        return type(template)(sample_recipe(item, rng=rng) for item in template)
+        streams = _split_containers(rng, {str(i): item for i, item in enumerate(template)})
+        return type(template)(
+            sample_recipe(item, rng=streams.get(str(i), rng)) for i, item in enumerate(template)
+        )
     return template
+
+
+def _split_containers(
+    rng: torch.Generator | None, children: dict[str, Any]
+) -> dict[str, torch.Generator]:
+    r"""Make the random streams of the children that can have random
+    values.
+
+    Args:
+        rng: An optional random number generator.
+        children: The children of a container, by name.
+
+    Returns:
+        The random number generator of each child that is a dictionary,
+            a list or a tuple. The other children draw nothing.
+    """
+    names = [name for name, child in children.items() if isinstance(child, (dict, list, tuple))]
+    return split(rng, names)
 
 
 def _sample_value(spec: dict[str, Any], *, rng: torch.Generator | None) -> Any:
@@ -119,8 +145,9 @@ def _sample_value(spec: dict[str, Any], *, rng: torch.Generator | None) -> Any:
         if not values:
             msg = "`values` cannot be empty"
             raise ValueError(msg)
-        index = int(torch.randint(len(values), (1,), generator=rng, device=device).item())
-        return sample_recipe(values[index], rng=rng)
+        streams = split(rng, ["index", "value"])
+        index = torch.randint(len(values), (1,), generator=streams["index"], device=device)
+        return sample_recipe(values[int(index.item())], rng=streams["value"])
     low, high = spec["low"], spec["high"]
     validate = validate_int if kind == "int" else validate_finite
     validate(low, name="low")

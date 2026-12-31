@@ -96,7 +96,7 @@ def test_auto_regressive_value_size() -> None:
         AutoRegressive(
             value=value, coefficient=0.0, noise=0.0, order=3, max_abs_value=1.0
         ).generate((2, 5, 4))
-    generate.assert_called_once_with((2, 3, 4), rng=None)
+    assert [call.args for call in generate.call_args_list] == [((2, 3, 4),)]
 
 
 @pytest.mark.parametrize("warmup", [0, 1])

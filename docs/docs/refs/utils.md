@@ -5,7 +5,6 @@
 ::: startorch.utils.mixture
 ::: startorch.utils.number
 ::: startorch.utils.periodic
-::: startorch.utils.recipe
 ::: startorch.utils.tensor
 ::: startorch.utils.typing
 ::: startorch.utils.validation

@@ -53,5 +53,8 @@ class Laplace(BoundedGenerator):
         self._loc = resolve_parameter(loc, "loc")
         self._scale = resolve_parameter(scale, "scale", positive=True)
         super().__init__(
-            laplace, (self._loc, self._scale), min_value=min_value, max_value=max_value
+            laplace,
+            {"loc": self._loc, "scale": self._scale},
+            min_value=min_value,
+            max_value=max_value,
         )

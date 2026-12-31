@@ -11,6 +11,7 @@ from coola.validation import validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.mask import make_mask
@@ -91,18 +92,23 @@ class Copy(ExampleGenerator):
             msg = f"`seq_len` has to be at least {required} (received {seq_len})"
             raise ValueError(msg)
         device = get_device(rng)
+        streams = split(rng, ["symbols", "lengths"])
         symbols = torch.randint(
             _NUM_SPECIAL,
             self._num_symbols + _NUM_SPECIAL,
             (batch_size, max_length),
-            generator=rng,
+            generator=streams["symbols"],
             device=device,
         )
         if self._min_length is None:
             lengths = torch.full((batch_size,), max_length, device=device)
         else:
             lengths = torch.randint(
-                min_length, max_length + 1, (batch_size,), generator=rng, device=device
+                min_length,
+                max_length + 1,
+                (batch_size,),
+                generator=streams["lengths"],
+                device=device,
             )
         data = _make_copy_task(symbols, lengths, seq_len, self._make_answer(symbols, lengths))
         if self._min_length is not None:

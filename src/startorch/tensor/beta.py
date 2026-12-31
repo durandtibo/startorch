@@ -7,7 +7,7 @@ __all__ = ["Beta"]
 from typing import TYPE_CHECKING
 
 from startorch import random
-from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_float
+from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -56,6 +56,5 @@ class Beta(TensorGenerator):
         self._beta = resolve_parameter(beta, "beta", positive=True)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        alpha = sample_float(self._alpha, size, rng)
-        beta = sample_float(self._beta, size, rng)
+        (alpha, beta), rng = sample_parameters(size, rng, alpha=self._alpha, beta=self._beta)
         return random.beta(alpha, beta, rng=rng)

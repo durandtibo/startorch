@@ -10,6 +10,7 @@ __all__ = ["AutoRegressive"]
 
 import torch
 
+from startorch.core.rng import split
 from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import (
     TensorGenerator,
@@ -97,15 +98,18 @@ class AutoRegressive(SequenceGenerator):
         self._warmup = warmup
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        order = sample_int(self._order, rng, name="order", low=1)
+        streams = split(rng, ["order", "value", "noise", "coefficient"])
+        order = sample_int(self._order, streams["order"], name="order", low=1)
         total = size[1] + order * self._warmup
         full_size = (size[0], total, *size[2:])
         x = torch.empty(full_size, device=get_device(rng))
         # Only the first ``order`` values are used (fewer if the output is shorter).
-        value = self._value.generate((size[0], order, *size[2:]), rng=rng)[:, :total]
+        value = self._value.generate((size[0], order, *size[2:]), rng=streams["value"])[:, :total]
         x[:, :order] = value.to(x.dtype).clamp(min=-self._max_abs_value, max=self._max_abs_value)
-        noise = self._noise.generate(full_size, rng=rng)
-        coefficients = self._coefficient.generate((size[0], order, *size[2:]), rng=rng)
+        noise = self._noise.generate(full_size, rng=streams["noise"])
+        coefficients = self._coefficient.generate(
+            (size[0], order, *size[2:]), rng=streams["coefficient"]
+        )
         for i in range(order, total):
             x[:, i] = torch.clamp(
                 torch.sum(coefficients * x[:, i - order : i], dim=1) + noise[:, i],

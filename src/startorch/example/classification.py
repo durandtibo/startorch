@@ -13,6 +13,7 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.mixture import rescale_weights
@@ -125,14 +126,17 @@ class Classification(FlatExampleGenerator):
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
         device = get_device(rng)
-        uniform = torch.rand(num_examples, generator=rng, device=device)
+        streams = split(rng, ["target", "informative", "useless"])
+        uniform = torch.rand(num_examples, generator=streams["target"], device=device)
         targets = torch.searchsorted(self._cdf.to(device), uniform, right=True)
         num_useless = self._feature_size - self._informative_size - self._redundant_size
         informative = self._centers.to(device)[targets] + torch.randn(
-            num_examples, self._informative_size, generator=rng, device=device
+            num_examples, self._informative_size, generator=streams["informative"], device=device
         )
         redundant = informative @ self._combinations.to(informative)
-        useless = torch.randn(num_examples, num_useless, generator=rng, device=device)
+        useless = torch.randn(
+            num_examples, num_useless, generator=streams["useless"], device=device
+        )
         features = torch.cat([informative, redundant, useless], dim=1)
         return {ct.TARGET: targets, ct.FEATURE: features}
 

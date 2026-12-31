@@ -12,6 +12,7 @@ from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
 from startorch.base import Configurable
+from startorch.core.rng import split
 from startorch.utils.tensor import add_gaussian_noise
 from startorch.utils.validation import validate_noise_std, validate_size
 
@@ -183,8 +184,9 @@ class NoisyRegression(FlatExampleGenerator, ABC):
     def _generate_flat(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
-        features, targets = self._make_data(num_examples, rng=rng)
-        targets = add_gaussian_noise(targets, self._noise_std, rng=rng)
+        streams = split(rng, ["features", "noise"])
+        features, targets = self._make_data(num_examples, rng=streams["features"])
+        targets = add_gaussian_noise(targets, self._noise_std, rng=streams["noise"])
         return {ct.TARGET: targets, ct.FEATURE: features}
 
     @abstractmethod

@@ -9,6 +9,7 @@ __all__ = ["Union"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.rng import split
 from startorch.example.base import ExampleGenerator
 
 if TYPE_CHECKING:
@@ -55,8 +56,9 @@ class Union(ExampleGenerator):
         rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
         out: dict[str, torch.Tensor] = {}
-        for generator in self._generators:
-            batch = generator.generate(size, rng=rng)
+        streams = split(rng, [str(i) for i in range(len(self._generators))])
+        for i, generator in enumerate(self._generators):
+            batch = generator.generate(size, rng=streams[str(i)])
             duplicated = out.keys() & batch.keys()
             if duplicated:
                 msg = f"Duplicated keys: {sorted(duplicated)}"

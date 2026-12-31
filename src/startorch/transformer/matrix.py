@@ -17,6 +17,7 @@ import torch
 from torch.nn import functional
 from typing_extensions import override
 
+from startorch.core.rng import split
 from startorch.transformer.base import TensorTransformer
 from startorch.utils.number import to_python_number
 
@@ -135,7 +136,7 @@ def _mask_square_matrices(
         matrices: The matrices, of shape ``(*, n, n)``.
         num_mask: The number of values to mask in each row and column.
         rng: An optional random number generator. ``None`` means the
-            global generator of the device of ``matrices``.
+            global generator of ``torch``.
 
     Returns:
         A new tensor with the masked values.
@@ -151,12 +152,13 @@ def _mask_square_matrices(
     if num_mask > size:
         msg = f"Incorrect number of values to mask: {num_mask}"
         raise ValueError(msg)
-    device = matrices.device if rng is None else rng.device
+    streams = split(rng, ["rows", "columns"])
+    device = streams["rows"].device
     indices = torch.arange(size, device=device)
     band = (indices.unsqueeze(1) - indices) % max(size, 1) < num_mask
     rows, columns = (
-        torch.rand(matrices.shape[:-1], generator=rng, device=device).argsort(dim=-1)
-        for _ in range(2)
+        torch.rand(matrices.shape[:-1], generator=streams[name], device=device).argsort(dim=-1)
+        for name in ("rows", "columns")
     )
     mask = band[rows.unsqueeze(-1), columns.unsqueeze(-2)]
     return matrices.masked_fill(mask.to(matrices.device), 0)

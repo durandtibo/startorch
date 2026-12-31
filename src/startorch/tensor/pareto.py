@@ -61,7 +61,10 @@ class Pareto(BoundedGenerator):
         self._concentration = resolve_parameter(concentration, "concentration", positive=True)
         self._scale = resolve_parameter(scale, "scale", positive=True)
         super().__init__(
-            pareto, (self._concentration, self._scale), min_value=min_value, max_value=max_value
+            pareto,
+            {"concentration": self._concentration, "scale": self._scale},
+            min_value=min_value,
+            max_value=max_value,
         )
         if isinstance(self._scale, Full) and isinstance(self._max_value, Full):
             validate_ordered(

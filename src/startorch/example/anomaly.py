@@ -18,6 +18,7 @@ from coola.validation import (
 )
 
 from startorch import constants as ct
+from startorch.core.rng import split
 from startorch.example.base import FlatExampleGenerator
 from startorch.utils.device import get_device
 
@@ -94,10 +95,17 @@ class Anomaly(FlatExampleGenerator):
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> dict[str, torch.Tensor]:
         device = get_device(rng)
-        anomaly = torch.rand(num_examples, generator=rng, device=device) < self._rate
-        latent = torch.randn(num_examples, self._latent_size, generator=rng, device=device)
-        noise = torch.randn(num_examples, self._feature_size, generator=rng, device=device)
+        streams = split(rng, ["target", "latent", "noise", "anomaly"])
+        anomaly = torch.rand(num_examples, generator=streams["target"], device=device) < self._rate
+        latent = torch.randn(
+            num_examples, self._latent_size, generator=streams["latent"], device=device
+        )
+        noise = torch.randn(
+            num_examples, self._feature_size, generator=streams["noise"], device=device
+        )
         normal = latent @ self._factors.to(latent) + 0.1 * noise
-        uniform = torch.rand(num_examples, self._feature_size, generator=rng, device=device)
+        uniform = torch.rand(
+            num_examples, self._feature_size, generator=streams["anomaly"], device=device
+        )
         features = torch.where(anomaly.unsqueeze(1), self._scale * (2.0 * uniform - 1.0), normal)
         return {ct.TARGET: anomaly.long(), ct.FEATURE: features}

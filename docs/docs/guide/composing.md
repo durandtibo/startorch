@@ -119,7 +119,7 @@ structure varies too. It is not a generator, because two recipes can give differ
 ```pycon
 >>> from coola.random import make_torch_generator
 >>> from startorch.example import ExampleGenerator
->>> from startorch.utils.recipe import sample_recipe
+>>> from startorch.core import sample_recipe
 >>> template = {
 ...     "_target_": "startorch.example.Friedman1Regression",
 ...     "feature_size": {"_sample_": "int", "low": 5, "high": 100},

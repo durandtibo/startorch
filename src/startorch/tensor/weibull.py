@@ -56,5 +56,8 @@ class Weibull(BoundedGenerator):
         self._concentration = resolve_parameter(concentration, "concentration", positive=True)
         self._scale = resolve_parameter(scale, "scale", positive=True)
         super().__init__(
-            weibull, (self._concentration, self._scale), min_value=min_value, max_value=max_value
+            weibull,
+            {"concentration": self._concentration, "scale": self._scale},
+            min_value=min_value,
+            max_value=max_value,
         )

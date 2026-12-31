@@ -6,6 +6,7 @@ __all__ = ["Periodic"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.rng import split
 from startorch.sequence.base import SequenceGenerator
 from startorch.tensor.base import TensorGenerator, resolve_int, sample_int
 from startorch.utils.periodic import repeat_to_length
@@ -57,6 +58,7 @@ class Periodic(SequenceGenerator):
         self._period = resolve_int(period, "period", low=1)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        period = sample_int(self._period, rng, name="period", low=1)
-        values = self._generator.generate((size[0], period, *size[2:]), rng=rng)
+        streams = split(rng, ["period", "generator"])
+        period = sample_int(self._period, streams["period"], name="period", low=1)
+        values = self._generator.generate((size[0], period, *size[2:]), rng=streams["generator"])
         return repeat_to_length(values, size[1])
