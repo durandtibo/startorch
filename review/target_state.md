@@ -368,7 +368,7 @@ which are removed once nothing uses them, so `main` works after each step.
 | 8c   | `refactor/remove-generators` | Remove `example`, `tensor`, `random`, `sequence`, `compose` and `Field`. | F5, F8 | #1181 |
 | 9    | `feat/add-model-queries`     | `do`, `update`, `keep`, `log_prob`.                                      | F7     | #1182 |
 | 10   | `feat/add-streaming-data`    | Splits, `IterableDataset`, device.                                       | F9     | #1183 |
-| 11   | `docs/rewrite-user-guide`    | Properties, guides, recipes, references, README, notebooks.              |        |       |
+| 11   | `docs/rewrite-user-guide`    | Properties, guides, recipes, references, README, notebooks.              |        | #1184 |
 | 12   | `feat/add-priors`            | `priors`.                                                                |        |       |
 | 13   | `docs/remove-roadmap`        | Move the lasting rules of `roadmap.md` to `docs/`, then delete it.       |        |       |
 
