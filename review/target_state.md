@@ -1,25 +1,26 @@
 # `startorch`: target state and the changes to reach it
 
-`startorch` generates synthetic data (tensors, sequences, time series, small datasets) with
-PyTorch, from recipes that the user composes. This document gives the **properties** the package
-must have, what differs today, the target design, and the changes to make to `main` (`ea7016e4`).
+`startorch` should be a library where a user **describes a data-generating process once** and then
+samples it, intervenes on it, evaluates it and streams it. This document gives the **properties**
+the package must have, what differs today on `main` (`4c197d46`), the target design, the new
+generators and functionalities, and the changes to make.
 
-It replaces the previous version, whose nine steps are merged (pull requests 1147 to 1156). That
-redesign gave one `Generator`, one `Op`, named random streams and the `compose` package. What
-limits the package next:
+It replaces the previous version, whose nine steps are merged (pull requests 1160 to 1169). That
+redesign gave path-based random streams, described data (`Field`), one graph and no transformers.
+What limits the package now is the base abstraction: **a generator fills a shape**.
 
-- the data that flows through a composition is only described by its **key names**, so most
-  mistakes show at the first batch, or not at all;
-- there are **two ways to derive a key** (`Graph` nodes and transformers of batches), with
-  different rules;
-- named streams are built by **drawing from a `torch.Generator`** at every composite, which costs
-  a device synchronisation each time.
+- One `size` tuple mixes examples, time and features. The classes then guess which is which
+  (`min_ndim`, `max_ndim`, `time: bool | None`, `keep_time`, `Shaped`).
+- A parameter of a law cannot depend on another variable.
+- A value cannot depend on the previous time step, so every process is a hand-written loop.
+- The process that made a batch cannot be queried: no intervention, no likelihood.
 
-The design below is: **one graph, one path-based random stream, one description of the data**.
+The design below is: **a model is a graph of named random variables; a variable is an expression;
+time is an axis of the model, not a part of the size.**
 
 Items marked **[verified]** were reproduced with throw-away scripts (Python 3.14.11, torch 2.16.0,
-coola 2.0.1, Apple M1, CPU and MPS); **[reading]** comes from the code. Nothing in `src`, `tests` or
-`docs` is changed by this document.
+coola 2.0.1, Apple M1, CPU); **[reading]** comes from the code. Nothing in `src`, `tests` or the
+user guide is changed by this document.
 
 ## Constraints
 
@@ -29,303 +30,374 @@ coola 2.0.1, Apple M1, CPU and MPS); **[reading]** comes from the code. Nothing 
    and no deprecation period. The future state matters more than the past one.
 3. **No new dependency**: `torch`, `coola`, `batchtensor` and `typing-extensions`, with
    `matplotlib` and `numpy` optional.
-4. **No slowdown** of the generation of a batch on any device.
+4. **No slowdown** of the generation of a batch.
 
 ## 1. Properties of the package
 
 _(new)_ is not in [the user guide](../docs/docs/guide/properties.md) today, _(changed)_ replaces or
 extends a statement of the guide. The others are kept.
 
-| Property                               | Statement                                                                                                                                                                                                                                    | Enforced by                        |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Caller-owned shape                     | A generator fills the `size` it is given: a tensor of shape `size`, or a batch whose values start with `size`. A dimension of length 0 is valid. A negative, non-integer or unsupported number of dimensions raises.                          | `Generator.generate`               |
-| Batch-independent                      | No object fixes a batch size or a sequence length, except stored data (`Vanilla`), which bounds them.                                                                                                                                        | contract tests                     |
-| Described data _(new)_                 | A generator describes what it makes: for each key its kind (`float`, `int`, `bool`), its feature shape and whether it has a time axis. A part that is not known is declared unknown, never guessed. The output matches the description.       | `Field`, `Generator.generate`      |
-| Checked composition _(changed)_        | What the descriptions can tell (a missing key, a wrong kind, a wrong feature size, a time operation on data without time) raises **at construction**.                                                                                        | `Op.infer`, `Graph`, combinators   |
-| Composable _(changed)_                 | Any combinator accepts any generator, of tensors or of batches, when it makes sense. **Any generator can be the start of a graph.** A child is an object, a configuration or a number.                                                       | `compose`                          |
-| Stable under composition               | The values of a child depend only on the seed and on its **path** of names from the root. Adding, removing or reordering other children does not change them.                                                                                | `Stream`                           |
-| Reproducible _(changed)_               | Randomness comes only from `rng`: `None`, a seed, a `torch.Generator` or a `Stream`. The same seed, size, release, `torch` version and device give the same values. A saved dataset records these versions.                                  | `Stream`, golden tests             |
-| Independent weights _(new)_            | Two objects with random weights are independent unless the user gives them the same seed. No seed is shared by default.                                                                                                                      | `seed` is required                 |
-| Pure                                   | No call changes the object, its arguments or its input. No object is stateful (the block cache of a dataset excepted), and there is no mutable global registry. A generated tensor belongs to the caller.                                     | contract tests                     |
-| One device rule _(changed)_            | A generator returns values on `device`, else on the device of a `torch.Generator`, else on the default device. An op keeps the device of its inputs. Building works under any default device.                                                | `Generator.generate`               |
-| Predictable dtype                      | Sampled floating values have `torch.get_default_dtype()`; indices, states and tokens are `int64`; the dtype never depends on the draws.                                                                                                      | `Field`, contract tests            |
-| Correct                                | A law returns samples of the documented law within its bounds. A dataset matches its definition. A process that diverges raises.                                                                                                             | law and dataset tests              |
-| Padding-safe _(changed)_               | If a batch has a `mask`, it has the shape `(batch, seq)` and is `True` on the real steps, which come first. Every combinator keeps this true or raises; a mask of the wrong shape raises.                                                    | `Graph`, mask contract test        |
-| Strict                                 | A wrong argument raises at construction with its name. Nothing is silently truncated, wrapped, broadcast, ignored or skipped.                                                                                                                | `Domain`, `coola.validation`       |
-| Configurable                           | Every object is built from `{"_target_": ...}` with plain data, and `to_config` gives it back as standard JSON. The wrong kind of object raises `TypeError`.                                                                                 | `Component`                        |
-| Scalable _(new)_                       | Reading examples by index, shuffled or not, generates each block of a batch of indices once. A constant parameter costs no device synchronisation, and neither does splitting a stream.                                                      | `data`, benchmarks                 |
-| Few concepts _(changed)_               | **Two** things to implement: a `Generator` (makes data from a size) and an `Op` (tensors to tensors). One graph composes them. One class per behaviour, one way to get an output.                                                            | review rule, layering contracts    |
-| Extensible with one method             | A custom generator or op implements one method. Describing its data is optional and only adds checks. Size checks, `repr`, configuration and every combinator come for free.                                                                  | the two base classes               |
-| Lazy optional libraries, PyTorch first | Only `plot` uses `matplotlib` and `numpy`. Data is a `torch.Tensor`, a number or a nested list. A helper of `coola` is used, not rewritten.                                                                                                  | integration test, review rule      |
+| Property                               | Statement                                                                                                                                                                                                    | Enforced by                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| Declared shape _(changed)_             | A value is `(num_examples, *event)`, or `(num_examples, length, *event)` if it has a time axis. The caller gives `num_examples` and `length`; the object declares `event`. Any of them can be 0.             | `Expr.sample`                   |
+| Batch-independent                      | No object fixes a number of examples or a length, except stored data, which bounds them.                                                                                                                     | contract tests                  |
+| Fully described _(changed)_            | Before any sampling, a model gives for each variable its kind, event shape, time axis and number of categories. There is no "unknown" shape or time axis.                                                    | `Schema`                        |
+| Checked at construction _(changed)_    | A missing name, a cycle, a wrong kind, event shape, number of categories or time axis raises when the model is built.                                                                                        | `Model`                         |
+| Everything is an expression _(new)_    | Every parameter of a law and every input of an operation accepts a number, a tensor, the name of a variable or another expression, when the domain allows it.                                                | `Expr`                          |
+| Stable under composition               | The values of a variable depend only on the seed, its path of names and the values of what it reads. Adding, removing or reordering other variables does not change them.                                    | `Stream`                        |
+| Reproducible                           | Randomness comes only from `rng`. The same seed, sizes, release, `torch` version and device give the same values. A saved dataset records these versions.                                                    | `Stream`, golden tests          |
+| Counterfactual-consistent _(new)_      | With the same `rng`, a model and its intervention share the noise of every variable. For a law written as noise then transform, only the effect of the intervention changes.                                 | `Law.noise`, `Law.transform`    |
+| Causal in time _(new)_                 | In a recurrence, a value depends only on the noise of its step and of the earlier steps.                                                                                                                     | `Scan`, contract test           |
+| Independent weights                    | Two objects with random weights are independent unless they are given the same `seed`, which is required.                                                                                                    | `seed` is required              |
+| Pure                                   | No call changes an object, its arguments or its input. No object is stateful (the block cache of a dataset excepted), and there is no mutable global registry. A returned tensor belongs to the caller.      | contract tests                  |
+| One device rule                        | Values are on `device`, else on the device of a `torch.Generator`, else on the default device. An operation keeps the device of its inputs.                                                                  | `Expr.sample`                   |
+| Predictable dtype                      | Floating values have `torch.get_default_dtype()`; categories, states and tokens are `int64`; the dtype never depends on the draws.                                                                           | `Schema`, contract tests        |
+| Correct                                | A law returns samples of the documented law within its bounds, and its `log_prob` agrees with them. A dataset matches its definition. A process that diverges raises.                                        | law and dataset tests           |
+| One padding rule _(changed)_           | Sequences of variable length are padded at the end. The model creates the `mask`; no other object has to keep it. A non-causal operation receives it.                                                        | `Model.sample`                  |
+| Strict                                 | A wrong argument raises at construction with its name. Nothing is silently truncated, wrapped, ignored or skipped. Value and event dimensions align by the rule of section 3.3, never by accident.           | `Domain`, `coola.validation`    |
+| Configurable                           | Every object is built from `{"_target_": ...}` with plain data, and `to_config` gives it back as standard JSON.                                                                                              | `Component`                     |
+| Scalable _(changed)_                   | A dataset can be indexed or streamed without end, on any device and across workers and processes, without repeating or holding examples.                                                                     | `data`, benchmarks              |
+| Few concepts _(changed)_               | **Two** things to implement: a `Law` (noise to values) and an `Op` (values to values). **One** object composes them: `Model`.                                                                                | review rule, layering contracts |
+| Extensible with one or two methods     | A new op implements `forward` and `infer`; a new law implements `noise` and `transform`, and `log_prob` if it has one. Sampling, checks, `repr`, configuration, recurrences and interventions come for free. | the base classes                |
+| Lazy optional libraries, PyTorch first | Only `plot` uses `matplotlib` and `numpy`. Data is a `torch.Tensor`, a number or a nested list. A helper of `coola` is used, not rewritten.                                                                  | integration test, review rule   |
 
 Not guaranteed, and documented as such: identical values across releases, `torch` versions or
-devices; full MPS support; the exclusive upper bound to the last bit; the domain of an elementwise
-`torch` operation; and safety of a configuration from an untrusted source.
+devices; an example that does not depend on `num_examples` (use a dataset for that); exact
+counterfactuals for laws sampled by rejection; full MPS support; and safety of a configuration from
+an untrusted source.
 
 ## 2. What differs today
 
-`main` is healthy: 3,414 unit tests pass, the whole suite gives 5,646 passed and 556 skipped,
-`ruff`, `ty` and the 3 `import-linter` contracts are clean, `src` has no `noqa`, `type: ignore` or
-`pragma`, and the unit tests miss no line (one partial branch, `plot/sequence.py:16`)
-**[verified]**. The gaps below are not visible in coverage.
+`main` is healthy: 5,881 tests pass and 556 are skipped, and `ruff`, `ty` and the 3
+`import-linter` contracts are clean **[verified]**. The limits below are in the design.
 
-### 2.1 Wrong or surprising results
+| #   | Area         | Today                                                                                                                                                                                                        | Evidence       |
+| --- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| F1  | Shape        | `Graph({"x": Normal(), "y": Node(["x"], Affine(1, 1, seed=1))})` with `size=(4,)` gives `x` of shape `(4,)` and `y` of shape `(4, 1)`. The graph adds and removes the feature dimension by comparing shapes. | **[verified]** |
+| F2  | Shape (bug)  | `Map(Exp(), [Shaped(Normal(), 3)])` is built, then raises "The operation changed the shape: expected (4,) but received (4, 3)" at generation.                                                                | **[verified]** |
+| F3  | Conditional  | `Normal(mean="m")` raises `TypeError`. Only `SampleExponential` and `SamplePoisson` draw a law whose parameter is another key, so two laws are written twice and the others are not conditional.             | **[verified]** |
+| F4  | Time         | A node that reads itself is a cycle. AR, ARMA, GARCH, OU, Hawkes, logistic, Lorenz, VAR, Markov, n-gram and parentheses each have their own loop over time.                                                  | **[verified]** |
+| F5  | Description  | `Classification(num_classes=3).spec["target"]` is `int` with shape `()`: a model cannot be sized from the description. `shape=None` and `time=None` disable checks.                                          | **[verified]** |
+| F6  | Padding      | The mask is handled in `Graph`, `Merge`, `Periodic`, `Cat`, `Sort` and `BlockMissing`, each with its own rule.                                                                                               | **[reading]**  |
+| F7  | Ground truth | There is no likelihood and no intervention operator. Latent variables of a dataset class (the centers of `Classification`) cannot be returned.                                                               | **[reading]**  |
+| F8  | Maintenance  | A law is spread over `random/kernels.py`, `random/functions.py`, `random/domains.py` and a class of `tensor`, about 4,700 lines for `random` and `tensor`.                                                   | **[reading]**  |
+| F9  | Scale        | `startorch.data` has only a map-style dataset, generated on the CPU. There is no stream without end, no split and no sharding by process.                                                                    | **[reading]**  |
+| F10 | Speed        | For `(64, 1000)`: `Wiener` 0.8 ms, `Markov` 6.6 ms, `OrnsteinUhlenbeck` 7.7 ms, `Garch` 11 ms, `HawkesProcess` 25 ms.                                                                                        | **[verified]** |
 
-| #   | Property            | Today                                                                                                                                                                                        | Evidence       |
-| --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| F1  | Independent weights | `Affine`, `MLP`, `Classification` and others default to the same `seed`. Two nodes `Node(["z"], Affine(3, 2))` of a graph give **identical** keys.                                           | **[verified]** |
-| F2  | Strict, padding     | A corruption ignores a `mask` whose shape does not match the value: with a mask `(2, 3)` and a value `(2, 4)`, every step is corrupted, padded ones included, without an error.              | **[verified]** |
-| F3  | Described data      | `Periodic(Friedman1Regression(), 2)` repeats **examples** as if the second batch dimension were time.                                                                                        | **[verified]** |
-| F4  | Reproducible        | `dataset.json` of `write_shards` has neither the `startorch` nor the `torch` version, although values are only stable for a given pair.                                                      | **[verified]** |
-
-### 2.2 Design
-
-| #   | Property            | Today                                                                                                                                                                                                                                                             | Evidence       |
-| --- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| F5  | Checked composition | `Affine(4, 1)` on a parent of 3 features, `LabelNoise` on a `float` key and `Lut` on a `float` key are all built. The mistake can only show at the first batch.                                                                                    | **[verified]** |
-| F6  | One way             | A key is derived by a `Node` (in `Graph`) or by `Apply` (a transformer); noise by `Node(noise=...)` or `AdditiveNoise`; an op is applied by `Map`, `Transform` or both. `sequence.Cumsum` and `sequence.Sort` are generators that wrap an operation.              | **[reading]**  |
-| F7  | Composable          | A dataset cannot be the start of a `Graph` (`TypeError`), so a causal child of a dataset needs the other system (`Transform` and `Apply`), which has no noise and no named order.                                                                                 | **[verified]** |
-| F8  | Few concepts        | `Transformer` is a third concept with its own `Sequential`, key declarations (`out_keys`) and base classes, used only for what a graph of ops can express.                                                                                                        | **[reading]**  |
-
-### 2.3 Performance and scale
-
-| #   | Property | Today                                                                                                                                                                                                                                                                                                                                | Evidence       |
-| --- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| F9  | Scalable | On MPS, `Normal().generate((64, 128))` takes 1.5 to 2.2 ms against 21 µs for `torch.randn`, and a `Map` of four `Normal` takes 10 to 16 ms. Constant parameters are turned into tensors and checked with `.all()` at **every call** (most of the time of a profile), and `split` calls `.item()` (about 0.2 ms) at every composite. | **[verified]** |
-| F10 | Scalable | Shuffled reading of a `BlockDataset` of 100,000 examples in blocks of 1,024 generated 992 blocks for 1,000 examples (54 µs per example against 2 µs in order, with the cheap `SwissRoll`; the cost grows with the block and the generator).                                                                                         | **[verified]** |
+What works and must not regress: the path streams (the noise of a node is kept when a parent
+changes **[verified]**), the configuration format, the checks at construction, the block datasets
+and the lazy optional libraries.
 
 ## 3. Target architecture
 
 ```text
-   Generator                          Op
-   size, stream -> Tensor | Batch     *tensors, stream -> tensor(s)
-   spec -> Field | {key: Field}       infer(*fields) -> field(s)
-          \                          /
-           \______ compose.Graph ___/          Component (repr, config, resolve)
+  Law (noise, transform, log_prob)      Op (forward, infer)
+              \                           /
+               +-------- Expr -----------+      Ref, Constant, Data, Scan
+                           |
+                        Model  { name: Expr }  --> schema, sample, do, update, log_prob
+                        /  |  \
+                datasets  priors  data (Dataset, IterableDataset, shards)
 ```
 
-### 3.1 `Stream`: randomness by path
+### 3.1 Expressions and models
+
+An `Expr` is a value for each example. `sample` is defined once, on `Expr`: a lone expression gives
+a tensor, a `Model` gives a `dict` of tensors.
 
 ```python
-@dataclass(frozen=True)
-class Stream:
-    seed: int
-    path: tuple[str, ...] = ()
+import startorch as st
+from startorch import laws, ops
 
-    def child(self, name: str) -> Stream: ...  # pure: no draw, no device
-    def torch(self, device: torch.device) -> torch.Generator: ...  # seeded by sha256(seed, path)
-```
+laws.Normal(shape=(8,)).sample(128, rng=0)  # tensor (128, 8)
 
-- `generate(size, *, rng=None, device=None)` converts `rng` once. A `torch.Generator` or `None`
-  gives one draw, which becomes the seed; an `int` is the seed itself, with no draw at all.
-- A composite calls `stream.child(name)`; only a leaf makes a `torch.Generator`. `split` and
-  `derive_seed` are replaced.
-- A custom `_generate` receives `stream` and `device` instead of `rng`. A leaf writes
-  `torch.randn(size, generator=stream.torch(device), device=device)`.
-- The path is hashed as a tuple, so `("a", "b")` and `("a/b",)` differ.
-
-### 3.2 `Field`: what the data is
-
-```python
-@dataclass(frozen=True)
-class Field:
-    kind: Literal["float", "int", "bool"] | None = None
-    shape: tuple[int | None, ...] | None = None  # feature dimensions, after batch and time
-    time: bool | None = None
-```
-
-- `Generator.spec` is a `Field` or a `dict` of `Field`. It replaces `keys`, which becomes
-  `tuple(spec)`. `Op.infer(*fields)` gives the description of its outputs.
-- The defaults are "unknown". A custom class that implements one method behaves as today; a
-  built-in class declares its fields.
-- A check runs only when both sides are known. `generate` compares the output with the known parts:
-  data types and shapes only, so no device synchronisation.
-- Time is what `Periodic`, `Merge`, `VariableLength` and the mask need. A tabular dataset declares
-  `time=False`, so `Periodic` on it raises (F3). A tensor law declares `time=None`, so that it can
-  still be used in a time series.
-- Not described: value ranges, batch dimensions, relations between keys. This is not a type system.
-
-### 3.3 One `Graph` for every batch
-
-`compose.Graph` replaces `example.Graph`, `compose.Union`, `compose.Transform` and the
-`transformer` package.
-
-```python
-Graph(
-    sources=[Friedman1Regression(seed=1)],  # generators of batches that start the batch
-    nodes={
-        # a new key, computed from others
-        "cost": Node(["target"], ops.Affine(1, 1, seed=2), noise=Normal(std=0.1)),
-        # a node with its own name as parent overwrites the key of a source
-        "feature": Node(["feature"], ops.MissingValues(rate=0.1), extra=["feature_missing"]),
+model = st.Model(
+    {
+        "x": laws.Normal(shape=(8,)),
+        "h": ops.Affine(8, 1, seed=1)("x"),
+        "scale": ops.Softplus()("h"),
+        "y": laws.Normal(mean="h", std="scale"),  # conditional and heteroscedastic
+        "label": laws.Bernoulli(prob=ops.Sigmoid()("y")),
     },
-    outputs=["feature", "feature_missing", "cost"],  # None keeps every key
+    outputs=["x", "label"],  # None keeps every variable
 )
+batch = model.sample(128, rng=0)  # {"x": (128, 8), "label": (128, 1)}
 ```
 
-| Today                                                       | In a graph                                        |
-| ----------------------------------------------------------- | ------------------------------------------------- |
-| `Union([a, b])`                                             | `sources=[a, b]`                                  |
-| `Apply(op, ["a"], "b")`                                     | `"b": Node(["a"], op)`                            |
-| `Transform(batch, Sequential([...]))`                       | one node per key; `op.Sequential` for one key     |
-| `Select`, `Remove`                                          | `outputs`                                         |
-| `MissingValues`, `Outliers`, `LabelNoise`, `BlockMissing`   | ops with two outputs (`Node.extra`)               |
-| `Quantize`                                                  | an op                                             |
-| `AdditiveNoise(key, g)`                                     | `Node([key], ops.Add(), noise=g)`                 |
-| `Drift(key, g)`                                             | `Node([key], ops.Add(), noise=Cumsum of g)`       |
+- A string is a reference to a variable. A number or a tensor is a constant.
+- Calling an `Op` on expressions gives an expression. `+ - * / ** @` are short for the arithmetic
+  ops.
+- An anonymous expression takes the stream of its variable and of its argument name, so
+  `laws.Normal(mean=laws.Uniform(-1, 1))` needs no name.
+- `Graph`, `Node`, `Map`, `noise=`, `Shaped`, `Full`, `Vanilla`, `SampleExponential` and
+  `SamplePoisson` disappear: they are all cases of this.
 
-- A node that **overwrites** a key with a time axis changes the real steps only. This one rule
-  replaces the mask logic of the corruptions, and it raises on a mask of the wrong shape (F2).
-- A node name is the name of its stream, so adding a corruption does not change the values of the
-  data it corrupts.
-- A parent defined by a node is read after that node. A node that lists itself reads the value of
-  the source; without a source it is a cycle and raises.
-- `Op.num_outputs` is 1 by default; an op with more returns a tuple.
+### 3.2 Laws are noise then transform
 
-The cost: corrupting one key of a dataset is one line longer than
-`Transform(x, MissingValues("feature", rate=0.1))` (decision D2).
+```python
+class Normal(Law):
+    def __init__(self, mean=0.0, std=1.0, *, shape=None, time=False): ...
+    def noise(self, shape, generator, device):
+        return torch.randn(shape, generator=generator, device=device)
 
-### 3.4 Operations over time
+    def transform(self, noise, mean, std):
+        return mean + std * noise
 
-`Cumsum` and `Sort` become ops along the time axis (`Map(ops.Cumsum(), [x])`), and the generators
-that only wrap them are removed. `sequence` keeps what **makes** a series: processes, chains and
-`Constant`. `sequence.Cat` moves to `compose`, and accepts batches.
+    def log_prob(self, value, mean, std): ...
+```
 
-### 3.5 Cheap constant parameters
+- One class holds the sampling, the parameter domains and the likelihood of a law. The `random`
+  and `tensor` packages become one `laws` package.
+- Truncation is one wrapper, `laws.Truncated(law, low, high)`, instead of `min_value` and
+  `max_value` on every class.
+- Uniform, Normal, LogNormal, Exponential, Laplace, Cauchy, Weibull, Pareto, Bernoulli and
+  Categorical can be written as noise then transform. Gamma, Beta, Student t, Poisson and Binomial
+  use rejection sampling: they override `sample` and are not exactly counterfactual-consistent.
+- `log_prob` uses `torch.distributions` where it has the law.
 
-A constant parameter is checked once, at construction, and passed to the law as a number. Only a
-parameter made by a generator is checked at each call, with one combined reduction. `random` keeps
-checking its arguments, as a public function must; the generators call the unchecked kernels.
+### 3.3 Shape, time and categories
 
-### 3.6 Datasets by index
+`Schema` replaces `Field`:
 
-- `BlockDataset.__getitems__` groups a batch of indices by block, and a `BlockSampler` shuffles
-  the blocks then the examples of a block, so a shuffled epoch generates each block once (F10).
-  This changes the order of the shuffle, not the values.
-- `dataset.json` records a format number and the `startorch` and `torch` versions (F4).
+```python
+@dataclass(frozen=True)
+class Var:
+    kind: Literal["float", "int", "bool"]
+    shape: tuple[int, ...]  # event shape
+    time: bool
+    categories: int | None = None  # for class labels, states and tokens
+```
 
-### 3.7 Layout and layering
+- `sample(num_examples, *, length=None, min_length=None, rng=None, device=None)`. `length` is
+  required if, and only if, a variable has a time axis.
+- Values align on the leading dimensions by name: examples with examples, time with time. A static
+  value used with a temporal one is repeated over time. The event shapes broadcast. PyTorch
+  broadcasting alone is not enough: the prototype of section 7 failed on it.
+- A law declares `shape`, or takes the broadcast of the event shapes of its parameters. `time=True`
+  draws one value per step.
+- `min_length` draws a length per example, adds `mask` and zeroes the padding. It replaces
+  `VariableLength`.
+
+### 3.4 Recurrences: `Scan`
+
+One primitive for every dependency on the past. In a step, `prev(name)` is the value of the
+previous step, and `lags(name, p)` the last `p` values.
+
+```python
+from startorch.temporal import Scan, prev
+
+garch = Scan(
+    init={"var": 1.0, "value": 0.0},
+    step={
+        "var": 0.1 + 0.1 * prev("value") ** 2 + 0.8 * prev("var"),
+        "value": ops.Sqrt()("var") * laws.Normal(),
+    },
+    output="value",
+    warmup=100,
+)
+garch.sample(64, length=1000, rng=0)
+```
+
+- The noise of the laws of a step is drawn **before** the loop, with a time axis, and the step only
+  transforms it. This gives causality, counterfactuals and no stream per step.
+- A law sampled by rejection draws inside the loop from one `torch.Generator` per variable.
+- AR, ARMA, GARCH, OU, logistic, Lorenz, VAR, Markov, Hawkes, n-gram and any user state-space model
+  become short factories over `Scan`. The public names stay.
+- A recurrence is not faster than a hand-written loop (section 7). `torch.compile` of the step is a
+  later option, not part of this plan.
+
+### 3.5 Querying the process
+
+A model is immutable; each method returns a new model or a value.
+
+```python
+treated = model.do(x=1.0)  # intervention: x no longer depends on its parents
+noisy = model.update(x=ops.Quantize(step=0.1)("x"))  # "x" reads the previous value
+factual = model.sample(256, rng=7)
+counterfactual = treated.sample(256, rng=7)  # same noise, other x
+nll = -model.log_prob(factual_all)  # factual_all = model.sample(..., keep="all")
+```
+
+- `update` replaces the overwrite rule of `Graph`, and covers corruptions, distribution shifts
+  (covariate, label, concept) and drift. An op with several outputs, such as `MissingValues` and its
+  flags, gives a tuple of expressions.
+- `do` and a shared `rng` give paired data for causal inference, with the true effect.
+- `log_prob` needs the values of all random variables; it raises if one is missing or a law has no
+  density. It gives the Bayes-optimal reference of a benchmark.
+- `keep="all"` returns the latent variables, so a dataset exposes its ground truth.
+
+### 3.6 Combinators that stay
+
+| Today              | After                                    | Note                                        |
+| ------------------ | ---------------------------------------- | ------------------------------------------- |
+| `compose.Choice`   | `laws.Mixture(components, weights)`      | can return the component index              |
+| `compose.Periodic` | `temporal.Periodic(expr, period)`        |                                             |
+| `compose.Cat`      | `temporal.Segments(exprs, changepoints)` | also gives the segment labels               |
+| `compose.Merge`    | `temporal.Interleave(models, by="time")` | produces a mask and never reads a wrong one |
+
+### 3.7 Datasets and streaming
+
+```python
+train = data.Dataset(model, num_examples=1_000_000, seed=1, split="train")
+endless = data.IterableDataset(model, batch_size=256, seed=1, device="cuda")
+```
+
+- `split` is a name of the seed path, so splits never share a block.
+- The iterable dataset takes its stream from `(seed, split, rank, worker, batch)`, so it never
+  repeats between processes and can restart from a batch index.
+- The block format, `BlockSampler` and `write_shards` are kept.
+
+### 3.8 Priors: distributions over models
+
+A prior samples a **model**, for in-context learning, meta-learning and the pre-training of
+tabular or time series foundation models.
+
+```python
+prior = priors.CausalGraphPrior(num_features=(5, 50), max_parents=3)
+task = prior.sample(seed=12)  # a Model, which can be saved with to_config
+table = task.sample(1024, rng=0)
+```
+
+`priors` has a causal-graph prior, a time series prior (trend, seasonality, recurrence, noise) and
+`sample_recipe` for a user template. A prior is a `Component` with one method.
+
+### 3.9 Layout and layering
 
 ```text
 startorch/
-  core/       Component, Generator, Op, Field, Stream, Full, resolve, recipe
-  random/     one function per law, the truncated sampler
-  op/         arithmetic, elementwise, time, matrix, models, corruptions
-  tensor/     laws and tensor generators without a time axis
-  sequence/   processes that need a time axis
-  compose/    Graph, Node, Map, Choice, Periodic, Merge, VariableLength, Vanilla, Cat
-  example/    tabular/, task/, timeseries/
-  data/       BlockDataset, BlockSampler, write_shards
-  plot/       matplotlib
-  utils/      device, domain, mask, tensor, validation
+  core/      Component, Expr, Law, Op, Model, Schema, Stream
+  laws/      one module per law: sampling, domain, likelihood
+  ops/       arithmetic, elementwise, matrix, models, corruptions, time
+  temporal/  Scan, processes, Periodic, Segments, Interleave
+  datasets/  tabular/, sequence/, timeseries/, events/, causal/, graphs/
+  priors/    distributions over models
+  data/      Dataset, IterableDataset, BlockSampler, write_shards
+  plot/      matplotlib
+  utils/     device, domain, mask, tensor, validation
 ```
 
-Layers, from the top: `data`, `example | plot`, `compose`, `sequence`, `tensor | op`, `core`,
-`random`, `utils`.
+Layers, from the top: `data | priors | plot`, `datasets`, `temporal`, `laws | ops`, `core`,
+`utils`. A dataset is a subclass of `Model`, so its `repr` and configuration stay short.
 
 ## 4. Public API after the change
 
-| Today                                            | After                                                |
-| ------------------------------------------------ | ---------------------------------------------------- |
-| `generate(size, *, rng=None)`                    | `generate(size, *, rng=None, device=None)`           |
-| `split`, `derive_seed`                           | `Stream`                                             |
-| `keys`, `Transformer.out_keys`                   | `spec`, `Op.infer` (`keys` is read-only)             |
-| `Transformer`, `startorch.transformer`           | removed: `compose.Graph` and `op`                    |
-| `example.Graph`, `example.Node`                  | `compose.Graph`, `compose.Node`                      |
-| `compose.Union`, `compose.Transform`             | `Graph(sources=...)`, `Map`                          |
-| `sequence.Cumsum`, `sequence.Sort`               | `op.Cumsum`, `op.Sort`                               |
-| `sequence.Cat`                                   | `compose.Cat`                                        |
-| `seed=DEFAULT_SEED`                              | `seed` is a required keyword argument                |
-| the values of a seed                             | all generators change once                           |
-| saved configurations                             | some `_target_` paths change, no converter           |
+| Today                                     | After                                               |
+| ----------------------------------------- | --------------------------------------------------- |
+| `generator.generate(size, rng=...)`       | `expr.sample(num_examples, length=..., rng=...)`    |
+| `Generator`                               | `Expr` (use), `Law` or `Op` (extend)                |
+| `Field`, `spec`, `keys`                   | `Var`, `schema`                                     |
+| `compose.Graph`, `compose.Node`           | `Model`                                             |
+| `tensor.*`, `random.*`                    | `laws.*`; the functional API of `random` is removed |
+| `min_value`, `max_value`                  | `laws.Truncated`                                    |
+| `sequence.*`                              | `temporal.*`                                        |
+| `example.tabular`, `.task`, `.timeseries` | `datasets.tabular`, `.sequence`, `.timeseries`      |
+| `data.BlockDataset`                       | `data.Dataset`                                      |
+| saved configurations, values of a seed    | all change once, no converter                       |
 
-The dictionary batch, the `mask` key, the configuration format, the tensor laws, `Map`, `Choice`,
-`Periodic`, `Merge`, `VariableLength`, `Vanilla` and the dataset names stay.
+`Component`, the configuration format, `Stream`, `seed` for weights, the `mask` convention, the key
+names of the datasets and `plot` stay.
 
-## 5. Dependents
+## 5. New generators and functionalities
 
-- **Docs.** `properties.md`, `composing.md`, `operations.md`, `reproducibility.md`,
-  `writing_generator.md`, `examples.md`, `recipes.md`, `refs/`, the generator list and the README.
-- **Tests.** The golden values change in step 4 only. Tests move with their classes.
-- **Benchmarks and notebooks.** Add the MPS and CUDA cases to the benchmarks; run the notebooks in
-  the pull requests that change their calls, because they do not run on pull requests.
-- **Tracking.** The pull request numbers in section 7, `roadmap.md` and issue #232.
+Each item is one pull request after section 8. An item that is a short composition is a documented
+recipe, not a class.
 
-## 6. Evidence: a prototype of `Stream`
+| Family         | Add                                                                                                                                            |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Laws           | `Mixture`, `Truncated`, `Categorical`, `ZeroInflated`, `VonMises`, `Zipf`, `InverseGamma`, `GaussianCopula`, `GaussianProcess` (kernels)       |
+| Processes      | SDE (Euler-Maruyama) with GBM, CIR, Heston and jump-diffusion recipes; regime switching; linear Gaussian state space with the true states      |
+| Dynamics       | Lotka-Volterra, SIR, Mackey-Glass, double pendulum, queues and inventory                                                                       |
+| Events         | renewal and marked multivariate Hawkes processes, competing risks, irregular sampling of any series                                            |
+| Tabular        | mixed numerical and categorical tables, high-cardinality features, imbalanced and hierarchical data                                            |
+| Causal         | treatment effect and uplift with the true effect, confounders, instruments, sensitive attributes for fairness studies                          |
+| Shift          | covariate, label and concept shift and drift of any dataset, as pairs of models made with `update`                                             |
+| Sequence tasks | modular arithmetic, induction heads, palindromes, regular and context-free grammars, stack operations, multi-hop recall, in-context regression |
+| Graphs         | Erdős-Rényi, stochastic block and preferential attachment models with node features, as padded adjacency matrices                              |
+| Evaluation     | `log_prob`, Bayes-optimal accuracy of the classification datasets, dataset cards from `schema` and `to_config`                                 |
 
-A 10-line `Stream` with `child` and `generator` methods **[verified]**:
+## 6. Maintainability
 
-| Check                                          | Result |
-| ---------------------------------------------- | ------ |
-| a child does not depend on its siblings        | yes    |
-| two names give different values                | yes    |
-| `("a", "b")` and `("a/b",)` give other streams | yes    |
+- One law is one module and one test module.
+- A process is a `Scan` and a test against its closed-form moments, not a loop to review.
+- Removed public concepts: `Graph`, `Node`, `Map`, `Full`, `Shaped`, `Vanilla`, `Choice`,
+  `VariableLength`, `Field`, `min_ndim`, `max_ndim`, the sampling ops and the `random` functions.
+  Added: `Expr`, `Model`, `Scan`, `Law`.
+- The size of the result was not estimated by a port and is not claimed here.
 
-Time for `(64, 128)` values, two runs, Apple M1:
+## 7. Evidence: a prototype
 
-| Case                             | CPU      | MPS           |
-| -------------------------------- | -------- | ------------- |
-| today, one `Normal`              | 169 µs   | 1.9 to 2.2 ms |
-| today, `Map` of four `Normal`    | 580 µs   | 13 to 16 ms   |
-| prototype, four named streams    | 350 µs   | 110 to 200 µs |
-| raw `torch.randn`, four times    | 335 µs   | 42 to 44 µs   |
+A 60-line prototype of expressions, a model and a scan **[verified]**:
 
-The prototype draws and scales the values and has **no value check**, so it combines sections 3.1
-and 3.5 and is a lower bound, not the expected time of the package. `Field`, the graph and CUDA
-were **not** prototyped.
+| Check                                                                | Result                                               |
+| -------------------------------------------------------------------- | ---------------------------------------------------- |
+| a law reads its mean and its standard deviation from other variables | yes                                                  |
+| an intervention on a parent keeps the noise of the child             | yes                                                  |
+| PyTorch broadcasting aligns parameters `(4, 3)` with examples `(4,)` | **no**, it raises: the rule of section 3.3 is needed |
+| Ornstein-Uhlenbeck `(64, 1000)`, scan with noise drawn before        | 8.0 to 8.2 ms                                        |
+| the same, `sequence.OrnsteinUhlenbeck` of `main`                     | 7.4 ms                                               |
 
-## 7. Changes to reach the target state
+The prototype does not prototype the schema, `log_prob`, configurations, a law sampled by rejection,
+MPS or CUDA. The expression tree adds overhead in each step, so step 6 has a benchmark gate.
 
-One branch and one pull request per step, stacked. Each step updates its tests and docs and leaves
-`main` working. Steps 1 to 3 stand alone and are worth doing even if the redesign is rejected.
+## 8. Changes to reach the target state
 
-| Step | Branch                                | Change                                                         | Fixes      | PR  |
-| ---- | ------------------------------------- | -------------------------------------------------------------- | ---------- | --- |
-| 1    | `bugfix/fix-seeds-and-mask-shape`     | Required weight seeds; a mask of the wrong shape raises.       | F1, F2     | #1160 |
-| 2    | `feat/add-block-batching`             | `__getitems__`, `BlockSampler`, versions in `dataset.json`.    | F4, F10    | #1161 |
-| 3    | `perf/skip-constant-checks`           | Section 3.5.                                                   | F9         | #1163 |
-| 4    | `feat/add-path-streams`               | `Stream` and `device`. New golden values.                      | F9         | #1164 |
-| 5    | `feat/add-field-specs`                | `Field`, `spec`, `Op.infer`, checks at construction.           | F3, F5     | #1165 |
-| 6    | `feat/extend-graph`                   | `sources`, `outputs`, `extra`, overwrite rule, move to compose. | F7        | #1166 |
-| 7    | `refactor/remove-transformers`        | Corruptions as ops; remove `transformer`, `Union`, `Transform`. | F6, F8    | #1167 |
-| 8    | `refactor/move-time-ops`              | Section 3.4.                                                   | F6         | #1168 |
-| 9    | `docs/update-properties`              | Section 1 in the user guide, guides, notebooks.                |            | #1169 |
+One branch and one pull request per step, stacked. The new packages are built beside the old ones,
+which are removed once nothing uses them, so `main` works after each step.
 
-## 8. Tests and gates
+| Step | Branch                       | Change                                                                       | Fixes  | PR |
+| ---- | ---------------------------- | ---------------------------------------------------------------------------- | ------ | -- |
+| 1    | `bugfix/fix-map-event-shape` | `Map` of generators with a feature shape. Stands alone.                      | F2     |    |
+| 2    | `feat/add-expressions`       | `Expr`, `Law`, `Model`, `Var`, `Schema`; Uniform, Normal, Categorical.       | F1, F3 |    |
+| 3    | `feat/port-laws`             | All laws with domains and `log_prob`; `Truncated`, `Mixture`.                | F8     |    |
+| 4    | `feat/port-ops`              | Ops as expressions, operators, event shapes in `infer`.                      | F5     |    |
+| 5    | `feat/add-lengths`           | `length`, `min_length`, the mask rule.                                       | F6     |    |
+| 6    | `feat/add-scan`              | `Scan`, `prev`, `lags`; benchmark against the current processes.             | F4     |    |
+| 7    | `refactor/port-processes`    | `temporal` over `Scan`, `Periodic`, `Segments`, `Interleave`.                | F4     |    |
+| 8    | `refactor/port-datasets`     | `datasets` as models; then remove `tensor`, `random`, `sequence`, `compose`. | F5, F8 |    |
+| 9    | `feat/add-model-queries`     | `do`, `update`, `keep`, `log_prob`.                                          | F7     |    |
+| 10   | `feat/add-streaming-data`    | Splits, `IterableDataset`, device.                                           | F9     |    |
+| 11   | `docs/rewrite-user-guide`    | Properties, guides, recipes, references, README, notebooks.                  |        |    |
+| 12   | `feat/add-priors`            | `priors`.                                                                    |        |    |
+
+Step 1 is worth doing even if the redesign is rejected. Steps 3, 8 and 11 are large and are split
+by family. The items of section 5 follow step 11. F10 has no step: speed is measured, not promised.
+
+## 9. Tests and gates
 
 The rules of `CLAUDE.md` apply. Each property gets a **contract test over every public class**,
 found by walking the packages, so a new class cannot miss it:
 
-- **Description**: the generated data matches `spec`, also for a size of 0; every built-in class
-  declares its kinds.
-- **Streams**: adding a sibling leaves the values of the others equal; an `int` seed draws nothing
-  from the global generator.
-- **Weights**: every class with random weights needs `seed`.
-- **Mask**: each combinator, given a padded batch, keeps the mask a prefix or raises.
+- **Schema**: the sampled data matches it, also for 0 examples and a length of 0.
+- **Streams and counterfactuals**: a sibling or an intervention leaves the noise equal.
+- **Causality**: a recurrence of length `n` is the start of the one of length `2n` with the same
+  noise.
+- **Laws**: moments and quantiles; `log_prob` against `torch.distributions` or a closed form.
+- **Port**: each ported law and process matches the old one in distribution before the old one is
+  removed.
 - **Device and dtype**: each class is built under the `meta` default device.
 - **Configuration**: the JSON round trip gives the same `repr` and values.
 - **Gates**: `ruff`, `ty`, `import-linter`, doctests, coverage, and the benchmarks compared with
-  `main` on CPU, plus MPS or CUDA by hand.
+  `main`.
 
-## 9. Decisions for the maintainers
+## 10. Decisions for the maintainers
 
 The design assumes each recommendation.
 
-| #   | Decision                                  | Recommendation                                                                      | Alternative and its cost                                                                    |
-| --- | ----------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| D1  | `Field` (the previous plan: keys only)    | **Add it**, optional. Keys alone miss F3 and F5.                                    | Keys and a time flag only: smaller, fixes F3, leaves shape and kind errors to the first batch. |
-| D2  | Remove `Transformer`                      | **Yes.** One way to derive a key.                                                   | Keep it as sugar over `Graph`: shorter corruptions, two ways again.                         |
-| D3  | Path-based `Stream`                       | **Yes.** No draw and no synchronisation per composite.                              | Keep `split`: values unchanged, F9 only partly fixed by step 3.                             |
-| D4  | Weight seeds                              | **Required.** Explicit and simple.                                                  | Derive from the graph path: no argument, but weights change when a node is renamed.         |
-| D5  | Batch type                                | **Keep `dict`.**                                                                    | `TensorDict`: a new dependency for little gain.                                             |
-| D6  | `sequence.Cache` (pull request 1043)      | **Decline.** It is stateful and ignores `rng`.                                      | Exceptions to "Pure" and "Reproducible".                                                    |
+| #  | Decision                             | Recommendation                                                | Alternative and its cost                                                       |
+| -- | ------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| D1 | Replace `size` by expressions        | **Yes.** It removes F1 to F3 and several concepts.            | Keep generators: much smaller change, step 1 and a `Scan` only.                |
+| D2 | Order of the two breaking axes       | **All before `0.3.0`.** One break for the users.              | Release `0.3.0` first: users break twice.                                      |
+| D3 | Own expressions or a PPL (Pyro, ...) | **Own.** No dependency, only forward sampling and `log_prob`. | A PPL: inference for free, a large dependency and another model of randomness. |
+| D4 | Public functional `random` API       | **Remove.** `law.sample` covers it.                           | Keep: two layers per law.                                                      |
+| D5 | Batch type                           | **Keep `dict`.**                                              | `TensorDict`: a new dependency for little gain.                                |
+| D6 | Number of batch dimensions           | **One**, `num_examples`. Reshape for more.                    | A tuple: brings back the ambiguity of F1 in the alignment rule.                |
+| D7 | `sequence.Cache` (pull request 1043) | **Decline.** It is stateful and ignores `rng`.                | Exceptions to "Pure" and "Reproducible".                                       |
+| D8 | Faker integration (issue 721)        | **Decline** in the core: strings are not tensors.             | A separate package.                                                            |
 
-## 10. Not covered
+## 11. Not covered
 
-- Vectorising the loops over time: on CPU `(64, 1000)` takes 7 ms (`Markov`) to 25 ms
-  (`HawkesProcess`) against 0.8 ms for `Wiener` **[verified]**.
-- Identical values across devices (sampling on the CPU then moving).
-- A streaming `IterableDataset`, `torch.compile` and `vmap`.
-- New laws or datasets.
+- Inference: fitting a model to data.
+- Images, audio and natural language text.
+- Identical values across devices, `torch.compile` and `vmap`.
 - Removing `typing-extensions` (issue #1146).
 - CUDA, Windows and thread safety were not checked. CI and the release process were not reviewed.
