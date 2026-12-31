@@ -20,6 +20,7 @@ PACKAGES = [
     "startorch.datasets.timeseries",
     "startorch.op",
     "startorch.data",
+    "startorch.priors",
 ]
 PATH = Path(__file__).parents[1] / "docs" / "docs" / "guide" / "generators.md"
 
