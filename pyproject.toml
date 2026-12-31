@@ -265,6 +265,7 @@ name = "Library code must not import the testing helpers"
 type = "forbidden"
 source_modules = [
   "startorch.base",
+  "startorch.data",
   "startorch.example",
   "startorch.mechanism",
   "startorch.plot",
@@ -282,6 +283,7 @@ type = "forbidden"
 source_modules = ["startorch.utils"]
 forbidden_modules = [
   "startorch.base",
+  "startorch.data",
   "startorch.example",
   "startorch.mechanism",
   "startorch.plot",
@@ -297,6 +299,7 @@ name = "Base must only import the utils"
 type = "forbidden"
 source_modules = ["startorch.base"]
 forbidden_modules = [
+  "startorch.data",
   "startorch.example",
   "startorch.mechanism",
   "startorch.plot",
@@ -312,6 +315,7 @@ name = "Packages only import the packages below them"
 type = "layers"
 containers = ["startorch"]
 layers = [
+  "data",
   "example | plot",
   "sequence",
   "tensor",

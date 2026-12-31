@@ -83,3 +83,20 @@ True
 True
 
 ```
+
+
+## Examples by index
+
+A batch is drawn from one `rng`, so an example depends on the size of its batch.
+`data.BlockDataset` generates fixed blocks, each with a seed derived from `(seed, block_index)`, so
+an example does not depend on the batch size of the loader or on the number of workers. The block
+size and the seed are part of the identity of a dataset.
+
+```pycon
+>>> from startorch.data import BlockDataset
+>>> from startorch.example import Friedman1Regression
+>>> dataset = BlockDataset(Friedman1Regression(), num_examples=10_000_000, seed=42)
+>>> bool((dataset[5_000_000]["feature"] == dataset[5_000_000]["feature"]).all())
+True
+
+```

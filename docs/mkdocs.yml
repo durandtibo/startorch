@@ -31,6 +31,7 @@ nav:
       - Naming rules: guide/naming.md
       - List of generators: guide/generators.md
   - Reference:
+      - data: refs/data.md
       - example: refs/example.md
       - mechanism: refs/mechanism.md
       - plot: refs/plot.md
