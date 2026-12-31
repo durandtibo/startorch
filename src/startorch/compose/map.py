@@ -27,7 +27,9 @@ class Map(Generator):
     tensors of other generators.
 
     Each generator is called with ``size`` and has its own random
-    stream, named by its position.
+    stream, named by its position. All the inputs have to have the same
+    shape, which can have feature dimensions after ``size``, and the
+    output keeps it.
 
     Args:
         op: An operation or its configuration. It has to keep the shape.
@@ -39,7 +41,8 @@ class Map(Generator):
             give a tensor generator.
         ValueError: if there is no generator, the operation does not
             accept this number of inputs, or at generation if the
-            operation changes the shape.
+            inputs have different shapes or the operation changes the
+            shape.
 
     Example usage:
 
@@ -65,8 +68,11 @@ class Map(Generator):
             )
             raise ValueError(msg)
         self._generators = tuple(Generator.resolve_tensor(generator) for generator in generators)
-        output = self._op.infer(*[as_field(generator.spec) for generator in self._generators])
-        self.spec = replace(output, shape=())  # the values have the shape ``size``
+        fields = [as_field(generator.spec) for generator in self._generators]
+        output = self._op.infer(*fields)
+        # the values keep the feature shape of the inputs
+        shapes = {field.shape for field in fields}
+        self.spec = replace(output, shape=shapes.pop() if len(shapes) == 1 else ())
 
     def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         names = [str(i) for i in range(len(self._generators))]
@@ -74,10 +80,17 @@ class Map(Generator):
             generate_tensor(generator, size, rng=stream.child(name), device=device)
             for name, generator in zip(names, self._generators, strict=True)
         ]
-        output = self._op.apply(*inputs, rng=stream.child("op"))
-        if output.shape != size:
+        shape = inputs[0].shape
+        if any(value.shape != shape for value in inputs):
             msg = (
-                f"The operation changed the shape: expected {size} but received "
+                "The inputs have to have the same shape (received "
+                f"{[tuple(value.shape) for value in inputs]})"
+            )
+            raise ValueError(msg)
+        output = self._op.apply(*inputs, rng=stream.child("op"))
+        if output.shape != shape:
+            msg = (
+                f"The operation changed the shape: expected {tuple(shape)} but received "
                 f"{tuple(output.shape)}"
             )
             raise ValueError(msg)
