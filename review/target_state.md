@@ -321,7 +321,7 @@ Status of the items:
 | Laws | `ZeroInflated` | #1188 |
 | Laws | `VonMises` | #1189 |
 | Laws | `Zipf` | #1190 |
-| Laws | `InverseGamma` | <!-- inverse-gamma --> |
+| Laws | `InverseGamma` | #1192 |
 | Laws | `GaussianCopula` | <!-- gaussian-copula --> |
 | Laws | `GaussianProcess` and its kernels | <!-- gaussian-process --> |
 | Processes | SDE, GBM, CIR, Heston, jump-diffusion | <!-- sde --> |
