@@ -14,7 +14,7 @@ from coola.equality import objects_are_equal
 from coola.factory import OBJECT_TARGET
 
 import startorch
-from startorch import compose, example, laws, op, sequence, tensor
+from startorch import compose, example, laws, op, sequence, temporal, tensor
 from startorch.core import Component, Full, Generator
 from startorch.core.component import (
     _decode_arguments,
@@ -421,6 +421,15 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "Markov": {"transition": torch.ones(3, 3)},
     "Model": {"variables": {"a": 1.0}},
     "Lags": {"name": "x", "num": 2},
+    "temporal.combine.Periodic": {"value": temporal.Arange(), "period": 2},
+    "temporal.signals.Constant": {"value": 1.0},
+    "temporal.markov.Markov": {"transition": torch.ones(3, 3)},
+    "temporal.autoregressive.AutoRegressive": {"coefficient": [0.5]},
+    "Interleave": {
+        "models": [{"_target_": "startorch.core.Model", "variables": {"time": temporal.Arange()}}]
+    },
+    "SegmentIndex": {"changepoints": [1]},
+    "Segments": {"components": [1.0, 2.0], "changepoints": [1]},
     "Scan": {"init": {}, "step": {"x": 1.0}, "output": "x"},
     "Apply": {"op": op.Abs(), "inputs": [1.0]},
     "Mixture": {"components": [1.0]},

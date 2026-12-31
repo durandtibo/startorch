@@ -340,6 +340,12 @@ against 7.5 ms for `sequence.OrnsteinUhlenbeck`, GARCH 26 ms against 11 ms for `
 "no slowdown" constraint is **not met** for recurrences; step 7 has to decide whether this is
 acceptable or whether the step has to be compiled.
 
+Measured after the port (step 7), for `(64, 1000)`, new against old: AR(2) 24 / 12 ms, ARMA(2, 1)
+44 / 14 ms, GARCH 27 / 11 ms, logistic 12 / 7 ms, Ornstein-Uhlenbeck 17 / 7 ms, Hawkes 52 / 24 ms,
+Markov 6.5 / 6.4 ms, Poisson, Wiener and coloured noise unchanged. The recurrences over `Scan` are
+kept: they are 2 to 3 times slower and much simpler to read. `Markov` has its own loop, because
+over `Scan` it was 11 times slower. Compiling the step stays an option before `sequence` is removed.
+
 The prototype does not prototype the schema, `log_prob`, configurations, a law sampled by rejection,
 MPS or CUDA. The expression tree adds overhead in each step, so step 6 has a benchmark gate.
 
