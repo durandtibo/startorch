@@ -346,7 +346,7 @@ which are removed once nothing uses them, so `main` works after each step.
 
 | Step | Branch                       | Change                                                                       | Fixes  | PR |
 | ---- | ---------------------------- | ---------------------------------------------------------------------------- | ------ | -- |
-| 1    | `bugfix/fix-map-event-shape` | `Map` of generators with a feature shape. Stands alone.                      | F2     |    |
+| 1    | `bugfix/fix-map-event-shape` | `Map` of generators with a feature shape. Stands alone.                      | F2     | #  |
 | 2    | `feat/add-expressions`       | `Expr`, `Law`, `Model`, `Var`, `Schema`; Uniform, Normal, Categorical.       | F1, F3 |    |
 | 3    | `feat/port-laws`             | All laws with domains and `log_prob`; `Truncated`, `Mixture`.                | F8     |    |
 | 4    | `feat/port-ops`              | Ops as expressions, operators, event shapes in `infer`.                      | F5     |    |
