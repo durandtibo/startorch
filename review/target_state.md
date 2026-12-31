@@ -20,8 +20,8 @@ changed.
    concepts than it adds.
 2. **Breaking changes are accepted.** `0.3.0` is not released and the API is not stable. No alias
    and no deprecation period. The future state matters more than the past one.
-3. **No new dependency**: `torch`, `coola`, `batchtensor` and `typing-extensions`, with
-   `matplotlib` and `numpy` optional.
+3. **No new dependency.** The required ones become `torch`, `coola` and `batchtensor`
+   (`typing-extensions` is removed), with `matplotlib` and `numpy` optional.
 4. **No visible slowdown** of the generation of a batch.
 
 ## 1. Properties of the package
@@ -72,6 +72,12 @@ of design, which coverage does not show.
 | F6  | Few concepts             | A law is written twice: a function in `random/functions.py` (1,151 lines) and a class that checks the constant parameters again.                                                                                                                                                       | **[reading]**  |
 | F7  | Scalable                 | `startorch.example` exports 44 names in one flat namespace that mixes tabular data, sequence tasks, time series and combinators.                                                                                                                                                       | **[verified]** |
 | F8  | Strict                   | 9 places check `len(size) != 2` by hand, because a class can only declare a minimum number of dimensions.                                                                                                                                                                              | **[verified]** |
+
+One dependency can also go **[verified]**:
+
+| #   | Today                                                                                                                                                                                                                                    |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F13 | `typing-extensions` is a required dependency only for `override`, imported by 12 modules of `src` and 6 test modules. `typing.override` exists from Python 3.12, and the package supports 3.11. `torch` installs it anyway. |
 
 ### 2.2 Wrong or unexpected results
 
@@ -225,6 +231,15 @@ Layers, from the top: `data`, then `example | plot`, `compose`, `sequence`,
 goes away, because `core.Generator` is below the transformers. Each dataset family exports its own
 names, so a new family does not grow a flat list (F7).
 
+### 3.7 No `typing-extensions`
+
+The `@override` decorators are removed, and the package keeps Python 3.11. The decorator does
+nothing at run time; without it, a type checker no longer reports a method that stops overriding one.
+The abstract methods still fail at construction if a class does not implement them.
+`typing-extensions` leaves `pyproject.toml`, `uv.lock` and the dependency table of the README. An
+install does not get smaller, because `torch` depends on it: the gain is one version range less to
+maintain.
+
 ## 4. Public API after the change
 
 | Today                                                      | After                                        |
@@ -291,9 +306,10 @@ One branch and one pull request per step, stacked. Each step updates its tests a
 | 7    | `refactor/declare-law-domains`     | Section 3.5.                                                                                  | F6          |     |
 | 8    | `refactor/split-example-packages`  | Dataset families.                                                                             | F7          |     |
 | 9    | `docs/update-properties`           | Properties of section 1, guides, README, notebooks.                                           |             |     |
+| 10   | `chore/remove-typing-extensions`   | Section 3.7.                                                                                  | F13         |     |
 
-Step 1 stands alone and is worth doing even if the redesign is not accepted. Step 2 does not depend
-on the refactors and gives the largest gain for the smallest change.
+Steps 1 and 10 stand alone and are worth doing even if the redesign is not accepted. Step 2 does
+not depend on the refactors and gives the largest gain for the smallest change.
 
 ## 8. Tests and gates
 
@@ -324,6 +340,7 @@ The design assumes each recommendation.
 | D5  | Non-stationary processes              | **Raise.**                                                                                                     | A `max_abs_value` clamp, as `AutoRegressive`: silently another process.           |
 | D6  | `sequence.AutoRegressive` and `Arma`  | **Keep both** for now: the first draws its coefficients for each row.                                          | One class with generator coefficients: needs a design of the warm-up.             |
 | D7  | `sequence.Cache` (pull request 1043)  | **Decline.** It is stateful and ignores `rng`.                                                                 | Exceptions to "Pure" and "Reproducible".                                          |
+| D8  | `override` without `typing-extensions` | **Remove the decorators** and keep Python 3.11.                                                              | Require Python 3.12 and use `typing.override`: keeps the check, drops 3.11.       |
 
 ## 10. Not covered
 
