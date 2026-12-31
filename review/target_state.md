@@ -283,7 +283,7 @@ One branch and one pull request per step, stacked. Each step updates its tests a
 | Step | Branch                             | Change                                                                                        | Fixes       | PR  |
 | ---- | ---------------------------------- | --------------------------------------------------------------------------------------------- | ----------- | --- |
 | 1    | `bugfix/fix-composition-results`   | Mask of `Periodic`, stationarity, construction on any device, standard JSON.                 | F9 - F12    | #1147 |
-| 2    | `feat/add-random-streams`          | `split`, used by every composite. New golden values.                                          | F1          |     |
+| 2    | `feat/add-random-streams`          | `split`, used by every composite. New golden values.                                          | F1          | #1148 |
 | 3    | `refactor/add-core-package`        | `core`: `Component`, `Generator` with `keys` and `ndim` bounds; remove the three bases.       | F2, F8      |     |
 | 4    | `refactor/unify-ops`               | `op` package; remove mechanisms, tensor transformers, the two dictionaries, `Combine`.        | F4, F5      |     |
 | 5    | `refactor/unify-combinators`       | `compose` package.                                                                            | F3          |     |
