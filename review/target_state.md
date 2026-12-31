@@ -287,7 +287,7 @@ One branch and one pull request per step, stacked. Each step updates its tests a
 | 3    | `refactor/add-core-package`        | `core`: `Component`, `Generator` with `keys` and `ndim` bounds; remove the three bases.       | F2, F8      | #1150 |
 | 4    | `refactor/unify-ops`               | `op` package; remove mechanisms, tensor transformers, the two dictionaries, `Combine`.        | F4, F5      | #1151 |
 | 5    | `refactor/unify-combinators`       | `compose` package.                                                                            | F3          | #1152 |
-| 6    | `feat/add-graph-generator`         | `Graph` replaces `Fields` and `DAG`.                                                          | F5          |     |
+| 6    | `feat/add-graph-generator`         | `Graph` replaces `Fields` and `DAG`.                                                          | F5          | #1153 |
 | 7    | `refactor/declare-law-domains`     | Section 3.5.                                                                                  | F6          |     |
 | 8    | `refactor/split-example-packages`  | Dataset families.                                                                             | F7          |     |
 | 9    | `docs/update-properties`           | Properties of section 1, guides, README, notebooks.                                           |             |     |
