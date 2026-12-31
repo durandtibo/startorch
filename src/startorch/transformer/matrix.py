@@ -15,7 +15,6 @@ __all__ = ["MaskSquare", "Normalize"]
 
 import torch
 from torch.nn import functional
-from typing_extensions import override
 
 from startorch.transformer.base import TensorTransformer
 from startorch.utils.number import to_python_number
@@ -61,13 +60,13 @@ class Normalize(TensorTransformer):
         self._p = to_python_number(p)
         self._dim = dim
 
-    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         if not (tensor.is_floating_point() or tensor.is_complex()):
             msg = f"Expected a floating tensor but received {tensor.dtype}"
             raise TypeError(msg)

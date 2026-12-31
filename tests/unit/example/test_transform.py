@@ -3,7 +3,6 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
-from typing_extensions import override
 
 from startorch.example import Fields, Transform
 from startorch.transformer import Lut, TensorTransformer, Unary
@@ -29,10 +28,10 @@ def test_transform_generate_extra_dimensions() -> None:
 
 
 class Truncate(TensorTransformer):
-    @override
     def transform(
         self, tensor: torch.Tensor, *, rng: torch.Generator | None = None
     ) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         return tensor[:3]
 
 

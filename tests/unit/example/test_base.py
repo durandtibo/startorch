@@ -7,7 +7,6 @@ import torch
 from coola.equality import objects_are_equal
 from coola.factory.config import OBJECT_TARGET
 from coola.random import make_torch_generator
-from typing_extensions import override
 
 from startorch.example import ExampleGenerator, FlatExampleGenerator, SwissRoll
 from startorch.example.base import NoisyRegression
@@ -25,13 +24,13 @@ def test_example_generator_resolve_dict() -> None:
 class Echo(ExampleGenerator):
     _min_ndim = 1
 
-    @override
     def _generate(
         self,
         size: tuple[int, ...],
         *,
         rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
+        del rng  # unused: part of the signature of the base class
         return {"a": torch.zeros(size)}
 
 
@@ -67,13 +66,13 @@ def test_example_generator_abstract() -> None:
 
 
 class Count(FlatExampleGenerator):
-    @override
     def _generate_flat(
         self,
         num_examples: int,
         *,
         rng: torch.Generator | None,
     ) -> dict[str, torch.Tensor]:
+        del rng  # unused: part of the signature of the base class
         return {"a": torch.arange(num_examples), "b": torch.zeros(num_examples, 2)}
 
 
@@ -110,10 +109,10 @@ class Zeros(NoisyRegression):
     def __init__(self, feature_size: int = 2, noise_std: float = 0.0) -> None:
         super().__init__(feature_size=feature_size, noise_std=noise_std, min_feature_size=2)
 
-    @override
     def _make_data(
         self, num_examples: int, *, rng: torch.Generator | None
     ) -> tuple[torch.Tensor, torch.Tensor]:
+        del rng  # unused: part of the signature of the base class
         return torch.zeros(num_examples, self._feature_size), torch.zeros(num_examples)
 
 

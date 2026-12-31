@@ -7,7 +7,6 @@ __all__ = ["Argmax", "Threshold"]
 from typing import TYPE_CHECKING
 
 from coola.validation import validate_finite
-from typing_extensions import override
 
 from startorch.mechanism.base import Mechanism
 
@@ -16,7 +15,8 @@ if TYPE_CHECKING:
 
 
 class Argmax(Mechanism):
-    r"""Implement the mechanism that gives the class of the largest score.
+    r"""Implement the mechanism that gives the class of the largest
+    score.
 
     The inputs of shape ``(*size, num_classes)`` are scores, and the
     values of shape ``(*size, 1)`` are the indices, with the data type
@@ -39,8 +39,8 @@ class Argmax(Mechanism):
     ```
     """
 
-    @override
     def _apply(self, inputs: torch.Tensor, *, rng: torch.Generator | None) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         if inputs.shape[-1] == 0:
             msg = f"`inputs` has to have at least 1 class (received shape: {tuple(inputs.shape)})"
             raise ValueError(msg)
@@ -80,6 +80,6 @@ class Threshold(Mechanism):
         validate_finite(threshold, name="threshold")
         self._threshold = float(threshold)
 
-    @override
     def _apply(self, inputs: torch.Tensor, *, rng: torch.Generator | None) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         return (inputs > self._threshold).long()

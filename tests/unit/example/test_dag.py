@@ -4,7 +4,6 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
-from typing_extensions import override
 
 from startorch.example import DAG, Node
 from startorch.example.dag import _resolve_node, _sort_nodes
@@ -13,14 +12,14 @@ from startorch.tensor import Full, Normal, Shaped, Uniform
 
 
 class Total(Mechanism):
-    @override
     def _apply(self, inputs: torch.Tensor, *, rng: torch.Generator | None) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         return inputs.sum(dim=-1, keepdim=True)
 
 
 class Round(Mechanism):
-    @override
     def _apply(self, inputs: torch.Tensor, *, rng: torch.Generator | None) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         return inputs.long()
 
 

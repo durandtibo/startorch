@@ -6,7 +6,6 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
-from typing_extensions import override
 
 from startorch.transformer.example import (
     BlockMissing,
@@ -25,10 +24,10 @@ from startorch.transformer.example.corruption import (
 
 
 class _Double(_Corruption):
-    @override
     def _corrupt(
         self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
     ) -> tuple[torch.Tensor, torch.Tensor | None]:
+        del real, rng  # unused: part of the signature of the base class
         return value * 2, value if self._extra_key is not None else None
 
 

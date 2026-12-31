@@ -9,7 +9,6 @@ __all__ = ["UNARY_OPS", "Unary"]
 from typing import TYPE_CHECKING
 
 import torch
-from typing_extensions import override
 
 from startorch.transformer.base import TensorTransformer
 
@@ -72,11 +71,11 @@ class Unary(TensorTransformer):
         validate_in(op, tuple(sorted(UNARY_OPS)), name="op")
         self._op = op
 
-    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         return UNARY_OPS[self._op](tensor)

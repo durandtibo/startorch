@@ -9,7 +9,6 @@ import math
 import torch
 from coola.random import make_torch_generator
 from coola.validation import validate_ge, validate_int, validate_isinstance
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.mechanism.base import Mechanism
@@ -122,8 +121,8 @@ class Linear(Mechanism):
             torch.randn(self._out_size, generator=generator, device="cpu") if bias else None
         )
 
-    @override
     def _apply(self, inputs: torch.Tensor, *, rng: torch.Generator | None) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         inputs = _prepare_inputs(inputs, self._in_size)
         values = inputs @ self._weights.to(inputs)
         return values if self._offset is None else values + self._offset.to(inputs)
@@ -177,8 +176,8 @@ class MLP(Mechanism):
         self._out_weights = _sample_weights(self._hidden_size, self._out_size, generator)
         self._out_offset = torch.randn(self._out_size, generator=generator, device="cpu")
 
-    @override
     def _apply(self, inputs: torch.Tensor, *, rng: torch.Generator | None) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         inputs = _prepare_inputs(inputs, self._in_size)
         hidden = inputs @ self._hidden_weights.to(inputs) + self._hidden_offset.to(inputs)
         return hidden.tanh() @ self._out_weights.to(inputs) + self._out_offset.to(inputs)

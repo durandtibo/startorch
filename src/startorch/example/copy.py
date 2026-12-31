@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_ge, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.example.base import ExampleGenerator
@@ -191,7 +190,6 @@ class Reverse(Copy):
     ```
     """
 
-    @override
     def _make_answer(self, symbols: torch.Tensor, lengths: torch.Tensor) -> torch.Tensor:
         steps = torch.arange(symbols.shape[1], device=symbols.device)
         return symbols.gather(1, (lengths.unsqueeze(1) - 1 - steps).clamp(min=0))
@@ -228,7 +226,6 @@ class SortTask(Copy):
     ```
     """
 
-    @override
     def _make_answer(self, symbols: torch.Tensor, lengths: torch.Tensor) -> torch.Tensor:
         steps = torch.arange(symbols.shape[1], device=symbols.device)
         # the unused symbols are sorted after all the others

@@ -33,7 +33,6 @@ from coola.validation import (
     validate_number,
     validate_range,
 )
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.transformer.example.base import ExampleTransformer
@@ -241,10 +240,10 @@ class MissingValues(_Corruption):
         self._rate = _validate_rate(rate)
         self._mask_key = mask_key
 
-    @override
     def _corrupt(
         self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
     ) -> tuple[torch.Tensor, torch.Tensor]:
+        del real  # unused: part of the signature of the base class
         _validate_floating(value, self._key)
         mask = _sample_uniform(value.shape, value, rng) < self._rate
         return value.masked_fill(mask, float("nan")), mask
@@ -318,7 +317,6 @@ class BlockMissing(_Corruption):
         self._length = int(length)
         self._mask_key = mask_key
 
-    @override
     def _corrupt(
         self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
     ) -> tuple[torch.Tensor, torch.Tensor]:
@@ -405,10 +403,10 @@ class Outliers(_Corruption):
         self._scale = float(scale)
         self._mask_key = mask_key
 
-    @override
     def _corrupt(
         self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
     ) -> tuple[torch.Tensor, torch.Tensor]:
+        del real  # unused: part of the signature of the base class
         _validate_floating(value, self._key)
         mask = _sample_uniform(value.shape, value, rng) < self._rate
         magnitude = self._scale * (1.0 + _sample_uniform(value.shape, value, rng))
@@ -476,7 +474,6 @@ class LabelNoise(_Corruption):
         self._rate = _validate_rate(rate)
         self._clean_key = clean_key
 
-    @override
     def _corrupt(
         self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
     ) -> tuple[torch.Tensor, torch.Tensor]:
@@ -536,9 +533,9 @@ class Quantize(_Corruption):
         validate_gt(step, 0, name="step")
         self._step = float(step)
 
-    @override
     def _corrupt(
         self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
     ) -> tuple[torch.Tensor, None]:
+        del real, rng  # unused: part of the signature of the base class
         _validate_floating(value, self._key)
         return value.div(self._step).round().mul(self._step), None

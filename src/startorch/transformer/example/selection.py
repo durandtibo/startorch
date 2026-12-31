@@ -9,8 +9,6 @@ __all__ = ["Remove", "Select"]
 from abc import ABC
 from typing import TYPE_CHECKING
 
-from typing_extensions import override
-
 from startorch.transformer.example.base import ExampleTransformer
 from startorch.utils.keys import validate_keys
 
@@ -81,13 +79,13 @@ class Select(_KeyTransformer):
     ```
     """
 
-    @override
     def transform(
         self,
         data: dict[str, torch.Tensor],
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:
+        del rng  # unused: part of the signature of the base class
         self._check_keys(data)
         return {key: data[key] for key in self._keys if key in data}
 
@@ -116,12 +114,12 @@ class Remove(_KeyTransformer):
     ```
     """
 
-    @override
     def transform(
         self,
         data: dict[str, torch.Tensor],
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:
+        del rng  # unused: part of the signature of the base class
         self._check_keys(data)
         return {key: value for key, value in data.items() if key not in self._keys}

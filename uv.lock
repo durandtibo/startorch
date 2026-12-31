@@ -4250,7 +4250,6 @@ dependencies = [
     { name = "batchtensor" },
     { name = "coola" },
     { name = "torch" },
-    { name = "typing-extensions" },
 ]
 
 [package.optional-dependencies]
@@ -4308,7 +4307,6 @@ requires-dist = [
     { name = "matplotlib", marker = "extra == 'matplotlib'", specifier = ">=3.7,<4.0" },
     { name = "numpy", marker = "extra == 'matplotlib'", specifier = ">=2.0,<3.0" },
     { name = "torch", specifier = ">=2.10,<3.0" },
-    { name = "typing-extensions", specifier = ">=4.5,<5.0" },
 ]
 provides-extras = ["matplotlib"]
 

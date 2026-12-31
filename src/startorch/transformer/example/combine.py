@@ -9,7 +9,6 @@ __all__ = ["COMBINE_OPS", "Combine"]
 from typing import TYPE_CHECKING
 
 import torch
-from typing_extensions import override
 
 from startorch.transformer.example.base import ExampleTransformer
 from startorch.utils.keys import add_item, validate_keys
@@ -95,13 +94,13 @@ class Combine(ExampleTransformer):
         validate_isinstance(exist_ok, bool, name="exist_ok")
         self._exist_ok = exist_ok
 
-    @override
     def transform(
         self,
         data: dict[str, torch.Tensor],
         *,
         rng: torch.Generator | None = None,
     ) -> dict[str, torch.Tensor]:
+        del rng  # unused: part of the signature of the base class
         validate_keys(data=data, keys=self._input_keys)
         inputs = [data[key] for key in self._input_keys]
         if len({value.ndim for value in inputs}) > 1:

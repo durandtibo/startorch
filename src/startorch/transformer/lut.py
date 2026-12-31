@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 
 import torch
 from coola.utils.tensor import to_tensor
-from typing_extensions import override
 
 from startorch.transformer.base import TensorTransformer
 
@@ -51,13 +50,13 @@ class Lut(TensorTransformer):
             msg = "`weights` has to be a tensor with at least 1 dimension (received a scalar)"
             raise ValueError(msg)
 
-    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         if tensor.dtype == torch.bool or tensor.is_floating_point() or tensor.is_complex():
             msg = f"The indices have to be integers (received {tensor.dtype})"
             raise TypeError(msg)

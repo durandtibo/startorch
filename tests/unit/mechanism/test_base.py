@@ -3,7 +3,6 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
-from typing_extensions import override
 
 from startorch.mechanism import Linear, Mechanism
 
@@ -13,8 +12,8 @@ from startorch.mechanism import Linear, Mechanism
 
 
 class Double(Mechanism):
-    @override
     def _apply(self, inputs: torch.Tensor, *, rng: torch.Generator | None) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         return inputs * 2
 
 

@@ -15,7 +15,6 @@ from coola.validation import (
 
 __all__ = ["Cast", "Clamp", "Logit", "Pow", "Round"]
 
-from typing_extensions import override
 
 from startorch.transformer.base import TensorTransformer
 from startorch.utils.number import to_python_number
@@ -65,13 +64,13 @@ class Clamp(TensorTransformer):
         self._min_value = None if min_value is None else to_python_number(min_value)
         self._max_value = None if max_value is None else to_python_number(max_value)
 
-    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         return tensor.clamp(self._min_value, self._max_value)
 
 
@@ -103,13 +102,13 @@ class Pow(TensorTransformer):
         validate_finite(exponent, name="exponent")
         self._exponent = to_python_number(exponent)
 
-    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         return tensor.pow(self._exponent)
 
 
@@ -140,13 +139,13 @@ class Round(TensorTransformer):
         validate_int(decimals, name="decimals")
         self._decimals = decimals
 
-    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         return tensor.round(decimals=self._decimals)
 
 
@@ -181,13 +180,13 @@ class Logit(TensorTransformer):
             validate_range(eps, 0.0, 0.5, name="eps")
         self._eps = None if eps is None else to_python_number(eps)
 
-    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         return tensor.logit(self._eps)
 
 
@@ -218,11 +217,11 @@ class Cast(TensorTransformer):
         super().__init__()
         self._dtype = resolve_dtype(dtype)
 
-    @override
     def transform(
         self,
         tensor: torch.Tensor,
         *,
         rng: torch.Generator | None = None,
     ) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         return tensor.to(self._dtype, copy=True)

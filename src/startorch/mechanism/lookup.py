@@ -7,7 +7,6 @@ __all__ = ["Lookup"]
 from typing import TYPE_CHECKING
 
 import torch
-from typing_extensions import override
 
 from startorch.mechanism.base import Mechanism
 from startorch.utils.validation import validate_all_finite, validate_ndim
@@ -54,8 +53,8 @@ class Lookup(Mechanism):
         validate_ndim(self._table, 2, "table")
         validate_all_finite(self._table, "table")
 
-    @override
     def _apply(self, inputs: torch.Tensor, *, rng: torch.Generator | None) -> torch.Tensor:
+        del rng  # unused: part of the signature of the base class
         if inputs.is_floating_point() or inputs.is_complex() or inputs.dtype == torch.bool:
             msg = f"The states have to be integers (received {inputs.dtype})"
             raise TypeError(msg)

@@ -1,4 +1,5 @@
-r"""Contain the corruptions that add the values of a tensor generator."""
+r"""Contain the corruptions that add the values of a tensor
+generator."""
 
 from __future__ import annotations
 
@@ -8,7 +9,6 @@ __all__ = [
 ]
 
 import torch
-from typing_extensions import override
 
 from startorch.tensor.base import TensorGenerator
 from startorch.transformer.example.corruption import _Corruption, _validate_floating
@@ -68,10 +68,10 @@ class AdditiveNoise(_Corruption):
         super().__init__(key, extra_key=None, exist_ok=False)
         self._generator = TensorGenerator.resolve(generator)
 
-    @override
     def _corrupt(
         self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
     ) -> tuple[torch.Tensor, None]:
+        del real  # unused: part of the signature of the base class
         _validate_floating(value, self._key)
         return value + _generate_like(self._generator, value, rng), None
 
@@ -116,10 +116,10 @@ class Drift(_Corruption):
         super().__init__(key, extra_key=None, exist_ok=False)
         self._generator = TensorGenerator.resolve(generator)
 
-    @override
     def _corrupt(
         self, value: torch.Tensor, *, real: torch.Tensor | None, rng: torch.Generator | None
     ) -> tuple[torch.Tensor, None]:
+        del real  # unused: part of the signature of the base class
         _validate_floating(value, self._key)
         if value.ndim < 2:
             msg = (
