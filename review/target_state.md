@@ -26,8 +26,9 @@ changed.
 
 ## 1. Properties of the package
 
-_(new)_ is not in [the user guide](../docs/docs/guide/properties.md) today, _(changed)_ replaces or
-extends a statement of the guide.
+All the steps of section 7 have a pull request. _(new)_ was not in [the user
+guide](../docs/docs/guide/properties.md) before them, _(changed)_ replaced or extended a statement
+of the guide.
 
 | Property                          | Statement                                                                                                                                                                                                                                              | Enforced by                             |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
