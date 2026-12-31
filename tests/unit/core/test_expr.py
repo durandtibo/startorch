@@ -227,6 +227,8 @@ def test_as_expr() -> None:
         (Ref("x"), "x"),
         (Constant(1.0), 1.0),
         ({"a": Ref("x"), "b": Constant(2)}, {"a": "x", "b": 2}),
+        ([Ref("x"), 1], ["x", 1]),
+        ((Constant(2),), (2,)),
         (3, 3),
     ],
 )

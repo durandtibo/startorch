@@ -1,0 +1,85 @@
+r"""Contract tests of every law."""
+
+from __future__ import annotations
+
+import inspect
+
+import pytest
+import torch
+from coola.equality import objects_are_equal
+
+from startorch import laws
+from startorch.core import Expr, Law, Model
+
+ONES = torch.ones(3)
+
+LAWS: list[Expr] = [
+    laws.AsinhUniform(-10.0, 10.0),
+    laws.Bernoulli(0.3),
+    laws.Beta(2.0, 3.0),
+    laws.Binomial(5, 0.4),
+    laws.Categorical(ONES),
+    laws.Cauchy(),
+    laws.Dirichlet(ONES),
+    laws.Exponential(2.0),
+    laws.Gamma(2.0, 3.0),
+    laws.HalfCauchy(),
+    laws.HalfNormal(),
+    laws.Integer(2, 7),
+    laws.Laplace(),
+    laws.LogNormal(),
+    laws.LogUniform(1.0, 2.0),
+    laws.Mixture([0.0, 1.0]),
+    laws.MultivariateNormal(torch.zeros(3), torch.eye(3)),
+    laws.NegativeBinomial(3.0),
+    laws.Normal(),
+    laws.Pareto(3.0),
+    laws.Permutation(3),
+    laws.Poisson(2.0),
+    laws.StudentT(3.0),
+    laws.Truncated(laws.Normal(), 1.0, 2.0),
+    laws.Uniform(),
+    laws.Weibull(2.0),
+]
+
+
+def ids(law: Expr) -> str:
+    return type(law).__name__
+
+
+def test_every_law_has_a_case() -> None:
+    public = {name for name in laws.__all__ if inspect.isclass(getattr(laws, name))}
+    assert {type(law).__name__ for law in LAWS} == public
+
+
+@pytest.mark.parametrize("num_examples", [0, 1, 5])
+@pytest.mark.parametrize("law", LAWS, ids=ids)
+def test_law_matches_schema(law: Expr, num_examples: int) -> None:
+    var = Model({"x": law}).schema["x"]
+    assert law.sample(num_examples, rng=1).shape == (num_examples, *var.shape)
+
+
+@pytest.mark.parametrize("law", LAWS, ids=ids)
+def test_law_default_dtype(law: Expr) -> None:
+    kind = Model({"x": law}).schema["x"].kind
+    expected = {"float": torch.float32, "int": torch.int64}[kind]
+    assert law.sample(2, rng=1).dtype == expected
+
+
+@pytest.mark.parametrize("law", LAWS, ids=ids)
+def test_law_same_seed(law: Expr) -> None:
+    assert objects_are_equal(law.sample(5, rng=1), law.sample(5, rng=1))
+
+
+@pytest.mark.parametrize("law", LAWS, ids=ids)
+def test_law_configuration(law: Expr) -> None:
+    resolved = type(law).resolve(law.to_config())
+    assert objects_are_equal(resolved.sample(3, rng=1), law.sample(3, rng=1))
+
+
+@pytest.mark.parametrize(
+    "law", [law for law in LAWS if isinstance(law, Law) and not law.reparameterized], ids=ids
+)
+def test_rejection_law_has_no_noise(law: Law) -> None:
+    with pytest.raises(NotImplementedError, match=r"has no noise"):
+        law.noise((1,), generator=torch.Generator(), device=torch.device("cpu"))

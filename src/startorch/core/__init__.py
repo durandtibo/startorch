@@ -13,8 +13,10 @@ __all__ = [
     "Model",
     "Op",
     "Ref",
+    "RejectionLaw",
     "Schema",
     "Stream",
+    "Truncation",
     "Var",
     "generate_batch",
     "generate_tensor",
@@ -27,7 +29,7 @@ from startorch.core.domain import resolve
 from startorch.core.expr import Constant, Expr, Ref
 from startorch.core.field import Field
 from startorch.core.generator import Full, Generator, generate_batch, generate_tensor
-from startorch.core.law import Law
+from startorch.core.law import Law, RejectionLaw, Truncation
 from startorch.core.model import Model
 from startorch.core.op import Op
 from startorch.core.recipe import sample_recipe
