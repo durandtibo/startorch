@@ -287,7 +287,7 @@ One branch and one pull request per step, stacked. Each step updates its tests a
 | 4    | `feat/add-path-streams`               | `Stream` and `device`. New golden values.                      | F9         | #1164 |
 | 5    | `feat/add-field-specs`                | `Field`, `spec`, `Op.infer`, checks at construction.           | F3, F5     | #1165 |
 | 6    | `feat/extend-graph`                   | `sources`, `outputs`, `extra`, overwrite rule, move to compose. | F7        | #1166 |
-| 7    | `refactor/remove-transformers`        | Corruptions as ops; remove `transformer`, `Union`, `Transform`. | F6, F8    |     |
+| 7    | `refactor/remove-transformers`        | Corruptions as ops; remove `transformer`, `Union`, `Transform`. | F6, F8    | #1167 |
 | 8    | `refactor/move-time-ops`              | Section 3.4.                                                   | F6         |     |
 | 9    | `docs/update-properties`              | Section 1 in the user guide, guides, notebooks.                |            |     |
 
