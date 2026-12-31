@@ -16,7 +16,6 @@ from startorch.op.corruption import (
     _validate_floating,
     _validate_floating_field,
     _validate_rate,
-    _validate_value_and_mask,
 )
 
 if TYPE_CHECKING:
@@ -432,17 +431,6 @@ def test_label_noise_ignores_padding_labels() -> None:
 def test_value_and_mask_incorrect_number_of_inputs(operation: Op) -> None:
     with pytest.raises(ValueError, match=r"optionally the padding mask"):
         operation.check_num_inputs(3)
-
-
-@pytest.mark.parametrize("num_inputs", [1, 2])
-def test_validate_value_and_mask(num_inputs: int) -> None:
-    _validate_value_and_mask(Quantize(1.0), num_inputs)
-
-
-@pytest.mark.parametrize("num_inputs", [0, 3])
-def test_validate_value_and_mask_incorrect(num_inputs: int) -> None:
-    with pytest.raises(ValueError, match=r"optionally the padding mask"):
-        _validate_value_and_mask(Quantize(1.0), num_inputs)
 
 
 ###########################

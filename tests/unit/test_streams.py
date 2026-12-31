@@ -40,7 +40,7 @@ GENERATORS: dict[str, tuple[Callable[[], object], tuple[int, ...]]] = {
         ),
         (2, 3),
     ),
-    "cat": (lambda: sequence.Cat([tensor.Uniform(), 1.0], changepoints=[1]), (2, 3)),
+    "cat": (lambda: compose.Cat([tensor.Uniform(), 1.0], changepoints=[1]), (2, 3)),
     "markov": (lambda: sequence.Markov(torch.ones(3, 3)), (2, 3)),
     "periodic": (lambda: compose.Periodic(tensor.Uniform(), period=2), (2, 3)),
     "fields": (lambda: FIELDS, (2, 3)),

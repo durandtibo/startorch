@@ -63,7 +63,7 @@ CASES: dict[str, Callable[[], object]] = {
         **AR | {"max_abs_value": NAN}
     ),
     "sequence.AutoRegressive.warmup": lambda: sequence.AutoRegressive(**AR, warmup=NAN),
-    "sequence.Cat.changepoints": lambda: sequence.Cat([1.0, 2.0], changepoints=[NAN]),
+    "compose.Cat.changepoints": lambda: compose.Cat([1.0, 2.0], changepoints=[NAN]),
     "sequence.Markov.transition": lambda: sequence.Markov([[NAN]]),
     "sequence.Markov.init": lambda: sequence.Markov([[1.0]], init=[NAN]),
     "sequence.Markov.num_states": lambda: sequence.Markov(UNIFORM, num_states=NAN),
@@ -335,6 +335,8 @@ WITHOUT_PARAMETER = {
     "compose": {"Map", "Merge", "Vanilla", "Graph", "Node"},
     "tensor": {"Eye", "Permutation"},
     "op": {
+        "Cumsum",
+        "Sort",
         "Abs",
         "Acosh",
         "Add",
@@ -371,7 +373,7 @@ WITHOUT_PARAMETER = {
         "Tan",
         "Tanh",
     },
-    "sequence": {"Arange", "Constant", "Cumsum", "Sort"},
+    "sequence": {"Arange", "Constant"},
     "example": set(),
     "example.tabular": {"FlatExampleGenerator"},
     "example.task": {"Adding"},

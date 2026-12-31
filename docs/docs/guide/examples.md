@@ -22,9 +22,10 @@ A [graph](composing.md) also reads the keys of other generators of batches, give
 ```pycon
 >>> from startorch.compose import Merge, Periodic, VariableLength
 >>> from startorch.compose import Graph
->>> from startorch.sequence import Sort
+>>> from startorch.compose import Map
+>>> from startorch.op import Sort
 >>> from startorch.tensor import Integer, Shaped, Uniform
->>> series = Graph({"value": Shaped(Uniform(), 1), "time": Shaped(Sort(Uniform()), 1)})
+>>> series = Graph({"value": Shaped(Uniform(), 1), "time": Shaped(Map(Sort(), [Uniform()]), 1)})
 >>> VariableLength(series, seq_len=Integer(8, 16)).generate((2,))["value"].ndim
 3
 >>> Periodic(series, period=4).generate((2, 10))["value"].shape
@@ -79,12 +80,12 @@ The other corruptions are `BlockMissing` (intervals of a time series), `Outliers
 the values of any tensor generator, or their cumulative sum over time for a slow drift.
 
 ```pycon
->>> from startorch.compose import Graph, Node
->>> from startorch.op import Add, Outliers, Quantize, Sequential
->>> from startorch.sequence import Arange, Cumsum
+>>> from startorch.compose import Graph, Map, Node
+>>> from startorch.op import Add, Cumsum, Outliers, Quantize
+>>> from startorch.sequence import Arange
 >>> from startorch.tensor import Uniform
 >>> drifted = Graph(
-...     {"value": Node(["value"], Add(), noise=Cumsum(0.01))},
+...     {"value": Node(["value"], Add(), noise=Map(Cumsum(), [0.01]))},
 ...     sources=[Graph({"value": Uniform(), "time": Arange()})],
 ... )
 >>> corrupted = Graph(

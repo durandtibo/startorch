@@ -56,9 +56,10 @@ class Merge(Generator):
 
     >>> from startorch.compose import Merge
     >>> from startorch.compose import Graph
-    >>> from startorch.sequence import Sort
+    >>> from startorch.compose import Map
+    >>> from startorch.op import Sort
     >>> from startorch.tensor import Shaped, Uniform
-    >>> series = Graph({"time": Shaped(Sort(Uniform()), 1)})
+    >>> series = Graph({"time": Shaped(Map(Sort(), [Uniform()]), 1)})
     >>> generator = Merge([series, series])
     >>> generator.generate((2, 4))
     {'time': tensor([[[...]]])}

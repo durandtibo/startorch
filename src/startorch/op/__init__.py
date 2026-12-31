@@ -17,6 +17,7 @@ __all__ = [
     "Clamp",
     "Cos",
     "Cosh",
+    "Cumsum",
     "Div",
     "Exp",
     "Expm1",
@@ -48,6 +49,7 @@ __all__ = [
     "Sinc",
     "SineWave",
     "Sinh",
+    "Sort",
     "Sqrt",
     "Sub",
     "Tan",
@@ -70,6 +72,7 @@ from startorch.op.math import Cast, Clamp, Logit, Pow, Round
 from startorch.op.matrix import MaskSquare, Normalize
 from startorch.op.sample import SampleExponential, SamplePoisson
 from startorch.op.sequential import Sequential
+from startorch.op.time import Cumsum, Sort
 from startorch.op.unary import (
     Abs,
     Acosh,

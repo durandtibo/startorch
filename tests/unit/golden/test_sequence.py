@@ -13,7 +13,7 @@ import torch
 from coola.random import make_torch_generator
 
 from startorch import sequence as s, tensor as t
-from startorch.compose import Periodic
+from startorch.compose import Cat, Periodic
 from startorch.core import Generator
 
 if TYPE_CHECKING:
@@ -45,7 +45,7 @@ if TYPE_CHECKING:
             ],
         ),
         (
-            s.Cat([t.Uniform(), t.Normal()], changepoints=[t.Integer(1, 3)]),
+            Cat([t.Uniform(), t.Normal()], changepoints=[t.Integer(1, 3)]),
             [
                 [0.0888721943, 0.989022672, 0.179830045, -1.38159621],
                 [0.720050991, 0.263035536, 1.40131199, -0.0114411656],

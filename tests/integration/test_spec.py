@@ -61,17 +61,15 @@ SERIES: dict[str, Callable[[], Generator]] = {
     "AutoRegressive": lambda: sequence.AutoRegressive(
         value=0.0, coefficient=0.5, noise=1.0, order=2, max_abs_value=5.0
     ),
-    "Cat": lambda: sequence.Cat([tensor.Uniform(), 1.0], changepoints=[1]),
+    "Cat": lambda: compose.Cat([tensor.Uniform(), 1.0], changepoints=[1]),
     "ColoredNoise": sequence.ColoredNoise,
     "Constant": lambda: sequence.Constant(tensor.Integer(0, 3)),
-    "Cumsum": lambda: sequence.Cumsum(tensor.Integer(0, 3)),
     "Garch": sequence.Garch,
     "HawkesProcess": sequence.HawkesProcess,
     "LogisticMap": sequence.LogisticMap,
     "Markov": lambda: sequence.Markov(torch.ones(3, 3)),
     "OrnsteinUhlenbeck": sequence.OrnsteinUhlenbeck,
     "PoissonProcess": sequence.PoissonProcess,
-    "Sort": lambda: sequence.Sort(tensor.Uniform()),
     "Wiener": sequence.Wiener,
 }
 

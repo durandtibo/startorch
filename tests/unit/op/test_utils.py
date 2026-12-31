@@ -4,7 +4,14 @@ import pytest
 import torch
 
 from startorch.core import Field
-from startorch.op.utils import check_feature_size, combine_fields, keep_time, validate_has_dimension
+from startorch.op import Sort
+from startorch.op.utils import (
+    check_feature_size,
+    check_value_and_mask,
+    combine_fields,
+    keep_time,
+    validate_has_dimension,
+)
 
 ############################################
 #     Tests for validate_has_dimension     #
@@ -66,3 +73,19 @@ def test_combine_fields_kind(kinds: tuple, kind: str | None) -> None:
 
 
 ####
+
+
+##########################################
+#     Tests for check_value_and_mask     #
+##########################################
+
+
+@pytest.mark.parametrize("num_inputs", [1, 2])
+def test_check_value_and_mask(num_inputs: int) -> None:
+    check_value_and_mask(Sort(), num_inputs)
+
+
+@pytest.mark.parametrize("num_inputs", [0, 3])
+def test_check_value_and_mask_incorrect(num_inputs: int) -> None:
+    with pytest.raises(ValueError, match=r"optionally the padding mask"):
+        check_value_and_mask(Sort(), num_inputs)

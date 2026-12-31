@@ -10,7 +10,7 @@ from __future__ import annotations
 __all__ = ["BlockMissing", "LabelNoise", "MissingValues", "Outliers", "Quantize"]
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import (
@@ -24,6 +24,7 @@ from coola.validation import (
 from typing_extensions import override
 
 from startorch.core.op import Op
+from startorch.op.utils import check_value_and_mask
 from startorch.utils.mask import find_real_steps
 
 if TYPE_CHECKING:
@@ -131,7 +132,7 @@ class BlockMissing(Op):
 
     @override
     def check_num_inputs(self, num_inputs: int) -> None:
-        _validate_value_and_mask(self, num_inputs)
+        check_value_and_mask(self, num_inputs)
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> tuple[torch.Tensor, torch.Tensor]:
@@ -277,7 +278,7 @@ class LabelNoise(Op):
 
     @override
     def check_num_inputs(self, num_inputs: int) -> None:
-        _validate_value_and_mask(self, num_inputs)
+        check_value_and_mask(self, num_inputs)
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> tuple[torch.Tensor, torch.Tensor]:
@@ -420,25 +421,6 @@ def _infer_flags(field: Field) -> tuple[Field, Field]:
     """
     _validate_floating_field(field)
     return replace(field, kind="float"), replace(field, kind="bool")
-
-
-def _validate_value_and_mask(op: Any, num_inputs: int) -> None:
-    r"""Check the number of inputs of an operation that takes values and
-    an optional padding mask.
-
-    Args:
-        op: The operation.
-        num_inputs: The number of inputs.
-
-    Raises:
-        ValueError: if there is not one or two inputs.
-    """
-    if num_inputs not in (1, 2):
-        msg = (
-            f"{type(op).__qualname__} takes the values and optionally the padding mask "
-            f"(received {num_inputs} inputs)"
-        )
-        raise ValueError(msg)
 
 
 def _sample_uniform(

@@ -45,11 +45,10 @@ The exponential of the cumulative sum of Normal increments. The mean of an incre
 minus half of the variance.
 
 ```pycon
->>> from startorch.sequence import Cumsum
 >>> from startorch.compose import Map
 >>> from startorch.tensor import Normal
->>> from startorch.op import Exp
->>> prices = Map(Exp(), [Cumsum(Normal(mean=0.0005, std=0.02))])
+>>> from startorch.op import Cumsum, Exp
+>>> prices = Map(Exp(), [Map(Cumsum(), [Normal(mean=0.0005, std=0.02)])])
 >>> bool((prices.generate((4, 100)) > 0).all())
 True
 

@@ -26,14 +26,15 @@ torch.Size([4, 128, 3])
 ```
 
 ```pycon
->>> from startorch.sequence import Cumsum
->>> Cumsum(1.0).generate((2, 4))
+>>> from startorch.compose import Map
+>>> from startorch.op import Cumsum
+>>> Map(Cumsum(), [1.0]).generate((2, 4))
 tensor([[1., 2., 3., 4.],
         [1., 2., 3., 4.]])
->>> Cumsum(1.0).generate((4,))
+>>> Map(Cumsum(), [1.0]).generate((4,))
 Traceback (most recent call last):
 ...
-ValueError: `size` has to have at least 2 dimension(s) ...
+ValueError: The values have to have the shape (batch, seq, *feature) (received (4,))
 
 ```
 
@@ -45,9 +46,10 @@ For an example generator, `size` is `(batch_size,)` for tabular data and
 
 ```pycon
 >>> from startorch.compose import Graph
->>> from startorch.sequence import Sort
+>>> from startorch.compose import Map
+>>> from startorch.op import Sort
 >>> from startorch.tensor import Normal, Shaped, Uniform
->>> series = Graph({"value": Shaped(Normal(), 3), "time": Shaped(Sort(Uniform()), 1)})
+>>> series = Graph({"value": Shaped(Normal(), 3), "time": Shaped(Map(Sort(), [Uniform()]), 1)})
 >>> batch = series.generate((4, 16))
 >>> {key: tuple(value.shape) for key, value in batch.items()}
 {'value': (4, 16, 3), 'time': (4, 16, 1)}
