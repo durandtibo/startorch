@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import pytest
+import torch
 
 from startorch.core import Var
+from startorch.core.var import combine_kinds, kind_of
 
 #########################
 #     Tests for Var     #
@@ -60,3 +62,40 @@ def test_var_time() -> None:
 def test_var_incorrect_time() -> None:
     with pytest.raises(TypeError, match=r"time"):
         Var("float", time=1)
+
+
+#############################
+#     Tests for kind_of     #
+#############################
+
+
+@pytest.mark.parametrize(
+    ("dtype", "kind"),
+    [
+        (torch.float16, "float"),
+        (torch.float64, "float"),
+        (torch.complex64, "float"),
+        (torch.int8, "int"),
+        (torch.long, "int"),
+        (torch.bool, "bool"),
+    ],
+)
+def test_kind_of(dtype: torch.dtype, kind: str) -> None:
+    assert kind_of(dtype) == kind
+
+
+###################################
+#     Tests for combine_kinds     #
+###################################
+
+
+@pytest.mark.parametrize(
+    ("kinds", "kind"),
+    [
+        (["bool"], "bool"),
+        (["bool", "int"], "int"),
+        (["int", "float", "bool"], "float"),
+    ],
+)
+def test_combine_kinds(kinds: list, kind: str) -> None:
+    assert combine_kinds([Var(value) for value in kinds]) == kind

@@ -3,12 +3,11 @@ from __future__ import annotations
 import pytest
 import torch
 
-from startorch.core import Field
+from startorch.core import Var
 from startorch.op import Sort
 from startorch.op.utils import (
     check_feature_size,
     check_value_and_mask,
-    keep_time,
     validate_has_dimension,
 )
 
@@ -32,24 +31,19 @@ def test_validate_has_dimension_scalar() -> None:
 ########################################
 
 
-@pytest.mark.parametrize("shape", [None, (), (None,), (4,), (2, 4)])
-def test_check_feature_size_valid(shape: tuple | None) -> None:
-    check_feature_size(Field(shape=shape), 4)
+@pytest.mark.parametrize("shape", [(4,), (2, 4)])
+def test_check_feature_size_valid(shape: tuple) -> None:
+    check_feature_size(Var("float", shape), 4)
 
 
 def test_check_feature_size_incorrect() -> None:
     with pytest.raises(ValueError, match=r"`inputs` has to have 4 features"):
-        check_feature_size(Field(shape=(3,)), 4)
+        check_feature_size(Var("float", (3,)), 4)
 
 
 ###############################
 #     Tests for keep_time     #
 ###############################
-
-
-@pytest.mark.parametrize(("shape", "time"), [((3,), True), ((), None), (None, None)])
-def test_keep_time(shape: tuple | None, time: bool | None) -> None:
-    assert keep_time(Field(shape=shape, time=True)) is time
 
 
 ####

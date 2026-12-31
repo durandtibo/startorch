@@ -61,8 +61,6 @@ CASES: list[tuple[Op, list[Expr]]] = [
     (op.Quantize(step=0.5), [X]),
     (op.Round(), [X]),
     (op.Rsqrt(), [POSITIVE]),
-    (op.SampleExponential(), [POSITIVE]),
-    (op.SamplePoisson(), [POSITIVE]),
     (op.Sequential([op.Abs(), op.Sqrt()]), [X]),
     (op.Sigmoid(), [X]),
     (op.Sin(), [X]),

@@ -9,8 +9,8 @@ from typing_extensions import override
 
 from startorch.core import Law, Model, RejectionLaw, Stream, Truncation, Var
 from startorch.core.expr import Context
-from startorch.random.laws import NORMAL
 from startorch.utils.domain import REAL, Domain
+from startorch.utils.standard import NORMAL
 
 CPU = torch.device("cpu")
 

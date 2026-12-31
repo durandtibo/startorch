@@ -62,7 +62,7 @@ class AdditionTokens(TokenOp):
         self._min_digits = min_digits
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         digits, fraction = inputs
         length = digits.shape[1]
         check_length(length, 3 * (self._min_digits or 1) + 3)

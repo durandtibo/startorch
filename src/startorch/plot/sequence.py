@@ -7,6 +7,7 @@ from coola.validation import validate_ge, validate_in, validate_int
 
 __all__ = ["hist_sequence", "plot_sequence"]
 
+import math
 from typing import TYPE_CHECKING, Any
 
 from batchtensor.tensor import cat_along_batch
@@ -16,35 +17,35 @@ from coola.utils.imports import check_package, module_available
 if module_available("matplotlib"):
     from matplotlib import pyplot as plt
 
-from startorch.core.generator import Generator, generate_tensor
+from startorch.core.stream import Stream
 
 if TYPE_CHECKING:
     import numpy as np
     import torch
 
+    from startorch.core.expr import Expr
+
 
 def hist_sequence(
-    generator: Generator,
+    expr: Expr,
     *,
     bins: int = 500,
     seq_len: int = 1000,
     batch_size: int = 10000,
     num_batches: int = 1,
-    feature_size: int = 1,
-    rng: torch.Generator | None = None,
+    rng: torch.Generator | int | None = None,
     figsize: tuple[float, float] = (16, 5),
     scale: str = "identity",
     **kwargs: Any,
 ) -> plt.Figure:
-    r"""Plot the distribution from a sequence generator.
+    r"""Plot the distribution of the values of a time series.
 
     Args:
-        generator: The sequence generator.
+        expr: The expression of a time series, with a time axis.
         bins: The number of histogram bins.
         seq_len: The sequence length.
         batch_size: The batch size.
         num_batches: The number of batches to generate.
-        feature_size: The number of features.
         rng: An optional random number generator.
         figsize: The figure size.
         scale: The transformation applied to the values before the
@@ -57,25 +58,25 @@ def hist_sequence(
 
     Raises:
         TypeError: if a size is not an integer.
-        ValueError: if a size is lower than 1 or ``scale`` is unknown.
+        ValueError: if a size is lower than 1, ``scale`` is unknown or
+            ``expr`` has no time axis.
 
     Example usage:
 
     ```pycon
 
     >>> from startorch.plot import hist_sequence
-    >>> from startorch.tensor import Uniform
-    >>> fig = hist_sequence(Uniform(low=-5, high=5))
+    >>> from startorch.laws import Uniform
+    >>> fig = hist_sequence(Uniform(low=-5, high=5, time=True))
 
     ```
     """
     check_package("matplotlib")
     values = _prepare_values(
-        generator,
+        expr,
         seq_len=seq_len,
         batch_size=batch_size,
         num_batches=num_batches,
-        feature_size=feature_size,
         rng=rng,
         scale=scale,
     )
@@ -85,26 +86,24 @@ def hist_sequence(
 
 
 def plot_sequence(
-    generator: Generator,
+    expr: Expr,
     *,
     seq_len: int = 128,
     batch_size: int = 1,
     num_batches: int = 1,
-    feature_size: int = 1,
-    rng: torch.Generator | None = None,
+    rng: torch.Generator | int | None = None,
     figsize: tuple[float, float] = (16, 5),
     xscale: str = "linear",
     yscale: str = "linear",
     **kwargs: Any,
 ) -> plt.Figure:
-    r"""Plot some sequences generated from a sequence generator.
+    r"""Plot some sequences of a time series.
 
     Args:
-        generator: The sequence generator.
+        expr: The expression of a time series, with a time axis.
         seq_len: The sequence length.
         batch_size: The batch size.
         num_batches: The number of batches.
-        feature_size: The number of features.
         rng: An optional random number generator.
         figsize: The figure size.
         xscale: The x-axis scale.
@@ -116,25 +115,25 @@ def plot_sequence(
 
     Raises:
         TypeError: if a size is not an integer.
-        ValueError: if a size is lower than 1.
+        ValueError: if a size is lower than 1 or ``expr`` has no time
+            axis.
 
     Example usage:
 
     ```pycon
 
     >>> from startorch.plot import plot_sequence
-    >>> from startorch.tensor import Uniform
-    >>> fig = plot_sequence(Uniform(low=-5, high=5), batch_size=4)
+    >>> from startorch.laws import Uniform
+    >>> fig = plot_sequence(Uniform(low=-5, high=5, time=True), batch_size=4)
 
     ```
     """
     check_package("matplotlib")
     lines = _prepare_lines(
-        generator,
+        expr,
         seq_len=seq_len,
         batch_size=batch_size,
         num_batches=num_batches,
-        feature_size=feature_size,
         rng=rng,
     )
     fig, ax = plt.subplots(figsize=figsize)
@@ -146,23 +145,21 @@ def plot_sequence(
 
 
 def _prepare_values(
-    generator: Generator,
+    expr: Expr,
     *,
     seq_len: int,
     batch_size: int,
     num_batches: int,
-    feature_size: int,
-    rng: torch.Generator | None,
+    rng: torch.Generator | int | None,
     scale: str = "identity",
 ) -> np.ndarray:
-    r"""Generate the values of the histogram of a sequence generator.
+    r"""Sample the values of the histogram of a time series.
 
     Args:
-        generator: The sequence generator.
+        expr: The expression of a time series, with a time axis.
         seq_len: The sequence length.
         batch_size: The batch size.
         num_batches: The number of batches to generate.
-        feature_size: The number of features.
         rng: An optional random number generator.
         scale: The scaling transformation.
 
@@ -171,53 +168,46 @@ def _prepare_values(
 
     Raises:
         TypeError: if a size is not an integer.
-        ValueError: if a size is lower than 1 or ``scale`` is unknown.
+        ValueError: if a size is lower than 1, ``scale`` is unknown or
+            ``expr`` has no time axis.
 
     Example usage:
 
     ```pycon
 
     >>> from startorch.plot.sequence import _prepare_values
-    >>> from startorch.core import Full
-    >>> _prepare_values(
-    ...     Full(1.0), seq_len=2, batch_size=1, num_batches=2, feature_size=1, rng=None
-    ... )
+    >>> from startorch.temporal import Constant
+    >>> _prepare_values(Constant(1.0), seq_len=2, batch_size=1, num_batches=2, rng=None)
     array([1., 1., 1., 1.], dtype=float32)
 
     ```
     """
-    _validate_sizes(
-        seq_len=seq_len,
-        batch_size=batch_size,
-        num_batches=num_batches,
-        feature_size=feature_size,
-    )
+    _validate_sizes(seq_len=seq_len, batch_size=batch_size, num_batches=num_batches)
+    stream = Stream.from_rng(rng)
     batch = cat_along_batch(
         [
-            generate_tensor(generator, (batch_size, seq_len, feature_size), rng=rng)
-            for _ in range(num_batches)
+            expr.sample(batch_size, length=seq_len, rng=stream.child(str(i)))
+            for i in range(num_batches)
         ]
     )
     return to_array(_scale_batch(batch, scale=scale).flatten())
 
 
 def _prepare_lines(
-    generator: Generator,
+    expr: Expr,
     *,
     seq_len: int,
     batch_size: int,
     num_batches: int,
-    feature_size: int,
-    rng: torch.Generator | None,
+    rng: torch.Generator | int | None,
 ) -> list[np.ndarray]:
-    r"""Generate the lines to plot from a sequence generator.
+    r"""Sample the lines to plot of a time series.
 
     Args:
-        generator: The sequence generator.
+        expr: The expression of a time series, with a time axis.
         seq_len: The sequence length.
         batch_size: The batch size.
         num_batches: The number of batches to generate.
-        feature_size: The number of features.
         rng: An optional random number generator.
 
     Returns:
@@ -226,31 +216,29 @@ def _prepare_lines(
 
     Raises:
         TypeError: if a size is not an integer.
-        ValueError: if a size is lower than 1.
+        ValueError: if a size is lower than 1 or ``expr`` has no time
+            axis.
 
     Example usage:
 
     ```pycon
 
     >>> from startorch.plot.sequence import _prepare_lines
-    >>> from startorch.core import Full
+    >>> from startorch.temporal import Constant
     >>> _prepare_lines(
-    ...     Full(1.0), seq_len=2, batch_size=1, num_batches=1, feature_size=2, rng=None
+    ...     Constant([1.0, 1.0]), seq_len=2, batch_size=1, num_batches=1, rng=None
     ... )
     [array([1., 1.], dtype=float32), array([1., 1.], dtype=float32)]
 
     ```
     """
-    _validate_sizes(
-        seq_len=seq_len,
-        batch_size=batch_size,
-        num_batches=num_batches,
-        feature_size=feature_size,
-    )
+    _validate_sizes(seq_len=seq_len, batch_size=batch_size, num_batches=num_batches)
+    stream = Stream.from_rng(rng)
     lines = []
-    for _ in range(num_batches):
-        batch = to_array(generate_tensor(generator, (batch_size, seq_len, feature_size), rng=rng))
-        lines.extend(batch[i, :, j] for i in range(batch_size) for j in range(feature_size))
+    for index in range(num_batches):
+        sample = expr.sample(batch_size, length=seq_len, rng=stream.child(str(index)))
+        batch = to_array(sample.reshape(batch_size, seq_len, math.prod(sample.shape[2:])))
+        lines.extend(batch[i, :, j] for i in range(batch_size) for j in range(batch.shape[2]))
     return lines
 
 
@@ -262,7 +250,8 @@ def _validate_sizes(**sizes: int) -> None:
 
     Raises:
         TypeError: if a size is not an integer.
-        ValueError: if a size is lower than 1.
+        ValueError: if a size is lower than 1 or ``expr`` has no time
+            axis.
 
     Example usage:
 

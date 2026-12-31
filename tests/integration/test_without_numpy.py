@@ -13,13 +13,13 @@ sys.modules["numpy"] = None
 import startorch.data
 import startorch.op
 import startorch.plot
-from startorch.example.tabular import make_uniform_blobs
-from startorch.sequence import Markov
-from startorch.tensor import Multinomial
+from startorch.datasets.tabular import make_uniform_blobs
+from startorch.laws import Categorical
+from startorch.temporal import Markov
 
-Markov([[1, 1], [1, 1]]).generate((2, 3))
-Multinomial([1, 2]).generate((3,))
-make_uniform_blobs(random_seed=1).generate((2,))
+Markov([[1, 1], [1, 1]]).sample(2, length=3)
+Categorical([1.0, 2.0]).sample(3)
+make_uniform_blobs(random_seed=1).sample(2)
 """
 
 

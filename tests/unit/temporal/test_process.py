@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
+from startorch.core import Var
 from startorch.core.expr import make_context
-from startorch.core.var import Var
 from startorch.temporal import Arange, Process, Signal
 from startorch.temporal.scan import prev
 

@@ -12,9 +12,9 @@ from coola.random import make_torch_generator
 from coola.validation import validate_ge, validate_int, validate_isinstance
 from typing_extensions import override
 
-from startorch.core.field import Field
 from startorch.core.op import Op
-from startorch.op.utils import check_feature_size, keep_time, validate_has_dimension
+from startorch.core.var import Var
+from startorch.op.utils import check_feature_size, validate_has_dimension
 
 if TYPE_CHECKING:
     from startorch.core.stream import Stream
@@ -130,18 +130,17 @@ class Affine(Op):
         )
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (values,) = inputs
         values = _prepare_inputs(values, self._in_size)
         output = values @ self._weights.to(values)
         return output if self._offset is None else output + self._offset.to(values)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
-        check_feature_size(field, self._in_size)
-        shape = (*field.shape[:-1], self._out_size) if field.shape else (self._out_size,)
-        return Field("float", shape, keep_time(field))
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        check_feature_size(var, self._in_size)
+        return Var("float", (*var.shape[:-1], self._out_size))
 
 
 class MLP(Op):
@@ -193,15 +192,14 @@ class MLP(Op):
         self._out_offset = torch.randn(self._out_size, generator=generator, device="cpu")
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (values,) = inputs
         values = _prepare_inputs(values, self._in_size)
         hidden = values @ self._hidden_weights.to(values) + self._hidden_offset.to(values)
         return hidden.tanh() @ self._out_weights.to(values) + self._out_offset.to(values)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
-        check_feature_size(field, self._in_size)
-        shape = (*field.shape[:-1], self._out_size) if field.shape else (self._out_size,)
-        return Field("float", shape, keep_time(field))
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        check_feature_size(var, self._in_size)
+        return Var("float", (*var.shape[:-1], self._out_size))

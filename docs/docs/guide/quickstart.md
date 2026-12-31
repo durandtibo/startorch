@@ -1,82 +1,95 @@
 # Quickstart
 
-`startorch` generates synthetic data with PyTorch.
-A _generator_ is an object that creates data, and the caller chooses the shape of the data.
+`startorch` describes data with expressions and samples them with PyTorch.
 
-## Generate a tensor
+## Laws and expressions
+
+A law declares the shape of one value. The caller gives the number of examples.
 
 ```pycon
->>> from startorch.tensor import Uniform
->>> generator = Uniform(-5.0, 5.0)
->>> generator
-Uniform(low=-5.0, high=5.0)
->>> generator.generate((2, 6)).shape
-torch.Size([2, 6])
+>>> from startorch.laws import Normal, Uniform
+>>> values = Normal(mean=0.0, std=1.0, shape=(8,)).sample(4, rng=1)
+>>> values.shape
+torch.Size([4, 8])
 
 ```
 
-## Generate sequences
-
-A batch of sequences is a tensor of shape `(batch_size, seq_len, *features)`.
+A parameter of a law can be another expression, and expressions support the arithmetic
+operators.
 
 ```pycon
->>> from startorch.sequence import Arange
->>> from startorch.compose import Map
->>> from startorch.op import SineWave
->>> wave = Map(SineWave(), [Arange(), 0.25, 0.0, 2.0])  # value, frequency, phase, amplitude
->>> wave.generate((3, 8, 1)).shape
-torch.Size([3, 8, 1])
+>>> values = (Normal(mean=Uniform(-1.0, 1.0)) * 2.0).sample(3, rng=1)
+>>> values.shape
+torch.Size([3])
 
 ```
 
-## Generate examples
-
-An example generator returns a dictionary of tensors.
+An expression with a time axis also needs a `length`.
 
 ```pycon
->>> from startorch.example.tabular import SwissRoll
->>> batch = SwissRoll(noise_std=0.1).generate((4,))
->>> {key: tuple(value.shape) for key, value in batch.items()}
-{'target': (4,), 'feature': (4, 3)}
+>>> from startorch.temporal import Wiener
+>>> Wiener(std=0.1).sample(4, length=16, rng=1).shape
+torch.Size([4, 16])
 
 ```
 
-## Compute keys from other keys
+## Models
 
-`compose.Graph` creates a batch whose keys depend on each other. A node gives the values of its
-parents to an [operation](operations.md), and `sources` start the graph from other generators of
-batches, such as a dataset. A node that has its own name as parent overwrites a key, which is how
-data is [corrupted](examples.md#corrupt-the-data). See [composing generators](composing.md).
+A `Model` names the variables of a batch. A variable reads another one by its name.
 
 ```pycon
->>> from startorch.compose import Graph, Node
->>> from startorch.example.tabular import SwissRoll
->>> from startorch.op import Affine, Outliers
->>> generator = Graph(
+>>> from startorch import Model
+>>> from startorch.op import Affine
+>>> model = Model(
 ...     {
-...         "cost": Node(["feature"], Affine(3, 1, seed=1)),
-...         "target": Node(["target"], Outliers(rate=0.1, scale=5.0), extra=["outlier"]),
-...     },
-...     sources=[SwissRoll()],
+...         "z": Normal(shape=(4,)),
+...         "x": Affine(4, 8, seed=1)("z") + Normal(std=0.1, shape=(8,)),
+...     }
 ... )
->>> sorted(generator.generate((4,)))
-['cost', 'feature', 'outlier', 'target']
+>>> batch = model.sample(128, rng=1)
+>>> {name: tuple(value.shape) for name, value in batch.items()}
+{'z': (128, 4), 'x': (128, 8)}
 
 ```
 
-## Recipe: a noisy wave
+The model describes its data before any sampling.
 
 ```pycon
->>> from startorch.compose import Map
->>> from startorch.op import Add, SineWave
->>> from startorch.sequence import Arange, Constant
->>> from startorch.tensor import LogUniform, Normal, Uniform
->>> wave = Map(
-...     SineWave(),
-...     [Arange(), Constant(LogUniform(0.01, 0.1)), Constant(Uniform(-1.0, 1.0)), 1.0],
-... )
->>> recipe = Map(Add(), [wave, Normal(std=0.1)])
->>> recipe.generate((4, 128, 1)).shape
-torch.Size([4, 128, 1])
+>>> model.schema["x"]
+Var(kind='float', shape=(8,), time=False, categories=None)
+
+```
+
+## Datasets
+
+The ready-made datasets are models, in `startorch.datasets.tabular`,
+`startorch.datasets.sequence` and `startorch.datasets.timeseries`.
+
+```pycon
+>>> from startorch.datasets.tabular import SwissRoll
+>>> batch = SwissRoll().sample(16, rng=1)
+>>> batch["feature"].shape
+torch.Size([16, 3])
+
+```
+
+`startorch.data.Dataset` reads the examples of a model by index, for a
+`torch.utils.data.DataLoader`.
+
+```pycon
+>>> from startorch.data import Dataset
+>>> dataset = Dataset(SwissRoll(), num_examples=1_000_000, seed=42)
+>>> dataset[500_000]["feature"].shape
+torch.Size([3])
+
+```
+
+## Configurations
+
+Every object can be written as plain data and built back.
+
+```pycon
+>>> Uniform(high=2.0).to_config()
+{'_target_': 'startorch.laws.Uniform', 'low': 0.0, 'high': 2.0, 'shape': None, 'time': False}
 
 ```

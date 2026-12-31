@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 import torch
 
+from startorch.core import Var
 from startorch.core.expr import Constant, make_context
-from startorch.core.var import Var
 from startorch.laws import Uniform
 from startorch.temporal import Markov
 from startorch.temporal.markov import _make_cdf, _validate_weights

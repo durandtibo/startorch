@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from startorch import op
-from startorch.core import Field, Op
+from startorch.core import Op, Var
 from startorch.op import Abs, Exp
 
 PAIRS = [
@@ -62,9 +62,9 @@ def test_elementwise_apply_two_inputs() -> None:
 @pytest.mark.parametrize(
     ("operation", "inputs", "output"),
     [
-        (Abs(), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
-        (Exp(), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
+        (Abs(), [Var("int", (3,))], Var("int", (3,))),
+        (Exp(), [Var("int", (3,))], Var("float", (3,))),
     ],
 )
-def test_unary_infer(operation: Op, inputs: list[Field], output: Field) -> None:
+def test_unary_infer(operation: Op, inputs: list[Var], output: Var) -> None:
     assert operation.infer(*inputs) == output

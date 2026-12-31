@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import copy
+import pickle
+
 import pytest
 import torch
 from coola.equality import objects_are_equal
@@ -8,7 +11,7 @@ from coola.random import make_torch_generator
 from startorch import Model
 from startorch.core import Var
 from startorch.core.expr import make_context
-from startorch.core.model import _find_references, _sort_variables, _validate_outputs
+from startorch.core.model import _describe, _find_references, _sort_variables, _validate_outputs
 from startorch.laws import Categorical, Normal, Uniform
 from startorch.op import Sort
 
@@ -260,3 +263,25 @@ def test_model_sample_min_length_is_given_to_non_causal_operations() -> None:
     model = Model({"x": Sort(descending=True)(Uniform(1.0, 2.0, time=True))})
     batch = model.sample(20, length=4, min_length=1, rng=1)
     assert objects_are_equal(batch["x"] != 0, batch["mask"])
+
+
+@pytest.mark.parametrize(("time", "expected"), [(False, False), (True, True)])
+def test_model_has_time(time: bool, expected: bool) -> None:
+    assert Model({"x": Normal(time=time)}).has_time is expected
+
+
+def test_model_sample_after_pickle() -> None:
+    model = Model({"x": Normal(), "y": Normal(mean="x")})
+    loaded = pickle.loads(pickle.dumps(model))  # noqa: S301
+    assert objects_are_equal(loaded.sample(3, rng=1), model.sample(3, rng=1))
+
+
+def test_model_sample_after_deepcopy() -> None:
+    model = Model({"x": Normal()})
+    assert objects_are_equal(copy.deepcopy(model).sample(3, rng=1), model.sample(3, rng=1))
+
+
+def test_describe() -> None:
+    x = Normal(shape=(2,))
+    descriptions, schema = _describe({"x": x}, ["x"])
+    assert (descriptions["x"][id(x)], schema) == (Var("float", (2,)), {"x": Var("float", (2,))})

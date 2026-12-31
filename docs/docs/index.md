@@ -59,7 +59,7 @@ As the name suggests, `startorch` relies mostly on PyTorch to generate the data 
 the randomness.
 The [properties of the package](guide/properties.md) list what it guarantees.
 `startorch` is built to be modular, flexible and extensible.
-For example, it is easy to combine multiple core generators to generate complex sequences.
+For example, it is easy to combine laws and operations to describe complex data.
 The user is responsible to define the recipe to generate the data.
 Below show some generated sequences by `startorch` where the values are sampled from different
 distribution.
@@ -76,14 +76,13 @@ Collecting datasets to train Machine Learning models can be time consuming.
 Another alternative is to use synthetic datasets.
 `startorch` provides modules to easily generate synthetic data.
 The user is responsible to define the recipe to generate the data.
-The following example shows how to generate a batch of sequences whose values are sampled from a
-Normal distribution.
+The following example shows how to sample a batch of sequences whose values follow a Normal
+distribution.
 
 ```python
-from startorch.tensor import Normal
+from startorch.laws import Normal
 
-generator = Normal(mean=0.0, std=1.0)
-batch = generator.generate((4, 128, 1))  # (batch_size, seq_len, features)
+batch = Normal(mean=0.0, std=1.0, time=True).sample(4, length=128)  # (num_examples, length)
 ```
 
 <p align="center">
@@ -91,26 +90,24 @@ batch = generator.generate((4, 128, 1))  # (batch_size, seq_len, features)
     width="640" align="center" alt="normal">
 </p>
 
-Generators can be combined to build more complex generators.
-The example below sums three sine waves.
+Expressions can be combined to build more complex data.
+The example below sums three sine waves with random frequencies.
 
 ```python
-from startorch.compose import Map
-from startorch.op import Add, SineWave
-from startorch.sequence import Arange, Constant
-from startorch.tensor import LogUniform, Uniform
+from startorch.laws import LogUniform, Uniform
+from startorch.op import SineWave
+from startorch.temporal import Arange, Constant
 
 
-def sine_wave() -> Map:
-    value = Arange()
+def sine_wave():
     frequency = Constant(LogUniform(0.01, 0.1))
     phase = Constant(Uniform(-1.0, 1.0))
     amplitude = Constant(LogUniform(0.1, 1.0))
-    return Map(SineWave(), [value, frequency, phase, amplitude])
+    return SineWave()(Arange(), frequency, phase, amplitude)
 
 
-generator = Map(Add(), [sine_wave(), sine_wave(), sine_wave()])
-batch = generator.generate((4, 128, 1))
+expr = sine_wave() + sine_wave() + sine_wave()
+batch = expr.sample(4, length=128)
 ```
 
 <p align="center">

@@ -13,8 +13,7 @@ from coola.validation import (
 __all__ = ["MaskSquare", "Normalize"]
 
 
-from dataclasses import replace
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import ClassVar
 
 import torch
 from torch.nn import functional
@@ -22,11 +21,8 @@ from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.core.stream import Stream
+from startorch.core.var import Var
 from startorch.utils.number import to_python_number
-
-if TYPE_CHECKING:
-    from startorch.core.field import Field
-    from startorch.core.var import Var
 
 
 class Normalize(Op):
@@ -72,17 +68,7 @@ class Normalize(Op):
         self._dim = dim
 
     @override
-    def infer_var(self, *variables: Var) -> Any:
-        output = super().infer_var(*variables)
-        ndim = len(variables[0].shape)
-        # the dimension 0 of the values is the one of the examples
-        if not (-ndim <= self._dim < 0 or 1 <= self._dim <= ndim):
-            msg = f"`dim` has to be an event dimension (received {self._dim})"
-            raise ValueError(msg)
-        return output
-
-    @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         if not (tensor.is_floating_point() or tensor.is_complex()):
             msg = f"Expected a floating tensor but received {tensor.dtype}"
@@ -91,12 +77,17 @@ class Normalize(Op):
         return functional.normalize(tensor, p=self._p, dim=self._dim)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
-        if field.kind not in (None, "float"):
-            msg = f"`inputs` has to be floating (received the kind {field.kind!r})"
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        if var.kind != "float":
+            msg = f"`inputs` has to be floating (received the kind {var.kind!r})"
             raise TypeError(msg)
-        return replace(field, kind="float")
+        ndim = len(var.shape)
+        # the dimension 0 of the values is the one of the examples
+        if not (-ndim <= self._dim < 0 or 1 <= self._dim <= ndim):
+            msg = f"`dim` has to be an event dimension (received {self._dim})"
+            raise ValueError(msg)
+        return Var("float", var.shape)
 
 
 class MaskSquare(Op):
@@ -140,25 +131,21 @@ class MaskSquare(Op):
         self._num_mask = num_mask
 
     @override
-    def infer_var(self, *variables: Var) -> Any:
-        output = super().infer_var(*variables)
-        shape = variables[0].shape
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+        (tensor,) = inputs
+        return _mask_square_matrices(tensor, num_mask=self._num_mask, rng=stream)
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        shape = var.shape
         if shape[-1] != shape[-2] or self._num_mask > shape[-1]:
             msg = (
                 f"MaskSquare needs square matrices of at least {self._num_mask} rows "
                 f"(received the event shape {shape})"
             )
             raise ValueError(msg)
-        return output
-
-    @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
-        (tensor,) = inputs
-        return _mask_square_matrices(tensor, num_mask=self._num_mask, rng=stream)
-
-    @override
-    def _infer(self, *fields: Field) -> Field:
-        return fields[0]
+        return Var(var.kind, shape)
 
 
 def _mask_square_matrices(

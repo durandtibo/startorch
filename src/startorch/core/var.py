@@ -2,14 +2,19 @@ r"""Contain the description of the values of an expression."""
 
 from __future__ import annotations
 
-__all__ = ["Kind", "Schema", "Var"]
+__all__ = ["Kind", "Schema", "Var", "combine_kinds", "kind_of"]
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from coola.validation import validate_ge, validate_in, validate_int, validate_isinstance
 
 from startorch.utils.validation import validate_size
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    import torch
 
 # the kind of a data type
 Kind = Literal["float", "int", "bool"]
@@ -69,3 +74,56 @@ class Var:
 
 # the description of the values of each variable of a model
 Schema = dict[str, Var]
+
+
+def kind_of(dtype: torch.dtype) -> Kind:
+    r"""Get the kind of a data type.
+
+    Args:
+        dtype: The data type.
+
+    Returns:
+        ``'float'`` for a floating or complex data type, ``'bool'`` for
+            ``bool``, otherwise ``'int'``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core.var import kind_of
+    >>> kind_of(torch.int32)
+    'int'
+
+    ```
+    """
+    if dtype.is_floating_point or dtype.is_complex:
+        return "float"
+    # ``str`` avoids an import of torch in this module
+    return "bool" if str(dtype) == "torch.bool" else "int"
+
+
+def combine_kinds(variables: Sequence[Var]) -> Kind:
+    r"""Get the kind of an elementwise operation on several inputs.
+
+    Args:
+        variables: The description of each input.
+
+    Returns:
+        The floating kind wins, then the integer one.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core import Var
+    >>> from startorch.core.var import combine_kinds
+    >>> combine_kinds([Var("int"), Var("float")])
+    'float'
+
+    ```
+    """
+    kinds = {var.kind for var in variables}
+    if "float" in kinds:
+        return "float"
+    return "int" if "int" in kinds else "bool"

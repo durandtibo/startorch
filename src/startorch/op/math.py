@@ -14,19 +14,16 @@ from coola.validation import (
 
 __all__ = ["Cast", "Clamp", "Logit", "Round"]
 
-from dataclasses import replace
-
 from typing_extensions import override
 
-from startorch.core.field import kind_of
 from startorch.core.op import Op
+from startorch.core.var import Var, kind_of
 from startorch.utils.number import to_python_number
 from startorch.utils.validation import resolve_dtype
 
 if TYPE_CHECKING:
     import torch
 
-    from startorch.core.field import Field
     from startorch.core.stream import Stream
 
 
@@ -71,15 +68,15 @@ class Clamp(Op):
         self._max_value = None if max_value is None else to_python_number(max_value)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.clamp(self._min_value, self._max_value)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
         floating = isinstance(self._min_value, float) or isinstance(self._max_value, float)
-        return replace(field, kind="float") if floating else field
+        return Var("float" if floating else var.kind, var.shape)
 
 
 class Round(Op):
@@ -110,13 +107,14 @@ class Round(Op):
         self._decimals = decimals
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.round(decimals=self._decimals)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return fields[0]
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        return Var(var.kind, var.shape)
 
 
 class Logit(Op):
@@ -151,13 +149,13 @@ class Logit(Op):
         self._eps = None if eps is None else to_python_number(eps)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.logit(self._eps)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return replace(fields[0], kind="float")
+    def infer(self, *variables: Var) -> Var:
+        return Var("float", variables[0].shape)
 
 
 class Cast(Op):
@@ -188,10 +186,10 @@ class Cast(Op):
         self._dtype = resolve_dtype(dtype)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.to(self._dtype, copy=True)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return replace(fields[0], kind=kind_of(self._dtype))
+    def infer(self, *variables: Var) -> Var:
+        return Var(kind_of(self._dtype), variables[0].shape)

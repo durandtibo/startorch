@@ -6,7 +6,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.core import Field, Op
+from startorch.core import Op, Var
 from startorch.op import Lookup, Lut
 
 ############################
@@ -134,27 +134,26 @@ def test_lut_empty_indices() -> None:
 @pytest.mark.parametrize(
     ("operation", "inputs", "output"),
     [
-        (Lut([1.0, 2.0]), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
-        (Lut([1.0, 2.0]), [Field()], Field("float")),
-        (Lut([[1.0, 2.0]]), [Field()], Field("float", (2,))),
-        (Lookup([[1.0, 2.0]]), [Field("int", (1,))], Field("float", (2,))),
-        (Lookup([[1.0, 2.0]]), [Field()], Field("float", (2,))),
+        (Lut([1.0, 2.0]), [Var("int", (3,))], Var("float", (3,))),
+        (Lut([1.0, 2.0]), [Var("int")], Var("float")),
+        (Lut([[1.0, 2.0]]), [Var("int")], Var("float", (2,))),
+        (Lookup([[1.0, 2.0]]), [Var("int", (1,))], Var("float", (2,))),
     ],
 )
-def test_lookup_infer(operation: Op, inputs: list[Field], output: Field) -> None:
+def test_lookup_infer(operation: Op, inputs: list[Var], output: Var) -> None:
     assert operation.infer(*inputs) == output
 
 
 def test_lut_infer_float_indices() -> None:
     with pytest.raises(TypeError, match=r"The indices have to be integers"):
-        Lut([1.0]).infer(Field("float"))
+        Lut([1.0]).infer(Var("float"))
 
 
 def test_lookup_infer_float_states() -> None:
     with pytest.raises(TypeError, match=r"The states have to be integers"):
-        Lookup([[1.0]]).infer(Field("float"))
+        Lookup([[1.0]]).infer(Var("float"))
 
 
 def test_lookup_infer_incorrect_shape() -> None:
     with pytest.raises(ValueError, match=r"`inputs` has to have 1 features"):
-        Lookup([[1.0]]).infer(Field(shape=(3,)))
+        Lookup([[1.0]]).infer(Var("int", (3,)))

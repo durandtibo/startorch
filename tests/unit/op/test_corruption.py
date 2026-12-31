@@ -8,13 +8,12 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.core import Field, Stream, Var
+from startorch.core import Stream, Var
 from startorch.op import BlockMissing, LabelNoise, MissingValues, Outliers, Quantize
 from startorch.op.corruption import (
-    _infer_flags,
     _sample_uniform,
     _validate_floating,
-    _validate_floating_field,
+    _validate_floating_var,
     _validate_rate,
 )
 
@@ -437,8 +436,8 @@ def test_value_and_mask_incorrect_number_of_inputs(operation: Op) -> None:
 #     Tests for infer     #
 ###########################
 
-FLOAT = Field("float", (3,), time=True)
-FLAGS = Field("bool", (3,), time=True)
+FLOAT = Var("float", (3,))
+FLAGS = Var("bool", (3,))
 
 
 @pytest.mark.parametrize("operation", [MissingValues(0.1), Outliers(0.1, 1.0), BlockMissing(1, 2)])
@@ -447,7 +446,10 @@ def test_flag_corruption_infer(operation: Op) -> None:
 
 
 def test_label_noise_infer() -> None:
-    assert LabelNoise(2, 0.5).infer(Field("int")) == (Field("int"), Field("int"))
+    assert LabelNoise(2, 0.5).infer(Var("int")) == (
+        Var("int", categories=2),
+        Var("int", categories=2),
+    )
 
 
 def test_quantize_infer() -> None:
@@ -460,34 +462,21 @@ def test_quantize_infer() -> None:
 )
 def test_floating_corruption_infer_integers(operation: Op) -> None:
     with pytest.raises(TypeError, match=r"have to be floating"):
-        operation.infer(Field("int"))
+        operation.infer(Var("int"))
 
 
 def test_label_noise_infer_floating() -> None:
     with pytest.raises(TypeError, match=r"have to be integers"):
-        LabelNoise(2, 0.5).infer(Field("float"))
+        LabelNoise(2, 0.5).infer(Var("float"))
 
 
-def test_block_missing_infer_without_time() -> None:
-    with pytest.raises(ValueError, match=r"needs a time axis"):
-        BlockMissing(1, 2).infer(Field("float", time=False))
-
-
-def test_validate_floating_field() -> None:
-    _validate_floating_field(Field())
-
-
-def test_validate_floating_field_incorrect() -> None:
+def test_validate_floating_var_incorrect() -> None:
     with pytest.raises(TypeError, match=r"have to be floating"):
-        _validate_floating_field(Field("bool"))
-
-
-def test_infer_flags() -> None:
-    assert _infer_flags(Field()) == (Field("float"), Field("bool"))
+        _validate_floating_var(Var("bool"))
 
 
 def test_label_noise_infer_categories() -> None:
-    assert LabelNoise(num_classes=4, rate=0.1).infer_categories(Var("int")) == 4
+    assert LabelNoise(num_classes=4, rate=0.1).infer(Var("int"))[0].categories == 4
 
 
 def test_block_missing_over_time() -> None:

@@ -17,7 +17,6 @@ if TYPE_CHECKING:
 
     import torch
 
-    from startorch.core.field import Field
     from startorch.core.var import Var
 
 
@@ -69,13 +68,6 @@ class Sequential(Op):
         return any(op.over_time for op in self._ops)
 
     @override
-    def infer_var(self, *variables: Var) -> Any:
-        output = self._ops[0].infer_var(*variables)
-        for op in self._ops[1:]:
-            output = op.infer_var(output)
-        return output
-
-    @override
     def compute_batch(
         self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
     ) -> Any:
@@ -104,15 +96,15 @@ class Sequential(Op):
         return op.compute_batch(inputs, rng=stream)
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         output = self._ops[0].apply(*inputs, rng=stream.child("0"))
         for i, op in enumerate(self._ops[1:], start=1):
             output = op.apply(output, rng=stream.child(str(i)))
         return output
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        output = self._ops[0].infer(*fields)
+    def infer(self, *variables: Var) -> Var:
+        output = self._ops[0].infer_var(*variables)
         for op in self._ops[1:]:
-            output = op.infer(output)
+            output = op.infer_var(output)
         return output

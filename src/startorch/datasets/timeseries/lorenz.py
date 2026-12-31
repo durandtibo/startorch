@@ -11,8 +11,8 @@ from coola.validation import validate_finite, validate_ge, validate_gt, validate
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.core.field import Field
 from startorch.core.op import Op
+from startorch.core.var import Var
 from startorch.datasets.base import DatasetModel
 from startorch.laws import Normal
 from startorch.temporal import Scan, prev
@@ -57,7 +57,7 @@ class LorenzStep(Op):
         self._dt = dt
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (state,) = inputs
         k1 = self._derivative(state)
         k2 = self._derivative(state + 0.5 * self._dt * k1)
@@ -80,8 +80,8 @@ class LorenzStep(Op):
         )
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return Field("float", fields[0].shape)
+    def infer(self, *variables: Var) -> Var:
+        return Var("float", variables[0].shape)
 
 
 class Lorenz(DatasetModel):

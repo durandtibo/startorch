@@ -10,8 +10,8 @@ import torch
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.core.field import Field
 from startorch.core.op import Op
+from startorch.core.var import Var
 from startorch.datasets.base import DatasetModel
 from startorch.datasets.sequence.utils import check_length
 from startorch.laws import Uniform
@@ -58,7 +58,7 @@ class AddingInput(Op):
         return True
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         values, marked, fraction = inputs
         length = values.shape[1]
         check_length(length, 2)
@@ -71,8 +71,8 @@ class AddingInput(Op):
         return torch.stack([values, markers], dim=-1)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        return Field("float", (2,))
+    def infer(self, *variables: Var) -> Var:
+        return Var("float", (2,))
 
 
 class Adding(DatasetModel):

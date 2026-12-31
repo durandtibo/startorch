@@ -26,18 +26,17 @@ __all__ = [
     "Tanh",
 ]
 
-from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from typing_extensions import override
 
 from startorch.core.op import Op
+from startorch.core.var import Var
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from startorch.core.field import Field
     from startorch.core.stream import Stream
 
 
@@ -54,14 +53,14 @@ class _Elementwise(Op):
     _function: ClassVar[Callable[[torch.Tensor], torch.Tensor]]
 
     @override
-    def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (value,) = inputs
         return self._function(value)
 
     @override
-    def _infer(self, *fields: Field) -> Field:
-        (field,) = fields
-        return field if self._keeps_kind else replace(field, kind="float")
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        return Var(var.kind if self._keeps_kind else "float", var.shape)
 
 
 class Abs(_Elementwise):

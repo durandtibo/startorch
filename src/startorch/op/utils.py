@@ -5,20 +5,16 @@ from __future__ import annotations
 __all__ = [
     "check_feature_size",
     "check_value_and_mask",
-    "combine_fields",
-    "keep_time",
     "validate_has_dimension",
 ]
 
 from typing import TYPE_CHECKING
 
-from startorch.core.field import combine_fields
-
 if TYPE_CHECKING:
     import torch
 
-    from startorch.core.field import Field
     from startorch.core.op import Op
+    from startorch.core.var import Var
 
 
 def validate_has_dimension(inputs: torch.Tensor) -> None:
@@ -45,28 +41,28 @@ def validate_has_dimension(inputs: torch.Tensor) -> None:
         raise ValueError(msg)
 
 
-def check_feature_size(field: Field, size: int) -> None:
-    r"""Check the length of the last feature dimension, when it is known.
+def check_feature_size(var: Var, size: int) -> None:
+    r"""Check the length of the last event dimension.
 
     Args:
-        field: The description of the input.
+        var: The description of the input.
         size: The expected length.
 
     Raises:
-        ValueError: if the last dimension is known and is not ``size``.
+        ValueError: if the last dimension is not ``size``.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.core import Field
+    >>> from startorch.core import Var
     >>> from startorch.op.utils import check_feature_size
-    >>> check_feature_size(Field("float", (3,)), 3)
+    >>> check_feature_size(Var("float", (3,)), 3)
 
     ```
     """
-    if field.shape and field.shape[-1] not in (None, size):
-        msg = f"`inputs` has to have {size} features (received the feature shape {field.shape})"
+    if var.shape[-1:] != (size,):
+        msg = f"`inputs` has to have {size} features (received the event shape {var.shape})"
         raise ValueError(msg)
 
 
@@ -97,31 +93,3 @@ def check_value_and_mask(op: Op, num_inputs: int) -> None:
             f"(received {num_inputs} inputs)"
         )
         raise ValueError(msg)
-
-
-def keep_time(field: Field) -> bool | None:
-    r"""Get the time axis of the output of an operation over the last
-    dimension.
-
-    The last dimension of an input without feature dimension can be the
-    time, so nothing is known.
-
-    Args:
-        field: The description of the input.
-
-    Returns:
-        The ``time`` of the input if it has feature dimensions,
-            otherwise ``None``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.core import Field
-    >>> from startorch.op.utils import keep_time
-    >>> keep_time(Field("float", (3,), time=True))
-    True
-
-    ```
-    """
-    return field.time if field.shape else None

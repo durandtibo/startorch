@@ -1,4 +1,4 @@
-r"""Measure the time that the generators with a loop over time take.
+r"""Measure the time that the expressions with a loop over time take.
 
 Usage: ``python benchmarks/speed.py [--batch-size 64] [--seq-len 1000]``
 """
@@ -13,44 +13,46 @@ from typing import TYPE_CHECKING
 import torch
 from coola.random import make_torch_generator
 
-from startorch import example, sequence, tensor
+from startorch import temporal
+from startorch.datasets import sequence, timeseries
 
 if TYPE_CHECKING:
-    from startorch.core import Generator
+    from collections.abc import Callable
 
 
-def make_generators() -> dict[str, Generator]:
-    r"""Make the generators to measure.
+def make_samplers() -> dict[str, Callable[..., object]]:
+    r"""Make the functions to measure.
 
     ``Wiener`` has no loop over time: it is the reference.
 
     Returns:
-        The generators by name.
+        The functions by name. Each one samples a batch from a batch
+            size, a sequence length and a random number generator.
     """
+    expressions = {
+        "Wiener": temporal.Wiener(),
+        "Arma": temporal.Arma(ar=[0.5]),
+        "AutoRegressive": temporal.AutoRegressive([0.5, -0.2], max_abs_value=10.0),
+        "Garch": temporal.Garch(),
+        "HawkesProcess": temporal.HawkesProcess(),
+        "LogisticMap": temporal.LogisticMap(),
+        "Markov (2 states)": temporal.Markov(torch.ones(2, 2)),
+        "Markov (100 states)": temporal.Markov(torch.ones(100, 100)),
+        "OrnsteinUhlenbeck": temporal.OrnsteinUhlenbeck(),
+        "Lorenz": timeseries.Lorenz(),
+        "NGram": sequence.NGram(seed=1),
+        "VectorAutoRegressive": timeseries.VectorAutoRegressive([[0.5, 0.1], [0.0, 0.5]]),
+    }
     return {
-        "Wiener": sequence.Wiener(),
-        "Arma": sequence.Arma(ar=[0.5]),
-        "AutoRegressive": sequence.AutoRegressive(
-            value=tensor.Normal(),
-            coefficient=tensor.Uniform(-1.0, 1.0),
-            noise=tensor.Normal(),
-            order=2,
-            max_abs_value=10.0,
-        ),
-        "Garch": sequence.Garch(),
-        "HawkesProcess": sequence.HawkesProcess(),
-        "LogisticMap": sequence.LogisticMap(),
-        "Markov (2 states)": sequence.Markov(torch.ones(2, 2)),
-        "Markov (100 states)": sequence.Markov(torch.ones(100, 100)),
-        "OrnsteinUhlenbeck": sequence.OrnsteinUhlenbeck(),
-        "Lorenz": example.timeseries.Lorenz(),
-        "NGram": example.task.NGram(seed=1),
-        "VectorAutoRegressive": example.timeseries.VectorAutoRegressive([[0.5, 0.1], [0.0, 0.5]]),
+        name: lambda batch_size, seq_len, rng, expr=expr: expr.sample(
+            batch_size, length=seq_len, rng=rng
+        )
+        for name, expr in expressions.items()
     }
 
 
 def measure(batch_size: int, seq_len: int, *, repeat: int = 7) -> dict[str, float]:
-    r"""Measure the generation of a batch by each generator on the CPU.
+    r"""Measure the sampling of a batch by each function on the CPU.
 
     Args:
         batch_size: The batch size.
@@ -58,13 +60,13 @@ def measure(batch_size: int, seq_len: int, *, repeat: int = 7) -> dict[str, floa
         repeat: The number of measures, of which the best is kept.
 
     Returns:
-        The time in milliseconds of each generator.
+        The time in milliseconds of each function.
     """
     times = {}
-    for name, generator in make_generators().items():
+    for name, sample in make_samplers().items():
         rng = make_torch_generator(1)
         seconds = timeit.repeat(
-            lambda generator=generator, rng=rng: generator.generate((batch_size, seq_len), rng=rng),
+            lambda sample=sample, rng=rng: sample(batch_size, seq_len, rng),
             number=1,
             repeat=repeat,
         )
@@ -73,7 +75,7 @@ def measure(batch_size: int, seq_len: int, *, repeat: int = 7) -> dict[str, floa
 
 
 def main() -> None:
-    r"""Print the time of each generator."""
+    r"""Print the time of each function."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--seq-len", type=int, default=1000)

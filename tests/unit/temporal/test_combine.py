@@ -4,8 +4,8 @@ import pytest
 import torch
 
 from startorch import Model
+from startorch.core import Var
 from startorch.core.expr import make_context
-from startorch.core.var import Var
 from startorch.laws import Integer, Normal
 from startorch.temporal import Arange, Periodic, SegmentIndex, Segments
 

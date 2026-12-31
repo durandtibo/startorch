@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.core import Field, Op
+from startorch.core import Op, Var
 from startorch.op import Fmod, Linear, SineWave
 
 ##########################
@@ -62,29 +62,29 @@ def test_sine_wave_apply_one_input() -> None:
     [
         (
             Fmod(),
-            [Field("int", (3,), time=True), Field("int", (3,), time=True)],
-            Field("int", (3,), time=True),
+            [Var("int", (3,)), Var("int", (3,))],
+            Var("int", (3,)),
         ),
         (
             Linear(),
             [
-                Field("int", (3,), time=True),
-                Field("int", (3,), time=True),
-                Field("int", (3,), time=True),
+                Var("int", (3,)),
+                Var("int", (3,)),
+                Var("int", (3,)),
             ],
-            Field("int", (3,), time=True),
+            Var("int", (3,)),
         ),
         (
             SineWave(),
             [
-                Field("int", (3,), time=True),
-                Field("int", (3,), time=True),
-                Field("int", (3,), time=True),
-                Field("int", (3,), time=True),
+                Var("int", (3,)),
+                Var("int", (3,)),
+                Var("int", (3,)),
+                Var("int", (3,)),
             ],
-            Field("float", (3,), time=True),
+            Var("float", (3,)),
         ),
     ],
 )
-def test_arithmetic_infer(operation: Op, inputs: list[Field], output: Field) -> None:
+def test_arithmetic_infer(operation: Op, inputs: list[Var], output: Var) -> None:
     assert operation.infer(*inputs) == output
