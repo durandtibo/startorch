@@ -8,9 +8,11 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from typing_extensions import override
 
-from startorch.core import Constant, Expr, Model, Ref, Stream, Var
+from startorch.core import Apply, Constant, Expr, Model, Ref, Stream, Var
+from startorch.core.arithmetic import Pow
 from startorch.core.expr import (
     Context,
+    _operate,
     as_expr,
     evaluate,
     infer_tree,
@@ -151,7 +153,7 @@ def test_ref_infer() -> None:
 
 def test_ref_compute() -> None:
     with pytest.raises(ValueError, match=r"'x' can only be read in a model"):
-        Ref("x").compute({}, {}, context=Context(1, CPU), stream=Stream(1))
+        Ref("x").compute({}, {}, context=Context(1, CPU, Stream(1)), stream=Stream(1))
 
 
 ##############################
@@ -242,7 +244,7 @@ def test_unwrap(value: object, expected: object) -> None:
 
 
 def test_make_context() -> None:
-    assert make_context(2, rng=1, device="cpu") == Context(2, CPU)
+    assert make_context(2, rng=1, device="cpu") == Context(2, CPU, Stream(1))
 
 
 def test_make_context_incorrect_type() -> None:
@@ -265,7 +267,40 @@ def test_evaluate_reference() -> None:
     expr = Ref("x")
     env = {"x": torch.ones(2)}
     value, var = evaluate(
-        expr, env, {id(expr): Var("float")}, context=Context(2, CPU), stream=Stream(1)
+        expr, env, {id(expr): Var("float")}, context=Context(2, CPU, Stream(1)), stream=Stream(1)
     )
     assert value is env["x"]
     assert var == Var("float")
+
+
+VALUES = torch.tensor([1.0, 2.0])
+
+
+@pytest.mark.parametrize(
+    ("expr", "expected"),
+    [
+        (Constant(VALUES) + 1, [2.0, 3.0]),
+        (1 + Constant(VALUES), [2.0, 3.0]),
+        (Constant(VALUES) - 1, [0.0, 1.0]),
+        (1 - Constant(VALUES), [0.0, -1.0]),
+        (Constant(VALUES) * 2, [2.0, 4.0]),
+        (2 * Constant(VALUES), [2.0, 4.0]),
+        (Constant(VALUES) / 2, [0.5, 1.0]),
+        (2 / Constant(VALUES), [2.0, 1.0]),
+        (Constant(VALUES) ** 2, [1.0, 4.0]),
+        (-Constant(VALUES), [-1.0, -2.0]),
+        (Constant(VALUES) @ torch.eye(2), [1.0, 2.0]),
+        (torch.eye(2) @ Constant(VALUES), [1.0, 2.0]),
+        (VALUES + Constant(VALUES), [2.0, 4.0]),
+    ],
+)
+def test_expr_operators(expr: Expr, expected: list[float]) -> None:
+    assert objects_are_equal(expr.sample(1), torch.tensor([expected]))
+
+
+def test_expr_stream_key() -> None:
+    assert Constant(1.0).stream_key is None
+
+
+def test_operate() -> None:
+    assert _operate("pow", "x", exponent=2).to_config() == Apply(Pow(2), ["x"]).to_config()

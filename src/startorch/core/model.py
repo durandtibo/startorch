@@ -13,13 +13,13 @@ from typing_extensions import override
 
 from startorch.core.component import Component
 from startorch.core.expr import Expr, Ref, as_expr, evaluate, infer_tree, make_context, unwrap
-from startorch.core.stream import Stream
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     import torch
 
+    from startorch.core.stream import Stream
     from startorch.core.var import Schema, Var
 
 
@@ -139,7 +139,6 @@ class Model(Component):
         ```
         """
         context = make_context(num_examples, rng=rng, device=device)
-        stream = Stream.from_rng(rng)
         values: dict[str, torch.Tensor] = {}
         for name in self._order:
             expr = self._variables[name]
@@ -148,7 +147,7 @@ class Model(Component):
                 values,
                 self._descriptions[name],
                 context=context,
-                stream=stream.child(name),
+                stream=context.stream.child(name),
             )
             # a variable that is another variable has its own tensor
             values[name] = value.clone() if isinstance(expr, Ref) else value

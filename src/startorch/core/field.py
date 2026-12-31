@@ -10,6 +10,7 @@ __all__ = [
     "as_field",
     "as_fields",
     "check_value",
+    "combine_fields",
     "concat_fields",
     "kind_of",
     "merge_fields",
@@ -253,6 +254,39 @@ def add_time(spec: Spec, operation: str) -> Spec:
         msg = f"{operation} needs a time axis, but the values have none"
         raise ValueError(msg)
     return replace(spec, time=True)
+
+
+def combine_fields(fields: Sequence[Field]) -> Field:
+    r"""Describe the output of an elementwise operation on several
+    inputs.
+
+    Args:
+        fields: The description of each input.
+
+    Returns:
+        The description: the floating kind wins, then the integer one,
+            and the shape and the time are known if they are the same.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core import Field
+    >>> from startorch.core.field import combine_fields
+    >>> combine_fields([Field("int", ()), Field("float", ())])
+    Field(kind='float', shape=(), time=None)
+
+    ```
+    """
+    kinds = {field.kind for field in fields}
+    if "float" in kinds:
+        kind = "float"
+    elif None in kinds:
+        kind = None
+    else:
+        kind = "int" if "int" in kinds else "bool"
+    merged = merge_fields(fields)
+    return Field(kind, merged.shape, merged.time)
 
 
 def concat_fields(fields: Sequence[Field]) -> Field:

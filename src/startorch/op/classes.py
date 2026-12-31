@@ -5,7 +5,7 @@ from __future__ import annotations
 __all__ = ["Argmax", "Threshold"]
 
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite
 from typing_extensions import override
@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     import torch
 
     from startorch.core.stream import Stream
+    from startorch.core.var import Var
 
 
 class Argmax(Op):
@@ -44,6 +45,12 @@ class Argmax(Op):
 
     ```
     """
+
+    min_event_ndim: ClassVar[int] = 1
+
+    @override
+    def infer_categories(self, *variables: Var) -> int | None:
+        return variables[0].shape[-1]
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
@@ -93,6 +100,10 @@ class Threshold(Op):
         super().__init__()
         validate_finite(threshold, name="threshold")
         self._threshold = float(threshold)
+
+    @override
+    def infer_categories(self, *variables: Var) -> int | None:
+        return 2
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:

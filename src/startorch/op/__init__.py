@@ -12,6 +12,7 @@ __all__ = [
     "Asinh",
     "Atanh",
     "BlockMissing",
+    "BroadcastOp",
     "Cast",
     "Ceil",
     "Clamp",
@@ -32,6 +33,7 @@ __all__ = [
     "Lookup",
     "Lut",
     "MaskSquare",
+    "MatMul",
     "MissingValues",
     "Mul",
     "Neg",
@@ -57,8 +59,9 @@ __all__ = [
     "Threshold",
 ]
 
+from startorch.core.arithmetic import Add, BroadcastOp, Div, MatMul, Mul, Neg, Pow, Sub
 from startorch.op.affine import MLP, Affine
-from startorch.op.arithmetic import Add, Div, Fmod, Linear, Mul, SineWave, Sub
+from startorch.op.arithmetic import Fmod, Linear, SineWave
 from startorch.op.classes import Argmax, Threshold
 from startorch.op.corruption import (
     BlockMissing,
@@ -68,7 +71,7 @@ from startorch.op.corruption import (
     Quantize,
 )
 from startorch.op.lookup import Lookup, Lut
-from startorch.op.math import Cast, Clamp, Logit, Pow, Round
+from startorch.op.math import Cast, Clamp, Logit, Round
 from startorch.op.matrix import MaskSquare, Normalize
 from startorch.op.sample import SampleExponential, SamplePoisson
 from startorch.op.sequential import Sequential
@@ -87,7 +90,6 @@ from startorch.op.unary import (
     Frac,
     Log,
     Log1p,
-    Neg,
     Rsqrt,
     Sigmoid,
     Sin,

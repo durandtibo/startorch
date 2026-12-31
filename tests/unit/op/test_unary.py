@@ -5,7 +5,7 @@ import torch
 
 from startorch import op
 from startorch.core import Field, Op
-from startorch.op import Abs, Exp, Neg
+from startorch.op import Abs, Exp
 
 PAIRS = [
     (op.Abs, torch.abs),
@@ -63,7 +63,6 @@ def test_elementwise_apply_two_inputs() -> None:
     ("operation", "inputs", "output"),
     [
         (Abs(), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
-        (Neg(), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
         (Exp(), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
     ],
 )

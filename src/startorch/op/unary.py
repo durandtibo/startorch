@@ -16,7 +16,6 @@ __all__ = [
     "Frac",
     "Log",
     "Log1p",
-    "Neg",
     "Rsqrt",
     "Sigmoid",
     "Sin",
@@ -314,26 +313,6 @@ class Log1p(_Elementwise):
     """
 
     _function = staticmethod(torch.log1p)
-
-
-class Neg(_Elementwise):
-    r"""Implement the operation that computes the opposite of each value.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.op import Neg
-    >>> Neg().apply(torch.tensor([-2.0, 1.0]))
-    tensor([ 2., -1.])
-
-    ```
-    """
-
-    _keeps_kind = True
-
-    _function = staticmethod(torch.neg)
 
 
 class Rsqrt(_Elementwise):

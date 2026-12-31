@@ -420,6 +420,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     },
     "Markov": {"transition": torch.ones(3, 3)},
     "Model": {"variables": {"a": 1.0}},
+    "Apply": {"op": op.Abs(), "inputs": [1.0]},
     "Mixture": {"components": [1.0]},
     "Truncated": {"law": laws.Normal()},
     "laws.categorical.Permutation": {"size": 2},

@@ -14,7 +14,7 @@ __all__ = ["MaskSquare", "Normalize"]
 
 
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import torch
 from torch.nn import functional
@@ -26,6 +26,7 @@ from startorch.utils.number import to_python_number
 
 if TYPE_CHECKING:
     from startorch.core.field import Field
+    from startorch.core.var import Var
 
 
 class Normalize(Op):
@@ -60,6 +61,8 @@ class Normalize(Op):
     ```
     """
 
+    min_event_ndim: ClassVar[int] = 1
+
     def __init__(self, *, p: float = 1.0, dim: int = -1) -> None:
         super().__init__()
         validate_number(p, name="p")
@@ -67,6 +70,16 @@ class Normalize(Op):
         validate_int(dim, name="dim")
         self._p = to_python_number(p)
         self._dim = dim
+
+    @override
+    def infer_var(self, *variables: Var) -> Any:
+        output = super().infer_var(*variables)
+        ndim = len(variables[0].shape)
+        # the dimension 0 of the values is the one of the examples
+        if not (-ndim <= self._dim < 0 or 1 <= self._dim <= ndim):
+            msg = f"`dim` has to be an event dimension (received {self._dim})"
+            raise ValueError(msg)
+        return output
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
@@ -118,11 +131,25 @@ class MaskSquare(Op):
     ```
     """
 
+    min_event_ndim: ClassVar[int] = 2
+
     def __init__(self, num_mask: int) -> None:
         super().__init__()
         validate_int(num_mask, name="num_mask")
         validate_ge(num_mask, 0, name="num_mask")
         self._num_mask = num_mask
+
+    @override
+    def infer_var(self, *variables: Var) -> Any:
+        output = super().infer_var(*variables)
+        shape = variables[0].shape
+        if shape[-1] != shape[-2] or self._num_mask > shape[-1]:
+            msg = (
+                f"MaskSquare needs square matrices of at least {self._num_mask} rows "
+                f"(received the event shape {shape})"
+            )
+            raise ValueError(msg)
+        return output
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:

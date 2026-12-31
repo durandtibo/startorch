@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.core import Field, Op
+from startorch.core import Field, Op, Var
 from startorch.op import Argmax, Threshold
 
 ############################
@@ -79,3 +79,11 @@ def test_threshold_incorrect_type() -> None:
 )
 def test_classes_infer(operation: Op, inputs: list[Field], output: Field) -> None:
     assert operation.infer(*inputs) == output
+
+
+def test_argmax_infer_categories() -> None:
+    assert Argmax().infer_categories(Var("float", (3,))) == 3
+
+
+def test_threshold_infer_categories() -> None:
+    assert Threshold().infer_categories(Var("float")) == 2

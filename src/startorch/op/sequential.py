@@ -4,12 +4,13 @@ from __future__ import annotations
 
 __all__ = ["Sequential"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from coola.validation import validate_not_empty
 from typing_extensions import override
 
 from startorch.core.op import Op
+from startorch.core.stream import Stream
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -17,7 +18,7 @@ if TYPE_CHECKING:
     import torch
 
     from startorch.core.field import Field
-    from startorch.core.stream import Stream
+    from startorch.core.var import Var
 
 
 class Sequential(Op):
@@ -61,6 +62,23 @@ class Sequential(Op):
     @override
     def check_num_inputs(self, num_inputs: int) -> None:
         self._ops[0].check_num_inputs(num_inputs)
+
+    @override
+    def infer_var(self, *variables: Var) -> Any:
+        output = self._ops[0].infer_var(*variables)
+        for op in self._ops[1:]:
+            output = op.infer_var(output)
+        return output
+
+    @override
+    def compute_batch(
+        self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
+    ) -> Any:
+        stream = Stream.from_rng(rng)
+        output = self._ops[0].compute_batch(values, rng=stream.child("0"))
+        for i, op in enumerate(self._ops[1:], start=1):
+            output = op.compute_batch([output], rng=stream.child(str(i)))
+        return output
 
     @override
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:

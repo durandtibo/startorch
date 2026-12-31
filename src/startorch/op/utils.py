@@ -12,13 +12,12 @@ __all__ = [
 
 from typing import TYPE_CHECKING
 
-from startorch.core.field import Field, merge_fields
+from startorch.core.field import combine_fields
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
     import torch
 
+    from startorch.core.field import Field
     from startorch.core.op import Op
 
 
@@ -126,36 +125,3 @@ def keep_time(field: Field) -> bool | None:
     ```
     """
     return field.time if field.shape else None
-
-
-def combine_fields(fields: Sequence[Field]) -> Field:
-    r"""Describe the output of an elementwise operation on several
-    inputs.
-
-    Args:
-        fields: The description of each input.
-
-    Returns:
-        The description: the floating kind wins, then the integer one,
-            and the shape and the time are known if they are the same.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.core import Field
-    >>> from startorch.op.utils import combine_fields
-    >>> combine_fields([Field("int", ()), Field("float", ())])
-    Field(kind='float', shape=(), time=None)
-
-    ```
-    """
-    kinds = {field.kind for field in fields}
-    if "float" in kinds:
-        kind = "float"
-    elif None in kinds:
-        kind = None
-    else:
-        kind = "int" if "int" in kinds else "bool"
-    merged = merge_fields(fields)
-    return Field(kind, merged.shape, merged.time)

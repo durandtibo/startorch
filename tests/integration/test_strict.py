@@ -370,6 +370,8 @@ WITHOUT_PARAMETER = {
         "Sinh",
         "Sqrt",
         "Sub",
+        "MatMul",
+        "BroadcastOp",
         "Tan",
         "Tanh",
     },
