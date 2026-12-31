@@ -314,6 +314,47 @@ recipe, not a class.
 | Graphs         | Erdős-Rényi, stochastic block and preferential attachment models with node features, as padded adjacency matrices                              |
 | Evaluation     | `log_prob`, Bayes-optimal accuracy of the classification datasets, dataset cards from `schema` and `to_config`                                 |
 
+Status of the items:
+
+| Family | Item | PR |
+| --- | --- | --- |
+| Laws | `ZeroInflated` | <!-- zero-inflated --> |
+| Laws | `VonMises` | <!-- von-mises --> |
+| Laws | `Zipf` | <!-- zipf --> |
+| Laws | `InverseGamma` | <!-- inverse-gamma --> |
+| Laws | `GaussianCopula` | <!-- gaussian-copula --> |
+| Laws | `GaussianProcess` and its kernels | <!-- gaussian-process --> |
+| Processes | SDE, GBM, CIR, Heston, jump-diffusion | <!-- sde --> |
+| Processes | regime switching | <!-- regime-switching --> |
+| Processes | linear Gaussian state space | <!-- state-space --> |
+| Dynamics | Lotka-Volterra and SIR | <!-- population-dynamics --> |
+| Dynamics | Mackey-Glass | <!-- mackey-glass --> |
+| Dynamics | double pendulum | <!-- double-pendulum --> |
+| Dynamics | queues and inventory | <!-- queues --> |
+| Events | renewal processes | <!-- renewal --> |
+| Events | marked multivariate Hawkes process | <!-- marked-hawkes --> |
+| Events | competing risks | <!-- competing-risks --> |
+| Events | irregular sampling of a series | <!-- irregular-sampling --> |
+| Tabular | mixed numerical and categorical tables | <!-- mixed-table --> |
+| Tabular | high-cardinality features | <!-- high-cardinality --> |
+| Tabular | imbalanced data | <!-- imbalanced --> |
+| Tabular | hierarchical data | <!-- hierarchical --> |
+| Causal | treatment effect, uplift, confounders | <!-- treatment-effect --> |
+| Causal | instruments | <!-- instruments --> |
+| Causal | sensitive attributes | <!-- fairness --> |
+| Shift | shift and drift, as pairs of models | <!-- shift --> |
+| Sequence tasks | modular arithmetic | <!-- modular --> |
+| Sequence tasks | induction heads | <!-- induction --> |
+| Sequence tasks | palindromes | <!-- palindromes --> |
+| Sequence tasks | regular grammars | <!-- regular-grammar --> |
+| Sequence tasks | context-free grammars | <!-- context-free-grammar --> |
+| Sequence tasks | stack operations | <!-- stack --> |
+| Sequence tasks | multi-hop recall | <!-- multi-hop --> |
+| Sequence tasks | in-context regression | <!-- in-context --> |
+| Graphs | Erdős-Rényi, stochastic block, preferential attachment | <!-- graphs --> |
+| Evaluation | Bayes-optimal accuracy | <!-- bayes-accuracy --> |
+| Evaluation | dataset cards | <!-- dataset-cards --> |
+
 ## 6. Maintainability
 
 - One law is one module and one test module.

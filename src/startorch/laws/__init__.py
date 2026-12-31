@@ -29,6 +29,7 @@ __all__ = [
     "Truncated",
     "Uniform",
     "Weibull",
+    "ZeroInflated",
 ]
 
 from startorch.laws.categorical import Bernoulli, Categorical, Permutation
@@ -41,3 +42,4 @@ from startorch.laws.multivariate import MultivariateNormal
 from startorch.laws.normal import HalfNormal, LogNormal, Normal
 from startorch.laws.truncated import Truncated
 from startorch.laws.uniform import AsinhUniform, Integer, LogUniform, Uniform
+from startorch.laws.zero_inflated import ZeroInflated

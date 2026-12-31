@@ -19,3 +19,5 @@
 ::: startorch.laws.truncated
 
 ::: startorch.laws.uniform
+
+::: startorch.laws.zero_inflated

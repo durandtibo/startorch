@@ -40,6 +40,7 @@ LAWS: list[Expr] = [
     laws.Truncated(laws.Normal(), 1.0, 2.0),
     laws.Uniform(),
     laws.Weibull(2.0),
+    laws.ZeroInflated(laws.Poisson(2.0), 0.3),
 ]
 
 
@@ -85,7 +86,7 @@ def test_rejection_law_has_no_noise(law: Law) -> None:
         law.noise((1,), generator=torch.Generator(), device=torch.device("cpu"))
 
 
-# ``Truncated`` and ``Mixture`` take their time axis from their inputs
+# ``Truncated``, ``Mixture`` and ``ZeroInflated`` take their time axis from their inputs
 TEMPORAL = [
     type(law).resolve({**law.to_config(), "time": True})
     for law in LAWS
