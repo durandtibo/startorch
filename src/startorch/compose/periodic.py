@@ -10,6 +10,7 @@ from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.domain import resolve
+from startorch.core.field import add_time
 from startorch.core.generator import Generator
 from startorch.tensor.base import sample_int
 from startorch.utils.data import map_data
@@ -67,10 +68,10 @@ class Periodic(Generator):
         super().__init__()
         self._generator = Generator.resolve(generator)
         self._period = resolve(period, "period", POSITIVE_INTEGER)
-        self.keys = self._generator.keys
-        if self.keys is not None and ct.MASK in self.keys:
+        if self._generator.keys is not None and ct.MASK in self._generator.keys:
             msg = f"A batch with a padding mask cannot be repeated (it has the key {ct.MASK!r})"
             raise ValueError(msg)
+        self.spec = add_time(self._generator.spec, "Periodic")
 
     @override
     def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> Data:

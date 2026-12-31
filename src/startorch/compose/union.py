@@ -8,6 +8,7 @@ __all__ = ["Union"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.field import as_fields
 from startorch.core.generator import Generator, generate_batch
 
 if TYPE_CHECKING:
@@ -55,7 +56,11 @@ class Union(Generator):
                 msg = f"Duplicated keys: {duplicated}"
                 raise KeyError(msg)
             keys += generator.keys or ()
-        self.keys = keys
+        self.spec = {
+            key: field
+            for generator in self._generators
+            for key, field in as_fields(generator.spec).items()
+        }
 
     def _generate(
         self,

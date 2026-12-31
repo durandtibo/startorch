@@ -13,6 +13,7 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.example.tabular.base import FlatExampleGenerator
 from startorch.utils.mixture import rescale_weights
 from startorch.utils.number import to_python_number
@@ -76,8 +77,6 @@ class Classification(FlatExampleGenerator):
     ```
     """
 
-    keys = (ct.TARGET, ct.FEATURE)
-
     def __init__(
         self,
         *,
@@ -123,6 +122,10 @@ class Classification(FlatExampleGenerator):
         self._combinations = torch.randn(
             self._informative_size, self._redundant_size, generator=generator, device="cpu"
         ) / math.sqrt(self._informative_size)
+        self.spec = {
+            ct.TARGET: Field("int", (), time=False),
+            ct.FEATURE: Field("float", (self._feature_size,), time=False),
+        }
 
     def _generate_flat(
         self, num_examples: int, *, stream: Stream, device: torch.device

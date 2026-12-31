@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_finite, validate_ge, validate_int, validate_range
 
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 
 if TYPE_CHECKING:
@@ -47,6 +48,8 @@ class LogisticMap(Generator):
 
     ```
     """
+
+    spec = Field("float", (), time=True)
 
     min_ndim = 2
 

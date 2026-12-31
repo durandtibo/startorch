@@ -10,6 +10,7 @@ __all__ = ["Wiener"]
 
 import torch
 
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 
 if TYPE_CHECKING:
@@ -42,6 +43,8 @@ class Wiener(Generator):
 
     ```
     """
+
+    spec = Field("float", (), time=True)
 
     min_ndim = 2
 

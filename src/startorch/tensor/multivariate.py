@@ -14,6 +14,7 @@ import torch
 from coola.validation import validate_ge, validate_int
 
 from startorch.core.domain import resolve
+from startorch.core.field import Field
 from startorch.core.generator import Generator, generate_tensor
 from startorch.random import dirichlet, kernels, multivariate_normal
 from startorch.random.domains import DOMAINS
@@ -66,6 +67,8 @@ class Dirichlet(Generator):
 
     ```
     """
+
+    spec = Field("float", ())
 
     min_ndim = 1
 
@@ -146,6 +149,8 @@ class LowRank(Generator):
 
     ```
     """
+
+    spec = Field("float", ())
 
     min_ndim = 1
 
@@ -240,6 +245,8 @@ class MultivariateNormal(Generator):
 
     ```
     """
+
+    spec = Field("float", ())
 
     min_ndim = 1
 

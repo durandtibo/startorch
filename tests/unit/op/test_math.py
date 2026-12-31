@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 import torch
 
+from startorch.core import Field, Op
 from startorch.op import Cast, Clamp, Logit, Pow, Round
 
 if TYPE_CHECKING:
@@ -103,3 +104,19 @@ def test_clamp_bool_bound(name: str) -> None:
 def test_logit_bool_eps() -> None:
     with pytest.raises(TypeError, match=r"eps must be a real number"):
         Logit(eps=False)
+
+
+@pytest.mark.parametrize(
+    ("operation", "inputs", "output"),
+    [
+        (Clamp(min_value=0), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
+        (Clamp(min_value=0.5), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
+        (Pow(2), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
+        (Pow(0.5), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
+        (Round(), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
+        (Logit(), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
+        (Cast(torch.long), [Field("float", (3,), time=True)], Field("int", (3,), time=True)),
+    ],
+)
+def test_math_infer(operation: Op, inputs: list[Field], output: Field) -> None:
+    assert operation.infer(*inputs) == output

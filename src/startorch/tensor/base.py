@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 
+from startorch.core.field import Field
 from startorch.core.generator import Full, Generator, generate_tensor
 from startorch.core.stream import Stream
 from startorch.utils.validation import (
@@ -80,6 +81,8 @@ class BoundedGenerator(Generator):
 
     ```
     """
+
+    spec = Field("float", ())
 
     _positive: ClassVar[bool] = False
     r"""``True`` if the law only has positive values."""

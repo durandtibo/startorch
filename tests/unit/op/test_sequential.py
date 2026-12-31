@@ -4,7 +4,8 @@ import pytest
 import torch
 from coola.factory.config import OBJECT_TARGET
 
-from startorch.op import Abs, Exp, Neg, Sequential, Sub
+from startorch.core import Field, Op
+from startorch.op import Abs, Add, Exp, Neg, Sequential, Sub
 
 ################################
 #     Tests for Sequential     #
@@ -34,3 +35,17 @@ def test_sequential_second_operation_with_two_inputs() -> None:
 def test_sequential_empty() -> None:
     with pytest.raises(ValueError, match=r"ops must not be empty"):
         Sequential([])
+
+
+@pytest.mark.parametrize(
+    ("operation", "inputs", "output"),
+    [
+        (
+            Sequential([Add(), Exp()]),
+            [Field("int", (3,), time=True), Field("int", (3,), time=True)],
+            Field("float", (3,), time=True),
+        ),
+    ],
+)
+def test_sequential_infer(operation: Op, inputs: list[Field], output: Field) -> None:
+    assert operation.infer(*inputs) == output

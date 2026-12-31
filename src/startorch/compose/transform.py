@@ -4,10 +4,12 @@ from __future__ import annotations
 
 __all__ = ["Transform"]
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from typing_extensions import override
 
+from startorch.core.field import Field, as_field
 from startorch.core.generator import Generator, generate_batch, generate_tensor
 from startorch.core.op import Op
 from startorch.core.transformer import Transformer
@@ -65,9 +67,12 @@ class Transform(Generator):
         if self._generator.keys is None:
             self._transformer = Op.resolve(transformer)
             self._transformer.check_num_inputs(1)
+            output = self._transformer.infer(as_field(self._generator.spec))
+            self.spec = replace(output, shape=())  # the values have the shape ``size``
         else:
             self._transformer = Transformer.resolve(transformer)
-            self.keys = self._transformer.out_keys(self._generator.keys)
+            keys = self._transformer.out_keys(self._generator.keys)
+            self.spec = {key: Field() for key in keys}
 
     @override
     def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> Data:

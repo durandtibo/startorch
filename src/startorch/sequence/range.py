@@ -9,6 +9,7 @@ __all__ = ["Arange"]
 import torch
 from typing_extensions import override
 
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 
 if TYPE_CHECKING:
@@ -36,6 +37,8 @@ class Arange(Generator):
 
     ```
     """
+
+    spec = Field("int", (), time=True)
 
     min_ndim = 2
 

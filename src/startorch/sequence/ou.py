@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_finite, validate_ge, validate_gt
 
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 
 if TYPE_CHECKING:
@@ -47,6 +48,8 @@ class OrnsteinUhlenbeck(Generator):
 
     ```
     """
+
+    spec = Field("float", (), time=True)
 
     min_ndim = 2
 

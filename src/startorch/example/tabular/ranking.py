@@ -13,6 +13,7 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.example.tabular.base import FlatExampleGenerator
 
 if TYPE_CHECKING:
@@ -56,8 +57,6 @@ class Ranking(FlatExampleGenerator):
     ```
     """
 
-    keys = (ct.TARGET, ct.FEATURE)
-
     def __init__(
         self,
         *,
@@ -87,6 +86,10 @@ class Ranking(FlatExampleGenerator):
             self._feature_size, generator=make_torch_generator(self._seed), device="cpu"
         )
         self._weights = weights / weights.norm()
+        self.spec = {
+            ct.TARGET: Field("int", (self._num_items,), time=False),
+            ct.FEATURE: Field("float", (self._num_items, self._feature_size), time=False),
+        }
 
     def _generate_flat(
         self, num_examples: int, *, stream: Stream, device: torch.device

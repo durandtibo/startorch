@@ -4,6 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch.core import Field, Op
 from startorch.op import Add, Div, Fmod, Linear, Mul, SineWave, Sub
 
 #########################
@@ -117,3 +118,62 @@ def test_sine_wave_apply() -> None:
 def test_sine_wave_apply_one_input() -> None:
     with pytest.raises(ValueError, match=r"SineWave takes 4 input"):
         SineWave().apply(torch.ones(1))
+
+
+@pytest.mark.parametrize(
+    ("operation", "inputs", "output"),
+    [
+        (
+            Add(),
+            [Field("int", (3,), time=True), Field("int", (3,), time=True)],
+            Field("int", (3,), time=True),
+        ),
+        (
+            Add(),
+            [Field("int", (3,), time=True), Field("float", (3,), time=True)],
+            Field("float", (3,), time=True),
+        ),
+        (Mul(), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
+        (
+            Sub(),
+            [Field("int", (3,), time=True), Field("int", (3,), time=True)],
+            Field("int", (3,), time=True),
+        ),
+        (
+            Fmod(),
+            [Field("int", (3,), time=True), Field("int", (3,), time=True)],
+            Field("int", (3,), time=True),
+        ),
+        (
+            Linear(),
+            [
+                Field("int", (3,), time=True),
+                Field("int", (3,), time=True),
+                Field("int", (3,), time=True),
+            ],
+            Field("int", (3,), time=True),
+        ),
+        (
+            Div(),
+            [Field("int", (3,), time=True), Field("int", (3,), time=True)],
+            Field("float", (3,), time=True),
+        ),
+        (
+            Div(rounding_mode="floor"),
+            [Field("int", (3,), time=True), Field("int", (3,), time=True)],
+            Field("int", (3,), time=True),
+        ),
+        (
+            SineWave(),
+            [
+                Field("int", (3,), time=True),
+                Field("int", (3,), time=True),
+                Field("int", (3,), time=True),
+                Field("int", (3,), time=True),
+            ],
+            Field("float", (3,), time=True),
+        ),
+    ],
+)
+def test_arithmetic_infer(operation: Op, inputs: list[Field], output: Field) -> None:
+    assert operation.infer(*inputs) == output

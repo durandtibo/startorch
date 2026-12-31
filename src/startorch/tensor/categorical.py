@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 import torch
 
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 from startorch.utils.mixture import to_probabilities
 from startorch.utils.tensor import to_data_tensor
@@ -51,6 +52,8 @@ class Multinomial(Generator):
 
     ```
     """
+
+    spec = Field("int", ())
 
     def __init__(self, weights: torch.Tensor | Sequence[float]) -> None:
         super().__init__()

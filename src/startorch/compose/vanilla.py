@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from typing_extensions import override
 
+from startorch.core.field import Field, kind_of
 from startorch.core.generator import Generator
 from startorch.utils.data import map_data
 from startorch.utils.tensor import to_data_tensor
@@ -61,11 +62,12 @@ class Vanilla(Generator):
                 msg = "data cannot be empty"
                 raise ValueError(msg)
             self._data = {key: to_data_tensor(value).clone() for key, value in data.items()}
-            self.keys = tuple(self._data)
+            self.spec = {key: Field(kind_of(value.dtype)) for key, value in self._data.items()}
             self.max_ndim = min(value.ndim for value in self._data.values())
         else:
             self._data = to_data_tensor(data).clone()
             self.min_ndim = self.max_ndim = self._data.ndim
+            self.spec = Field(kind_of(self._data.dtype))
 
     @override
     def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> Data:

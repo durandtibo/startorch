@@ -6,10 +6,10 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from typing_extensions import override
 
-from startorch.core import Full, Op, Stream
+from startorch.core import Field, Full, Op, Stream
 from startorch.example import Graph, Node
 from startorch.example.graph import _resolve_node, _sort_nodes
-from startorch.op import Add, Affine, Sub
+from startorch.op import Add, Affine, Neg, Sub
 from startorch.tensor import Normal, Shaped, Uniform
 
 
@@ -53,6 +53,20 @@ def test_node_compute_noise_on_integers() -> None:
     node = Node(["a"], Round(), noise=1.0)
     with pytest.raises(TypeError, match=r"Noise cannot be added"):
         node.compute({"a": torch.ones(2, 1)})
+
+
+def test_node_infer_concatenates_the_parents() -> None:
+    node = Node(["a", "b"], Affine(3, 2, seed=1))
+    assert node.infer(Field("float", (1,)), Field("float", (2,))) == Field("float", (2,))
+
+
+def test_node_infer_gives_each_parent_to_an_op_with_several_inputs() -> None:
+    assert Node(["a", "b"], Add()).infer(Field("int"), Field("int")) == Field("int")
+
+
+def test_node_infer_noise_on_integers() -> None:
+    with pytest.raises(TypeError, match=r"Noise cannot be added to an output of kind 'int'"):
+        Node(["a"], Neg(), noise=1.0).infer(Field("int"))
 
 
 def test_node_compute_missing_parent() -> None:

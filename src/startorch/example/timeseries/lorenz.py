@@ -10,6 +10,7 @@ import torch
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 
 if TYPE_CHECKING:
@@ -57,7 +58,6 @@ class Lorenz(Generator):
 
     min_ndim = 2
     max_ndim = 2
-    keys = (ct.VALUE,)
 
     def __init__(
         self,
@@ -79,6 +79,7 @@ class Lorenz(Generator):
         self._beta = float(beta)
         self._dt = float(dt)
         self._warmup = int(warmup)
+        self.spec = {ct.VALUE: Field("float", (3,), time=True)}
 
     def _generate(
         self, size: Size, *, stream: Stream, device: torch.device

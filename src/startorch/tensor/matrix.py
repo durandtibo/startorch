@@ -9,6 +9,7 @@ __all__ = ["Eye", "Permutation"]
 import torch
 from typing_extensions import override
 
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 
 if TYPE_CHECKING:
@@ -34,6 +35,8 @@ class Eye(Generator):
     ```
     """
 
+    spec = Field("float", ())
+
     @override
     def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         _validate_square_size(size)
@@ -56,6 +59,8 @@ class Permutation(Generator):
 
     ```
     """
+
+    spec = Field("float", ())
 
     @override
     def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:

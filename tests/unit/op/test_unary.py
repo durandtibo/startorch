@@ -4,6 +4,8 @@ import pytest
 import torch
 
 from startorch import op
+from startorch.core import Field, Op
+from startorch.op import Abs, Exp, Neg
 
 PAIRS = [
     (op.Abs, torch.abs),
@@ -55,3 +57,15 @@ def test_elementwise_repr() -> None:
 def test_elementwise_apply_two_inputs() -> None:
     with pytest.raises(ValueError, match=r"Abs takes 1 input"):
         op.Abs().apply(torch.ones(1), torch.ones(1))
+
+
+@pytest.mark.parametrize(
+    ("operation", "inputs", "output"),
+    [
+        (Abs(), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
+        (Neg(), [Field("int", (3,), time=True)], Field("int", (3,), time=True)),
+        (Exp(), [Field("int", (3,), time=True)], Field("float", (3,), time=True)),
+    ],
+)
+def test_unary_infer(operation: Op, inputs: list[Field], output: Field) -> None:
+    assert operation.infer(*inputs) == output

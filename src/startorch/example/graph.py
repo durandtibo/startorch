@@ -13,6 +13,7 @@ import torch
 from coola.validation import validate_isinstance, validate_not_empty
 
 from startorch.core.component import Component
+from startorch.core.field import Field, as_field, concat_fields
 from startorch.core.generator import Generator, generate_tensor
 from startorch.core.op import Op
 from startorch.core.stream import Stream
@@ -76,6 +77,44 @@ class Node(Component):
     def parents(self) -> tuple[str, ...]:
         r"""The names of the parents."""
         return self._parents
+
+    def infer(self, *fields: Field) -> Field:
+        r"""Describe the value of the node from the description of its
+        parents.
+
+        Args:
+            *fields: The description of each parent.
+
+        Returns:
+            The description of the value.
+
+        Raises:
+            TypeError: if the operation does not support the kind of the
+                parents, or there is noise and the output is not
+                floating.
+            ValueError: if the operation does not support the shape of
+                the parents.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.core import Field
+        >>> from startorch.example import Node
+        >>> from startorch.op import Affine
+        >>> node = Node(parents=["a", "b"], op=Affine(in_size=3, out_size=1, seed=1))
+        >>> node.infer(Field("float", (1,)), Field("float", (2,)))
+        Field(kind='float', shape=(1,), time=None)
+
+        ```
+        """
+        if self._op.num_inputs == 1:
+            fields = (concat_fields(fields),)
+        output = self._op.infer(*fields)
+        if self._noise is not None and output.kind not in (None, "float"):
+            msg = f"Noise cannot be added to an output of kind {output.kind!r}"
+            raise TypeError(msg)
+        return output
 
     def compute(
         self,
@@ -187,7 +226,7 @@ class Graph(Generator):
         validate_not_empty(nodes, name="nodes")
         resolved = {name: _resolve_node(node) for name, node in nodes.items()}
         self._nodes = {name: resolved[name] for name in _sort_nodes(resolved)}
-        self.keys = tuple(self._nodes)
+        self.spec = _infer_specs(self._nodes)
 
     def _generate(
         self, size: Size, *, stream: Stream, device: torch.device
@@ -207,6 +246,31 @@ class Graph(Generator):
                     raise ValueError(msg)
             data[name] = node.compute(data, rng=stream.child(name))
         return data
+
+
+def _infer_specs(nodes: Mapping[str, Generator | Node]) -> dict[str, Field]:
+    r"""Describe the values of the nodes of a graph.
+
+    Args:
+        nodes: The nodes by name, parents before children.
+
+    Returns:
+        The description of each node.
+
+    Raises:
+        TypeError: if the operation of a node does not support the kind
+            of its parents, or noise is added to an output that is not
+            floating.
+        ValueError: if the operation of a node does not support the
+            shape of its parents.
+    """
+    specs: dict[str, Field] = {}
+    for name, node in nodes.items():
+        if isinstance(node, Generator):
+            specs[name] = as_field(node.spec)
+            continue
+        specs[name] = node.infer(*[specs[parent] for parent in node.parents])
+    return specs
 
 
 def _resolve_node(value: object) -> Generator | Node:

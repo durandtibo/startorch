@@ -8,9 +8,9 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.compose import Map
-from startorch.core import Full
+from startorch.core import Field, Full
 from startorch.example.tabular import SwissRoll
-from startorch.op import Abs, Add, Argmax, Div, SineWave, Sub
+from startorch.op import Abs, Add, Argmax, Div, Exp, SineWave, Sub
 from startorch.sequence import Arange
 from startorch.tensor import Normal
 
@@ -84,3 +84,7 @@ def test_map_batch_generator() -> None:
 @pytest.mark.parametrize("value", [math.inf, -math.inf])
 def test_map_infinite_input(value: float) -> None:
     assert objects_are_equal(Map(Abs(), [value]).generate((1,)), torch.tensor([math.inf]))
+
+
+def test_map_spec() -> None:
+    assert Map(Exp(), [1]).spec == Field("float", ())

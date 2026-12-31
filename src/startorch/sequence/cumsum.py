@@ -4,8 +4,10 @@ from __future__ import annotations
 
 __all__ = ["Cumsum"]
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from startorch.core.field import as_field
 from startorch.core.generator import Generator, generate_tensor
 
 if TYPE_CHECKING:
@@ -43,6 +45,10 @@ class Cumsum(Generator):
     def __init__(self, generator: Generator | dict | float) -> None:
         super().__init__()
         self._generator = Generator.resolve_tensor(generator)
+        child = as_field(self._generator.spec)
+        # the sum of booleans counts them
+        kind = "int" if child.kind == "bool" else child.kind
+        self.spec = replace(child, kind=kind, time=True)
 
     def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         return generate_tensor(self._generator, size, rng=stream, device=device).cumsum(dim=1)

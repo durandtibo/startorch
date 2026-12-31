@@ -6,7 +6,7 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.compose import Choice, Vanilla
-from startorch.core import Full
+from startorch.core import Field, Full
 from startorch.example import Graph
 from startorch.tensor import Normal, Shaped, Uniform
 
@@ -161,3 +161,7 @@ def test_choice_keys() -> None:
 
 def test_choice_keys_tensors() -> None:
     assert Choice([0.0, 1.0]).keys is None
+
+
+def test_choice_spec_keeps_the_common_parts() -> None:
+    assert Choice([1, 1.0]).spec == Field(shape=())

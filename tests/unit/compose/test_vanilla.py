@@ -5,6 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.compose import Vanilla
+from startorch.core import Field
 
 #############################
 #     Tests for Vanilla     #
@@ -98,3 +99,11 @@ def test_vanilla_keys() -> None:
 
 def test_vanilla_keys_tensor() -> None:
     assert Vanilla([1.0]).keys is None
+
+
+def test_vanilla_spec_of_batch() -> None:
+    assert Vanilla({"a": [1], "b": [1.0]}).spec == {"a": Field("int"), "b": Field("float")}
+
+
+def test_vanilla_spec_of_tensor() -> None:
+    assert Vanilla([True]).spec == Field("bool")

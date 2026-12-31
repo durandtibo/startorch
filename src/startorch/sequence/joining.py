@@ -4,12 +4,14 @@ from __future__ import annotations
 
 __all__ = ["Cat"]
 
+from dataclasses import replace
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
 import torch
 
 from startorch.core.domain import resolve
+from startorch.core.field import as_field, merge_fields
 from startorch.core.generator import Full, Generator, generate_tensor
 from startorch.tensor.base import sample_int
 from startorch.utils.domain import NON_NEGATIVE_INTEGER
@@ -71,6 +73,7 @@ class Cat(Generator):
             )
             raise ValueError(msg)
         self._generators = tuple(Generator.resolve_tensor(generator) for generator in generators)
+        self.spec = replace(merge_fields([as_field(g.spec) for g in self._generators]), time=True)
         self._changepoints = tuple(
             resolve(point, "changepoints", NON_NEGATIVE_INTEGER) for point in changepoints
         )

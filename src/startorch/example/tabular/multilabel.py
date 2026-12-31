@@ -14,6 +14,7 @@ from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.example.tabular.base import FlatExampleGenerator
 
 if TYPE_CHECKING:
@@ -57,8 +58,6 @@ class MultiLabel(FlatExampleGenerator):
     ```
     """
 
-    keys = (ct.TARGET, ct.FEATURE)
-
     def __init__(
         self,
         *,
@@ -83,6 +82,10 @@ class MultiLabel(FlatExampleGenerator):
             self._feature_size, self._num_labels, generator=generator, device="cpu"
         ) * (self._scale / math.sqrt(self._feature_size))
         self._bias = torch.randn(self._num_labels, generator=generator, device="cpu")
+        self.spec = {
+            ct.TARGET: Field("int", (self._num_labels,), time=False),
+            ct.FEATURE: Field("float", (self._feature_size,), time=False),
+        }
 
     def _generate_flat(
         self, num_examples: int, *, stream: Stream, device: torch.device

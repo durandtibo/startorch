@@ -13,6 +13,7 @@ __all__ = ["HypercubeClassification"]
 import torch
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.example.tabular.base import FlatExampleGenerator
 from startorch.utils.validation import validate_noise_std
 
@@ -55,8 +56,6 @@ class HypercubeClassification(FlatExampleGenerator):
     ```
     """
 
-    keys = (ct.TARGET, ct.FEATURE)
-
     def __init__(
         self,
         *,
@@ -74,6 +73,10 @@ class HypercubeClassification(FlatExampleGenerator):
         self._feature_size = int(feature_size)
 
         self._noise_std = validate_noise_std(noise_std)
+        self.spec = {
+            ct.TARGET: Field("int", (), time=False),
+            ct.FEATURE: Field("float", (self._feature_size,), time=False),
+        }
 
     def _generate_flat(
         self, num_examples: int, *, stream: Stream, device: torch.device

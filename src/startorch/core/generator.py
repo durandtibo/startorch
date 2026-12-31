@@ -15,10 +15,12 @@ from coola.validation import validate_isinstance
 from typing_extensions import override
 
 from startorch.core.component import Component
+from startorch.core.field import Field, check_value, kind_of
 from startorch.core.stream import Stream, resolve_device
 from startorch.utils.validation import resolve_dtype, validate_size
 
 if TYPE_CHECKING:
+    from startorch.core.field import Spec
     from startorch.utils.typing import Data, Size
 
 
@@ -28,14 +30,16 @@ class Generator(Component, ABC):
 
     A generator makes a tensor or a batch, a dictionary of tensors. A
     child class implements ``_generate``, which gets its randomness
-    from a ``Stream`` and creates its values on ``device``. A child class that makes
-    batches also lists their keys in ``keys``, so a composition with a
-    missing or a duplicated key raises at construction.
+    from a ``Stream`` and creates its values on ``device``. A child class
+    that makes batches describes them in ``spec``, a ``Field`` for each
+    key, so a composition with a missing or a duplicated key raises at
+    construction.
 
     ``generate`` checks the size first, so a child receives a tuple of
     non-negative integers with at least ``min_ndim`` and at most
     ``max_ndim`` dimensions. It checks the output too: a tensor if
-    ``keys`` is ``None``, otherwise a dictionary with these keys.
+    ``spec`` is a ``Field``, otherwise a dictionary with its keys, and
+    the known data types and shapes of ``spec``.
 
     Example usage:
 
@@ -56,15 +60,21 @@ class Generator(Component, ABC):
     ```
     """
 
-    keys: tuple[str, ...] | None = None
-    r"""The keys of the generated batches, or ``None`` for a generator
-    of tensors."""
+    spec: Spec = Field()
+    r"""The description of the generated data: a ``Field`` for a tensor,
+    or a dictionary with the ``Field`` of each key for a batch."""
 
     min_ndim: int = 0
     r"""The minimum number of dimensions of ``size``."""
 
     max_ndim: int | None = None
     r"""The maximum number of dimensions of ``size``, or ``None``."""
+
+    @property
+    def keys(self) -> tuple[str, ...] | None:
+        r"""The keys of the generated batches, or ``None`` for a
+        generator of tensors."""
+        return tuple(self.spec) if isinstance(self.spec, dict) else None
 
     def _get_repr_args(self) -> dict[str, Any]:
         return {
@@ -99,8 +109,9 @@ class Generator(Component, ABC):
             TypeError: if ``size`` is not a tuple or a list of
                 integers, ``rng`` is not a source of randomness, or the
                 output is not of the declared kind.
-            ValueError: if a dimension is negative or ``size`` has not
-                a supported number of dimensions.
+            ValueError: if a dimension is negative, ``size`` has not a
+                supported number of dimensions or the output has not
+                the declared shape.
             KeyError: if the keys of the output are not ``keys``.
 
         Example usage:
@@ -115,7 +126,7 @@ class Generator(Component, ABC):
         """
         size = validate_size(size, min_ndim=self.min_ndim, max_ndim=self.max_ndim)
         data = self._generate(size, stream=Stream.from_rng(rng), device=resolve_device(rng, device))
-        _validate_data(data, self.keys)
+        _validate_data(data, self.spec)
         return data
 
     @abstractmethod
@@ -298,6 +309,13 @@ class Full(Generator):
         self._dtype = None if dtype is None else resolve_dtype(dtype)
         if self._dtype is not None:
             _validate_fill_value(value, self._dtype)
+        if self._dtype is not None:
+            kind = kind_of(self._dtype)
+        elif isinstance(value, bool):
+            kind = "bool"
+        else:
+            kind = "int" if isinstance(value, int) else "float"
+        self.spec = Field(kind, ())
 
     def _get_repr_args(self) -> dict[str, Any]:
         return {"value": self._value, "dtype": self._dtype}
@@ -417,29 +435,35 @@ def generate_batch(
     return data
 
 
-def _validate_data(data: object, keys: tuple[str, ...] | None) -> None:
-    r"""Check that the output of a generator is of the declared kind.
+def _validate_data(data: object, spec: Spec) -> None:
+    r"""Check that the output of a generator matches its description.
 
     Args:
         data: The output.
-        keys: The declared keys, or ``None`` for a tensor.
+        spec: The description.
 
     Raises:
-        TypeError: if the output is not a tensor while ``keys`` is
-            ``None``, or not a dictionary otherwise.
-        KeyError: if the keys of the output are not ``keys``.
+        TypeError: if the output is not a tensor while ``spec`` is a
+            ``Field``, not a dictionary otherwise, or a data type is not
+            of the declared kind.
+        KeyError: if the keys of the output are not the ones of
+            ``spec``.
+        ValueError: if a shape is not the declared one.
     """
-    if keys is None:
+    if isinstance(spec, Field):
         if not isinstance(data, torch.Tensor):
             msg = (
                 f"A generator without `keys` has to generate a tensor "
                 f"(received {type(data).__name__})"
             )
             raise TypeError(msg)
+        check_value(data, spec, "The generated tensor")
         return
     if not isinstance(data, dict):
         msg = f"A generator with `keys` has to generate a dict (received {type(data).__name__})"
         raise TypeError(msg)
-    if data.keys() != set(keys):
-        msg = f"The generated keys {list(data)} are not the declared keys {list(keys)}"
+    if data.keys() != set(spec):
+        msg = f"The generated keys {list(data)} are not the declared keys {list(spec)}"
         raise KeyError(msg)
+    for key, field in spec.items():
+        check_value(data[key], field, f"The value of {key!r}")

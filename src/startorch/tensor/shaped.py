@@ -6,8 +6,10 @@ import numbers
 
 __all__ = ["Shaped"]
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from startorch.core.field import as_field
 from startorch.core.generator import Generator, generate_tensor
 from startorch.utils.validation import validate_size
 
@@ -55,6 +57,9 @@ class Shaped(Generator):
             (feature_size,) if isinstance(feature_size, numbers.Integral) else feature_size,
             name="feature_size",
         )
+        child = as_field(self._generator.spec)
+        shape = None if child.shape is None else (*self._feature_size, *child.shape)
+        self.spec = replace(child, shape=shape)
 
     def _generate(self, size: Size, *, stream: Stream, device: torch.device) -> torch.Tensor:
         return generate_tensor(

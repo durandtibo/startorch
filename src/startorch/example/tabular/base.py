@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 from startorch.utils.tensor import add_gaussian_noise
 from startorch.utils.validation import validate_noise_std
@@ -27,17 +28,22 @@ class FlatExampleGenerator(Generator):
     r"""Define the base class of the generators of independent examples.
 
     A child class implements ``_generate_flat``, which creates a flat
-    batch, and lists its keys in ``keys``. ``generate`` gives it the shape ``size``, which can have any number
-    of dimensions, including dimensions of length 0.
+    batch, and describes its keys in ``spec``. ``generate`` gives it the
+    shape ``size``, which can have any number of dimensions, including
+    dimensions of length 0.
 
     Example usage:
 
     ```pycon
 
     >>> import torch
+    >>> from startorch.core import Field
     >>> from startorch.example.tabular import FlatExampleGenerator
     >>> class Count(FlatExampleGenerator):
-    ...     keys = ("value",)
+    ...     def __init__(self):
+    ...         super().__init__()
+    ...         self.spec = {"value": Field("int", (), time=False)}
+    ...
     ...     def _generate_flat(self, num_examples, *, stream, device):
     ...         return {"value": torch.arange(num_examples)}
     ...
@@ -108,14 +114,16 @@ class NoisyRegression(FlatExampleGenerator, ABC):
     ```
     """
 
-    keys = (ct.TARGET, ct.FEATURE)
-
     def __init__(self, *, feature_size: int, noise_std: float, min_feature_size: int) -> None:
         super().__init__()
         validate_int(feature_size, name="feature_size")
         validate_ge(feature_size, min_feature_size, name="feature_size")
         self._feature_size = int(feature_size)
         self._noise_std = validate_noise_std(noise_std)
+        self.spec = {
+            ct.TARGET: Field("float", (), time=False),
+            ct.FEATURE: Field("float", (self._feature_size,), time=False),
+        }
 
     def _generate_flat(
         self, num_examples: int, *, stream: Stream, device: torch.device

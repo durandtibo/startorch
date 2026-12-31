@@ -13,6 +13,9 @@ from coola.validation import (
 __all__ = ["MaskSquare", "Normalize"]
 
 
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
 import torch
 from torch.nn import functional
 from typing_extensions import override
@@ -20,6 +23,9 @@ from typing_extensions import override
 from startorch.core.op import Op
 from startorch.core.stream import Stream
 from startorch.utils.number import to_python_number
+
+if TYPE_CHECKING:
+    from startorch.core.field import Field
 
 
 class Normalize(Op):
@@ -71,6 +77,14 @@ class Normalize(Op):
         validate_range(self._dim, -tensor.ndim, tensor.ndim - 1, name="dim")
         return functional.normalize(tensor, p=self._p, dim=self._dim)
 
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        (field,) = fields
+        if field.kind not in (None, "float"):
+            msg = f"`inputs` has to be floating (received the kind {field.kind!r})"
+            raise TypeError(msg)
+        return replace(field, kind="float")
+
 
 class MaskSquare(Op):
     r"""Implement a operation that sets to 0 some values of each
@@ -114,6 +128,10 @@ class MaskSquare(Op):
     def _apply(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
         return _mask_square_matrices(tensor, num_mask=self._num_mask, rng=stream)
+
+    @override
+    def _infer(self, *fields: Field) -> Field:
+        return fields[0]
 
 
 def _mask_square_matrices(

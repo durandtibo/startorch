@@ -10,6 +10,7 @@ import torch
 from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 
 if TYPE_CHECKING:
@@ -55,7 +56,6 @@ class KeyValueRecall(Generator):
 
     min_ndim = 2
     max_ndim = 2
-    keys = (ct.INPUT, ct.TARGET)
 
     def __init__(self, *, num_pairs: int = 4, num_keys: int = 16, num_values: int = 16) -> None:
         super().__init__()
@@ -67,6 +67,10 @@ class KeyValueRecall(Generator):
         self._num_pairs = int(num_pairs)
         self._num_keys = int(num_keys)
         self._num_values = int(num_values)
+        self.spec = {
+            ct.INPUT: Field("int", (), time=True),
+            ct.TARGET: Field("int", (), time=True),
+        }
 
     def _generate(
         self, size: Size, *, stream: Stream, device: torch.device

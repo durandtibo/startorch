@@ -7,6 +7,7 @@ __all__ = ["Bernoulli", "Binomial", "NegativeBinomial"]
 from typing import TYPE_CHECKING
 
 from startorch.core.domain import resolve
+from startorch.core.field import Field
 from startorch.core.generator import Generator
 from startorch.random import kernels
 from startorch.random.domains import DOMAINS
@@ -48,6 +49,8 @@ class Bernoulli(Generator):
 
     ```
     """
+
+    spec = Field("float", ())
 
     def __init__(self, prob: Generator | dict | float = 0.5) -> None:
         super().__init__()
@@ -91,6 +94,8 @@ class Binomial(Generator):
 
     ```
     """
+
+    spec = Field("float", ())
 
     def __init__(
         self,
@@ -142,6 +147,8 @@ class NegativeBinomial(Generator):
 
     ```
     """
+
+    spec = Field("float", ())
 
     def __init__(
         self,

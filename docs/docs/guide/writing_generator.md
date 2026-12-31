@@ -59,21 +59,45 @@ supported. A generator that needs a time axis sets `min_ndim = 2`.
 
 ## Generators of batches
 
-A generator of batches returns a dictionary of tensors whose values start with `size`, and lists
-its keys in `keys` (a class attribute, or an instance attribute set in `__init__`). `generate`
-checks that the output has these keys, and a composition with a missing or a duplicated key raises
-at construction.
+A generator of batches returns a dictionary of tensors whose values start with `size`, and
+describes them in `spec`, a dictionary with a `startorch.core.Field` for each key (a class
+attribute, or an instance attribute set in `__init__`). `keys` is the tuple of the keys of `spec`.
+`generate` checks that the output has these keys, and a composition with a missing or a duplicated
+key raises at construction.
 
 ```pycon
 >>> import torch
->>> from startorch.core import Generator
+>>> from startorch.core import Field, Generator
 >>> class Zeros(Generator):
-...     keys = ("value",)
+...     def __init__(self):
+...         super().__init__()
+...         self.spec = {"value": Field("float", (), time=None)}
 ...
 ...     def _generate(self, size, *, stream, device):
 ...         return {"value": torch.zeros(size, device=device)}
 >>> Zeros().generate((2,))
 {'value': tensor([0., 0.])}
+
+```
+
+## Describe the data
+
+A `Field` says what a tensor is. Each part is optional, and `None` means unknown:
+
+| Part    | Meaning                                                                          |
+| ------- | -------------------------------------------------------------------------------- |
+| `kind`  | `'float'`, `'int'` or `'bool'`                                                   |
+| `shape` | the last dimensions, after batch and time; `()` if there is nothing to check     |
+| `time`  | `True` if the second dimension is time, `False` if there is no time axis         |
+
+Describing the data is optional and only adds checks: `generate` compares the output with the known
+parts, and a composition that cannot work raises at construction, for example `compose.Periodic`
+on a dataset without time axis. A custom `Op` describes its output in `_infer(*fields)`.
+
+```pycon
+>>> from startorch.example.tabular import Friedman1Regression
+>>> Friedman1Regression().spec["feature"]
+Field(kind='float', shape=(10,), time=False)
 
 ```
 
