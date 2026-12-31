@@ -12,7 +12,12 @@ from startorch.compose import Map
 from startorch.core import Full
 from startorch.op import Add
 from startorch.tensor import AsinhUniform, Integer, LogUniform, Uniform
-from startorch.tensor.uniform import _UniformFamilyGenerator, _validate_integer_range
+from startorch.tensor.uniform import (
+    _check_range,
+    _range_conditions,
+    _UniformFamilyGenerator,
+    _validate_integer_range,
+)
 
 #############################################
 #     Tests for _validate_integer_range     #
@@ -101,3 +106,58 @@ def test__uniform_family_generator_calls_the_law() -> None:
 def test__uniform_family_generator_incorrect_bounds() -> None:
     with pytest.raises(ValueError, match=r"`low` that is higher"):
         _UniformFamilyGenerator(Mock(), Full(2.0), Full(1.0))
+
+
+#######################################
+#     Tests for _range_conditions     #
+#######################################
+
+
+@pytest.mark.parametrize(
+    ("law", "low", "high", "expected"),
+    [
+        ("uniform", torch.tensor([0.0]), 1.0, [True, True]),
+        ("uniform", torch.tensor([2.0]), 1.0, [False, True]),
+        ("uniform", torch.tensor([-3e38]), 3e38, [True, False]),
+        ("log_uniform", 1.0, torch.tensor([2.0]), [True]),
+    ],
+)
+def test__range_conditions(
+    law: str, low: float | torch.Tensor, high: float | torch.Tensor, expected: list[bool]
+) -> None:
+    conditions = _range_conditions(law, {"low": low, "high": high})
+    assert [bool(condition) for condition in conditions] == expected
+
+
+##################################
+#     Tests for _check_range     #
+##################################
+
+
+def test__check_range_valid() -> None:
+    assert _check_range("uniform", {"low": 0.0, "high": torch.ones(3)}) is None
+
+
+def test__check_range_not_ordered() -> None:
+    with pytest.raises(ValueError, match=r"higher than its associated value"):
+        _check_range("log_uniform", {"low": torch.tensor([2.0]), "high": 1.0})
+
+
+def test__check_range_infinite_width() -> None:
+    with pytest.raises(ValueError, match=r"`high - low` values have to be finite"):
+        _check_range("uniform", {"low": torch.tensor([-3e38]), "high": 3e38})
+
+
+def test_integer_constant_bounds_values() -> None:
+    values = Integer(3, 5).generate((100,), rng=make_torch_generator(1))
+    assert values.unique().tolist() == [3, 4]
+
+
+def test_integer_constant_bounds_same_values_as_generated_bounds() -> None:
+    constant = Integer(3, 50).generate((10,), rng=make_torch_generator(1))
+    generated = Integer(Integer(3, 4), 50).generate((10,), rng=make_torch_generator(1))
+    assert objects_are_equal(constant, generated)
+
+
+def test__check_range_valid_without_width() -> None:
+    assert _check_range("log_uniform", {"low": 1.0, "high": 2.0}) is None

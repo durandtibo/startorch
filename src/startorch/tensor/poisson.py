@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 
 from startorch.core.domain import resolve
 from startorch.core.generator import Generator
-from startorch.random import poisson
+from startorch.random import kernels
 from startorch.random.domains import DOMAINS
-from startorch.tensor.base import sample_parameters
+from startorch.tensor.base import sample_checked_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -49,5 +49,5 @@ class Poisson(Generator):
         self._rate = resolve(rate, "rate", DOMAINS["poisson"]["rate"])
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (rate,), rng = sample_parameters(size, rng, rate=self._rate)
-        return poisson(rate, rng=rng)
+        (rate,), rng = sample_checked_parameters(size, rng, "poisson", {"rate": self._rate})
+        return kernels.poisson(size, rate, rng=rng)

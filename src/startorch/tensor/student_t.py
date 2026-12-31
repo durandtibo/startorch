@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 
 from startorch.core.domain import resolve
 from startorch.core.generator import Generator
-from startorch.random import student_t
+from startorch.random import kernels
 from startorch.random.domains import DOMAINS
-from startorch.tensor.base import sample_parameters
+from startorch.tensor.base import sample_checked_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -62,7 +62,7 @@ class StudentT(Generator):
         self._scale = resolve(scale, "scale", DOMAINS["student_t"]["scale"])
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (df, loc, scale), rng = sample_parameters(
-            size, rng, df=self._df, loc=self._loc, scale=self._scale
+        (df, loc, scale), rng = sample_checked_parameters(
+            size, rng, "student_t", {"df": self._df, "loc": self._loc, "scale": self._scale}
         )
-        return student_t(df, loc, scale, rng=rng)
+        return kernels.student_t(size, df, loc, scale, rng=rng)

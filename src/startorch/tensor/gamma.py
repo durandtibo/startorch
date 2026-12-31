@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 
 from startorch.core.domain import resolve
 from startorch.core.generator import Generator
-from startorch.random import gamma
+from startorch.random import kernels
 from startorch.random.domains import DOMAINS
-from startorch.tensor.base import sample_parameters
+from startorch.tensor.base import sample_checked_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -61,7 +61,7 @@ class Gamma(Generator):
         self._rate = resolve(rate, "rate", DOMAINS["gamma"]["rate"])
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (concentration, rate), rng = sample_parameters(
-            size, rng, concentration=self._concentration, rate=self._rate
+        (concentration, rate), rng = sample_checked_parameters(
+            size, rng, "gamma", {"concentration": self._concentration, "rate": self._rate}
         )
-        return gamma(concentration, rate, rng=rng)
+        return kernels.gamma(size, concentration, rate, rng=rng)

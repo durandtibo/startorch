@@ -6,11 +6,11 @@ __all__ = ["Beta"]
 
 from typing import TYPE_CHECKING
 
-from startorch import random
 from startorch.core.domain import resolve
 from startorch.core.generator import Generator
+from startorch.random import kernels
 from startorch.random.domains import DOMAINS
-from startorch.tensor.base import sample_parameters
+from startorch.tensor.base import sample_checked_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -59,5 +59,7 @@ class Beta(Generator):
         self._beta = resolve(beta, "beta", DOMAINS["beta"]["beta"])
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        (alpha, beta), rng = sample_parameters(size, rng, alpha=self._alpha, beta=self._beta)
-        return random.beta(alpha, beta, rng=rng)
+        (alpha, beta), rng = sample_checked_parameters(
+            size, rng, "beta", {"alpha": self._alpha, "beta": self._beta}
+        )
+        return kernels.beta(size, alpha, beta, rng=rng)

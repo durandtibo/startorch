@@ -36,6 +36,7 @@ import math
 
 import torch
 
+from startorch.random import kernels
 from startorch.random.domains import DOMAINS
 from startorch.random.laws import (
     CAUCHY,
@@ -51,7 +52,6 @@ from startorch.utils.device import get_device
 from startorch.utils.domain import POSITIVE_BOUND
 from startorch.utils.tensor import compute_cholesky
 from startorch.utils.validation import (
-    validate_all_finite,
     validate_finite_width,
     validate_ordered,
     validate_same_shape,
@@ -95,10 +95,7 @@ def student_t(
     ```
     """
     df, loc, scale = _prepare(rng, "student_t", df=df, loc=loc, scale=scale)
-    values = torch.randn(df.shape, generator=rng, device=get_device(rng))
-    # a chi-squared value with ``df`` degrees of freedom is 2 * Gamma(df / 2)
-    chi2 = 2.0 * torch._standard_gamma(df / 2.0, generator=rng)
-    return values.mul((df / chi2).sqrt()).mul(scale).add(loc)
+    return kernels.student_t(df.shape, df, loc, scale, rng=rng)
 
 
 def uniform(
@@ -146,8 +143,7 @@ def uniform(
     low, high = _prepare(rng, "uniform", low=low, high=high)
     validate_ordered(low, high, "low", "high")
     validate_finite_width(low, high, "low", "high")
-    values = torch.rand(size=high.shape, generator=rng, device=get_device(rng))
-    return values.mul(high - low).add(low).clamp(min=low, max=high)
+    return kernels.uniform(high.shape, low, high, rng=rng)
 
 
 def log_uniform(
@@ -188,9 +184,7 @@ def log_uniform(
     """
     low, high = _prepare(rng, "log_uniform", low=low, high=high)
     validate_ordered(low, high, "low", "high")
-    values = torch.rand(size=high.shape, generator=rng, device=get_device(rng))
-    log_low = low.log()
-    return values.mul(high.log() - log_low).add(log_low).exp().clamp(min=low, max=high)
+    return kernels.log_uniform(high.shape, low, high, rng=rng)
 
 
 def asinh_uniform(
@@ -232,9 +226,7 @@ def asinh_uniform(
     """
     low, high = _prepare(rng, "asinh_uniform", low=low, high=high)
     validate_ordered(low, high, "low", "high")
-    values = torch.rand(size=high.shape, generator=rng, device=get_device(rng))
-    asinh_low = low.asinh()
-    return values.mul(high.asinh() - asinh_low).add(asinh_low).sinh().clamp(min=low, max=high)
+    return kernels.asinh_uniform(high.shape, low, high, rng=rng)
 
 
 def bernoulli(prob: torch.Tensor, *, rng: torch.Generator | None = None) -> torch.Tensor:
@@ -264,7 +256,7 @@ def bernoulli(prob: torch.Tensor, *, rng: torch.Generator | None = None) -> torc
     ```
     """
     (prob,) = _prepare(rng, "bernoulli", prob=prob)
-    return torch.bernoulli(prob, generator=rng)
+    return kernels.bernoulli(prob.shape, prob, rng=rng)
 
 
 def beta(
@@ -299,8 +291,7 @@ def beta(
     ```
     """
     alpha, beta = _prepare(rng, "beta", alpha=alpha, beta=beta)
-    concentration = torch.stack([alpha, beta], dim=-1)
-    return torch._sample_dirichlet(concentration, generator=rng)[..., 0]
+    return kernels.beta(alpha.shape, alpha, beta, rng=rng)
 
 
 def binomial(
@@ -339,7 +330,7 @@ def binomial(
     ```
     """
     num_trials, prob = _prepare(rng, "binomial", num_trials=num_trials, prob=prob)
-    return torch.binomial(num_trials, prob, generator=rng)
+    return kernels.binomial(prob.shape, num_trials, prob, rng=rng)
 
 
 def cauchy(
@@ -384,8 +375,7 @@ def cauchy(
     loc, scale = _prepare(rng, "cauchy", loc=loc, scale=scale)
     min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
-        values = torch.empty(loc.shape, device=get_device(rng))
-        return values.cauchy_(generator=rng).mul(scale).add(loc)
+        return kernels.cauchy(loc.shape, loc, scale, rng=rng)
     return sample_between(CAUCHY, loc, scale, min_value=min_value, max_value=max_value, rng=rng)
 
 
@@ -428,8 +418,7 @@ def multivariate_normal(
             f"`covariance` (shape: {tuple(factor.shape)})"
         )
         raise ValueError(msg)
-    noise = torch.randn(mean.shape, generator=rng, device=get_device(rng))
-    return noise @ factor.to(mean).T + mean
+    return kernels.multivariate_normal(mean, factor, rng=rng)
 
 
 def negative_binomial(
@@ -472,10 +461,7 @@ def negative_binomial(
     ```
     """
     num_successes, prob = _prepare(rng, "negative_binomial", num_successes=num_successes, prob=prob)
-    rate = torch._standard_gamma(num_successes, generator=rng) * (1 - prob) / prob
-    # ``torch.poisson`` returns a meaningless value for an infinite rate
-    validate_all_finite(rate, "rate")
-    return torch.poisson(rate, generator=rng)
+    return kernels.negative_binomial(prob.shape, num_successes, prob, rng=rng)
 
 
 def normal(
@@ -520,8 +506,7 @@ def normal(
     mean, std = _prepare(rng, "normal", mean=mean, std=std)
     min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
-        values = torch.randn(mean.shape, generator=rng, device=get_device(rng))
-        return values.mul(std).add(mean)
+        return kernels.normal(mean.shape, mean, std, rng=rng)
     return sample_between(NORMAL, mean, std, min_value=min_value, max_value=max_value, rng=rng)
 
 
@@ -559,7 +544,7 @@ def dirichlet(concentration: torch.Tensor, *, rng: torch.Generator | None = None
     if concentration.ndim == 0:
         msg = "`concentration` has to have at least 1 dimension"
         raise ValueError(msg)
-    return torch._sample_dirichlet(concentration, generator=rng)
+    return kernels.dirichlet(concentration.shape, concentration, rng=rng)
 
 
 def exponential(
@@ -601,8 +586,7 @@ def exponential(
     (rate,) = _prepare(rng, "exponential", rate=rate)
     min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
-        values = torch.empty(rate.shape, device=get_device(rng))
-        return values.exponential_(generator=rng) / rate
+        return kernels.exponential(rate.shape, rate, rng=rng)
     if max_value is not None:
         POSITIVE_BOUND.check(max_value, "max_value")
     return sample_between(
@@ -649,7 +633,7 @@ def gamma(
     ```
     """
     concentration, rate = _prepare(rng, "gamma", concentration=concentration, rate=rate)
-    return torch._standard_gamma(concentration, generator=rng) / rate
+    return kernels.gamma(rate.shape, concentration, rate, rng=rng)
 
 
 def half_cauchy(
@@ -691,7 +675,7 @@ def half_cauchy(
     (scale,) = _prepare(rng, "half_cauchy", scale=scale)
     min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
-        return cauchy(torch.zeros_like(scale), scale, rng=rng).abs()
+        return kernels.half_cauchy(scale.shape, scale, rng=rng)
     if max_value is not None:
         POSITIVE_BOUND.check(max_value, "max_value")
     loc = torch.zeros_like(scale)
@@ -740,7 +724,7 @@ def half_normal(
     (std,) = _prepare(rng, "half_normal", std=std)
     min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
-        return normal(torch.zeros_like(std), std, rng=rng).abs()
+        return kernels.half_normal(std.shape, std, rng=rng)
     if max_value is not None:
         POSITIVE_BOUND.check(max_value, "max_value")
     loc = torch.zeros_like(std)
@@ -790,9 +774,7 @@ def laplace(
     min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
         # the difference of two Exponential values follows a Laplace law
-        first = torch.empty(loc.shape, device=get_device(rng)).exponential_(generator=rng)
-        second = torch.empty(loc.shape, device=get_device(rng)).exponential_(generator=rng)
-        return (first - second).mul(scale).add(loc)
+        return kernels.laplace(loc.shape, loc, scale, rng=rng)
     return sample_between(LAPLACE, loc, scale, min_value=min_value, max_value=max_value, rng=rng)
 
 
@@ -838,7 +820,7 @@ def log_normal(
     mean, std = _prepare(rng, "log_normal", mean=mean, std=std)
     min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
-        return normal(mean, std, rng=rng).exp()
+        return kernels.log_normal(mean.shape, mean, std, rng=rng)
     if max_value is not None:
         POSITIVE_BOUND.check(max_value, "max_value")
     low, high = _fill_bounds(mean, min_value, max_value)
@@ -894,8 +876,7 @@ def pareto(
     concentration, scale = _prepare(rng, "pareto", concentration=concentration, scale=scale)
     min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
-        values = torch.empty(scale.shape, device=get_device(rng)).exponential_(generator=rng)
-        return values.div(concentration).exp().mul(scale)
+        return kernels.pareto(scale.shape, concentration, scale, rng=rng)
     low, high = _fill_bounds(scale, min_value, max_value)
     validate_ordered(scale, high, "scale", "max_value")
     k, s = concentration.double(), scale.double()
@@ -942,7 +923,7 @@ def poisson(rate: torch.Tensor, *, rng: torch.Generator | None = None) -> torch.
     ```
     """
     (rate,) = _prepare(rng, "poisson", rate=rate)
-    return torch.poisson(rate, generator=rng)
+    return kernels.poisson(rate.shape, rate, rng=rng)
 
 
 def weibull(
@@ -990,8 +971,7 @@ def weibull(
     concentration, scale = _prepare(rng, "weibull", concentration=concentration, scale=scale)
     min_value, max_value = _move_bounds(rng, min_value, max_value)
     if min_value is None and max_value is None:
-        values = torch.empty(scale.shape, device=get_device(rng)).exponential_(generator=rng)
-        return values.pow(concentration.reciprocal()).mul(scale)
+        return kernels.weibull(scale.shape, concentration, scale, rng=rng)
     if max_value is not None:
         POSITIVE_BOUND.check(max_value, "max_value")
     low, high = _fill_bounds(scale, min_value, max_value)
