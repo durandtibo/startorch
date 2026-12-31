@@ -12,9 +12,9 @@ from coola.validation import validate_ge, validate_int
 from torch.utils.data import Dataset
 
 from startorch import constants as ct
-from startorch.base import Configurable
+from startorch.core.component import Component
+from startorch.core.generator import Generator, generate_batch
 from startorch.core.rng import derive_seed
-from startorch.example.base import ExampleGenerator
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     import torch
 
 
-class BlockDataset(Configurable, Dataset):
+class BlockDataset(Component, Dataset):
     r"""Implement a map-style dataset whose examples are generated on
     demand, in blocks of fixed size.
 
@@ -72,7 +72,7 @@ class BlockDataset(Configurable, Dataset):
 
     def __init__(
         self,
-        generator: ExampleGenerator | dict,
+        generator: Generator | dict,
         num_examples: int,
         *,
         example_size: Sequence[int] = (),
@@ -84,7 +84,7 @@ class BlockDataset(Configurable, Dataset):
         validate_int(block_size, name="block_size")
         validate_ge(block_size, 1, name="block_size")
         validate_int(seed, name="seed")
-        self._generator = ExampleGenerator.resolve(generator)
+        self._generator = Generator.resolve_batch(generator)
         self._num_examples = int(num_examples)
         self._example_size = validate_size(example_size, name="example_size")
         self._block_size = int(block_size)
@@ -148,4 +148,4 @@ class BlockDataset(Configurable, Dataset):
         validate_int(block_index, name="block_index")
         validate_ge(block_index, 0, name="block_index")
         rng = make_torch_generator(derive_seed(self._seed, int(block_index)))
-        return self._generator.generate((self._block_size, *self._example_size), rng=rng)
+        return generate_batch(self._generator, (self._block_size, *self._example_size), rng=rng)

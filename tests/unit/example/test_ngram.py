@@ -44,7 +44,7 @@ def test_ngram_generate_follows_the_table() -> None:
     assert abs(batch["target"][:, 1:][after].float().mean().item() - probability) < 0.02
 
 
-@pytest.mark.parametrize(("size", "match"), [((4,), "at least 2"), ((2, 4, 1), "batch_size")])
+@pytest.mark.parametrize(("size", "match"), [((4,), "at least 2"), ((2, 4, 1), "at most 2")])
 def test_ngram_generate_incorrect_size(size: tuple[int, ...], match: str) -> None:
     with pytest.raises(ValueError, match=match):
         NGram().generate(size)

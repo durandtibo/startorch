@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING
 
 import torch
 
+from startorch.core.generator import Full, Generator, generate_tensor
 from startorch.core.rng import split
-from startorch.sequence.base import SequenceGenerator
-from startorch.tensor.base import Full, TensorGenerator, resolve_int, sample_int
+from startorch.tensor.base import resolve_int, sample_int
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Cat(SequenceGenerator):
+class Cat(Generator):
     r"""Implement a sequence generator that concatenates over time the
     segments of several generators.
 
@@ -54,10 +54,12 @@ class Cat(SequenceGenerator):
     ```
     """
 
+    min_ndim = 2
+
     def __init__(
         self,
-        generators: Sequence[TensorGenerator | dict | float],
-        changepoints: Sequence[TensorGenerator | dict | int],
+        generators: Sequence[Generator | dict | float],
+        changepoints: Sequence[Generator | dict | int],
     ) -> None:
         super().__init__()
         if len(changepoints) != len(generators) - 1:
@@ -66,7 +68,7 @@ class Cat(SequenceGenerator):
                 f"but received {len(changepoints)} change points and {len(generators)} generators"
             )
             raise ValueError(msg)
-        self._generators = tuple(TensorGenerator.resolve(generator) for generator in generators)
+        self._generators = tuple(Generator.resolve_tensor(generator) for generator in generators)
         self._changepoints = tuple(
             resolve_int(point, "changepoints", low=0) for point in changepoints
         )
@@ -96,7 +98,7 @@ class Cat(SequenceGenerator):
         start = 0
         for name, generator, end in zip(names, self._generators, ends, strict=True):
             segments.append(
-                generator.generate((size[0], end - start, *size[2:]), rng=streams[name])
+                generate_tensor(generator, (size[0], end - start, *size[2:]), rng=streams[name])
             )
             start = end
         return torch.cat(segments, dim=1)

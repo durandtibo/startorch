@@ -7,11 +7,12 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch.tensor import Add, Div, Fmod, Full, Mul, Normal, Sub
+from startorch.core import Full, Generator
+from startorch.tensor import Add, Div, Fmod, Mul, Normal, Sub
 from startorch.tensor.math import _ReduceGenerator
 
 if TYPE_CHECKING:
-    from startorch.tensor import TensorGenerator
+    from startorch.core import Generator
 
 #########################
 #     Tests for Add     #
@@ -101,7 +102,7 @@ def test_fmod_generate() -> None:
     ],
     ids=lambda generator: type(generator).__name__,
 )
-def test_combinator_generate_same_random_seed(generator: TensorGenerator) -> None:
+def test_combinator_generate_same_random_seed(generator: Generator) -> None:
     assert torch.equal(
         generator.generate((2, 3), rng=make_torch_generator(1)),
         generator.generate((2, 3), rng=make_torch_generator(1)),

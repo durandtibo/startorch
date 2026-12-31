@@ -6,10 +6,10 @@ from coola.validation import validate_not_empty
 
 __all__ = ["Choice"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
+from startorch.core.generator import Generator, generate_tensor
 from startorch.core.rng import split
-from startorch.tensor.base import TensorGenerator
 from startorch.utils.mixture import combine_rows, sample_rows, to_probabilities
 from startorch.utils.tensor import to_data_tensor
 
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Choice(TensorGenerator):
+class Choice(Generator):
     r"""Implement a tensor generator that selects one tensor generator
     for each example (dimension 0).
 
@@ -47,7 +47,9 @@ class Choice(TensorGenerator):
 
     ```pycon
 
-    >>> from startorch.tensor import Choice, Full
+    >>> from startorch.core import Full
+
+    >>> from startorch.tensor import Choice
     >>> generator = Choice([Full(0.0), Full(1.0)], weights=[1.0, 3.0])
     >>> generator.generate((4, 3))
     tensor([[...]])
@@ -55,17 +57,17 @@ class Choice(TensorGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 1
+    min_ndim = 1
 
     def __init__(
         self,
-        generators: Sequence[TensorGenerator | dict | float],
+        generators: Sequence[Generator | dict | float],
         *,
         weights: Sequence[float] | torch.Tensor | None = None,
     ) -> None:
         super().__init__()
         validate_not_empty(generators, name="generators")
-        self._generators = tuple(TensorGenerator.resolve(generator) for generator in generators)
+        self._generators = tuple(Generator.resolve_tensor(generator) for generator in generators)
         self._weights = None if weights is None else to_data_tensor(weights).clone()
         self._probabilities = to_probabilities(self._weights, len(self._generators))
 
@@ -73,7 +75,7 @@ class Choice(TensorGenerator):
         streams = split(rng, ["index", *(str(i) for i in range(len(self._generators)))])
         rows = sample_rows(self._probabilities, size[0], rng=streams["index"])
         pieces = [
-            generator.generate((index.numel(), *size[1:]), rng=streams[str(i)])
+            generate_tensor(generator, (index.numel(), *size[1:]), rng=streams[str(i)])
             for i, (generator, index) in enumerate(zip(self._generators, rows, strict=True))
         ]
         return combine_rows(rows, pieces)

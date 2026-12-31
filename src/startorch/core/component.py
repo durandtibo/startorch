@@ -2,7 +2,7 @@ r"""Contain the base class of the objects that can be configured."""
 
 from __future__ import annotations
 
-__all__ = ["Configurable"]
+__all__ = ["Component"]
 
 import inspect
 import math
@@ -22,7 +22,7 @@ _TENSOR_TARGET = "startorch.utils.tensor.make_tensor"
 _FLOAT_TARGET = "startorch.utils.number.make_float"
 
 
-class Configurable:
+class Component:
     r"""Define the base class of the objects that can be built from a
     configuration.
 
@@ -38,8 +38,8 @@ class Configurable:
 
     ```pycon
 
-    >>> from startorch.base import Configurable
-    >>> class Point(Configurable):
+    >>> from startorch.core.component import Component
+    >>> class Point(Component):
     ...     def __init__(self, x: float, y: float = 0.0) -> None:
     ...         self._x = x
     ...         self._y = y
@@ -137,8 +137,8 @@ class Configurable:
 
         ```pycon
 
-        >>> from startorch.tensor import TensorGenerator
-        >>> TensorGenerator.resolve({"_target_": "startorch.tensor.Uniform"})
+        >>> from startorch.core import Generator
+        >>> Generator.resolve_tensor({"_target_": "startorch.tensor.Uniform"})
         Uniform(low=0.0, high=1.0)
 
         ```
@@ -147,17 +147,17 @@ class Configurable:
 
 
 def _has_configurable(value: object) -> bool:
-    r"""Indicate if a value is, or contains, a ``Configurable`` object.
+    r"""Indicate if a value is, or contains, a ``Component`` object.
 
     Args:
         value: The value to check. Lists, tuples and dictionaries are
             searched recursively.
 
     Returns:
-        ``True`` if a ``Configurable`` object is found, otherwise
+        ``True`` if a ``Component`` object is found, otherwise
             ``False``.
     """
-    if isinstance(value, Configurable):
+    if isinstance(value, Component):
         return True
     if isinstance(value, dict):
         return any(_has_configurable(item) for item in value.values())
@@ -170,14 +170,14 @@ def _format_value(value: Any) -> str:
     r"""Format a value for a multi-line representation.
 
     Args:
-        value: The value to format. A container of ``Configurable``
+        value: The value to format. A container of ``Component``
             objects is shown with one item per line.
 
     Returns:
         The formatted value, whose lines after the first one are not
             indented relative to the first one.
     """
-    if isinstance(value, Configurable) or not _has_configurable(value):
+    if isinstance(value, Component) or not _has_configurable(value):
         return str_indent(repr(value))
     items = value.items() if isinstance(value, dict) else enumerate(value)
     lines = "\n".join(f"({key}): {_format_value(item)}" for key, item in items)
@@ -225,7 +225,7 @@ def _to_config_value(value: Any) -> Any:
     """
     if value is None or isinstance(value, (bool, int, float, str)):
         return _scalar_to_config(value)
-    if isinstance(value, Configurable):
+    if isinstance(value, Component):
         return value.to_config()
     if isinstance(value, torch.Tensor):
         return {

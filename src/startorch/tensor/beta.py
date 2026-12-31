@@ -7,7 +7,8 @@ __all__ = ["Beta"]
 from typing import TYPE_CHECKING
 
 from startorch import random
-from startorch.tensor.base import TensorGenerator, resolve_parameter, sample_parameters
+from startorch.core.generator import Generator
+from startorch.tensor.base import resolve_parameter, sample_parameters
 
 if TYPE_CHECKING:
     import torch
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Beta(TensorGenerator):
+class Beta(Generator):
     r"""Implement a tensor generator that samples values from a Beta
     distribution.
 
@@ -48,8 +49,8 @@ class Beta(TensorGenerator):
 
     def __init__(
         self,
-        alpha: TensorGenerator | dict | float = 1.0,
-        beta: TensorGenerator | dict | float = 1.0,
+        alpha: Generator | dict | float = 1.0,
+        beta: Generator | dict | float = 1.0,
     ) -> None:
         super().__init__()
         self._alpha = resolve_parameter(alpha, "alpha", positive=True)

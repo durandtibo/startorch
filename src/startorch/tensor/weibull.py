@@ -2,13 +2,16 @@ r"""Contain the tensor generator of the Weibull distribution."""
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 __all__ = ["Weibull"]
 
 
 from startorch.random import weibull
-from startorch.tensor.base import BoundedGenerator, TensorGenerator, resolve_parameter
+from startorch.tensor.base import BoundedGenerator, resolve_parameter
+
+if TYPE_CHECKING:
+    from startorch.core.generator import Generator
 
 
 class Weibull(BoundedGenerator):
@@ -47,11 +50,11 @@ class Weibull(BoundedGenerator):
 
     def __init__(
         self,
-        concentration: TensorGenerator | dict | float = 1.0,
-        scale: TensorGenerator | dict | float = 1.0,
+        concentration: Generator | dict | float = 1.0,
+        scale: Generator | dict | float = 1.0,
         *,
-        min_value: TensorGenerator | dict | float | None = None,
-        max_value: TensorGenerator | dict | float | None = None,
+        min_value: Generator | dict | float | None = None,
+        max_value: Generator | dict | float | None = None,
     ) -> None:
         self._concentration = resolve_parameter(concentration, "concentration", positive=True)
         self._scale = resolve_parameter(scale, "scale", positive=True)

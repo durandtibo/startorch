@@ -43,7 +43,7 @@ def test_lorenz_generate_bounded() -> None:
     assert values.abs().max().item() < 60
 
 
-@pytest.mark.parametrize(("size", "match"), [((4,), "at least 2"), ((2, 4, 1), "batch_size")])
+@pytest.mark.parametrize(("size", "match"), [((4,), "at least 2"), ((2, 4, 1), "at most 2")])
 def test_lorenz_generate_incorrect_size(size: tuple[int, ...], match: str) -> None:
     with pytest.raises(ValueError, match=match):
         Lorenz().generate(size)

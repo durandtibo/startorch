@@ -9,10 +9,13 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch import example, tensor
+from startorch.core import Full
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import Any
+
+    from startorch.core import Generator
 
 
 def modify(output: Any) -> None:
@@ -30,7 +33,7 @@ def modify(output: Any) -> None:
     ],
 )
 def test_sequence_generate_does_not_change_data(
-    make: Callable[[torch.Tensor], tensor.TensorGenerator],
+    make: Callable[[torch.Tensor], Generator],
 ) -> None:
     data = torch.full((2, 3), 3.0)
     generator = make(data)
@@ -50,16 +53,16 @@ def test_sequence_generate_does_not_change_data(
     ],
 )
 def test_tensor_generate_twice(
-    make: Callable[[tensor.TensorGenerator], tensor.TensorGenerator],
+    make: Callable[[Generator], Generator],
 ) -> None:
-    generator = make(tensor.Full(3.0))
+    generator = make(Full(3.0))
     first = generator.generate((2, 3))
     modify(first)
     assert torch.equal(generator.generate((2, 3)), first - 1)
 
 
 def test_tensor_add_integer_and_float() -> None:
-    generator = tensor.Add([tensor.Full(1, dtype=torch.long), 0.5])
+    generator = tensor.Add([Full(1, dtype=torch.long), 0.5])
     assert torch.equal(generator.generate((2,)), torch.tensor([1.5, 1.5]))
 
 

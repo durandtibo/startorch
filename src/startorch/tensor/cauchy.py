@@ -2,13 +2,16 @@ r"""Contain the tensor generators of the Cauchy family."""
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 __all__ = ["Cauchy", "HalfCauchy"]
 
 
 from startorch.random import cauchy, half_cauchy
-from startorch.tensor.base import BoundedGenerator, TensorGenerator, resolve_parameter
+from startorch.tensor.base import BoundedGenerator, resolve_parameter
+
+if TYPE_CHECKING:
+    from startorch.core.generator import Generator
 
 
 class Cauchy(BoundedGenerator):
@@ -45,11 +48,11 @@ class Cauchy(BoundedGenerator):
 
     def __init__(
         self,
-        loc: TensorGenerator | dict | float = 0.0,
-        scale: TensorGenerator | dict | float = 1.0,
+        loc: Generator | dict | float = 0.0,
+        scale: Generator | dict | float = 1.0,
         *,
-        min_value: TensorGenerator | dict | float | None = None,
-        max_value: TensorGenerator | dict | float | None = None,
+        min_value: Generator | dict | float | None = None,
+        max_value: Generator | dict | float | None = None,
     ) -> None:
         self._loc = resolve_parameter(loc, "loc")
         self._scale = resolve_parameter(scale, "scale", positive=True)
@@ -94,10 +97,10 @@ class HalfCauchy(BoundedGenerator):
 
     def __init__(
         self,
-        scale: TensorGenerator | dict | float = 1.0,
+        scale: Generator | dict | float = 1.0,
         *,
-        min_value: TensorGenerator | dict | float | None = None,
-        max_value: TensorGenerator | dict | float | None = None,
+        min_value: Generator | dict | float | None = None,
+        max_value: Generator | dict | float | None = None,
     ) -> None:
         self._scale = resolve_parameter(scale, "scale", positive=True)
         super().__init__(

@@ -69,8 +69,8 @@ replaced.
 A dictionary with the key `_target_` builds an object, so a recipe can be a YAML file.
 
 ```pycon
->>> from startorch.tensor import TensorGenerator
->>> generator = TensorGenerator.resolve(
+>>> from startorch.core import Generator
+>>> generator = Generator.resolve_tensor(
 ...     {
 ...         "_target_": "startorch.tensor.Normal",
 ...         "std": {"_target_": "startorch.tensor.Uniform", "low": 0.5, "high": 1.5},
@@ -84,8 +84,8 @@ torch.Size([2])
 The kind of the object is checked:
 
 ```pycon
->>> from startorch.tensor import TensorGenerator
->>> TensorGenerator.resolve({"_target_": "startorch.transformer.Round"})
+>>> from startorch.core import Generator
+>>> Generator.resolve_tensor({"_target_": "startorch.transformer.Round"})
 Traceback (most recent call last):
 ...
 TypeError: ...
@@ -99,12 +99,13 @@ rebuilt with `resolve`. Tensors are written with their data type and shape, so t
 a generator with a large tensor, such as `Vanilla`, is large.
 
 ```pycon
->>> from startorch.example import ExampleGenerator, Friedman1Regression
+>>> from startorch.core import Generator
+>>> from startorch.example import Friedman1Regression
 >>> generator = Friedman1Regression(feature_size=6)
 >>> config = generator.to_config()
 >>> config
 {'_target_': 'startorch.example.Friedman1Regression', 'feature_size': 6, 'noise_std': 0.0}
->>> repr(ExampleGenerator.resolve(config)) == repr(generator)
+>>> repr(Generator.resolve_batch(config)) == repr(generator)
 True
 
 ```
@@ -118,7 +119,7 @@ structure varies too. It is not a generator, because two recipes can give differ
 
 ```pycon
 >>> from coola.random import make_torch_generator
->>> from startorch.example import ExampleGenerator
+>>> from startorch.core import Generator
 >>> from startorch.core import sample_recipe
 >>> template = {
 ...     "_target_": "startorch.example.Friedman1Regression",
@@ -126,7 +127,7 @@ structure varies too. It is not a generator, because two recipes can give differ
 ...     "noise_std": {"_sample_": "log_uniform", "low": 0.01, "high": 1.0},
 ... }
 >>> config = sample_recipe(template, rng=make_torch_generator(1))
->>> generator = ExampleGenerator.resolve(config)
+>>> generator = Generator.resolve_batch(config)
 >>> generator.generate((4,))["feature"].shape[0]
 4
 
@@ -136,10 +137,11 @@ structure varies too. It is not a generator, because two recipes can give differ
 
 ```pycon
 >>> from startorch.sequence import Cumsum
->>> from startorch.tensor import Exponential, TensorGenerator
+>>> from startorch.core import Generator
+>>> from startorch.tensor import Exponential
 >>> from coola.random import make_torch_generator
 >>> built = Cumsum(Exponential(rate=2.0))
->>> configured = TensorGenerator.resolve(
+>>> configured = Generator.resolve_tensor(
 ...     {
 ...         "_target_": "startorch.sequence.Cumsum",
 ...         "generator": {"_target_": "startorch.tensor.Exponential", "rate": 2.0},

@@ -15,15 +15,16 @@ from coola.utils.imports import check_package, module_available
 
 if module_available("matplotlib"):
     from matplotlib import pyplot as plt
+
+from startorch.core.generator import Generator, generate_tensor
+
 if TYPE_CHECKING:
     import numpy as np
     import torch
 
-    from startorch.tensor.base import TensorGenerator
-
 
 def hist_sequence(
-    generator: TensorGenerator,
+    generator: Generator,
     *,
     bins: int = 500,
     seq_len: int = 1000,
@@ -84,7 +85,7 @@ def hist_sequence(
 
 
 def plot_sequence(
-    generator: TensorGenerator,
+    generator: Generator,
     *,
     seq_len: int = 128,
     batch_size: int = 1,
@@ -145,7 +146,7 @@ def plot_sequence(
 
 
 def _prepare_values(
-    generator: TensorGenerator,
+    generator: Generator,
     *,
     seq_len: int,
     batch_size: int,
@@ -177,7 +178,7 @@ def _prepare_values(
     ```pycon
 
     >>> from startorch.plot.sequence import _prepare_values
-    >>> from startorch.tensor import Full
+    >>> from startorch.core import Full
     >>> _prepare_values(
     ...     Full(1.0), seq_len=2, batch_size=1, num_batches=2, feature_size=1, rng=None
     ... )
@@ -193,7 +194,7 @@ def _prepare_values(
     )
     batch = cat_along_batch(
         [
-            generator.generate((batch_size, seq_len, feature_size), rng=rng)
+            generate_tensor(generator, (batch_size, seq_len, feature_size), rng=rng)
             for _ in range(num_batches)
         ]
     )
@@ -201,7 +202,7 @@ def _prepare_values(
 
 
 def _prepare_lines(
-    generator: TensorGenerator,
+    generator: Generator,
     *,
     seq_len: int,
     batch_size: int,
@@ -232,7 +233,7 @@ def _prepare_lines(
     ```pycon
 
     >>> from startorch.plot.sequence import _prepare_lines
-    >>> from startorch.tensor import Full
+    >>> from startorch.core import Full
     >>> _prepare_lines(
     ...     Full(1.0), seq_len=2, batch_size=1, num_batches=1, feature_size=2, rng=None
     ... )
@@ -248,7 +249,7 @@ def _prepare_lines(
     )
     lines = []
     for _ in range(num_batches):
-        batch = to_array(generator.generate((batch_size, seq_len, feature_size), rng=rng))
+        batch = to_array(generate_tensor(generator, (batch_size, seq_len, feature_size), rng=rng))
         lines.extend(batch[i, :, j] for i in range(batch_size) for j in range(feature_size))
     return lines
 

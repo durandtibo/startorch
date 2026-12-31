@@ -3,7 +3,8 @@ from __future__ import annotations
 import pytest
 import torch
 
-from startorch.tensor import Full, Transform
+from startorch.core import Full
+from startorch.tensor import Transform
 from startorch.transformer import Lut, Unary
 
 ###############################

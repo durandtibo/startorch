@@ -16,10 +16,9 @@ def test_union_generate() -> None:
     assert objects_are_equal(batch, {"a": torch.ones(2), "b": torch.full((2,), 2.0)})
 
 
-def test_union_generate_duplicated_key() -> None:
-    generator = Union([Fields({"a": 1.0}), Fields({"a": 2.0})])
+def test_union_duplicated_key() -> None:
     with pytest.raises(KeyError, match=r"Duplicated keys: \['a'\]"):
-        generator.generate((2,))
+        Union([Fields({"a": 1.0}), Fields({"a": 2.0})])
 
 
 def test_union_no_generator() -> None:

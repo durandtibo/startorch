@@ -15,8 +15,8 @@ from coola.factory import OBJECT_TARGET
 
 import startorch
 from startorch import example, mechanism, sequence, tensor, transformer
-from startorch.base import (
-    Configurable,
+from startorch.core import Component, Full, Generator
+from startorch.core.component import (
     _decode_arguments,
     _decode_tensors,
     _encode_tensor_data,
@@ -26,7 +26,7 @@ from startorch.base import (
     _scalar_to_config,
     _to_config_value,
 )
-from startorch.tensor import TensorGenerator, Uniform
+from startorch.tensor import Uniform
 from startorch.transformer import example as example_transformer
 
 if TYPE_CHECKING:
@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 CALLS: list[str] = []
 
 
-class Point(Configurable):
+class Point(Component):
     def __init__(self, x: Any, y: float = 0.0) -> None:
         self._x = x
         self._y = y
@@ -50,7 +50,7 @@ class Point3(Point):
 
 
 class Outer:
-    class Inner(Configurable):
+    class Inner(Component):
         pass
 
 
@@ -62,17 +62,17 @@ def record_call():  # noqa: ANN201
     CALLS.append("record_call")
 
 
-class NoArgument(Configurable):
+class NoArgument(Component):
     pass
 
 
-class Variadic(Configurable):
+class Variadic(Component):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         pass
 
 
 ##################################
-#     Tests for Configurable     #
+#     Tests for Component     #
 ##################################
 
 
@@ -171,7 +171,7 @@ def test_configurable_resolve_wrong_type(value: Any) -> None:
 ###############################
 
 
-class Holder(Configurable):
+class Holder(Component):
     def __init__(self, value: Any) -> None:
         self._value = value
 
@@ -185,7 +185,7 @@ def test_configurable_to_config() -> None:
 
 def test_configurable_to_config_resolve() -> None:
     config = Uniform(low=1.0, high=3.0).to_config()
-    assert repr(TensorGenerator.resolve(config)) == repr(Uniform(low=1.0, high=3.0))
+    assert repr(Generator.resolve_tensor(config)) == repr(Uniform(low=1.0, high=3.0))
 
 
 def test_configurable_resolve_tensor_in_config() -> None:
@@ -214,7 +214,7 @@ def test_find_target_module() -> None:
 
 
 def test_find_target_local_class() -> None:
-    class Local(Configurable):
+    class Local(Component):
         pass
 
     with pytest.raises(ValueError, match=r"cannot be imported"):
@@ -279,7 +279,7 @@ def test_decode_tensors_nested() -> None:
 
 
 def test_decode_tensors_keeps_other_configurations() -> None:
-    value = {"_target_": "startorch.tensor.Full", "value": _to_config_value(torch.ones(2))}
+    value = {"_target_": "startorch.core.Full", "value": _to_config_value(torch.ones(2))}
     assert _decode_tensors(value) is value
 
 
@@ -322,12 +322,12 @@ def test_format_value_dict() -> None:
 ##############################################
 
 
-def _find_classes() -> list[type[Configurable]]:
-    r"""Find the concrete ``Configurable`` classes of ``startorch``."""
+def _find_classes() -> list[type[Component]]:
+    r"""Find the concrete ``Component`` classes of ``startorch``."""
     for module in pkgutil.walk_packages(startorch.__path__, "startorch."):
         importlib.import_module(module.name)
     classes = set()
-    stack = [Configurable]
+    stack = [Component]
     while stack:
         for child in stack.pop().__subclasses__():
             stack.append(child)
@@ -336,14 +336,13 @@ def _find_classes() -> list[type[Configurable]]:
     return sorted(classes, key=lambda cls: f"{cls.__module__}.{cls.__qualname__}")
 
 
-def _make_child(annotation: str) -> Configurable:
+def _make_child(annotation: str) -> Component:
     r"""Make a minimal object of the first base class of an
     annotation."""
     factories = {
         "Mechanism": partial(mechanism.Linear, 2, 2),
-        "TensorGenerator": tensor.Uniform,
-        "ExampleGenerator": example.SwissRoll,
-        "ExampleTransformer": partial(example_transformer.Remove, ["a"]),
+        "Generator": tensor.Uniform,
+        "Transformer": partial(example_transformer.Remove, ["a"]),
         "TensorTransformer": transformer.Round,
     }
     name = next(part.strip() for part in annotation.split("|") if part.strip() in factories)
@@ -395,6 +394,15 @@ def _make_children(annotation: str) -> Any:
 # The arguments that cannot be guessed from the annotations.
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "AdditiveNoise": {"generator": 1.0},
+    "example.choice.Choice": {"generators": [example.SwissRoll()]},
+    "example.merge.Merge": {"generators": [example.Fields({"time": tensor.Uniform()})]},
+    "example.periodic.Periodic": {"generator": example.SwissRoll(), "period": 2},
+    "example.transform.Transform": {
+        "generator": example.SwissRoll(),
+        "transformer": example_transformer.Remove(["target"]),
+    },
+    "Union": {"generators": [example.SwissRoll()]},
+    "VariableLength": {"generator": example.SwissRoll(), "seq_len": 2},
     "BlockMissing": {"num_blocks": 1, "length": 2},
     "Cat": {"generators": [tensor.Uniform(), tensor.Uniform()], "changepoints": [1]},
     "Clamp": {"min_value": 0.0},
@@ -417,7 +425,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
 }
 
 
-def _make_arguments(cls: type[Configurable]) -> dict[str, Any]:
+def _make_arguments(cls: type[Component]) -> dict[str, Any]:
     r"""Make the required constructor arguments of a class."""
     parameters = list(inspect.signature(cls.__init__).parameters.values())[1:]
     kwargs = {
@@ -431,13 +439,13 @@ def _make_arguments(cls: type[Configurable]) -> dict[str, Any]:
     return kwargs
 
 
-def _make_object(cls: type[Configurable]) -> Configurable:
+def _make_object(cls: type[Component]) -> Component:
     r"""Make an object with the required constructor arguments."""
     return cls(**_make_arguments(cls))
 
 
 @pytest.mark.parametrize("cls", _find_classes(), ids=lambda cls: cls.__name__)
-def test_repr_mentions_every_argument(cls: type[Configurable]) -> None:
+def test_repr_mentions_every_argument(cls: type[Component]) -> None:
     text = repr(_make_object(cls))
     names = [
         parameter.name
@@ -448,7 +456,7 @@ def test_repr_mentions_every_argument(cls: type[Configurable]) -> None:
 
 
 @pytest.mark.parametrize("cls", _find_classes(), ids=lambda cls: cls.__name__)
-def test_build_under_meta_default_device(cls: type[Configurable]) -> None:
+def test_build_under_meta_default_device(cls: type[Component]) -> None:
     kwargs = _make_arguments(cls)
     expected = repr(cls(**kwargs))
     with torch.device("meta"):
@@ -477,7 +485,7 @@ def test_build_under_meta_default_device(cls: type[Configurable]) -> None:
     ],
 )
 def test_build_from_data_under_meta_default_device(
-    factory: Callable[[], Configurable],
+    factory: Callable[[], Component],
 ) -> None:
     expected = repr(factory())
     with torch.device("meta"):
@@ -490,12 +498,12 @@ def test_build_from_data_under_meta_default_device(
     [
         tensor.Vanilla(torch.tensor([math.nan, math.inf, -math.inf, 1.0])),
         tensor.Normal(min_value=-math.inf, max_value=math.inf),
-        tensor.Full(math.nan),
+        Full(math.nan),
         transformer.Clamp(min_value=-math.inf),
     ],
     ids=lambda obj: type(obj).__name__,
 )
-def test_to_config_non_finite_values_standard_json(obj: Configurable) -> None:
+def test_to_config_non_finite_values_standard_json(obj: Component) -> None:
     config = json.loads(json.dumps(obj.to_config(), allow_nan=False))
     assert repr(type(obj).resolve(config)) == repr(obj)
 

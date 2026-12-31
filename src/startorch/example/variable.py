@@ -6,9 +6,9 @@ __all__ = ["VariableLength"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.generator import Generator, generate_batch
 from startorch.core.rng import split
-from startorch.example.base import ExampleGenerator
-from startorch.tensor.base import TensorGenerator, resolve_int, sample_int
+from startorch.tensor.base import resolve_int, sample_int
 
 if TYPE_CHECKING:
     import torch
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class VariableLength(ExampleGenerator):
+class VariableLength(Generator):
     r"""Implement an example generator that draws the sequence length of a
     time series at each call.
 
@@ -43,12 +43,11 @@ class VariableLength(ExampleGenerator):
     ```
     """
 
-    def __init__(
-        self, generator: ExampleGenerator | dict, seq_len: TensorGenerator | dict | int
-    ) -> None:
+    def __init__(self, generator: Generator | dict, seq_len: Generator | dict | int) -> None:
         super().__init__()
-        self._generator = ExampleGenerator.resolve(generator)
+        self._generator = Generator.resolve_batch(generator)
         self._seq_len = resolve_int(seq_len, "seq_len", low=0)
+        self.keys = self._generator.keys or ()
 
     def _generate(
         self,
@@ -58,4 +57,4 @@ class VariableLength(ExampleGenerator):
     ) -> dict[str, torch.Tensor]:
         streams = split(rng, ["seq_len", "generator"])
         seq_len = sample_int(self._seq_len, streams["seq_len"], name="seq_len", low=0)
-        return self._generator.generate((*size, seq_len), rng=streams["generator"])
+        return generate_batch(self._generator, (*size, seq_len), rng=streams["generator"])

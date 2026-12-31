@@ -2,13 +2,16 @@ r"""Contain the tensor generator of the Exponential distribution."""
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 __all__ = ["Exponential"]
 
 
 from startorch.random import exponential
-from startorch.tensor.base import BoundedGenerator, TensorGenerator, resolve_parameter
+from startorch.tensor.base import BoundedGenerator, resolve_parameter
+
+if TYPE_CHECKING:
+    from startorch.core.generator import Generator
 
 
 class Exponential(BoundedGenerator):
@@ -44,10 +47,10 @@ class Exponential(BoundedGenerator):
 
     def __init__(
         self,
-        rate: TensorGenerator | dict | float = 1.0,
+        rate: Generator | dict | float = 1.0,
         *,
-        min_value: TensorGenerator | dict | float | None = None,
-        max_value: TensorGenerator | dict | float | None = None,
+        min_value: Generator | dict | float | None = None,
+        max_value: Generator | dict | float | None = None,
     ) -> None:
         self._rate = resolve_parameter(rate, "rate", positive=True)
         super().__init__(

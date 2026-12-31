@@ -8,7 +8,7 @@ __all__ = ["Shaped"]
 
 from typing import TYPE_CHECKING
 
-from startorch.tensor.base import TensorGenerator
+from startorch.core.generator import Generator, generate_tensor
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from startorch.utils.typing import Size
 
 
-class Shaped(TensorGenerator):
+class Shaped(Generator):
     r"""Implement a tensor generator that appends a feature shape to the
     size requested.
 
@@ -45,15 +45,15 @@ class Shaped(TensorGenerator):
 
     def __init__(
         self,
-        generator: TensorGenerator | dict | float,
+        generator: Generator | dict | float,
         feature_size: Size | int,
     ) -> None:
         super().__init__()
-        self._generator = TensorGenerator.resolve(generator)
+        self._generator = Generator.resolve_tensor(generator)
         self._feature_size = validate_size(
             (feature_size,) if isinstance(feature_size, numbers.Integral) else feature_size,
             name="feature_size",
         )
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> torch.Tensor:
-        return self._generator.generate((*size, *self._feature_size), rng=rng)
+        return generate_tensor(self._generator, (*size, *self._feature_size), rng=rng)

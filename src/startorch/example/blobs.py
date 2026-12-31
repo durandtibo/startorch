@@ -71,6 +71,8 @@ class BlobsClassification(FlatExampleGenerator):
     ```
     """
 
+    keys = (ct.TARGET, ct.FEATURE)
+
     def __init__(
         self,
         centers: torch.Tensor | Sequence,

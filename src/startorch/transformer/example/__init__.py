@@ -9,7 +9,6 @@ __all__ = [
     "BlockMissing",
     "Combine",
     "Drift",
-    "ExampleTransformer",
     "LabelNoise",
     "MissingValues",
     "Outliers",
@@ -20,7 +19,6 @@ __all__ = [
 ]
 
 from startorch.transformer.example.apply import Apply
-from startorch.transformer.example.base import ExampleTransformer
 from startorch.transformer.example.combine import COMBINE_OPS, Combine
 from startorch.transformer.example.corruption import (
     BlockMissing,

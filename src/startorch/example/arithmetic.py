@@ -5,14 +5,14 @@ from __future__ import annotations
 
 __all__ = ["Arithmetic"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
 from coola.validation import validate_ge, validate_int
 
 from startorch import constants as ct
+from startorch.core.generator import Generator
 from startorch.core.rng import split
-from startorch.example.base import ExampleGenerator
 from startorch.utils.device import get_device
 from startorch.utils.mask import make_mask
 
@@ -25,7 +25,7 @@ _PLUS = 11
 _EQUALS = 12
 
 
-class Arithmetic(ExampleGenerator):
+class Arithmetic(Generator):
     r"""Implement the example generator of the addition of two numbers
     written as digits.
 
@@ -67,7 +67,8 @@ class Arithmetic(ExampleGenerator):
     ```
     """
 
-    _min_ndim: ClassVar[int] = 2
+    min_ndim = 2
+    max_ndim = 2
 
     def __init__(self, *, min_digits: int | None = None) -> None:
         super().__init__()
@@ -76,11 +77,10 @@ class Arithmetic(ExampleGenerator):
             validate_ge(min_digits, 1, name="min_digits")
             min_digits = int(min_digits)
         self._min_digits = min_digits
+        mask = () if self._min_digits is None else (ct.MASK,)
+        self.keys = (ct.INPUT, ct.TARGET, *mask)
 
     def _generate(self, size: Size, *, rng: torch.Generator | None) -> dict[str, torch.Tensor]:
-        if len(size) != 2:
-            msg = f"`size` has to be (batch_size, seq_len) (received {tuple(size)})"
-            raise ValueError(msg)
         batch_size, seq_len = size
         max_digits = (seq_len - 3) // 3
         min_digits = max_digits if self._min_digits is None else self._min_digits

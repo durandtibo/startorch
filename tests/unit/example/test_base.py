@@ -5,61 +5,11 @@ from unittest.mock import patch
 import pytest
 import torch
 from coola.equality import objects_are_equal
-from coola.factory.config import OBJECT_TARGET
 from coola.random import make_torch_generator
 from typing_extensions import override
 
-from startorch.example import ExampleGenerator, FlatExampleGenerator, SwissRoll
+from startorch.example import FlatExampleGenerator
 from startorch.example.base import NoisyRegression
-
-######################################
-#     Tests for ExampleGenerator     #
-######################################
-
-
-def test_example_generator_resolve_dict() -> None:
-    generator = ExampleGenerator.resolve({OBJECT_TARGET: "startorch.example.SwissRoll"})
-    assert isinstance(generator, SwissRoll)
-
-
-class Echo(ExampleGenerator):
-    _min_ndim = 1
-
-    @override
-    def _generate(
-        self,
-        size: tuple[int, ...],
-        *,
-        rng: torch.Generator | None,
-    ) -> dict[str, torch.Tensor]:
-        return {"a": torch.zeros(size)}
-
-
-def test_example_generator_generate() -> None:
-    assert objects_are_equal(Echo().generate([2, 3]), {"a": torch.zeros(2, 3)})
-
-
-def test_example_generator_generate_passes_checked_size_and_rng() -> None:
-    rng = make_torch_generator(1)
-    with patch.object(Echo, "_generate", return_value={}) as generate:
-        Echo().generate([2, 3], rng=rng)
-    generate.assert_called_once_with((2, 3), rng=rng)
-
-
-def test_example_generator_generate_negative_size() -> None:
-    with pytest.raises(ValueError, match=r"non-negative"):
-        Echo().generate((2, -1))
-
-
-def test_example_generator_generate_not_enough_dimensions() -> None:
-    with pytest.raises(ValueError, match=r"at least 1 dimension"):
-        Echo().generate(())
-
-
-def test_example_generator_abstract() -> None:
-    with pytest.raises(TypeError, match=r"abstract"):
-        ExampleGenerator()
-
 
 ##########################################
 #     Tests for FlatExampleGenerator     #
@@ -67,6 +17,8 @@ def test_example_generator_abstract() -> None:
 
 
 class Count(FlatExampleGenerator):
+    keys = ("a", "b")
+
     @override
     def _generate_flat(
         self,
@@ -91,7 +43,8 @@ def test_flat_example_generator_generate_empty(size: tuple[int, ...]) -> None:
 
 def test_flat_example_generator_passes_rng() -> None:
     rng = make_torch_generator(1)
-    with patch.object(Count, "_generate_flat", return_value={}) as generate:
+    data = {"a": torch.zeros(6), "b": torch.zeros(6)}
+    with patch.object(Count, "_generate_flat", return_value=data) as generate:
         Count().generate((2, 3), rng=rng)
     generate.assert_called_once_with(6, rng=rng)
 

@@ -6,13 +6,14 @@ import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
+from startorch.core import Full
 from startorch.sequence import Markov
 from startorch.sequence.markov import (
     _make_cdf,
     _make_markov_chain,
     _validate_transition,
 )
-from startorch.tensor import Eye, Full, Permutation, Shaped
+from startorch.tensor import Eye, Permutation, Shaped
 
 ############################
 #     Tests for Markov     #
@@ -180,7 +181,7 @@ def test_validate_transition_incorrect_values() -> None:
     [{"transition": np.ones((2, 2))}, {"transition": torch.ones(2, 2), "init": np.ones(2)}],
 )
 def test_markov_numpy_array_is_not_supported(kwargs: dict) -> None:
-    with pytest.raises(TypeError, match=r"is not a TensorGenerator instance"):
+    with pytest.raises(TypeError, match=r"is not a Generator instance"):
         Markov(**kwargs)
 
 

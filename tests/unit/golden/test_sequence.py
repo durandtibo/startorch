@@ -13,9 +13,10 @@ import torch
 from coola.random import make_torch_generator
 
 from startorch import sequence as s, tensor as t
+from startorch.core import Generator
 
 if TYPE_CHECKING:
-    from startorch.tensor import TensorGenerator
+    from startorch.core import Generator
 
 
 @pytest.mark.parametrize(
@@ -59,6 +60,6 @@ if TYPE_CHECKING:
     ],
     ids=lambda value: type(value).__name__ if not isinstance(value, list) else "",
 )
-def test_golden_values(generator: TensorGenerator, expected: list) -> None:
+def test_golden_values(generator: Generator, expected: list) -> None:
     values = generator.generate((2, 4), rng=make_torch_generator(42))
     assert torch.allclose(values.double(), torch.tensor(expected, dtype=torch.float64))
