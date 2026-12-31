@@ -25,7 +25,8 @@
         <img  alt="Doc style: google" src="https://img.shields.io/badge/%20style-google-3666d6.svg">
     </a>
     <a href="https://github.com/astral-sh/ruff">
-        <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json" alt="Ruff" style="max-width:100%;">
+        <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json"
+          alt="Ruff" style="max-width:100%;">
     </a>
     <a href="https://github.com/guilatrova/tryceratops">
         <img  alt="Doc style: google" src="https://img.shields.io/badge/try%2Fexcept%20style-tryceratops%20%F0%9F%A6%96%E2%9C%A8-black">
@@ -63,24 +64,11 @@ The user is responsible to define the recipe to generate the data.
 Below show some generated sequences by `startorch` where the values are sampled from different
 distribution.
 
-<table align="center">
-  <tr>
-    <td><img src="https://durandtibo.github.io/startorch/assets/figures/uniform.png" width="300" align="center"></td>
-    <td><img src="https://durandtibo.github.io/startorch/assets/figures/log-uniform.png" width="300" align="center"></td>
-  </tr>
-  <tr>
-    <td align="center">uniform</td>
-    <td align="center">log-uniform</td>
-  </tr>
-  <tr>
-    <td><img src="https://durandtibo.github.io/startorch/assets/figures/sinewave.png" width="300" align="center"></td>
-    <td><img src="https://durandtibo.github.io/startorch/assets/figures/wiener.png" width="300" align="center"></td>
-  </tr>
-  <tr>
-    <td align="center">sine wave</td>
-    <td align="center">Wiener process</td>
-  </tr>
-</table>
+|                                     uniform                                      |                                      log-uniform                                      |
+| :------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------: |
+|  ![uniform](https://durandtibo.github.io/startorch/assets/figures/uniform.png)   | ![log-uniform](https://durandtibo.github.io/startorch/assets/figures/log-uniform.png) |
+|                                    sine wave                                     |                                    Wiener process                                     |
+| ![sine wave](https://durandtibo.github.io/startorch/assets/figures/sinewave.png) |  ![Wiener process](https://durandtibo.github.io/startorch/assets/figures/wiener.png)  |
 
 ## Motivation
 
@@ -98,7 +86,10 @@ generator = Normal(mean=0.0, std=1.0)
 batch = generator.generate((4, 128, 1))  # (batch_size, seq_len, features)
 ```
 
-<div align="center"><img src="https://durandtibo.github.io/startorch/assets/figures/normal.png" width="640" align="center"></div>
+<p align="center">
+  <img src="https://durandtibo.github.io/startorch/assets/figures/normal.png"
+    width="640" align="center" alt="normal">
+</p>
 
 Generators can be combined to build more complex generators.
 The example below sums three sine waves.
@@ -122,7 +113,10 @@ generator = Add([sine_wave(), sine_wave(), sine_wave()])
 batch = generator.generate((4, 128, 1))
 ```
 
-<div align="center"><img src="https://durandtibo.github.io/startorch/assets/figures/add3sinewaves.png" width="640" align="center"></div>
+<p align="center">
+  <img src="https://durandtibo.github.io/startorch/assets/figures/add3sinewaves.png"
+    width="640" align="center" alt="add3sinewaves">
+</p>
 
 ## API stability
 

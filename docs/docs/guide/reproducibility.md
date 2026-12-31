@@ -32,44 +32,44 @@ True
 
 ## Order of the draws
 
-| Generator              | Order                                                         |
-| ---------------------- | ------------------------------------------------------------- |
-| `Normal`, ...          | the parameters in the order of the signature, then the values |
-| `Dirichlet`            | the concentrations, then the values                           |
-| `LowRank`              | the factor, the mean, the latent values, the noise            |
-| `Classification`       | the classes, the informative features, the useless features |
-| `Copy`                 | the symbols, then the lengths                                 |
-| `Survival`             | the features, the event times, the censoring times            |
-| `PoissonProcess`       | the times between the events                                  |
-| `Parentheses`          | the lengths, the arrangements, the types                      |
-| `Garch`                | the noise                                                     |
+| Generator                    | Order                                                         |
+| ---------------------------- | ------------------------------------------------------------- |
+| `Normal`, ...                | the parameters in the order of the signature, then the values |
+| `Dirichlet`                  | the concentrations, then the values                           |
+| `LowRank`                    | the factor, the mean, the latent values, the noise            |
+| `Classification`             | the classes, the informative features, the useless features   |
+| `Copy`                       | the symbols, then the lengths                                 |
+| `Survival`                   | the features, the event times, the censoring times            |
+| `PoissonProcess`             | the times between the events                                  |
+| `Parentheses`                | the lengths, the arrangements, the types                      |
+| `Garch`                      | the noise                                                     |
 | `CheckerboardClassification` | the features, then the noise                                  |
-| `OrnsteinUhlenbeck`    | the noise                                                     |
-| `SCurve`               | the positions, then the noise                                 |
-| `ColoredNoise`         | the white noise                                               |
-| `Adding`               | the values, then the marked steps                             |
-| `MultiLabel`           | the features, then the labels                                 |
-| `LogisticMap`          | the initial values                                            |
-| `Arithmetic`           | the digits, then the lengths                                  |
-| `HawkesProcess`        | the uniform values of each event                              |
-| `Ranking`              | the features, then the noise of the scores                    |
-| `Lorenz`               | the initial states                                            |
-| `NGram`                | the initial context, then the tokens                          |
-| `Interactions`         | the users, the items, the noise                               |
-| `VectorAutoRegressive` | the noise                                                     |
-| `KeyValueRecall`       | the keys, the values, the query                               |
-| `Anomaly`              | the labels, the normal data, the anomalies                    |
-| `ChangePoints`         | the changes, the levels, the noise                            |
-| `DAG`                  | the nodes in topological order: the mechanism, then the noise |
-| `MultivariateNormal`   | the mean, the covariance, the values                          |
-| `Add`, `Sub`, ...      | the operands from left to right                               |
-| `AutoRegressive`       | the order, the values, the noise, the coefficients            |
-| `Arma`                 | the noise                                                     |
-| `Cat`                  | the change points, then the segments from left to right       |
-| `Periodic`             | the period, then the values of one period                     |
-| `Choice`               | the index of each row, then the generators from left to right |
-| `BlobsClassification`  | the cluster of each example, then the noise                   |
-| `SwissRoll(hole=True)` | the corner of each example, the position, the noise           |
+| `OrnsteinUhlenbeck`          | the noise                                                     |
+| `SCurve`                     | the positions, then the noise                                 |
+| `ColoredNoise`               | the white noise                                               |
+| `Adding`                     | the values, then the marked steps                             |
+| `MultiLabel`                 | the features, then the labels                                 |
+| `LogisticMap`                | the initial values                                            |
+| `Arithmetic`                 | the digits, then the lengths                                  |
+| `HawkesProcess`              | the uniform values of each event                              |
+| `Ranking`                    | the features, then the noise of the scores                    |
+| `Lorenz`                     | the initial states                                            |
+| `NGram`                      | the initial context, then the tokens                          |
+| `Interactions`               | the users, the items, the noise                               |
+| `VectorAutoRegressive`       | the noise                                                     |
+| `KeyValueRecall`             | the keys, the values, the query                               |
+| `Anomaly`                    | the labels, the normal data, the anomalies                    |
+| `ChangePoints`               | the changes, the levels, the noise                            |
+| `DAG`                        | the nodes in topological order: the mechanism, then the noise |
+| `MultivariateNormal`         | the mean, the covariance, the values                          |
+| `Add`, `Sub`, ...            | the operands from left to right                               |
+| `AutoRegressive`             | the order, the values, the noise, the coefficients            |
+| `Arma`                       | the noise                                                     |
+| `Cat`                        | the change points, then the segments from left to right       |
+| `Periodic`                   | the period, then the values of one period                     |
+| `Choice`                     | the index of each row, then the generators from left to right |
+| `BlobsClassification`        | the cluster of each example, then the noise                   |
+| `SwissRoll(hole=True)`       | the corner of each example, the position, the noise           |
 
 ## Recipe: a reproducible dataset
 
@@ -83,7 +83,6 @@ True
 True
 
 ```
-
 
 ## Examples by index
 

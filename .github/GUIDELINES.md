@@ -40,8 +40,8 @@ The trigger of a reusable workflow is `workflow_call`: it runs when another work
 | `ci-build.yaml`                      | called by `ci.yaml`                         | Build the package, check that it installs, and run the tests from the source distribution.      |
 | `ci-cyclic-imports.yaml`             | called by `ci.yaml`, manual                 | Check that there is no circular import (`inv imports.check-cycles`).                            |
 | `ci-doctest.yaml`                    | called by `ci.yaml`, manual                 | Run the doctests (`inv test.doctest`) and check that the documentation builds.                  |
-| `ci-format.yaml`                     | called by `ci.yaml`, manual                 | Check the formatting and the linting of the Python and shell files.                             |
-| `ci-notebooks.yaml`                  | called by `ci.yaml` (nightly), manual       | Execute the notebooks with `nbmake`.                                                            |
+| `ci-format.yaml`                     | called by `ci.yaml`, manual                 | Check the formatting and the linting of the Python, YAML, TOML, shell and Markdown files.       |
+| `ci-notebooks.yaml`                  | called by `ci.yaml` (nightly), manual       | Execute the notebooks (`inv test.notebooks`).                                                   |
 | `ci-pre-commit.yaml`                 | called by `ci.yaml`, manual                 | Run all the pre-commit hooks.                                                                   |
 | `ci-test.yaml`                       | called by `ci.yaml`                         | Unit and integration tests, with all the dependencies and with the required ones only.          |
 | `ci-test-deps.yaml`                  | called by `ci.yaml`                         | One job per optional dependency, to test it with its supported versions.                        |

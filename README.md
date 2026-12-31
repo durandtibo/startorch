@@ -46,24 +46,11 @@ the randomness.
 Below show some generated sequences by `startorch` where the values are sampled from different
 distribution.
 
-<table align="center">
-  <tr>
-    <td><img src="https://durandtibo.github.io/startorch/assets/figures/uniform.png" width="400" align="center"></td>
-    <td><img src="https://durandtibo.github.io/startorch/assets/figures/log-uniform.png" width="400" align="center"></td>
-  </tr>
-  <tr>
-    <td align="center">uniform</td>
-    <td align="center">log-uniform</td>
-  </tr>
-  <tr>
-    <td><img src="https://durandtibo.github.io/startorch/assets/figures/sinewave.png" width="400" align="center"></td>
-    <td><img src="https://durandtibo.github.io/startorch/assets/figures/wiener.png" width="400" align="center"></td>
-  </tr>
-  <tr>
-    <td align="center">sine wave</td>
-    <td align="center">Wiener process</td>
-  </tr>
-</table>
+|                                     uniform                                      |                                      log-uniform                                      |
+| :------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------: |
+|  ![uniform](https://durandtibo.github.io/startorch/assets/figures/uniform.png)   | ![log-uniform](https://durandtibo.github.io/startorch/assets/figures/log-uniform.png) |
+|                                    sine wave                                     |                                    Wiener process                                     |
+| ![sine wave](https://durandtibo.github.io/startorch/assets/figures/sinewave.png) |  ![Wiener process](https://durandtibo.github.io/startorch/assets/figures/wiener.png)  |
 
 - [Documentation](https://durandtibo.github.io/startorch/)
 - [Installation](https://durandtibo.github.io/startorch/get_started/)
