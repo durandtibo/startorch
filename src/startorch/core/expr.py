@@ -249,6 +249,20 @@ class Expr(Component, ABC):
                 ``context.device``.
         """
 
+    def input_context(self, context: Context) -> Context:
+        r"""Get the context in which the inputs are computed.
+
+        A child class overrides this method if its inputs have another
+        length than its values.
+
+        Args:
+            context: The context of the call.
+
+        Returns:
+            The context of the inputs, the one of the call by default.
+        """
+        return context
+
     def prepare(
         self, variables: Mapping[str, Var], *, context: Context, stream: Stream
     ) -> Callable[[Mapping[str, torch.Tensor]], torch.Tensor]:
@@ -725,9 +739,10 @@ def evaluate(
     if expr.stream_key is not None:
         stream = context.stream.child("outputs").child(expr.stream_key)
     values, inputs = {}, {}
+    child_context = expr.input_context(context)
     for name, child in expr.inputs.items():
         values[name], inputs[name] = evaluate(
-            child, env, variables, context=context, stream=stream.child(name)
+            child, env, variables, context=child_context, stream=stream.child(name)
         )
     if var.time:
         value = expr.compute_over_time(values, inputs, context=context, stream=stream)

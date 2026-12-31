@@ -449,3 +449,8 @@ def test_compile_tree_draws_new_values_in_a_loop() -> None:
         stream=Stream(1),
     )
     assert not torch.equal(function({}), function({}))
+
+
+def test_expr_input_context_is_the_context() -> None:
+    context = make_context(2, length=3, rng=1, device="cpu")
+    assert Constant(torch.tensor(1.0)).input_context(context) is context

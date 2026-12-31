@@ -340,6 +340,12 @@ against 7.5 ms for `sequence.OrnsteinUhlenbeck`, GARCH 26 ms against 11 ms for `
 "no slowdown" constraint is **not met** for recurrences; step 7 has to decide whether this is
 acceptable or whether the step has to be compiled.
 
+Measured after the port (step 7), for `(64, 1000)`, new against old: AR(2) 24 / 12 ms, ARMA(2, 1)
+44 / 14 ms, GARCH 27 / 11 ms, logistic 12 / 7 ms, Ornstein-Uhlenbeck 17 / 7 ms, Hawkes 52 / 24 ms,
+Markov 6.5 / 6.4 ms, Poisson, Wiener and coloured noise unchanged. The recurrences over `Scan` are
+kept: they are 2 to 3 times slower and much simpler to read. `Markov` has its own loop, because
+over `Scan` it was 11 times slower. Compiling the step stays an option before `sequence` is removed.
+
 The prototype does not prototype the schema, `log_prob`, configurations, a law sampled by rejection,
 MPS or CUDA. The expression tree adds overhead in each step, so step 6 has a benchmark gate.
 
@@ -356,7 +362,7 @@ which are removed once nothing uses them, so `main` works after each step.
 | 4    | `feat/port-ops`              | Ops as expressions, operators, event shapes in `infer`.                      | F5     | #1174 |
 | 5    | `feat/add-lengths`           | `length`, `min_length`, the mask rule.                                       | F6     | #1176 |
 | 6    | `feat/add-scan`              | `Scan`, `prev`, `lags`; benchmark against the current processes.             | F4     | #1177 |
-| 7    | `refactor/port-processes`    | `temporal` over `Scan`, `Periodic`, `Segments`, `Interleave`.                | F4     |       |
+| 7    | `refactor/port-processes`    | `temporal` over `Scan`, `Periodic`, `Segments`, `Interleave`.                | F4     | #1178 |
 | 8    | `refactor/port-datasets`     | `datasets` as models; then remove `tensor`, `random`, `sequence`, `compose`. | F5, F8 |       |
 | 9    | `feat/add-model-queries`     | `do`, `update`, `keep`, `log_prob`.                                          | F7     |       |
 | 10   | `feat/add-streaming-data`    | Splits, `IterableDataset`, device.                                           | F9     |       |
