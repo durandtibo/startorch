@@ -68,13 +68,15 @@ def test_blobs_classification_generate_different_random_seeds(centers: torch.Ten
 @pytest.mark.parametrize("num_clusters", SIZES)
 @pytest.mark.parametrize("feature_size", SIZES)
 def test_make_uniform_blobs(num_clusters: int, feature_size: int) -> None:
-    generator = make_uniform_blobs(num_clusters=num_clusters, feature_size=feature_size)
+    generator = make_uniform_blobs(
+        num_clusters=num_clusters, feature_size=feature_size, random_seed=1
+    )
     assert generator._centers.shape == (num_clusters, feature_size)
     assert generator._cluster_std.equal(torch.ones(num_clusters, feature_size))
 
 
 def test_make_uniform_blobs_default() -> None:
-    generator = make_uniform_blobs()
+    generator = make_uniform_blobs(random_seed=1)
     assert generator._centers.shape == (3, 2)
     assert generator._cluster_std.equal(torch.ones(3, 2))
 
@@ -260,7 +262,7 @@ def test_blobs_classification_cluster_std_bool() -> None:
 )
 def test_make_uniform_blobs_incorrect_size(kwargs: dict, message: str) -> None:
     with pytest.raises(ValueError, match=message):
-        make_uniform_blobs(**kwargs)
+        make_uniform_blobs(**kwargs, random_seed=1)
 
 
 @pytest.mark.parametrize(

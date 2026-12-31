@@ -12,12 +12,12 @@ from startorch.example.tabular import MultiLabel
 
 
 def test_multi_label_repr() -> None:
-    assert str(MultiLabel()).startswith("MultiLabel(")
+    assert str(MultiLabel(seed=1)).startswith("MultiLabel(")
 
 
 @pytest.mark.parametrize("size", [(8,), (2, 3), (0,)])
 def test_multi_label_generate_shape(size: tuple[int, ...]) -> None:
-    batch = MultiLabel(num_labels=4, feature_size=3).generate(size)
+    batch = MultiLabel(num_labels=4, feature_size=3, seed=1).generate(size)
     assert {key: value.shape for key, value in batch.items()} == {
         "target": (*size, 4),
         "feature": (*size, 3),
@@ -25,7 +25,7 @@ def test_multi_label_generate_shape(size: tuple[int, ...]) -> None:
 
 
 def test_multi_label_generate_values() -> None:
-    batch = MultiLabel().generate((100,), rng=make_torch_generator(1))
+    batch = MultiLabel(seed=1).generate((100,), rng=make_torch_generator(1))
     assert batch["target"].unique().tolist() == [0, 1]
 
 
@@ -47,10 +47,10 @@ def test_multi_label_generate_different_seeds() -> None:
 )
 def test_multi_label_incorrect_value(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
-        MultiLabel(**{name: value})
+        MultiLabel(**{"seed": 1, name: value})
 
 
 @pytest.mark.parametrize("name", ["num_labels", "seed"])
 def test_multi_label_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
-        MultiLabel(**{name: 1.5})
+        MultiLabel(**{"seed": 1, name: 1.5})

@@ -48,7 +48,7 @@ class MultiLabel(FlatExampleGenerator):
     ```pycon
 
     >>> from startorch.example.tabular import MultiLabel
-    >>> MultiLabel(num_labels=3, feature_size=4).generate((10,))
+    >>> MultiLabel(num_labels=3, feature_size=4, seed=1).generate((10,))
     {'target': tensor([[...]]), 'feature': tensor([[...]])}
 
     ```
@@ -62,7 +62,7 @@ class MultiLabel(FlatExampleGenerator):
         num_labels: int = 5,
         feature_size: int = 10,
         scale: float = 3.0,
-        seed: int = ct.DEFAULT_SEED,
+        seed: int,
     ) -> None:
         super().__init__()
         for name, value in (("num_labels", num_labels), ("feature_size", feature_size)):

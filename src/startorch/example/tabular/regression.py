@@ -49,21 +49,21 @@ class LinearRegression(FlatExampleGenerator):
     ```pycon
 
     >>> from startorch.example.tabular import make_uniform_linear_regression
-    >>> generator = make_uniform_linear_regression()
+    >>> generator = make_uniform_linear_regression(random_seed=1)
     >>> generator
     LinearRegression(
-      (weights): tensor([ 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 2.5129,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+      (weights): tensor([ 0.0000,  9.6133,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
                  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 19.7445,  0.0000,  0.0000,
-                 0.0000,  0.0000,  2.4273,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 55.9970,
+                 0.0000, 75.8677,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 23.3623,
+                 0.0000,  0.0000,  0.0000,  0.0000, 46.2251,  0.0000,  0.0000,  0.0000,
                  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 1.0994,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000, 63.9648, 22.3327,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000, 84.8212,  0.0000,  0.0000, 84.8734, 52.0514,  0.0000,
-                 1.9533,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000,  0.0000,  0.0000, 96.2753,  0.0000,  0.0000,  0.0000,
+                 0.0000, 67.8678,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 40.4532,  0.0000,  0.0000,
+                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 19.8202,  0.0000,
                  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
-                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000,
+                 0.0000,  0.0000,  0.0000,  0.0000,  0.0000,  0.0000, 63.4911,  0.0000,
                  0.0000,  0.0000,  0.0000,  0.0000])
       (bias): 0.0
       (noise_std): 0.0
@@ -115,7 +115,7 @@ def make_uniform_linear_regression(
     informative_feature_size: int | None = None,
     bias: float = 0.0,
     noise_std: float = 0.0,
-    random_seed: int = ct.DEFAULT_SEED,
+    random_seed: int,
 ) -> LinearRegression:
     r"""Create a linear regression generator with uniform weights.
 
@@ -143,7 +143,7 @@ def make_uniform_linear_regression(
     ```pycon
 
     >>> from startorch.example.tabular import make_uniform_linear_regression
-    >>> generator = make_uniform_linear_regression(feature_size=8)
+    >>> generator = make_uniform_linear_regression(feature_size=8, random_seed=1)
     >>> generator.generate((4,))
     {'target': tensor([...]), 'feature': tensor([[...]])}
 

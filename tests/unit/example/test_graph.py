@@ -181,6 +181,7 @@ def test_graph_configuration() -> None:
                 "parents": ["z"],
                 "op": {
                     "_target_": "startorch.op.Affine",
+                    "seed": 1,
                     "in_size": 3,
                     "out_size": 2,
                 },
@@ -191,7 +192,7 @@ def test_graph_configuration() -> None:
 
 
 def test_graph_intervention_replaces_one_node() -> None:
-    nodes = {"z": Shaped(Uniform(), 2), "y": Node(["z"], Affine(2, 1))}
+    nodes = {"z": Shaped(Uniform(), 2), "y": Node(["z"], Affine(2, 1, seed=1))}
     batch = Graph({**nodes, "z": Shaped(Full(0.0), 2)}).generate((3,))
     assert objects_are_equal(batch["z"], torch.zeros(3, 2))
 
@@ -243,7 +244,7 @@ def test_resolve_node_configuration() -> None:
 
 def test_resolve_node_incorrect_configuration() -> None:
     with pytest.raises(TypeError, match=r"A node has to be"):
-        _resolve_node({"_target_": "startorch.op.Affine", "in_size": 1, "out_size": 1})
+        _resolve_node({"_target_": "startorch.op.Affine", "seed": 1, "in_size": 1, "out_size": 1})
 
 
 def test_resolve_node_incorrect_type() -> None:

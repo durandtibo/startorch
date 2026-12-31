@@ -5,9 +5,11 @@ A corruption draws its random numbers on the device of ``rng`` (the
 device of the input if ``rng`` is ``None``) and returns values on the
 device of the input.
 
-If the data has a padding mask (the key ``mask``), the corruptions leave
-the padded steps of the values of shape ``(batch_size, seq_len, ...)``
-unchanged and never flag them.
+If the data has a padding mask (the key ``mask``), of shape
+``(batch_size, seq_len)``, the corruptions leave the padded steps of the
+values unchanged and never flag them. A value with 2 dimensions or more
+has to start with the shape of the mask, otherwise the corruption raises
+``ValueError``. A value with less than 2 dimensions has no time axis.
 """
 
 from __future__ import annotations
@@ -136,6 +138,9 @@ class _Corruption(Transformer, ABC):
 def _find_real_steps(data: dict[str, torch.Tensor], key: str) -> torch.Tensor | None:
     r"""Find the real steps of a value in padded sequences.
 
+    A value with less than 2 dimensions has no time axis, so it has no
+    padding.
+
     Args:
         data: The batch of examples.
         key: The key of the value.
@@ -143,11 +148,12 @@ def _find_real_steps(data: dict[str, torch.Tensor], key: str) -> torch.Tensor | 
     Returns:
         A boolean tensor of shape ``(batch_size, seq_len, 1, ...)`` with
             the number of dimensions of the value, or ``None`` if there
-            is no padding mask or the value does not start with its
-            shape.
+            is no padding mask or the value has no time axis.
 
     Raises:
         TypeError: if the padding mask is not boolean.
+        ValueError: if the padding mask does not have the shape
+            ``(batch_size, seq_len)`` of the value.
     """
     mask = data.get(ct.MASK)
     if mask is None or key == ct.MASK:
@@ -156,8 +162,15 @@ def _find_real_steps(data: dict[str, torch.Tensor], key: str) -> torch.Tensor | 
         msg = f"The padding mask {ct.MASK!r} has to be boolean (received {mask.dtype})"
         raise TypeError(msg)
     value = data[key]
-    if mask.ndim != 2 or value.shape[:2] != mask.shape:
+    if mask.ndim == 2 and value.ndim < 2:
         return None
+    if mask.ndim != 2 or value.shape[:2] != mask.shape:
+        msg = (
+            f"The padding mask {ct.MASK!r} has to have the shape (batch_size, seq_len) of the "
+            f"value of {key!r} (received {tuple(mask.shape)} for a value of shape "
+            f"{tuple(value.shape)})"
+        )
+        raise ValueError(msg)
     return mask.to(value.device).view(*mask.shape, *[1] * (value.ndim - 2))
 
 

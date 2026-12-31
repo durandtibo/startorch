@@ -49,7 +49,7 @@ class Node(Component):
 
     >>> from startorch.example import Node
     >>> from startorch.op import Affine
-    >>> node = Node(parents=["z"], op=Affine(in_size=4, out_size=2))
+    >>> node = Node(parents=["z"], op=Affine(in_size=4, out_size=2, seed=1))
     >>> node.parents
     ('z',)
 
@@ -103,7 +103,7 @@ class Node(Component):
         >>> import torch
         >>> from startorch.example import Node
         >>> from startorch.op import Affine
-        >>> node = Node(parents=["a", "b"], op=Affine(in_size=3, out_size=1))
+        >>> node = Node(parents=["a", "b"], op=Affine(in_size=3, out_size=1, seed=1))
         >>> node.compute({"a": torch.ones(4, 1), "b": torch.ones(4, 2)}).shape
         torch.Size([4, 1])
 

@@ -13,7 +13,7 @@ from startorch.example.tabular import Friedman1Regression
 
 
 def load(batch_size: int, num_workers: int) -> list:
-    dataset = BlockDataset(Friedman1Regression(), num_examples=20, block_size=8)
+    dataset = BlockDataset(Friedman1Regression(), num_examples=20, block_size=8, seed=1)
     loader = DataLoader(dataset, batch_size=batch_size, num_workers=num_workers)
     return [value for batch in loader for value in batch["feature"]]
 

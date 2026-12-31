@@ -52,7 +52,7 @@ class Survival(FlatExampleGenerator):
     ```pycon
 
     >>> from startorch.example.tabular import Survival
-    >>> batch = Survival(feature_size=3).generate((10,))
+    >>> batch = Survival(feature_size=3, seed=1).generate((10,))
     >>> batch
     {'feature': tensor([[...]]), 'time': tensor([...]), 'event': tensor([...])}
 
@@ -68,7 +68,7 @@ class Survival(FlatExampleGenerator):
         shape: float = 1.0,
         scale: float = 1.0,
         censoring_scale: float | None = 1.0,
-        seed: int = ct.DEFAULT_SEED,
+        seed: int,
     ) -> None:
         super().__init__()
         validate_int(feature_size, name="feature_size")

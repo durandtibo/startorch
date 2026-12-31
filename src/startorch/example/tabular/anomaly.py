@@ -55,7 +55,7 @@ class Anomaly(FlatExampleGenerator):
     ```pycon
 
     >>> from startorch.example.tabular import Anomaly
-    >>> Anomaly(feature_size=5).generate((10,))
+    >>> Anomaly(feature_size=5, seed=1).generate((10,))
     {'target': tensor([...]), 'feature': tensor([[...]])}
 
     ```
@@ -70,7 +70,7 @@ class Anomaly(FlatExampleGenerator):
         latent_size: int = 2,
         rate: float = 0.05,
         scale: float = 3.0,
-        seed: int = ct.DEFAULT_SEED,
+        seed: int,
     ) -> None:
         super().__init__()
         for name, value in (("feature_size", feature_size), ("latent_size", latent_size)):

@@ -13,12 +13,12 @@ from startorch.example.tabular import Ranking
 
 
 def test_ranking_repr() -> None:
-    assert str(Ranking()).startswith("Ranking(")
+    assert str(Ranking(seed=1)).startswith("Ranking(")
 
 
 @pytest.mark.parametrize("size", [(8,), (2, 3), (0,)])
 def test_ranking_generate_shape(size: tuple[int, ...]) -> None:
-    batch = Ranking(num_items=4, feature_size=3).generate(size)
+    batch = Ranking(num_items=4, feature_size=3, seed=1).generate(size)
     assert {key: value.shape for key, value in batch.items()} == {
         "target": (*size, 4),
         "feature": (*size, 4, 3),
@@ -26,7 +26,7 @@ def test_ranking_generate_shape(size: tuple[int, ...]) -> None:
 
 
 def test_ranking_generate_levels_are_balanced() -> None:
-    target = Ranking(num_levels=4).generate((1000,), rng=make_torch_generator(1))["target"]
+    target = Ranking(num_levels=4, seed=1).generate((1000,), rng=make_torch_generator(1))["target"]
     assert (torch.bincount(target.flatten()) / 10000.0 - 0.25).abs().max().item() < 0.02
 
 
@@ -44,10 +44,10 @@ def test_ranking_generate_relevance_follows_the_weights() -> None:
 )
 def test_ranking_incorrect_value(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
-        Ranking(**{name: value})
+        Ranking(**{"seed": 1, name: value})
 
 
 @pytest.mark.parametrize("name", ["num_items", "seed"])
 def test_ranking_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
-        Ranking(**{name: 1.5})
+        Ranking(**{"seed": 1, name: 1.5})

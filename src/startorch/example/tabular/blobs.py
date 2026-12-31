@@ -130,7 +130,7 @@ def make_uniform_blobs(
     *,
     num_clusters: int = 3,
     feature_size: int = 2,
-    random_seed: int = ct.DEFAULT_SEED,
+    random_seed: int,
 ) -> BlobsClassification:
     r"""Create a ``BlobsClassification`` whose centers are sampled from
     a uniform distribution.
@@ -154,12 +154,12 @@ def make_uniform_blobs(
     ```pycon
 
     >>> from startorch.example.tabular import make_uniform_blobs
-    >>> generator = make_uniform_blobs()
+    >>> generator = make_uniform_blobs(random_seed=1)
     >>> generator
     BlobsClassification(
-      (centers): tensor([[-3.1721, -0.2656],
-                [ 5.3376,  9.1881],
-                [-7.7388,  3.5301]])
+      (centers): tensor([[ 5.1526, -4.4138],
+                [-1.9386,  4.6937],
+                [-9.4144,  5.9972]])
       (cluster_std): tensor([[1., 1.],
                 [1., 1.],
                 [1., 1.]])

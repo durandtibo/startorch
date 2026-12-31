@@ -176,33 +176,33 @@ CASES: dict[str, Callable[[], object]] = {
     "op.Normalize.p": lambda: op.Normalize(p=NAN),
     "op.Normalize.dim": lambda: op.Normalize(dim=NAN),
     "op.MaskSquare.num_mask": lambda: op.MaskSquare(NAN),
-    "op.Affine.in_size": lambda: op.Affine(NAN, 1),
-    "op.Affine.out_size": lambda: op.Affine(1, NAN),
+    "op.Affine.in_size": lambda: op.Affine(NAN, 1, seed=1),
+    "op.Affine.out_size": lambda: op.Affine(1, NAN, seed=1),
     "op.Affine.seed": lambda: op.Affine(1, 1, seed=NAN),
-    "op.MLP.in_size": lambda: op.MLP(NAN, 1, 1),
-    "op.MLP.hidden_size": lambda: op.MLP(1, NAN, 1),
-    "op.MLP.out_size": lambda: op.MLP(1, 1, NAN),
+    "op.MLP.in_size": lambda: op.MLP(NAN, 1, 1, seed=1),
+    "op.MLP.hidden_size": lambda: op.MLP(1, NAN, 1, seed=1),
+    "op.MLP.out_size": lambda: op.MLP(1, 1, NAN, seed=1),
     "op.MLP.seed": lambda: op.MLP(1, 1, 1, seed=NAN),
     "op.Threshold.threshold": lambda: op.Threshold(NAN),
     "op.Lookup.table": lambda: op.Lookup([[NAN]]),
     "example.tabular.Classification.num_classes": lambda: example.tabular.Classification(
-        num_classes=NAN
+        num_classes=NAN, seed=1
     ),
     "example.tabular.Classification.feature_size": lambda: example.tabular.Classification(
-        feature_size=NAN
+        feature_size=NAN, seed=1
     ),
     "example.tabular.Classification.informative_size": lambda: example.tabular.Classification(
-        informative_size=NAN
+        informative_size=NAN, seed=1
     ),
     "example.tabular.Classification.redundant_size": lambda: example.tabular.Classification(
-        redundant_size=NAN
+        redundant_size=NAN, seed=1
     ),
     "example.tabular.Classification.class_sep": lambda: example.tabular.Classification(
-        class_sep=NAN
+        class_sep=NAN, seed=1
     ),
     "example.tabular.Classification.seed": lambda: example.tabular.Classification(seed=NAN),
     "example.tabular.Classification.weights": lambda: example.tabular.Classification(
-        weights=[NAN, 1.0]
+        weights=[NAN, 1.0], seed=1
     ),
     "sequence.Arma.ar": lambda: sequence.Arma(ar=[NAN]),
     "sequence.Arma.ma": lambda: sequence.Arma(ma=[NAN]),
@@ -210,11 +210,13 @@ CASES: dict[str, Callable[[], object]] = {
     "sequence.Arma.warmup": lambda: sequence.Arma(warmup=NAN),
     "example.task.Copy.num_symbols": lambda: example.task.Copy(num_symbols=NAN),
     "example.task.Copy.min_length": lambda: example.task.Copy(min_length=NAN),
-    "example.tabular.Survival.feature_size": lambda: example.tabular.Survival(feature_size=NAN),
-    "example.tabular.Survival.shape": lambda: example.tabular.Survival(shape=NAN),
-    "example.tabular.Survival.scale": lambda: example.tabular.Survival(scale=NAN),
+    "example.tabular.Survival.feature_size": lambda: example.tabular.Survival(
+        feature_size=NAN, seed=1
+    ),
+    "example.tabular.Survival.shape": lambda: example.tabular.Survival(shape=NAN, seed=1),
+    "example.tabular.Survival.scale": lambda: example.tabular.Survival(scale=NAN, seed=1),
     "example.tabular.Survival.censoring_scale": lambda: example.tabular.Survival(
-        censoring_scale=NAN
+        censoring_scale=NAN, seed=1
     ),
     "example.tabular.Survival.seed": lambda: example.tabular.Survival(seed=NAN),
     "sequence.PoissonProcess.rate": lambda: sequence.PoissonProcess(rate=NAN),
@@ -249,9 +251,13 @@ CASES: dict[str, Callable[[], object]] = {
     "example.task.SortTask.min_length": lambda: example.task.SortTask(min_length=NAN),
     "example.tabular.SCurve.noise_std": lambda: example.tabular.SCurve(noise_std=NAN),
     "sequence.ColoredNoise.exponent": lambda: sequence.ColoredNoise(exponent=NAN),
-    "example.tabular.MultiLabel.num_labels": lambda: example.tabular.MultiLabel(num_labels=NAN),
-    "example.tabular.MultiLabel.feature_size": lambda: example.tabular.MultiLabel(feature_size=NAN),
-    "example.tabular.MultiLabel.scale": lambda: example.tabular.MultiLabel(scale=NAN),
+    "example.tabular.MultiLabel.num_labels": lambda: example.tabular.MultiLabel(
+        num_labels=NAN, seed=1
+    ),
+    "example.tabular.MultiLabel.feature_size": lambda: example.tabular.MultiLabel(
+        feature_size=NAN, seed=1
+    ),
+    "example.tabular.MultiLabel.scale": lambda: example.tabular.MultiLabel(scale=NAN, seed=1),
     "example.tabular.MultiLabel.seed": lambda: example.tabular.MultiLabel(seed=NAN),
     "sequence.LogisticMap.r": lambda: sequence.LogisticMap(r=NAN),
     "sequence.LogisticMap.warmup": lambda: sequence.LogisticMap(warmup=NAN),
@@ -259,26 +265,34 @@ CASES: dict[str, Callable[[], object]] = {
     "sequence.HawkesProcess.baseline": lambda: sequence.HawkesProcess(baseline=NAN),
     "sequence.HawkesProcess.branching": lambda: sequence.HawkesProcess(branching=NAN),
     "sequence.HawkesProcess.decay": lambda: sequence.HawkesProcess(decay=NAN),
-    "example.tabular.Ranking.num_items": lambda: example.tabular.Ranking(num_items=NAN),
-    "example.tabular.Ranking.feature_size": lambda: example.tabular.Ranking(feature_size=NAN),
-    "example.tabular.Ranking.num_levels": lambda: example.tabular.Ranking(num_levels=NAN),
-    "example.tabular.Ranking.noise_std": lambda: example.tabular.Ranking(noise_std=NAN),
+    "example.tabular.Ranking.num_items": lambda: example.tabular.Ranking(num_items=NAN, seed=1),
+    "example.tabular.Ranking.feature_size": lambda: example.tabular.Ranking(
+        feature_size=NAN, seed=1
+    ),
+    "example.tabular.Ranking.num_levels": lambda: example.tabular.Ranking(num_levels=NAN, seed=1),
+    "example.tabular.Ranking.noise_std": lambda: example.tabular.Ranking(noise_std=NAN, seed=1),
     "example.tabular.Ranking.seed": lambda: example.tabular.Ranking(seed=NAN),
     "example.timeseries.Lorenz.sigma": lambda: example.timeseries.Lorenz(sigma=NAN),
     "example.timeseries.Lorenz.rho": lambda: example.timeseries.Lorenz(rho=NAN),
     "example.timeseries.Lorenz.beta": lambda: example.timeseries.Lorenz(beta=NAN),
     "example.timeseries.Lorenz.dt": lambda: example.timeseries.Lorenz(dt=NAN),
     "example.timeseries.Lorenz.warmup": lambda: example.timeseries.Lorenz(warmup=NAN),
-    "example.task.NGram.num_tokens": lambda: example.task.NGram(num_tokens=NAN),
-    "example.task.NGram.order": lambda: example.task.NGram(order=NAN),
-    "example.task.NGram.concentration": lambda: example.task.NGram(concentration=NAN),
+    "example.task.NGram.num_tokens": lambda: example.task.NGram(num_tokens=NAN, seed=1),
+    "example.task.NGram.order": lambda: example.task.NGram(order=NAN, seed=1),
+    "example.task.NGram.concentration": lambda: example.task.NGram(concentration=NAN, seed=1),
     "example.task.NGram.seed": lambda: example.task.NGram(seed=NAN),
-    "example.tabular.Interactions.num_users": lambda: example.tabular.Interactions(num_users=NAN),
-    "example.tabular.Interactions.num_items": lambda: example.tabular.Interactions(num_items=NAN),
-    "example.tabular.Interactions.num_factors": lambda: example.tabular.Interactions(
-        num_factors=NAN
+    "example.tabular.Interactions.num_users": lambda: example.tabular.Interactions(
+        num_users=NAN, seed=1
     ),
-    "example.tabular.Interactions.noise_std": lambda: example.tabular.Interactions(noise_std=NAN),
+    "example.tabular.Interactions.num_items": lambda: example.tabular.Interactions(
+        num_items=NAN, seed=1
+    ),
+    "example.tabular.Interactions.num_factors": lambda: example.tabular.Interactions(
+        num_factors=NAN, seed=1
+    ),
+    "example.tabular.Interactions.noise_std": lambda: example.tabular.Interactions(
+        noise_std=NAN, seed=1
+    ),
     "example.tabular.Interactions.seed": lambda: example.tabular.Interactions(seed=NAN),
     "example.timeseries.VectorAutoRegressive.coefficients": lambda: (
         example.timeseries.VectorAutoRegressive([[NAN]])
@@ -292,10 +306,12 @@ CASES: dict[str, Callable[[], object]] = {
     "example.task.KeyValueRecall.num_pairs": lambda: example.task.KeyValueRecall(num_pairs=NAN),
     "example.task.KeyValueRecall.num_keys": lambda: example.task.KeyValueRecall(num_keys=NAN),
     "example.task.KeyValueRecall.num_values": lambda: example.task.KeyValueRecall(num_values=NAN),
-    "example.tabular.Anomaly.feature_size": lambda: example.tabular.Anomaly(feature_size=NAN),
-    "example.tabular.Anomaly.latent_size": lambda: example.tabular.Anomaly(latent_size=NAN),
-    "example.tabular.Anomaly.rate": lambda: example.tabular.Anomaly(rate=NAN),
-    "example.tabular.Anomaly.scale": lambda: example.tabular.Anomaly(scale=NAN),
+    "example.tabular.Anomaly.feature_size": lambda: example.tabular.Anomaly(
+        feature_size=NAN, seed=1
+    ),
+    "example.tabular.Anomaly.latent_size": lambda: example.tabular.Anomaly(latent_size=NAN, seed=1),
+    "example.tabular.Anomaly.rate": lambda: example.tabular.Anomaly(rate=NAN, seed=1),
+    "example.tabular.Anomaly.scale": lambda: example.tabular.Anomaly(scale=NAN, seed=1),
     "example.tabular.Anomaly.seed": lambda: example.tabular.Anomaly(seed=NAN),
     "example.timeseries.ChangePoints.rate": lambda: example.timeseries.ChangePoints(rate=NAN),
     "example.timeseries.ChangePoints.level_std": lambda: example.timeseries.ChangePoints(

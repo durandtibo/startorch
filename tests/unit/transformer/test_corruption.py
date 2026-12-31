@@ -501,12 +501,37 @@ def test_find_real_steps() -> None:
     [
         ({"x": torch.ones(2, 4)}, "x"),
         ({"x": torch.ones(2), "mask": MASK}, "x"),
-        ({"x": torch.ones(2, 3), "mask": MASK}, "x"),
         ({"mask": MASK}, "mask"),
     ],
 )
 def test_find_real_steps_none(data: dict, key: str) -> None:
     assert _find_real_steps(data, key) is None
+
+
+def test_find_real_steps_does_not_modify_data() -> None:
+    data = {"x": torch.ones(2, 3), "mask": MASK}
+    with pytest.raises(ValueError, match=r"has to have the shape"):
+        _find_real_steps(data, "x")
+    assert objects_are_equal(data, {"x": torch.ones(2, 3), "mask": MASK})
+
+
+@pytest.mark.parametrize(
+    ("value", "mask"),
+    [
+        (torch.ones(2, 3), MASK),
+        (torch.ones(3, 4), MASK),
+        (torch.ones(2, 4), MASK.view(2, 4, 1)),
+        (torch.ones(2), MASK[0]),
+    ],
+)
+def test_find_real_steps_incorrect_mask_shape(value: torch.Tensor, mask: torch.Tensor) -> None:
+    with pytest.raises(ValueError, match=r"has to have the shape \(batch_size, seq_len\)"):
+        _find_real_steps({"x": value, "mask": mask}, "x")
+
+
+def test_missing_values_transform_incorrect_mask_shape() -> None:
+    with pytest.raises(ValueError, match=r"has to have the shape \(batch_size, seq_len\)"):
+        MissingValues("x", rate=1.0).transform({"x": torch.ones(2, 3), "mask": MASK})
 
 
 def test_find_real_steps_not_boolean() -> None:

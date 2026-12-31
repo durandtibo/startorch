@@ -80,7 +80,7 @@ def test_block_dataset_getitem_incorrect_type() -> None:
 
 
 def test_block_dataset_example_size() -> None:
-    dataset = BlockDataset(Graph({"x": Normal()}), num_examples=3, example_size=(5, 2))
+    dataset = BlockDataset(Graph({"x": Normal()}), num_examples=3, example_size=(5, 2), seed=1)
     assert dataset[0]["x"].shape == (5, 2)
 
 
@@ -97,7 +97,7 @@ def test_block_dataset_pickle_keeps_data() -> None:
 
 
 def test_block_dataset_to_config() -> None:
-    dataset = BlockDataset(SwissRoll(), num_examples=5, block_size=2)
+    dataset = BlockDataset(SwissRoll(), num_examples=5, block_size=2, seed=1)
     assert objects_are_equal(Component.resolve(dataset.to_config())[4], dataset[4])
 
 
@@ -121,23 +121,23 @@ def test_block_dataset_generate_block_negative() -> None:
 @pytest.mark.parametrize(("name", "value"), [("num_examples", -1), ("block_size", 0)])
 def test_block_dataset_incorrect_value(name: str, value: int) -> None:
     with pytest.raises(ValueError, match=name):
-        BlockDataset(SwissRoll(), **{"num_examples": 1, name: value})
+        BlockDataset(SwissRoll(), **{"seed": 1, "num_examples": 1, name: value})
 
 
 @pytest.mark.parametrize("name", ["num_examples", "block_size", "seed"])
 def test_block_dataset_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
-        BlockDataset(SwissRoll(), **{"num_examples": 1, name: 1.5})
+        BlockDataset(SwissRoll(), **{"seed": 1, "num_examples": 1, name: 1.5})
 
 
 def test_block_dataset_incorrect_example_size() -> None:
     with pytest.raises(ValueError, match=r"example_size"):
-        BlockDataset(SwissRoll(), num_examples=1, example_size=(-1,))
+        BlockDataset(SwissRoll(), num_examples=1, example_size=(-1,), seed=1)
 
 
 def test_block_dataset_incorrect_generator() -> None:
     with pytest.raises(TypeError, match=r"Expected a generator of batches"):
-        BlockDataset(Normal(), num_examples=1)
+        BlockDataset(Normal(), num_examples=1, seed=1)
 
 
 def test_block_dataset_block_size() -> None:

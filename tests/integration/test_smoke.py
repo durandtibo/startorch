@@ -11,6 +11,7 @@ import importlib
 import inspect
 import json
 import multiprocessing
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -115,7 +116,7 @@ TENSOR_GENERATORS = {
 NODE = config(
     "example.Node",
     parents=["z"],
-    op=config("op.Affine", in_size=3, out_size=2),
+    op=config("op.Affine", in_size=3, out_size=2, seed=1),
     noise=UNIFORM,
 )
 
@@ -143,9 +144,9 @@ EXAMPLE_GENERATORS = {
     "example.Graph": {
         "nodes": {"z": config("tensor.Shaped", generator=UNIFORM, feature_size=3), "y": NODE}
     },
-    "example.tabular.Classification": {},
+    "example.tabular.Classification": {"seed": 1},
     "example.task.Copy": {"min_length": 1},
-    "example.tabular.Survival": {},
+    "example.tabular.Survival": {"seed": 1},
     "example.task.Parentheses": {},
     "example.tabular.SpiralsClassification": {},
     "example.task.Reverse": {},
@@ -153,15 +154,15 @@ EXAMPLE_GENERATORS = {
     "example.task.SortTask": {},
     "example.tabular.SCurve": {},
     "example.task.Adding": {},
-    "example.tabular.MultiLabel": {},
+    "example.tabular.MultiLabel": {"seed": 1},
     "example.task.Arithmetic": {},
-    "example.tabular.Ranking": {},
+    "example.tabular.Ranking": {"seed": 1},
     "example.timeseries.Lorenz": {},
-    "example.task.NGram": {},
-    "example.tabular.Interactions": {},
+    "example.task.NGram": {"seed": 1},
+    "example.tabular.Interactions": {"seed": 1},
     "example.timeseries.VectorAutoRegressive": {"coefficients": [[0.5, 0.1], [0.0, 0.5]]},
     "example.task.KeyValueRecall": {"num_pairs": 2},
-    "example.tabular.Anomaly": {},
+    "example.tabular.Anomaly": {"seed": 1},
     "example.timeseries.ChangePoints": {},
 }
 
@@ -184,8 +185,8 @@ OPS = {
     "op.Pow": {"exponent": 2.0},
     "op.Round": {},
     "op.Sequential": {"ops": [config("op.Round")]},
-    "op.Affine": {"in_size": 3, "out_size": 2},
-    "op.MLP": {"in_size": 3, "hidden_size": 4, "out_size": 2},
+    "op.Affine": {"in_size": 3, "out_size": 2, "seed": 1},
+    "op.MLP": {"in_size": 3, "hidden_size": 4, "out_size": 2, "seed": 1},
     "op.Argmax": {},
     "op.Threshold": {},
     "op.Lookup": {"table": [[1.0, 2.0], [3.0, 4.0]]},
@@ -562,7 +563,10 @@ def test_example_generator_cpu_rng_default_device(name: str) -> None:
 @pytest.mark.usefixtures("default_device")
 @pytest.mark.parametrize(
     "factory",
-    [make_uniform_blobs, make_uniform_linear_regression],
+    [
+        partial(make_uniform_blobs, random_seed=1),
+        partial(make_uniform_linear_regression, random_seed=1),
+    ],
 )
 def test_seeded_factory_default_device(factory: Callable) -> None:
     assert factory().generate((8,))["feature"].shape[0] == 8

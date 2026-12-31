@@ -15,12 +15,12 @@ from startorch.example.tabular import Survival
 
 
 def test_survival_repr() -> None:
-    assert str(Survival()).startswith("Survival(")
+    assert str(Survival(seed=1)).startswith("Survival(")
 
 
 @pytest.mark.parametrize("size", [(8,), (2, 3), (0,)])
 def test_survival_generate_shape(size: tuple[int, ...]) -> None:
-    batch = Survival(feature_size=3).generate(size)
+    batch = Survival(feature_size=3, seed=1).generate(size)
     assert {key: value.shape for key, value in batch.items()} == {
         "feature": (*size, 3),
         "time": size,
@@ -29,22 +29,22 @@ def test_survival_generate_shape(size: tuple[int, ...]) -> None:
 
 
 def test_survival_generate_without_censoring() -> None:
-    batch = Survival(censoring_scale=None).generate((100,))
+    batch = Survival(censoring_scale=None, seed=1).generate((100,))
     assert objects_are_equal(batch["event"], torch.ones(100).long())
 
 
 def test_survival_generate_censoring() -> None:
-    batch = Survival().generate((100,), rng=make_torch_generator(1))
+    batch = Survival(seed=1).generate((100,), rng=make_torch_generator(1))
     assert batch["event"].unique().tolist() == [0, 1]
 
 
 def test_survival_generate_censoring_shortens_times() -> None:
-    censored = Survival(censoring_scale=0.01).generate((1000,), rng=make_torch_generator(1))
+    censored = Survival(censoring_scale=0.01, seed=1).generate((1000,), rng=make_torch_generator(1))
     assert censored["time"].mean().item() < 0.02
 
 
 def test_survival_generate_times_are_positive() -> None:
-    batch = Survival().generate((1000,), rng=make_torch_generator(1))
+    batch = Survival(seed=1).generate((1000,), rng=make_torch_generator(1))
     assert batch["time"].min().item() >= 0
 
 
@@ -63,10 +63,10 @@ def test_survival_generate_proportional_hazards() -> None:
 )
 def test_survival_incorrect_value(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
-        Survival(**{name: value})
+        Survival(**{"seed": 1, name: value})
 
 
 @pytest.mark.parametrize("name", ["feature_size", "seed"])
 def test_survival_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
-        Survival(**{name: 1.5})
+        Survival(**{"seed": 1, name: 1.5})
