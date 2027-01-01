@@ -18,8 +18,8 @@ __all__ = [
 import numbers
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, Self
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, Self, TypeVar
 
 import torch
 from coola.validation import validate_ge, validate_int, validate_isinstance
@@ -27,7 +27,7 @@ from typing_extensions import override
 
 from startorch.core.axes import normalize_axes
 from startorch.core.component import Component
-from startorch.core.keys import Keys
+from startorch.core.keys import Keys, NoiseRequest
 from startorch.core.stream import Stream, resolve_device
 from startorch.core.var import Var, kind_of
 from startorch.utils.tensor import to_data_tensor
@@ -41,6 +41,8 @@ if TYPE_CHECKING:
 # the class of the operation of each operator of the expressions, filled by
 # ``startorch.core.arithmetic``, which imports this module
 OPERATORS: dict[str, Callable[..., Callable[..., Expr]]] = {}
+
+_T = TypeVar("_T")
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,12 @@ class Context:
         loop: In a loop over time, the noise of each stream, which the
             steps share so each step draws new values, or ``None``
             outside a loop.
+        checks: The conditions that the parameters computed by the
+            call have to satisfy, read once at its end, see
+            ``run_checked``. ``None`` means that they are read where
+            they are found.
+        noise: The noise computed in advance for some streams, see
+            ``startorch.core.keys.fill_noise``.
         indices: The index of each example of the call, which may have
             several steps in ``num_examples``. ``None`` means
             ``0`` to ``num_examples - 1``.
@@ -84,6 +92,8 @@ class Context:
     length: int | None = None
     mask: torch.Tensor | None = None
     loop: dict[Stream, Keys] | None = None
+    checks: list[torch.Tensor] | None = None
+    noise: dict[Stream, tuple[NoiseRequest, torch.Tensor]] | None = None
     indices: torch.Tensor | None = None
     sizes: Mapping[str, int] = field(default_factory=dict)
     masks: Mapping[str, torch.Tensor] = field(default_factory=dict)
@@ -117,6 +127,8 @@ class Context:
         if indices is None:
             indices = torch.arange(self.num_examples, device=self.device)
         keys = Keys(stream.key(), indices, loop=self.loop is not None)
+        if self.noise and stream in self.noise:
+            keys.prefetch(*self.noise.pop(stream))
         if self.loop is not None:
             self.loop[stream] = keys
         return keys
@@ -266,6 +278,31 @@ class Expr(Component, ABC):
         computed by the plan that computes this expression."""
         return {}
 
+    def noise_request(self, var: Var, *, context: Context, stream: Stream) -> NoiseRequest | None:
+        r"""Describe the noise that the expression will draw, to compute
+        it with the one of other expressions, see
+        ``startorch.core.keys.fill_noise``.
+
+        Args:
+            var: The description of the values.
+            context: The context of the expression.
+            stream: The random stream of the expression.
+
+        Returns:
+            ``None``: the noise is not computed in advance.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.core import Ref, Var
+        >>> Ref("x").noise_request(Var("float"), context=None, stream=None) is None
+        True
+
+        ```
+        """
+        del var, context, stream
+
     @property
     def has_density(self) -> bool:
         r"""``True`` if the expression can have a density, that is it
@@ -411,7 +448,7 @@ class Expr(Component, ABC):
         plan = Plan()
         node = plan.add(self, inputs={}, paths=paths)
         check_sizes(context.sizes, plan.nodes[node].var.axes)
-        return plan.bind(context, context.stream)({})[node]
+        return run_checked(lambda ctx: plan.bind(ctx, ctx.stream)({}), context)[node]
 
     @classmethod
     def resolve(cls, value: object) -> Any:
@@ -951,3 +988,64 @@ def check_value(value: torch.Tensor, var: Var, context: Context, expr: Expr) -> 
             f"(received {tuple(value.shape)})"
         )
         raise ValueError(msg)
+
+
+def run_checked(function: Callable[[Context], _T], context: Context) -> _T:
+    r"""Call a function whose checks of computed parameters are read once
+    at its end, instead of at each law.
+
+    Reading a condition waits for the device. If one does not hold, the
+    function is called again with the conditions read where they are
+    found, so it raises the error of the first invalid parameter: the
+    random values are the same.
+
+    Args:
+        function: The function of the context.
+        context: The context.
+
+    Returns:
+        The result of the function.
+
+    Raises:
+        ValueError: if a parameter is not valid, and what ``function``
+            raises.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core import Stream
+    >>> from startorch.core.expr import Context, run_checked
+    >>> context = Context(2, torch.device("cpu"), Stream(1))
+    >>> run_checked(lambda ctx: ctx.checks, context)
+    []
+
+    ```
+    """
+    deferred = replace(context, checks=[])
+    try:
+        result = function(deferred)
+    except Exception:
+        # an invalid parameter can make a later computation fail
+        if _all_hold(deferred):
+            raise
+    else:
+        if _all_hold(deferred):
+            return result
+    return function(context)
+
+
+def _all_hold(context: Context) -> bool:
+    r"""Read the deferred conditions of a context.
+
+    Args:
+        context: The context.
+
+    Returns:
+        ``True`` if they all hold, or they cannot be read on the
+            device.
+    """
+    if not context.checks or context.device.type == "meta":
+        return True
+    return bool(torch.stack(context.checks).all())

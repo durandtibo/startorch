@@ -49,6 +49,8 @@ class Normal(Law):
 
     domains: ClassVar[dict[str, Domain]] = {"mean": REAL, "std": POSITIVE}
 
+    noise_kind = "normal"
+
     def __init__(
         self,
         mean: Parameter = 0.0,

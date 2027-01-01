@@ -55,6 +55,8 @@ class MultivariateNormal(Law):
     domains: ClassVar[dict[str, Domain]] = {"mean": REAL, "covariance": REAL}
     core_ndim: ClassVar[dict[str, int]] = {"mean": 1, "covariance": 2}
 
+    noise_kind = "normal"
+
     def __init__(
         self,
         mean: Parameter,

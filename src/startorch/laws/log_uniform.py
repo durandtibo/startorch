@@ -47,6 +47,8 @@ class LogUniform(Law):
 
     domains: ClassVar[dict[str, Domain]] = {"low": POSITIVE, "high": REAL}
 
+    noise_kind = "uniform"
+
     def __init__(
         self,
         low: Expr | str | float | torch.Tensor | list | dict,

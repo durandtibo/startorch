@@ -6,13 +6,13 @@ import pytest
 import torch
 from coola.equality import objects_are_allclose, objects_are_equal
 
-from startorch.core import Model, Ref, Stream, Var
+from startorch.core import Expr, Model, Ref, Stream, Var
 from startorch.core.expr import Context, make_context, unwrap
 from startorch.corruptions import outliers
 from startorch.laws import Normal, Poisson, Uniform
 from startorch.ops import Argmax
 from startorch.processes import Lags, Prev, Scan, lags, prev
-from startorch.processes.scan import _broadcasts_to
+from startorch.processes.scan import _broadcasts_to, _draw_hoisted
 from startorch.queries.inputs import NodeInputs
 
 CPU = torch.device("cpu")
@@ -422,3 +422,33 @@ def test_scan_log_density_external_without_time() -> None:
     # three increments equal to the drift: 3 log N(0; 0, 1)
     density = model.log_prob({"x": torch.tensor([[1.0, 2.0, 3.0]])})
     assert objects_are_allclose(density, torch.tensor([-2.7568155]))
+
+
+##################################
+#     Tests for _draw_hoisted    #
+##################################
+
+
+def hoisted_of(step: Expr, num_steps: int) -> dict[int, torch.Tensor]:
+    scan = Scan(init={"x": 0.0}, step={"x": step}, output="x")
+    inputs, context = density_inputs(scan)
+    graph = scan._describe(inputs.variables)
+    return _draw_hoisted(graph.plan, num_steps, context=context, stream=Stream(1))
+
+
+def test_draw_hoisted() -> None:
+    hoisted = hoisted_of(prev("x") + Normal(), 4)
+    assert [value.shape for value in hoisted.values()] == [(2, 4)]
+
+
+def test_draw_hoisted_no_step() -> None:
+    assert hoisted_of(prev("x") + Normal(), 0) == {}
+
+
+def test_draw_hoisted_law_that_reads_the_past() -> None:
+    assert hoisted_of(Normal(mean=prev("x")), 4) == {}
+
+
+def test_scan_meta_device() -> None:
+    scan = walk_scan()
+    assert scan.sample(2, sizes={"time": 3}, rng=1, device="meta").is_meta

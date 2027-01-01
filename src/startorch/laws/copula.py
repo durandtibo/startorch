@@ -59,6 +59,8 @@ class GaussianCopula(Law):
     domains: ClassVar[dict[str, Domain]] = {"correlation": REAL}
     core_ndim: ClassVar[dict[str, int]] = {"correlation": 2}
 
+    noise_kind = "normal"
+
     def __init__(
         self,
         correlation: Parameter,

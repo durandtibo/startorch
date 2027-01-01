@@ -60,6 +60,9 @@ class Integer(Law):
     kind: ClassVar[Kind] = "int"
     domains: ClassVar[dict[str, Domain]] = {"low": INTEGER, "high": INTEGER}
 
+    noise_kind = "uniform"
+    noise_dtype = torch.float64
+
     def __init__(
         self,
         low: Expr | str | float | torch.Tensor | list | dict,

@@ -28,6 +28,7 @@ from startorch.core.expr import (
     check_in_categories,
     check_sizes,
     make_context,
+    run_checked,
     unwrap,
 )
 from startorch.core.graph import check_one_value, find_reads, sort_variables
@@ -339,7 +340,7 @@ class Model(Component):
         context = make_context(num_examples, index=index, sizes=sizes, rng=rng, device=device)
         masks = {axis: self._sample_mask(axis, low, context) for axis, low in minima.items()}
         context = replace(context, masks=masks)
-        values = self._plan.bind(context, context.stream)({})
+        values = run_checked(lambda ctx: self._plan.bind(ctx, ctx.stream)({}), context)
         names = self._selected if keep == "outputs" else self._full_schema
         batch, seen = {}, set()
         for name in names:
