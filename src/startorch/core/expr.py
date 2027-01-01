@@ -10,6 +10,7 @@ __all__ = [
     "Expr",
     "Ref",
     "as_expr",
+    "check_in_categories",
     "check_length",
     "evaluate",
     "repeat_over_time",
@@ -475,9 +476,16 @@ class Constant(Expr):
             is the event shape. A tensor is copied.
         time: If ``True``, the expression has a time axis, and the value
             is the one of all the steps.
+        categories: The number of categories of integer values, or
+            ``None``. The values have to be in ``[0, categories)``.
 
     Raises:
-        TypeError: if ``value`` is not a number or a tensor, or\n            ``time`` is not a boolean.
+        TypeError: if ``value`` is not a number or a tensor,
+            ``time`` is not a boolean or ``categories`` is not an
+            integer.
+        ValueError: if ``categories`` is lower than 1, is given for
+            values that are not integers or a value is not in
+            ``[0, categories)``.
 
     Example usage:
 
@@ -493,7 +501,11 @@ class Constant(Expr):
     """
 
     def __init__(
-        self, value: bool | float | numbers.Real | torch.Tensor, *, time: bool = False
+        self,
+        value: bool | float | numbers.Real | torch.Tensor,
+        *,
+        time: bool = False,
+        categories: int | None = None,
     ) -> None:
         super().__init__()
         validate_isinstance(time, bool, name="time")
@@ -505,6 +517,12 @@ class Constant(Expr):
             self._value = value
         else:
             self._value = int(value) if isinstance(value, numbers.Integral) else float(value)
+        self._categories = categories
+        if categories is not None:
+            tensor = self.tensor
+            # ``Var`` checks the number of categories and the kind
+            Var(kind_of(tensor.dtype), categories=categories)
+            check_in_categories(tensor, categories)
 
     @property
     def tensor(self) -> torch.Tensor:
@@ -513,12 +531,14 @@ class Constant(Expr):
 
     @override
     def _get_repr_args(self) -> dict[str, Any]:
-        return {"value": self._value, "time": self._time}
+        return {"value": self._value, "time": self._time, "categories": self._categories}
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         value = self.tensor
-        return Var(kind_of(value.dtype), tuple(value.shape), time=self._time)
+        return Var(
+            kind_of(value.dtype), tuple(value.shape), time=self._time, categories=self._categories
+        )
 
     @override
     def compute(
@@ -533,6 +553,31 @@ class Constant(Expr):
             value = self._value.to(context.device)
             return value.expand(context.num_examples, *value.shape).clone()
         return torch.full((context.num_examples,), self._value, device=context.device)
+
+
+def check_in_categories(value: torch.Tensor, categories: int) -> None:
+    r"""Check that integer values are categories.
+
+    Args:
+        value: The values.
+        categories: The number of categories.
+
+    Raises:
+        ValueError: if a value is not in ``[0, categories)``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core.expr import check_in_categories
+    >>> check_in_categories(torch.tensor([0, 2]), 3)
+
+    ```
+    """
+    if ((value < 0) | (value >= categories)).any():
+        msg = f"The values have to be categories in [0, {categories})"
+        raise ValueError(msg)
 
 
 def as_expr(value: object) -> Expr:
@@ -554,7 +599,7 @@ def as_expr(value: object) -> Expr:
 
     >>> from startorch.core.expr import as_expr
     >>> as_expr(2.0)
-    Constant(value=2.0, time=False)
+    Constant(value=2.0, time=False, categories=None)
 
     ```
     """
@@ -569,9 +614,10 @@ def unwrap(value: Any) -> Any:
         value: The value.
 
     Returns:
-        The name of a ``Ref``, the value of a ``Constant``, the
-            unwrapped items of a dictionary, a list or a tuple, otherwise
-            the value itself.
+        The name of a ``Ref``, the value of a ``Constant`` without time
+            axis and without categories, which the value alone gives
+            back, the unwrapped items of a dictionary, a list or a tuple,
+            otherwise the value itself.
 
     Example usage:
 
@@ -587,7 +633,7 @@ def unwrap(value: Any) -> Any:
     # a child class of ``Ref`` reads another value, so it keeps its class
     if type(value) is Ref:
         return value.name
-    if isinstance(value, Constant):
+    if isinstance(value, Constant) and not value._time and value._categories is None:
         return value._value
     if isinstance(value, dict):
         return {key: unwrap(item) for key, item in value.items()}

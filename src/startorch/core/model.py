@@ -26,6 +26,7 @@ from startorch.core.expr import (
     Expr,
     Ref,
     as_expr,
+    check_in_categories,
     check_length,
     check_value,
     evaluate,
@@ -261,7 +262,8 @@ class Model(Component):
                 a tensor, broadcast to its event shape and used for all
                 the steps, or an expression, a configuration or the name
                 of a variable, with the same kind, event shape and time
-                axis.
+                axis. A variable with categories keeps them: a value has
+                to be one of them, and an expression cannot have more.
 
         Returns:
             The new model. The updates of the intervened variables are
@@ -271,8 +273,8 @@ class Model(Component):
             TypeError: if the kind of a value is not the one of its
                 variable.
             ValueError: if there is no value, a variable is unknown, a
-                value does not fit in its variable or the variables have
-                a cycle.
+                value does not fit in its variable, is not one of its
+                categories or the variables have a cycle.
 
         Example usage:
 
@@ -303,6 +305,14 @@ class Model(Component):
                 msg = (
                     f"The intervention on {name!r} has to keep its kind, event shape and time "
                     f"axis (received {var} for {previous})"
+                )
+                raise ValueError(msg)
+            if previous.categories is not None and (
+                var.categories is None or var.categories > previous.categories
+            ):
+                msg = (
+                    f"The intervention on {name!r} can have at most {previous.categories} "
+                    f"categories (received {var})"
                 )
                 raise ValueError(msg)
         return model
@@ -659,7 +669,8 @@ def _make_intervention(value: object, var: Var, name: str) -> object:
     Raises:
         TypeError: if the kind of the value is not the one of the
             variable.
-        ValueError: if the value does not fit in the event shape.
+        ValueError: if the value does not fit in the event shape or is
+            not one of the categories of the variable.
     """
     if not isinstance(value, (numbers.Real, torch.Tensor)):
         return value
@@ -678,7 +689,9 @@ def _make_intervention(value: object, var: Var, name: str) -> object:
             f"{var.shape} of {name!r}"
         )
         raise ValueError(msg) from exc
-    return Constant(tensor, time=var.time)
+    if var.categories is not None:
+        check_in_categories(tensor, var.categories)
+    return Constant(tensor, time=var.time, categories=var.categories)
 
 
 def _validate_outputs(outputs: Sequence[str], variables: Mapping[str, object]) -> tuple[str, ...]:
