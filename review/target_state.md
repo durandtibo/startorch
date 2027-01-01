@@ -1,418 +1,446 @@
 # `startorch`: target state and the changes to reach it
 
 `startorch` should be the library where a user **writes a data-generating process once** and gets
-everything that follows from it: samples at any scale, any example by its index, interventions, the
-true answers of a task, and distributions over processes to pre-train models. This document gives
-the **properties** the package must have, what limits it today (`main`, `de4d9950`), the target
-design, the new generators and functionalities, and the changes to make.
+everything that follows from it: samples at any scale, any example by its index, many related tasks
+in one call, interventions, the true answers of a task, and gradients to fit the process to data.
 
-It replaces the previous version, whose steps are merged (pull requests 1171 to 1246; the text and
-its status tables stay in the git history). That redesign made a model a graph of random variables.
-What limits the package now is how the graph is **executed**:
+This document gives the **properties** the package must have, what differs today (`main`,
+`74960a71`), the target design, the new generators and functionalities, and the changes to make.
 
-- Noise is read in sequence from a generator, so the value of an example depends on how many
-  examples and steps are asked.
-- Randomness can come from any operation, so the library cannot always tell what is random, and
-  loses the density.
-- There are several evaluators over a tree of objects, so each new kind of expression repeats the
-  handling of time, and models cannot be nested or compiled.
+It replaces the previous version, whose steps are merged (pull requests 1248 to 1293; its text
+stays in the git history). That redesign gave the package a sound execution model: keyed noise, one
+plan and one executor, laws that draw and pure operations, named axes. **This part stays.** What
+limits the package now is what the plan does **not** know and does **not** do:
 
-The design below is: **random values come only from laws, each value has an address, and a model is
-a flat plan that one executor runs**.
+- A query finds out what is random by running code until it fails, and only knows laws, mixtures
+  and invertible operations. No recurrence has a density, so the ground truth stops where the time
+  series start.
+- A prior is Python code that builds one `Model` for each task, and the random weights of a dataset
+  are drawn outside the graph. The graph cannot say "this is drawn once per task".
+- The noise of each law is computed by its own call, so a small batch is slow.
+- `Model` is one class of about 1,250 lines that compiles, samples, intervenes and answers queries.
+
+The design below is: **the plan is a static description of every random value (its shape, its
+address and what it is shared across), and sampling, densities, inference and rewrites are separate
+passes over it**.
 
 Items marked **[verified]** were reproduced with throw-away scripts kept outside the repository
-(Python 3.14, torch 2.16.0, Apple M1, CPU); **[reading]** comes from the code. Nothing in `src`,
+(Python 3.14.11, torch 2.16.0, Apple M1, CPU); **[reading]** comes from the code. Nothing in `src`,
 `tests` or `docs` is changed by this document.
-
-## Constraints
-
-1. **Simple and easy to maintain.** One evaluator, one place for each rule. A step of the plan has to
-   remove special cases, not add one beside them.
-2. **Breaking changes are accepted.** `0.3.0` is not released. No alias and no deprecation period.
-   The future state matters more than the past one.
-3. **No new required dependency**: `torch`, `coola`, `batchtensor` and `typing-extensions`, with
-   `matplotlib` and `numpy` optional.
-4. **Speed is a gate.** A step that changes how values are computed is compared with `main` and has a
-   stated budget (section 9).
-5. **The follow-up rules of the repository** (`CLAUDE.md`) apply to every step.
 
 ## 1. Properties of the package
 
 _(new)_ is not in [the user guide](../docs/docs/guide/properties.md) today, _(changed)_ replaces or
-extends a statement of the guide. The others are kept.
+extends a statement of the guide, _(fixed)_ is in the guide but does not hold today. The others are
+kept as they are.
 
-| Property                              | Statement                                                                                                                                                                                   | Enforced by                 |
-|---------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------|
-| Declared shape _(changed)_            | A value is `(num_examples, *axes, *event)`. The object declares its named axes (`time`, `node`, `row`, ...) and its event shape; the caller gives `num_examples` and the size of each axis. | `Var`, executor             |
-| Batch-independent                     | No object fixes a number of examples or a size of an axis, except stored data, which bounds them.                                                                                           | contract tests              |
-| Fully described _(changed)_           | Before any sampling, a model gives for each variable its kind, event shape, axes, number of categories and whether it is random.                                                            | `Schema`                    |
-| Checked at construction               | A missing name, a cycle, a wrong kind, event shape, number of categories or axis raises when the model is built.                                                                            | `Model`                     |
-| Addressable examples _(new)_          | Example `i` depends only on the model, the seed and `i`. It does not depend on `num_examples`, the batch, the worker or the order of the calls.                                             | keyed noise                 |
-| Prefix-stable _(new)_                 | A longer size of an axis extends the noise and does not change its start. A value that reads only the past (a recurrence, a static law) keeps its first steps.                              | keyed noise, contract tests |
-| Stable under composition              | The values of a variable depend only on the seed, its path of names and the values of what it reads. Adding, removing or reordering other variables does not change them.                   | `Stream`                    |
-| Shared means equal _(new)_            | One expression object used twice is one value. Two objects are two independent values.                                                                                                      | plan                        |
-| One source of randomness _(new)_      | Only a law draws. An operation is a pure function of its inputs.                                                                                                                            | `Op.forward` signature      |
-| Reproducible _(changed)_              | The same seed, sizes and release give the same values. The noise is also the same on every device and `torch` version; values can differ by rounding.                                       | integer noise, golden tests |
-| Counterfactual-consistent _(changed)_ | A model and its intervention share the noise of every variable, including the laws sampled by rejection.                                                                                    | keyed noise                 |
-| Causal in time                        | In a recurrence, a value depends only on the noise of its step and of the earlier steps.                                                                                                    | `Scan`, contract test       |
-| Independent weights                   | Two objects with random weights are independent unless they are given the same `seed`, which is required.                                                                                   | `seed` is required          |
-| Composable _(new)_                    | A model can be a variable of another model, under a namespace.                                                                                                                              | plan                        |
-| Pure                                  | No call changes an object, its arguments or its input. No object is stateful and there is no mutable global registry. A returned tensor belongs to the caller.                              | contract tests              |
-| One device rule                       | Values are on `device`, else on the device of a `torch.Generator`, else on the default device. An operation keeps the device of its inputs.                                                 | executor                    |
-| Predictable dtype                     | Floating values have `torch.get_default_dtype()`; categories, states and tokens are `int64`; the dtype never depends on the draws.                                                          | `Schema`, contract tests    |
-| Correct                               | A law returns samples of the documented law within its bounds, and its `log_prob` agrees with them. A dataset matches its definition. A process that diverges raises.                       | law and dataset tests       |
-| Honest ground truth _(new)_           | A density or a posterior is exact, or is a named estimate with the number of particles, or raises. It is never silently approximate.                                                        | query passes                |
-| One padding rule _(changed)_          | Each axis of variable size is padded at the end, and the model creates its mask. No other object has to keep it. A non-causal operation receives it.                                        | executor                    |
-| Strict                                | A wrong argument raises at construction with its name. Nothing is silently truncated, wrapped, ignored or skipped. Values align by axis name.                                               | `Domain`, `Var`             |
-| Configurable _(changed)_              | Every object is built from `{"_target_": ...}` with plain data, `to_config` gives it back as standard JSON, shared expressions included, and it can be pickled.                             | `Component`                 |
-| Scalable _(changed)_                  | Any range of examples is computed alone, so a dataset is indexed, streamed and sharded on any number of processes without repeating or holding examples.                                    | keyed noise                 |
-| Few concepts _(changed)_              | Two things to implement: a `Law` (noise to values) and an `Op` (values to values). One object composes them: `Model`.                                                                       | review rule                 |
-| Extensible with one or two methods    | A new operation implements `forward` and `infer`; a new law implements `noise` and `transform`, and `log_prob` if it has one. Sampling, checks, configuration and queries come for free.    | base classes                |
-| Lazy optional libraries               | Only `plot` uses `matplotlib` and `numpy`. Data is a `torch.Tensor`, a number or a nested list.                                                                                             | integration test            |
+| Property                              | Statement                                                                                                                                                                                      | Enforced by                  |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Declared shape _(changed)_            | A value is `(num_examples, *axes, *event)`, or `(*axes, *event)` per task if it is shared. The object declares its axes and event shape; the caller gives the number of examples and tasks and the sizes. | `Var`, executor              |
+| Batch-independent                     | No object fixes a number of examples, tasks or a size of an axis, except stored data, which bounds them.                                                                                       | contract tests               |
+| Addressable examples _(changed)_      | Example `i` of task `t` depends only on the model, the seed, the split, the sizes, `t` and `i`.                                                                                                | keyed noise                  |
+| Tasks are explicit _(new)_            | A value is drawn once per example, or once per task and shared by its examples. The splits of a seed share the tasks and have independent examples.                                           | `Var.shared`, addresses      |
+| Prefix-stable                         | A longer size of an axis extends the noise and keeps its start, so a value that reads only the past keeps its first steps.                                                                     | keyed noise, contract tests  |
+| Fully described _(changed)_           | Before any sampling, a model gives for each variable its kind, event shape, axes, number of categories, whether it is random, whether it is shared and its role (input, target, latent).        | `Schema`                     |
+| Checked at construction               | A missing name, a cycle, a wrong kind, shape, number of categories or axis raises when the model is built.                                                                                     | plan compiler                |
+| Stable under composition              | The values of a variable depend only on the seed, its path of names and the values of what it reads. Adding, removing or reordering other variables does not change them.                        | `Stream`                     |
+| Reproducible _(fixed)_                | Every random value comes from keyed noise, the weights of the models included. The same seed, sizes and release give the same values on every device and `torch` version, up to rounding.        | no `torch.Generator` in `src` |
+| Counterfactual-consistent             | With the same `rng`, a model and its intervention share the noise of every variable.                                                                                                           | keyed noise                  |
+| Causal in time                        | In a recurrence, a value depends only on the noise of its step and of the earlier steps.                                                                                                       | `Scan`, contract test        |
+| Shared means equal _(fixed)_          | One random expression object is one value. Where this cannot hold (two model scopes, inside and outside a step), building the model raises.                                                    | plan compiler                |
+| One source of randomness              | Only a law draws. An operation is a pure function of its inputs.                                                                                                                               | `Op.forward` signature       |
+| Composable                            | A model can be a variable of another model, under a namespace.                                                                                                                                 | plan compiler                |
+| Pure                                  | No call changes an object, its arguments or its input. No object is stateful and there is no mutable global registry. A returned tensor belongs to the caller.                                  | contract tests               |
+| One device rule                       | Values are on `device`, else on the device of a `torch.Generator`, else on the default device. An operation keeps the device of its inputs.                                                     | executor                     |
+| Predictable dtype                     | Floating values have `torch.get_default_dtype()`; categories, states and tokens are `int64`; the dtype never depends on the draws.                                                             | `Schema`, contract tests     |
+| Differentiable _(new)_                | A gradient flows from a parameter to the reparameterized samples and to the log densities. Nothing detaches a tensor given by the caller.                                                      | contract tests               |
+| Correct                               | A law returns samples of the documented law within its bounds and its `log_prob` agrees with them. A dataset matches its definition. A process that diverges raises.                            | law and dataset tests        |
+| Ground truth by default _(new)_       | A law, a mixture, an invertible transformation, a recurrence and a dataset have a density when their random values are observed. An exception is listed with its reason.                        | contract test over the names |
+| Honest ground truth                   | A density or a posterior is exact, or is a named estimate with its effective sample size, or raises. It is never silently approximate.                                                          | `queries`                    |
+| One padding rule                      | Each axis of variable size is padded at the end, and the model creates its `<axis>_mask`. A non-causal operation receives it.                                                                  | executor                     |
+| Strict                                | A wrong argument raises at construction with its name. Nothing is silently truncated, wrapped, ignored or skipped. Values align by axis name.                                                   | `Domain`, `Var`              |
+| Any depth _(new)_                     | Building, sampling, printing and configuring an expression of any depth does not raise `RecursionError`.                                                                                       | one iterative graph walk     |
+| Configurable _(changed)_              | Every object is built from `{"_target_": ...}` with plain data, and `to_config` gives back the recipe that built it, not its expansion.                                                        | `Component`, `recipe`        |
+| Scalable                              | Any range of examples or tasks is computed alone, so a dataset is indexed, streamed and sharded on any number of processes without repeating or holding examples.                                | keyed noise                  |
+| Fast _(new)_                          | The fixed cost of a law is small: the noise of the laws of a plan is computed together. A speed regression fails the benchmark gate.                                                            | executor, benchmarks         |
+| Few concepts _(changed)_              | Two things to implement, a `Law` (noise to values) and an `Op` (values to values), and one object that composes them, `Model`. Sharing across examples is a property of a value, not a class.    | review rule                  |
+| Extensible with one or two methods    | A new operation is a function and its output description; a new law implements `noise` and `transform`, and `log_prob` if it has one. Sampling, checks, configuration and queries come for free. | base classes, decorators     |
+| Lazy optional libraries               | Only `plot` uses `matplotlib` and `numpy`. Data is a `torch.Tensor`, a number or a nested list.                                                                                                 | integration test             |
 
 Not guaranteed, and documented as such: identical values across releases; identical rounding across
 devices and `torch` versions; full MPS support; the exclusive upper bound to the last bit; the
-domain of an elementwise operation; and the safety of a configuration from an untrusted source.
+domain of an elementwise operation; `torch.compile`; and the safety of a configuration from an
+untrusted source.
 
-## 2. What limits `main` today
+## Constraints
 
-`main` is healthy: 5,753 tests pass and 263 are skipped (`pytest tests`), and `ruff`, `ty` and the
-3 `import-linter` contracts are clean **[verified]**. The limits below are in the design.
+1. **Simple and easy to maintain.** One place for each rule. A step of the plan has to remove
+   special cases or enable several features, not add one beside them.
+2. **Breaking changes are accepted.** `0.3.0` is not released. No alias and no deprecation period.
+   The future state matters more than the past one.
+3. **No new required dependency**: `torch`, `coola`, `batchtensor` and `typing-extensions`, with
+   `matplotlib` and `numpy` optional.
+4. **Speed is a gate** (section 8).
+5. **The rules of `CLAUDE.md`** apply to every step.
 
-| #   | Area         | Today                                                                                                                                                                                                                                                            | Evidence       |
-|-----|--------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------|
-| F1  | Addressing   | `Normal().sample(1000, rng=1)` is not the start of `sample(2000, rng=1)`, and neither is `Normal(shape=(3,))` for 4 and 8 examples. `Normal(time=True)` and `Wiener` of length 20 are not the start of length 40.                                                | **[verified]** |
-| F2  | Data         | To fix F1 for datasets, `data.Dataset` samples blocks: it has a cache, a `BlockSampler`, and `block_size` is part of the values. The endless stream names its batches by rank and worker, so the data changes with the number of processes.                      | **[reading]**  |
-| F3  | Ground truth | 23 of the 49 datasets that can be built with default arguments (7 others need arguments and were not checked) have no `log_prob`. `Classification` is one: its features are `Lookup(...)(...) + Normal(...)`, which is not a `Law`.                              | **[verified]** |
-| F4  | Ground truth | A `Mixture` and a `Scan` variable have no density.                                                                                                                                                                                                               | **[verified]** |
-| F5  | Ground truth | The true probabilities are a method of 4 dataset classes. `update` or `do` returns a plain `Model`, and `bayes_accuracy` then raises `TypeError`, so a shifted dataset has no reference. There is no conditioning or posterior.                                  | **[verified]** |
-| F6  | Composition  | `Model({"a": Model(...)})` raises `TypeError`.                                                                                                                                                                                                                   | **[verified]** |
-| F7  | Expressions  | With `u = Uniform()`, `u - u` is not zero (documented, but a trap). `x > 0`, `x[0]` and `abs(x)` raise `TypeError`.                                                                                                                                              | **[verified]** |
-| F8  | Execution    | `Expr` has `compute`, `compute_over_time`, `prepare` and `input_context`, and two walkers (`evaluate`, `compile_tree`). 6 `compute` methods only raise "computed with compute_over_time". `log_prob` detects randomness with a stream that raises when it draws. | **[reading]**  |
-| F9  | Layering     | `temporal/scan.py` imports the private `_find_references` and `_sort_variables` of `core.model`, against `CLAUDE.md`.                                                                                                                                            | **[verified]** |
-| F10 | Randomness   | An `Op` receives a stream. An operation with several outputs names its stream with `repr((op, inputs))`, so a change of a `repr` changes the values.                                                                                                             | **[reading]**  |
-| F11 | Axes         | Only `time` is a variable axis. Graphs, in-context tables, panels and relational data need a fixed event shape and their own padding.                                                                                                                            | **[reading]**  |
-| F12 | Datasets     | A dataset logic that the expressions cannot say is a custom `Op`: `datasets` defines 24 `forward` methods. The copy tasks draw the length of a sequence from the first column of a uniform value of the full length.                                             | **[reading]**  |
-| F13 | Speed        | For `(64, 1000)`: `Wiener` 0.7 ms, `Markov` 6 ms, Ornstein-Uhlenbeck 17 ms, AR(2) 25 ms, `Garch` 26 ms, `Lorenz` (500 warmup steps) 97 ms.                                                                                                                       | **[verified]** |
+## 2. What differs today
 
-What works and must not regress: path-named streams, noise then transform, `do` and `update`, the
-checks at construction, the configuration format, the contract tests over every public class and the
-lazy optional libraries.
+`main` is healthy: 7,421 tests pass and 326 are skipped (`pytest tests`), and `ruff`, `ty` and the 3
+`import-linter` contracts are clean **[verified]**. The findings below are in the design.
+
+| #   | Area          | Today                                                                                                                                                                                                                                                                                  | Status         |
+| --- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| F1  | Ground truth  | `Wiener`, `Markov`, `AutoRegressive` and a random-walk `Scan` have no `log_prob`, and `condition` on them raises. A hidden Markov chain cannot be queried: `posterior` rejects a target with an axis. The previous plan announced densities of observed recurrences; they were not built. | **[verified]** |
+| F2  | Ground truth  | Of the 63 datasets that can be built with default arguments (7 others need arguments and were not checked), 15 have no `log_prob`, among them `SwissRoll`, `Lorenz`, `InductionHeads`, `ModularArithmetic` and `NetworkSIR`.                                                           | **[verified]** |
+| F3  | Queries       | Randomness is found by evaluating a node with a stream that raises (`_NoDraw`, `_DrawError`, `Model._is_random`). The densities of mixtures, transformations and selections are `Model` methods, so a new kind of expression means editing `Model`.                                      | **[reading]**  |
+| F4  | Layout        | `core/model.py` is 1,937 lines. The `queries` package of the previous plan does not exist.                                                                                                                                                                                              | **[verified]** |
+| F5  | Tasks         | A `Prior` returns one `Model` per task: 200 tasks of 16 examples cost 1.4 ms each, in a Python loop. The weights of datasets, priors and `Affine` come from `torch.Generator` (16 modules outside `core` draw with one), outside the graph: they cannot be returned, intervened on, fitted or batched.          | **[verified]** |
+| F6  | Reproducible  | The guide says the noise does not depend on the `torch` version. The weights of F5 come from `torch.randn` and `torch.randperm`, which `torch` does not keep stable across releases.                                                                                                     | **[reading]**  |
+| F7  | Shared values | One `Uniform()` object used in two nested models, or in a nested model and its parent, gives two different values. One object used outside a `Scan` and inside its step gives two different values.                                                                                      | **[verified]** |
+| F8  | Gradients     | A tensor that requires a gradient is detached by `Constant`, so `Normal(mean=theta)` gives samples without gradient (`Law.draw` alone keeps it). The model cannot be fitted.                                                                                                             | **[verified]** |
+| F9  | Speed         | A chain of 50 `Normal` takes 7.3 ms for **one** example, about 145 µs per law, about half of it in one Threefry call per law (section 6). `Gamma` and `Poisson` are 5 and 3 times slower than `torch`. `AR(2)` and `Garch` of `(64, 1000)` take 35 ms.                                                 | **[verified]** |
+| F10 | Depth         | `x = x + 1.0` repeated 1,000 times raises `RecursionError` at `sample`, and 400 times at `repr` and `to_config`. Chains of 2,000 named variables are fine.                                                                                                                              | **[verified]** |
+| F11 | Consistency   | `processes.Constant` and `core.Constant` are two classes. `Expr.sample` has neither `keep` nor the `(min, max)` sizes of `Model.sample`. `plot` takes `seq_len` and `batch_size` instead of `sizes` and `num_examples`.                                                                    | **[verified]** |
+| F12 | Devices       | Each law with computed parameters reads a check back from the device, at each step of a recurrence, and `sample(device="meta")` raises. `torch.compile` of `sample` raises.                                                                                                              | **[verified]** |
+| F13 | Task metadata | Nothing says which variables are inputs or targets, so `bayes_accuracy` and any generic evaluation need the names from the caller.                                                                                                                                                      | **[reading]**  |
+| F14 | Boilerplate   | A dataset is a subclass with validation, `super().__init__(**args)` and `_define`; `datasets` defines 35 operation classes, 15 of them makers of tokens. `src` has 29 `_get_repr_args` overrides. An updated dataset becomes a plain `Model` whose configuration is its expansion. | **[reading]**  |
+
+What works and must not regress: keyed noise and `sample(index=...)`, path-named streams, noise then
+transform, `do` and `update`, named axes and masks, the checks at construction, nested models, the
+contract tests over every public class and the lazy optional libraries.
 
 ## 3. Target architecture
 
 ```text
-  Law (noise, transform, log_prob)         Op (forward, infer, inverse?)
-                \                              /
-                 +-------- Expr --------------+     Ref, Constant, Draw, Call, Scan
+ laws (noise, transform, log_prob)      ops (forward, infer, invert?)
+                 \                           /
+                  +------- Expr ------------+     Ref, Constant, Law, Apply, Scan
                               |
-                            Model  { name: Expr | Model }
-                              |  compile (once): checks, schema, names, order
-                            Plan   flat list of nodes
+                       Model { name: Expr | Model }, roles
+                              |  compile once, no recursion
+                            Graph   flat, immutable: node = (expr, inputs, Var, address)
                               |
-        executor (sample)   density (log_prob)   inference (posterior)   rewrite (do, update)
+        +---------------------+-----------------------+-----------------------+
+     execute               queries                  rewrite               serialize
+     (sample)        (log_prob, posterior,        (do, update)          (to_config, repr)
+                      filter, condition, effect)
                               |
                   datasets    priors    data    plot
 ```
 
-### 3.1 Keyed noise: every value has an address
+### 3.1 The graph says everything statically
 
-The noise of a law is a pure function of `(seed, path, example, step of each axis, element, draw)`.
-It is computed with integer tensor operations by a counter-based generator (Threefry, which needs
-only add, shift and xor), in one function of `core`:
+`Var` becomes the whole description of a node:
 
 ```python
-noise = keys.uniform(shape)  # keys: seed, path and example indices; no torch.Generator
+Var(kind, shape, axes, categories, random: bool, shared: bool)
 ```
+
+`random` is true for a law and for anything that reads one; `shared` for a value that does not
+depend on the example. Both are computed once by the compiler. `_NoDraw`, `_DrawError` and
+`_is_random` are removed (F3). The compiler, `repr`, `to_config` and the search of shared objects
+use one iterative walk (F10).
+
+Identity is global: one random expression object is one node. An object used in two model scopes, or
+both inside and outside the step of a `Scan`, raises at construction and says how to write it
+(name the variable and read it) (F7).
+
+### 3.2 Values shared by a task
+
+One concept replaces the seeded weights, most of the code of the priors and the one-`Model`-per-task
+loop:
 
 ```python
-batch = model.sample(128, rng=0)
-same = model.sample(index=range(64, 128), rng=0)  # equals batch[64:128]
+model = st.Model(
+    {
+        "w": st.shared(laws.Normal(shape=(8, 1))),  # one draw per task
+        "x": laws.Normal(shape=(8,)),
+        "y": laws.Normal(mean=st.ref("x") @ st.ref("w"), std=0.1),
+    },
+    roles={"x": "input", "y": "target"},
+)
+one = model.sample(128, rng=0)  # "x": (128, 8), task 0
+many = model.sample(128, tasks=256, rng=0, keep="all")  # "x": (256, 128, 8), "w": (256, 8, 1)
+same = model.sample(128, tasks=range(100, 101), rng=0)  # equals many[100:101]
+test = model.sample(128, rng=0, split="test")  # same weights, new examples
 ```
 
-What follows:
+- The address of a shared value is `(seed, path, task)`; the one of an example value is
+  `(seed, split, path, task, index)`. The executor computes tasks as extra examples, as it already
+  does for the axes.
+- `Affine(..., seed=)`, `MLP(..., seed=)` and the `seed=` of the datasets with random weights are
+  removed: their weights are shared latent variables. They are returned with `keep="all"`, changed
+  with `do`, fitted and batched (F5, F6). The property "independent weights" becomes automatic.
+- A random **size** (number of features, of nodes) is an axis of variable size with its mask, as
+  today. Only a random **structure** (`CausalGraphPrior`) still needs `prior.sample(seed=...)`.
+- `data.IterableDataset(model, batch_size, num_tasks)` gives the batches of in-context and
+  meta-learning directly.
 
-- F1 and F2 disappear. `data.Dataset.__getitems__(indices)` is `model.sample(index=indices)`. The
-  block cache, `block_size`, `BlockSampler`, and the rank and worker names are removed.
-- A law sampled by rejection draws attempt `k` of one element with the key `(..., k)`, so its result
-  does not depend on the other elements. `RejectionLaw` can keep the noise under `do`.
-- No `torch.Generator` inside the plan, so a plan is a pure tensor program that `torch.compile` can
-  take.
-- The cost: `startorch` owns the samplers that `torch` gives today (`Gamma`, `Poisson`, `Binomial`).
-  This is the main maintenance cost of the design (decision D1).
+### 3.3 Queries are passes, with one hook per expression
 
-A prototype (`splitmix64` mixing in `int64`, prefix property checked over examples and columns)
-against `torch` on the CPU **[verified]**:
-
-| Values of shape `(num, 32)` | `torch` | Keyed   |
-|-----------------------------|---------|---------|
-| uniform, `num` = 1,024      | 0.08 ms | 0.15 ms |
-| uniform, `num` = 100,000    | 8.1 ms  | 15.9 ms |
-| normal, `num` = 1,024       | 0.34 ms | 0.81 ms |
-| normal, `num` = 100,000     | 31.4 ms | 22.8 ms |
-
-The prototype has mean 0.4999 and variance 0.0833, and no visible correlation between two rows or two
-columns over 2,000 values. This is **not** a proof of quality: step 4 needs the published test
-vectors of Threefry and an external statistical battery. Equality between CPU and accelerators, the
-tails of a normal made from a uniform, and `float64` on MPS were not checked.
-
-### 3.2 Laws draw, operations do not
-
-- `Op.forward(*inputs)` loses `stream`. An operation is a function.
-- A stochastic operation becomes a short composition of laws and pure operations:
+A new `queries` package holds the passes. An expression that can give a density says how, from the
+values and densities of its inputs, and `queries` knows no particular expression:
 
 ```python
-def missing_values(value, prob):
-    flags = laws.Bernoulli(prob=ops.FullLike(prob)(value))
-    return ops.Where()(flags, float("nan"), value), flags
+class Expr:
+    def log_density(self, value, inputs: DensityInputs) -> torch.Tensor | None:
+        """None if there is no closed form."""
 ```
 
-  Both outputs read the same `flags` object, so they are consistent by the rule "shared means
-  equal". `num_outputs`, `key`, `stream_key` and the `outputs` branch of the streams are removed.
-- `LabelNoise`, `Outliers`, `IrregularSampling` and the random parts of the dataset operations are
-  written the same way.
-- "Is this variable random?" is read from the plan, which removes the raising stream of `log_prob`.
+Laws, `Mixture`, invertible operations and selections implement it; their code leaves `Model`.
 
-### 3.3 One plan, one executor
+- **Observed recurrences.** If every law of a step has its value observed, or recoverable through
+  invertible operations, the density is the sum over the steps. When `prev` and `lags` only read
+  observed values, they are these values shifted and there is **no loop** (`AR`, `Markov`); a state
+  that is deduced from the past (the variance of `Garch`, the noise of `ARMA`) keeps the loop.
+  `Cumsum` implements `invert`, for `Wiener`. The series datasets built this way get a density
+  (F1, F2).
+- **Latent discrete chains.** `posterior` accepts a target with an axis when it is the categorical
+  state of a recurrence, and runs forward-backward; `filter` gives the probabilities given the past.
+- **Latent continuous chains.** `LinearGaussianStateSpace` runs a Kalman filter. Any other `Scan`
+  has `filter(..., num_particles=...)`, a particle filter, returned as an estimate with its
+  effective sample size.
+- **Effects.** `model.effect("y", do={"t": 1}, versus={"t": 0})` returns the paired individual
+  effects, whose means are the ATE and, by group, the CATE.
+- **Evaluation.** With `roles`, `bayes_accuracy(model)`, the oracle log score and the CRPS need no
+  names (F13).
 
-`Model` compiles its expressions once into a flat list of nodes, each with its name, inputs, `Var`
-and path. Sharing is the identity of the expression object; an anonymous node takes the name of its
-first use. The executor is one loop over the list.
+The datasets that still have no density (`SwissRoll` and the other curves, whose position is
+latent) either expose their position as a variable, which gives the density of the noise around the
+curve, or are in the documented list of exceptions.
 
-- `Expr` has two methods to describe itself (`infer`, `inputs`). `compute`, `compute_over_time`,
-  `prepare`, `input_context`, `compile_tree` and `evaluate` are replaced by the loop.
-- A nested model is inlined with its namespace (`"user/age"`), so nothing else has to know it.
-- The step of a `Scan` is a `Model`, compiled by the same code (F9).
-- `to_config` writes shared nodes once, by name.
+### 3.4 Fused noise
+
+The noise of a law does not depend on its parameters, and its shape is known once the sizes are.
+So the executor computes, in one Threefry call, the blocks of all the laws of the plan that use
+standard uniform or normal noise, then each law applies its `transform`. The values are bit-identical
+to today's (section 6). Rejection samplers keep their own attempts. In the same pass, the part of a
+`Scan` step that reads neither `prev` nor `lags` is computed once over all the steps, outside the
+loop **[reading]**; the gain is to be measured.
+
+The checks of computed parameters are gathered into one flag read once at the end of `sample`,
+with the slow path finding which parameter failed (F12). They stay as strict.
+
+### 3.5 Gradients
+
+`Constant` keeps the graph of a tensor it is given (a clone, not a detach), so a model is fitted
+with plain `torch`, and `Model` does not become an `nn.Module`:
 
 ```python
-user = st.Model({"age": laws.Uniform(18.0, 80.0)})
-user = user.update(income=laws.LogNormal(mean=0.02 * st.ref("age") + 9.0, std=0.3))
-model = st.Model({"user": user, "buys": laws.Bernoulli(prob=ops.Sigmoid()("user/age"))})
+mean = torch.zeros(8, requires_grad=True)
+model = st.Model({"x": laws.Normal(mean=mean)})
+(-model.log_prob({"x": data}).mean()).backward()
 ```
 
-Expressions get the missing operators: `<`, `<=`, `>`, `>=`, `abs`, `x[...]` on the event
-dimensions. `==` keeps its Python meaning.
+### 3.6 Recipes instead of dataset classes
 
-### 3.4 Named axes
-
-`Var.time: bool` becomes `Var.axes: tuple[str, ...]`, and `length`, `min_length` and `mask` become
-one argument:
+A dataset is a function that returns a `Model`. A decorator records the call, so the configuration
+stays short, also after `update` (F14):
 
 ```python
-batch = model.sample(128, sizes={"time": 100}, rng=0)
-padded = model.sample(128, sizes={"node": (5, 50)}, rng=0)  # adds "node_mask"
+@recipe
+def lorenz(*, sigma: float = 10.0, rho: float = 28.0, dt: float = 0.01) -> Model:
+    ...
+    return Model({"value": ...}, roles={"value": "target"})
+
+
+lorenz(rho=20.0).update(value=...).to_config()
+# {"_target_": "startorch.Model", "base": {"_target_": "startorch.datasets.timeseries.lorenz",
+#  "rho": 20.0}, "updates": [...]}
 ```
 
-- Values align by axis name, then event shapes broadcast. A value without an axis is repeated.
-- `Scan` runs over one named axis, `time` by default.
-- Graphs use `node`, in-context tables `row`, panels `series`, relational data one axis per table.
-  Their own padding code is removed (F11).
-- Only laws, reductions and order operations (`Sum`, `Cumsum`, `Sort`) know about axes.
-
-### 3.5 Querying the process
-
-All queries are passes over the plan, so they work for every model, nested and updated ones
-included.
+An operation can be a function, with the description of its output. The class `Op` stays for the
+operations with `invert`, `split` or an axis:
 
 ```python
-treated = model.do(x=1.0)  # kept
-shifted = model.update(x=ops.Quantize(step=0.1)("x"))  # kept
-log_density = model.log_prob(batch)  # of the observed and latent variables
-probs = model.posterior("target", batch)  # exact, by enumeration of the categories
-particles = model.condition({"y": y}, num_particles=10_000, rng=0)  # weighted samples
+def binary(x: Var) -> Var:
+    return Var("int", axes=x.axes, categories=2)
+
+
+@op(infer=binary)
+def parity(x: torch.Tensor) -> torch.Tensor:
+    return x.sum(dim=-1).long() % 2
 ```
 
-- **Densities.** An `Op` can declare `inverse` and `log_abs_det` for one input. A node with exactly
-  one random input through such operations has a density, so `mean + std * noise` keeps it. A
-  `Mixture` is a log-sum-exp over its components. A `Scan` whose state can be computed from the
-  observed values sums the densities of its steps. This covers the causes of F3 and F4; datasets
-  with latent continuous states still need `condition`.
-- **Posterior.** For a variable with categories, evaluate the joint density for each category and
-  normalize. It replaces the 4 `class_probabilities` methods and works after `update` (F5). It
-  raises if another latent variable is not observed.
-- **Condition.** Likelihood weighting on the observed variables, which returns values and weights.
-  It is an estimate, and its effective sample size is returned.
-- `bayes_accuracy(model, "target", observed=("feature",))` is then generic.
+A lambda cannot be written in a configuration, so `op` needs the function and `infer` to be
+importable for `to_config`, and raises otherwise. The token operations of `datasets/sequence` become
+such functions.
 
-### 3.6 Recurrences and speed
-
-`Scan` stays the one primitive for the past. With a pure step and keyed noise, `model.compile()`
-can apply `torch.compile` to the step. This was **not measured**, so step 9 starts with a
-measurement and is dropped if the gain is small. No closed-form special case is added for linear
-recurrences.
-
-**Measured for step 9** (CPU, macOS, torch 2.16.0, 256 examples of 500 steps, seconds per call of
-`sample`; GPUs were not measured):
-
-| Recurrence            | Eager | `inductor`, warm | `inductor`, first call | `aot_eager`, warm |
-|-----------------------|-------|------------------|------------------------|-------------------|
-| AR(1)                 | 0.013 | 0.019            | 20.0                   | 0.035             |
-| AR(1), more operators | 0.019 | 0.028            | 10.5                   | 0.050             |
-
-The compiled step is slower, so `Model` has no `compile` method.
-
-### 3.7 Data
-
-```python
-train = data.Dataset(model, num_examples=1_000_000, seed=1, split="train")
-endless = data.IterableDataset(model, batch_size=256, seed=1, device="cuda")
-data.write_shards(train, path, shard_size=10_000, num_workers=8)
-```
-
-Every class reads a range of indices. The stream of `k` processes gives the same examples as one
-process, in an order that depends on `k`. A restart is the index of the next example.
-
-### 3.8 Priors
-
-A prior stays "a distribution over models". It becomes a model itself where it can: the structure
-is drawn from a seed, and the numbers (weights, coefficients, noise levels) are latent variables of
-the model, so a task returns its ground truth with `keep="all"` and a batch can mix many tasks
-without one Python object per task. A prior with a random structure (`CausalGraphPrior`) keeps
-`sample(seed=...)`.
-
-### 3.9 Layout
+### 3.7 Layout
 
 ```text
 startorch/
-  core/       Component, Expr, Law, Op, Model, Plan, Var, Keys, executor
+  core/       component, var, expr, law, op, scan, graph, executor, keys, stream, model
   laws/       one module per law
   ops/        pure operations
-  processes/  Scan and the recurrences (today temporal/)
-  queries/    log_prob, posterior, condition, rewrites
-  datasets/   tabular/, sequence/, timeseries/, events/, causal/, graphs/, relational/
-  priors/     distributions over models
+  processes/  recurrences and signals
+  queries/    log_prob, posterior, filtering, particles, effects, scores
+  datasets/   functions, by domain
+  priors/     only the distributions over structures
   data/       Dataset, IterableDataset, write_shards
   plot/       matplotlib, and the graph of a model as text
   utils/      device, domain, mask, tensor, validation
 ```
 
-Layers, from the top: `data | priors | plot`, `datasets`, `processes`, `queries`, `laws | ops`,
-`core`, `utils`.
+Layers, from the top: `data | priors | plot`, `datasets`, `queries`, `processes`, `corruptions`,
+`ops | laws`, `core`, `utils`. `Model` keeps `sample`, `do`, `update` and `log_prob`, `posterior`,
+`condition` as one-line methods over `queries`, through a protocol in `core`, so the users see one
+object.
 
 ## 4. Public API after the change
 
-| Today                                  | After                                          |
-|----------------------------------------|------------------------------------------------|
-| `sample(n, length=L, min_length=m)`    | `sample(n, sizes={"time": (m, L)}, index=...)` |
-| batch key `mask`                       | `<axis>_mask`                                  |
-| `Var.time`                             | `Var.axes`                                     |
-| `Op.forward(*inputs, stream=...)`      | `Op.forward(*inputs)`                          |
-| `op(x, key=...)`, tuple of `Apply`     | functions that return several expressions      |
-| `Apply`, `compile_tree`, `evaluate`    | `Call`, `Draw`, `Plan`                         |
-| `dataset.class_probabilities(feature)` | `model.posterior("target", batch)`             |
-| `block_size`, `BlockSampler`           | removed                                        |
-| `temporal`                             | `processes`                                    |
-| values of a seed, saved configurations | all change once, no converter                  |
+| Today                                                  | After                                                        |
+| ------------------------------------------------------ | ------------------------------------------------------------ |
+| `sample(n, rng=0)`                                     | `sample(n, rng=0, split="train", tasks=None)`                |
+| `Affine(4, 8, seed=1)`, `Classification(seed=1)`       | `st.shared(...)` variables, drawn from `rng` and the task    |
+| `Classification(...)`, `Lorenz(...)` (classes)         | `classification(...)`, `lorenz(...)` (recipes)               |
+| `bayes_accuracy(model, "y", observed=("x",))`          | `bayes_accuracy(model)`, the names from `roles`              |
+| `posterior` for a target without axes                  | also for a chain; `filter`, `effect`                         |
+| `processes.Constant`                                   | `processes.Hold`                                             |
+| `TabularPrior().sample(seed=i).sample(16)` in a loop   | `tabular_task().sample(16, tasks=n)`                         |
+| `plot_sequence(..., seq_len=, batch_size=)`            | `num_examples=`, `sizes=`                                    |
+| `Expr.sample(n)`                                       | the arguments of `Model.sample`                              |
+| values of a seed, saved configurations                 | change once, no converter                                    |
 
-`Model`, `do`, `update`, `keep`, `log_prob`, the law names, the dataset names, the `_target_` format
-and the optional `plot` package stay.
+`Model`, `do`, `update`, `keep`, `ref`, the law names, `Scan`, `prev`, `lags`, the `_target_` format,
+`data` and `plot` stay.
 
 ## 5. New generators and functionalities
 
 Each item is one pull request after its prerequisite. A short composition of existing pieces is a
-documented recipe, not a class. Priority 1 uses only what exists after step 3; priority 2 needs named
-axes or queries; priority 3 is larger and should be confirmed by a user need.
+documented recipe, not a public name. Priority 1 needs nothing new; priority 2 needs the step of
+section 7 in brackets; priority 3 is larger and should be confirmed by a user need.
 
-| Priority | Family      | Add                                                                                                                                            |
-|----------|-------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1        | Laws        | `Logistic`, `Gumbel`, `SkewNormal`, generalized extreme value, `Multinomial`, `BetaBinomial`, LKJ correlation, `Empirical` (bootstrap a table) |
-| 1        | Processes   | hidden Markov and switching linear models, long memory (fractional noise, ARFIMA), cointegrated series, Lévy-stable walks                      |
-| 1        | Time series | intermittent demand, calendar seasonality with holidays and promotions, labelled anomalies (spike, level shift, drift, sensor stuck)           |
-| 1        | Tasks       | sparse parity, addition with carry, state tracking, associative recall with distractors, compositional train/test splits                       |
-| 1        | Corruptions | missingness completely at random, at random and not at random; class-conditional label noise                                                   |
-| 2        | Relational  | tables with foreign keys (users, items, events), with the true latent factors                                                                  |
-| 2        | Interaction | recommender logs with exposure bias, click-stream sessions, marked event logs                                                                  |
-| 2        | Graphs      | epidemics and diffusion on a graph, message-passing structural causal models                                                                   |
-| 2        | Decision    | bandits, random Markov decision processes and grid worlds as trajectories with optimal actions (in-context reinforcement learning)             |
-| 2        | Causal      | selection bias and collider bias through `condition`, panel data with staggered treatment, mediation                                           |
-| 2        | Priors      | tabular prior with mixed types and missing values, kernel-grammar Gaussian process prior, hierarchical panel prior, decision process prior     |
-| 2        | Evaluation  | oracle log score and CRPS, true treatment effects, severity ladders of shift                                                                   |
-| 3        | Learning    | `Param` expressions with gradients, to fit a model to real data by maximizing `log_prob`                                                       |
-| 3        | Physics     | random ordinary and partial differential equations, as tasks for operator learning                                                             |
-| 3        | Tooling     | `python -m startorch config.json` to write shards, and a recipe to export them to Parquet                                                      |
+### Laws
 
-## 6. Maintainability
+| Priority | Add                                                                                                  |
+| -------- | ---------------------------------------------------------------------------------------------------- |
+| 1        | `Geometric`, `ChiSquare`, `Triangular`, `BetaPrime`, multivariate Student-t, Wishart and inverse Wishart |
+| 1        | Ranking laws: Plackett-Luce and Mallows                                                              |
+| 2        | Dirichlet and Pitman-Yor processes (stick breaking along a named axis), for clustering with an unknown number of clusters [shared] |
+| 2        | `laws.fit`: a Gaussian copula with empirical margins, or a tree-structured network, fitted to a user's table, to make data like real data |
 
-- One law is one module and one test module. One operation is a pure function with a contract test.
-- One walker over one structure: a new rule (an axis, a check, a query) is written once.
-- Removed public concepts: `compute_over_time`, `prepare`, `input_context`, `compile_tree`,
-  `num_outputs`, `key`, `block_size`, `BlockSampler`, `class_probabilities`, the stochastic
-  operations, the `time` and `length` special case.
-- Added: `Plan` (private), `Keys`, axis names, `posterior`, `condition`.
-- The one real addition of code is the keyed samplers. The size of the result is not claimed.
+### Processes and time series
 
-## 7. Decisions for the maintainers
+| Priority | Add                                                                                                                    |
+| -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 1        | Heston stochastic volatility, Cox-Ingersoll-Ross, Merton jump diffusion, fractional Brownian motion                     |
+| 1        | Inhomogeneous Poisson process by thinning, continuous-time Markov chains, birth and death, queue networks               |
+| 1        | `processes.ODE` and `processes.PDE` steps: promote `ODEStep` from `datasets`; heat, wave and Burgers on a `space` axis  |
+| 2        | Temporal causal graphs: random lagged mechanisms with the true graph and interventions, for causal discovery [shared]    |
+| 2        | Retail and demand panels with hierarchy, calendar, price elasticity and stock-outs, with the true elasticity [shared]    |
+| 2        | Irregularly sampled and multi-rate multivariate series with informative missingness                                     |
+
+### Tasks, reasoning and decisions
+
+| Priority | Add                                                                                                                          |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 1        | Graph reasoning (connectivity, shortest path, topological order), boolean circuits, random k-SAT, with the solution          |
+| 1        | An optional `scratchpad` variable with the intermediate steps of the sequence tasks, and a shared token vocabulary across them |
+| 2        | In-context function classes (linear, sparse, tree, Gaussian process, network) in one recipe [shared]                          |
+| 2        | Random structural causal models: observational, interventional and counterfactual queries of the same task [shared]           |
+| 2        | Contextual bandits, partially observed decision processes, repeated matrix games, with the optimal or equilibrium policy [shared] |
+| 3        | Multi-table relational generator from a schema (tables, keys, cardinalities, causal links across tables)                      |
+
+### Functionalities
+
+| Priority | Add                                                                                                                                  |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 1        | `model.describe()`: a text card and the graph of a model (variables, shapes, roles, what reads what)                                  |
+| 1        | Difficulty as a number: each task recipe documents the argument that makes it harder, and `sample_recipe` draws curricula             |
+| 2        | Exporters: Arrow or Parquet and WebDataset shards, with optional dependencies, and `python -m startorch config.json` [recipes]         |
+| 2        | A benchmark suite: fixed recipes, splits, shifts of several severities, and the oracle score of each [queries]                        |
+| 3        | Simulation-based inference: batches of `(parameters, observation)` from the shared variables, with the exact posterior where it exists |
+
+Out of scope: images, audio, natural language, and general probabilistic inference (MCMC,
+variational inference).
+
+## 6. Evidence
+
+**Fused noise.** A prototype gave Threefry a key per element and computed the blocks of 50 laws in
+one call. The words were bit-identical to those of 50 calls **[verified]**:
+
+| 50 laws          | One call per law | One fused call |
+| ---------------- | ---------------- | -------------- |
+| 1 example        | 3.72 ms          | 0.09 ms        |
+| 64 examples      | 3.76 ms          | 0.15 ms        |
+| 4,096 examples   | 6.94 ms          | 3.96 ms        |
+
+It measures the block function only, not the conversion to floating values nor the plumbing. A
+chain of 50 laws and one example takes 7.3 ms on `main`, of which these calls are about half, so a
+whole `sample` is expected to be about 2 times faster, not 40.
+
+**Reference timings of `main`** (best of 2 to 50 runs, `(64, 1000)` unless stated) **[verified]**:
+`Uniform` 0.8 ms (`torch.rand` 0.16), `Normal` 1.0 ms (`torch.randn` 0.6), `Gamma` 8.6 ms,
+`Poisson` 8.7 ms, `Wiener` 0.9 ms, `Markov` 6.6 ms, Ornstein-Uhlenbeck 26 ms, `AR(2)` 35 ms,
+`Garch` 35 ms, `Lorenz` with its warmup 99 ms, one example of one `Normal` 0.22 ms, `posterior` of
+100 classes for 1,000 examples 22 ms.
+
+## 7. Changes to reach the target state
+
+One branch and one pull request per step, stacked where they touch the same files. `main` works
+after each step, and each step updates the guide pages it changes.
+
+| Step | Branch                          | Change                                                                                                         | Fixes      | Breaking |
+| ---- | ------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------- | -------- |
+| 1    | `bugfix/walk-deep-expressions`  | One iterative walk for compile, `repr` and `to_config`.                                                          | F10        | no       |
+| 2    | `bugfix/share-across-scopes`    | Raise for an object that cannot be one value.                                                                    | F7         | yes      |
+| 3    | `refactor/describe-randomness`  | `Var.random`; remove `_NoDraw`.                                                                                   | F3         | no       |
+| 4    | `refactor/add-queries-package`  | `log_density` hook; move densities, posterior and conditioning out of `Model`. No change of results.              | F3, F4     | no       |
+| 5    | `feat/add-recurrence-density`   | Densities of observed recurrences; `Cumsum.invert`.                                                               | F1, F2     | no       |
+| 6    | `feat/keep-gradients`           | `Constant` keeps the graph.                                                                                       | F8         | yes      |
+| 7    | `perf/fuse-noise`               | One Threefry call per plan; one read of the checks; hoisting in `Scan`. Bit-identical values.                     | F9, F12    | no       |
+| 8    | `feat/add-shared-values`        | `st.shared`, `tasks`, `split`, addresses.                                                                         | F5         | yes      |
+| 9    | `refactor/draw-weights-in-graph` | `Affine`, `MLP`, datasets and priors use shared variables; remove `torch.Generator` from `src`.                  | F5, F6     | yes      |
+| 10   | `feat/add-roles`                | `roles`; generic `bayes_accuracy` and scores.                                                                     | F13        | yes      |
+| 11   | `refactor/add-recipes`          | `recipe` and `op`; one pull request per dataset domain, stacked.                                                  | F14        | yes      |
+| 12   | `refactor/unify-names`          | `Hold`, `Expr.sample`, `plot` arguments.                                                                          | F11        | yes      |
+| 13   | `feat/add-chain-inference`      | Forward-backward, `filter`, Kalman, particle filter, `effect`.                                                    | F1         | no       |
+| 14+  | `feat/add-<item>`               | The items of section 5, by priority.                                                                              |            | no       |
+
+Steps 1 to 7 are worth doing even if the rest is rejected. Steps 2, 8, 9, 11 and 12 change the values
+of a seed or the API, so they are best released together as `0.3.0`.
+
+## 8. Tests and gates
+
+The rules of `CLAUDE.md` apply. Each property gets a **contract test over every public name**, found
+by walking the packages, as today.
+
+- **Depth** (step 1): 10,000 chained operations build, sample, print and round-trip.
+- **Densities** (steps 4 and 5): step 4 gives the same numbers as `main`. A recurrence is compared
+  with the closed form (AR, random walk, Markov chain) and with the same model written with one
+  variable per step.
+- **Inference** (step 13): forward-backward against enumeration on a short chain; Kalman against the
+  joint Gaussian; the particle filter against both, within its error.
+- **Fused noise** (step 7): golden values of every law and dataset, recorded before the step, are
+  equal.
+- **Tasks** (steps 8 and 9): `tasks=range(a, b)` equals the slice of `tasks=b`; the splits share the
+  shared variables and not the others; a model without shared variables gives the values of `main`.
+- **Gradients** (step 6): the gradient of a sample and of a `log_prob` against finite differences.
+- **Speed**: `benchmarks/` and `tests/benchmarks/` against `main`. No step is slower than 1.2 times;
+  step 7 is at least 1.5 times faster on a chain of 50 laws and one example. The target of step 8
+  is 10 times faster than the loop over a prior for 1,000 tasks (not measured).
+- **Gates**: `ruff`, `ty`, `import-linter`, doctests and coverage.
+
+## 9. Decisions for the maintainers
 
 The design assumes each recommendation.
 
-| #  | Decision                           | Recommendation                                                                   | Alternative and its cost                                                                                |
-|----|------------------------------------|----------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
-| D1 | Keyed noise or `torch.Generator`   | **Keyed**, if the gate of step 4 holds. It gives F1, F2, device and compile.     | Generators with fixed blocks: no new samplers, but `sample` still depends on `num_examples` and length. |
-| D2 | Rejection laws with keyed noise    | **Own the samplers** (Marsaglia-Tsang, transformed rejection).                   | Keep `torch` samplers for these laws only: they are not addressable, and the property has exceptions.   |
-| D3 | One expression object is one value | **Yes.** `u - u` is zero, and multi-output operations are no longer special.     | Keep the copies: safe against accidental sharing, but sharing needs a name.                             |
-| D4 | Named axes                         | **Yes**, names only; sizes are given at `sample`.                                | Keep `time`: less work, and each new structured dataset pads itself.                                    |
-| D5 | Own engine or a PPL (Pyro, ...)    | **Own.** Forward sampling, densities, enumeration and likelihood weighting only. | A PPL: general inference, a large dependency and another model of randomness.                           |
-| D6 | Gradients and fitting              | **Later** (priority 3). Do not block them: do not detach in new code.            | In scope now: `Model` becomes an `nn.Module`, and "Pure" needs an exception.                            |
-| D7 | Batch type                         | **Keep `dict`.**                                                                 | `TensorDict`: a new dependency for little gain.                                                         |
-| D8 | Order with the release             | **Steps 1 to 6 before `0.3.0`**: all values and the main API change once.        | Release first: users break twice.                                                                       |
-| D9 | `sequence.Cache` (PR 1043)         | **Close.** It is stateful and targets a removed API.                             | Exceptions to "Pure" and "Reproducible".                                                                |
-
-## 8. Changes to reach the target state
-
-One branch and one pull request per step, stacked. `main` works after each step.
-
-| Step | Branch                          | Change                                                                                 | Fixes  | PR |
-|------|---------------------------------|----------------------------------------------------------------------------------------|--------|----|
-| 1    | `refactor/share-graph-helpers`  | Public graph helpers in `core`, used by `Model` and `Scan`.                            | F9     | 1248|
-| 2    | `feat/add-expression-operators` | Comparisons, `abs` and indexing.                                                       | F7     | 1249|
-| 3    | `refactor/add-plan-executor`    | `Plan`, one executor, shared objects, nested models, `to_config` of shared nodes.      | F6, F8 | 1250|
-| 4    | `feat/add-keyed-noise`          | `Keys`, every law and sampler on keys, `sample(index=...)`. Starts with the gate.      | F1     | 1253|
-| 5    | `refactor/make-ops-pure`        | `Op.forward` without stream; corruptions and dataset operations as compositions.       | F10    | 1252|
-| 6    | `refactor/simplify-data`        | Datasets read indices; remove blocks and `BlockSampler`; parallel `write_shards`.      | F2     | 1254|
-| 7    | `feat/add-named-axes`           | `Var.axes`, `sizes`, masks; graphs and in-context datasets on axes; rename `temporal`. | F11    | 1255, 1257, 1258 |
-| 8a   | `feat/add-densities`            | Invertible operations, mixtures and observed recurrences.                              | F3, F4 | 1256 (mixtures), 1260 (transformations) |
-| 8b   | `feat/add-posterior`            | `posterior`, `condition`, generic `bayes_accuracy`.                                    | F5     | 1261   |
-| 9    | `perf/compile-scan-step`        | Dropped after the measurement: `torch.compile` does not pay (see 3.6).                 | F13    | 1262 |
-| 10   | `refactor/simplify-datasets`    | Replace the custom operations that axes and operators make useless.                    | F12    | 1263 |
-| 11   | `docs/update-user-guide`        | Properties of section 1, guides, references, README, notebooks.                        |        | 1264 |
-| 12+  | `feat/add-<item>`               | The items of section 5, by priority.                                                   |        | 1265 to 1281, 1284 to 1293 |
-
-Priority 1 of section 5 is in 1265 to 1281 and 1284 (compositional train/test splits). Addition with
-carry was already covered by `Arithmetic`. Priority 2 is in 1285 (relational tables), 1286
-(recommender logs with exposure bias), 1287 (click-stream sessions and marked event logs, as
-recipes), 1289 (graphs), 1290 (decision), 1291 (causal), 1292 (priors) and 1293
-(evaluation). Priority 3 is not started.
-
-Steps 1 and 2 are worth doing even if the rest is rejected. A density for `Mixture` (part of 8a) is
-also independent. Step 11 is not a reason to leave the docs wrong before it: each step updates the
-pages that it changes.
-
-## 9. Tests and gates
-
-The rules of `CLAUDE.md` apply. Each property gets a **contract test over every public class**, found
-by walking the packages, as today.
-
-- **Addressing**: `sample(index=range(a, b))` equals the slice of `sample(b)`; a longer axis keeps
-  the noise of the shorter one.
-- **Sharing and composition**: a shared object gives one value; a nested model gives the values of
-  the flat one with the same paths.
-- **Noise quality** (step 4): the test vectors of Threefry, moments and correlations across
-  examples, steps, paths and seeds in `tests/integration`, and one run of an external battery
-  recorded in the pull request.
-- **Samplers**: moments, quantiles and a goodness-of-fit test against `torch.distributions`.
-- **Densities**: against `torch.distributions` or a closed form; `posterior` against the
-  `class_probabilities` that it replaces, before they are removed.
-- **Speed gate** (steps 3, 4, 5 and 7): the benchmarks against `main`. Step 3 must not be slower.
-  Step 4 may be at most 2 times slower on a batch of `(1024, 32)`, about what the prototype measured
-  for a uniform; the normal law was 2.4 times slower there and needs a better transform than `ndtri`
-  or an explicit acceptance.
-- **Gates**: `ruff`, `ty`, `import-linter`, doctests and coverage.
+| #   | Decision                                     | Recommendation                                                                          | Alternative and its cost                                                                                       |
+| --- | -------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| D1  | Shared values or only priors                 | **Shared values.** One concept for weights, tasks and most priors.                        | Keep priors: no new address, but no batched tasks, and weights stay outside the graph.                           |
+| D2  | An object that cannot be one value           | **Raise.** Explicit, and stable under composition.                                       | Make it one value at the address of its first use: adding a variable can then change the values of another one.  |
+| D3  | Recipes or classes                           | **Recipes.** Less code, short configurations, one type (`Model`) for users.              | Keep classes: no churn, and `isinstance` works, but it is already lost after `update`.                           |
+| D4  | Where the queries live                       | **A package**, with methods on `Model` that call it.                                     | Functions only (`queries.posterior(model, ...)`): no protocol in `core`, less discoverable.                      |
+| D5  | Gradients                                    | **Keep the graph**, no `nn.Module`.                                                       | `Model` as a module: idiomatic training, but it has state and breaks "Pure".                                     |
+| D6  | Own inference or a probabilistic library     | **Own, exact where the structure gives it**: enumeration, chains, Kalman, particles.     | A library: general inference, a large dependency and another model of randomness.                                |
+| D7  | Batch type                                   | **Keep `dict`.**                                                                          | `TensorDict`: a new dependency for little gain.                                                                  |
+| D8  | `sequence.Cache` (pull request 1043, open)   | **Close.** It is stateful and targets a removed API.                                       | Exceptions to "Pure" and "Reproducible".                                                                         |
 
 ## 10. Not covered
 
-- General inference (MCMC, variational inference) and fitting models to data before priority 3.
-- Images, audio and natural language.
-- Multi-table output formats other than a `dict` of tensors.
-- CUDA, Windows, free-threaded Python and `torch.compile` were not checked. CI and the release
-  process were not reviewed.
+- CUDA, MPS performance, Windows, free-threaded Python, CI and the release process were not
+  reviewed. All timings are of one CPU.
+- `utils`, `plot` and the 41 laws were not audited one by one; the findings come from `core`,
+  `processes`, `data`, `priors` and samples of the other packages.
+- Making a `Scan` faster by compiling it was measured for the previous plan and did not pay.
