@@ -337,7 +337,7 @@ Status of the items:
 | Events | irregular sampling of a series | #1205 |
 | Tabular | mixed numerical and categorical tables | #1206 |
 | Tabular | high-cardinality features | #1207 |
-| Tabular | imbalanced data | <!-- imbalanced --> |
+| Tabular | imbalanced data | #1208 |
 | Tabular | hierarchical data | <!-- hierarchical --> |
 | Causal | treatment effect, uplift, confounders | <!-- treatment-effect --> |
 | Causal | instruments | <!-- instruments --> |
