@@ -63,3 +63,5 @@
 ::: startorch.datasets.causal.instrument
 
 ::: startorch.datasets.causal.fairness
+
+::: startorch.datasets.sequence.modular

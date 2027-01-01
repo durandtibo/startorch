@@ -51,6 +51,7 @@ MPS_UNSUPPORTED = {
     "Truncated",
     "VonMises",
     "Zipf",
+    "ModularArithmetic",
 }
 
 LAWS: dict[str, Callable[[], Expr]] = {
@@ -156,6 +157,7 @@ SERIES: dict[str, Callable[[], Model]] = {
     "DoublePendulum": timeseries.DoublePendulum,
     "Queue": timeseries.Queue,
     "Inventory": timeseries.Inventory,
+    "ModularArithmetic": sequence.ModularArithmetic,
 }
 
 
