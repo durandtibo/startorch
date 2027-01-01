@@ -53,3 +53,13 @@ def test_induction_heads_length_shorter_than_period() -> None:
 def test_induction_heads_incorrect_argument(name: str, value: int) -> None:
     with pytest.raises(ValueError, match=name):
         InductionHeads(**{name: value})
+
+
+def test_induction_heads_length_0() -> None:
+    assert objects_are_equal(
+        InductionHeads().sample(2, length=0, rng=1),
+        {
+            "input": torch.zeros(2, 0, dtype=torch.long),
+            "target": torch.zeros(2, 0, dtype=torch.long),
+        },
+    )
