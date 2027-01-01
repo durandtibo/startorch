@@ -583,3 +583,7 @@ def test_make_indices_incorrect_shape() -> None:
 def test_make_indices_negative() -> None:
     with pytest.raises(ValueError, match=r"non-negative"):
         _make_indices([-1], CPU)
+
+
+def test_expr_selection() -> None:
+    assert Constant(1.0).selection is None

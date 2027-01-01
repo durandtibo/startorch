@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import pickle
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch import Model
@@ -20,13 +21,14 @@ from startorch.core.model import (
     _DrawError,
     _expand,
     _flatten,
+    _has_density,
     _make_intervention,
     _NoDraw,
     _validate_outputs,
     check_min_length,
 )
 from startorch.corruptions import missing_values
-from startorch.laws import Bernoulli, Categorical, Normal, Permutation, Poisson, Uniform
+from startorch.laws import Bernoulli, Categorical, Mixture, Normal, Permutation, Poisson, Uniform
 from startorch.ops import Quantize, Sort
 from startorch.processes import Periodic
 
@@ -935,3 +937,157 @@ def test_model_log_prob_of_a_variable_computed_from_a_periodic_series() -> None:
     batch = model.sample(3, length=5, rng=1, keep="all")
     del batch["y"]
     assert model.log_prob(batch).shape == (3,)
+
+
+######################################
+#     Tests for mixture densities    #
+######################################
+
+
+def normal(value: torch.Tensor, mean: float) -> torch.Tensor:
+    return torch.distributions.Normal(mean, 1.0).log_prob(value)
+
+
+def two_normals(**kwargs: object) -> Mixture:
+    return Mixture([Normal(-1.0), Normal(2.0)], **kwargs)
+
+
+def test_log_prob_mixture() -> None:
+    x = torch.tensor([-1.0, 0.5, 3.0])
+    out = Model({"x": two_normals(weights=[1.0, 3.0])}).log_prob({"x": x})
+    expected = (0.25 * normal(x, -1.0).exp() + 0.75 * normal(x, 2.0).exp()).log()
+    assert objects_are_allclose(out, expected)
+
+
+def test_log_prob_mixture_event_dimensions() -> None:
+    mixture = Mixture([Normal(-1.0, shape=(2,)), Normal(2.0, shape=(2,))])
+    x = torch.tensor([[0.0, 1.0]])
+    expected = (
+        0.5 * normal(x, -1.0).sum(dim=1).exp() + 0.5 * normal(x, 2.0).sum(dim=1).exp()
+    ).log()
+    assert objects_are_allclose(Model({"x": mixture}).log_prob({"x": x}), expected)
+
+
+def test_log_prob_mixture_given_index() -> None:
+    model = Model({"z": Categorical([1.0, 1.0]), "x": two_normals(index="z")})
+    x, z = torch.tensor([0.5]), torch.tensor([1])
+    expected = normal(x, 2.0) + math.log(0.5)
+    assert objects_are_allclose(model.log_prob({"x": x, "z": z}), expected)
+
+
+def test_log_prob_mixture_constant_index() -> None:
+    x = torch.tensor([0.5])
+    out = Model({"x": two_normals(index=0)}).log_prob({"x": x})
+    assert objects_are_allclose(out, normal(x, -1.0))
+
+
+def test_log_prob_mixture_time_steps_share_the_component() -> None:
+    mixture = Mixture([Normal(-1.0, time=True), Normal(2.0, time=True)])
+    x = torch.tensor([[0.0, 1.0]])
+    expected = (
+        0.5 * normal(x, -1.0).sum(dim=1).exp() + 0.5 * normal(x, 2.0).sum(dim=1).exp()
+    ).log()
+    assert objects_are_allclose(Model({"x": mixture}).log_prob({"x": x}), expected)
+
+
+def test_log_prob_mixture_padding() -> None:
+    mixture = Mixture([Normal(-1.0, time=True), Normal(2.0, time=True)])
+    x = torch.tensor([[0.0, 100.0]])
+    mask = torch.tensor([[True, False]])
+    expected = (0.5 * normal(x[:, 0], -1.0).exp() + 0.5 * normal(x[:, 0], 2.0).exp()).log()
+    out = Model({"x": mixture}).log_prob({"x": x, "mask": mask})
+    assert objects_are_allclose(out, expected)
+
+
+def test_log_prob_mixture_of_mixtures() -> None:
+    model = Model({"x": Mixture([two_normals(), Normal(5.0)])})
+    x = torch.tensor([0.5])
+    inner = 0.5 * normal(x, -1.0).exp() + 0.5 * normal(x, 2.0).exp()
+    expected = (0.5 * inner + 0.5 * normal(x, 5.0).exp()).log()
+    assert objects_are_allclose(model.log_prob({"x": x}), expected)
+
+
+def test_log_prob_mixture_integrates_to_one() -> None:
+    grid = torch.linspace(-12.0, 13.0, 5001)
+    density = Model({"x": two_normals()}).log_prob({"x": grid}).exp()
+    assert torch.trapezoid(density, grid).item() == pytest.approx(1.0, abs=1e-4)
+
+
+def test_log_prob_mixture_constant_component() -> None:
+    model = Model({"x": Mixture([Normal(), 1.0])})
+    with pytest.raises(NotImplementedError, match=r"not a law"):
+        model.log_prob({"x": torch.zeros(1)})
+
+
+def test_log_prob_mixture_component_is_a_variable() -> None:
+    model = Model({"a": Normal(), "x": Mixture(["a", Normal()])})
+    with pytest.raises(NotImplementedError, match=r"used elsewhere"):
+        model.log_prob({"x": torch.zeros(1), "a": torch.zeros(1)})
+
+
+def test_log_prob_mixture_shared_component() -> None:
+    component = Normal()
+    model = Model({"x": Mixture([component, Normal()]), "y": Mixture([component, Normal()])})
+    with pytest.raises(NotImplementedError, match=r"used elsewhere"):
+        model.log_prob({"x": torch.zeros(1), "y": torch.zeros(1)})
+
+
+def test_log_prob_mixture_component_without_time() -> None:
+    model = Model({"x": Mixture([Normal(time=True), Normal()])})
+    with pytest.raises(NotImplementedError, match=r"time axis"):
+        model.log_prob({"x": torch.zeros(1, 2)})
+
+
+def test_log_prob_mixture_index_out_of_range() -> None:
+    model = Model({"z": Categorical([1.0, 1.0, 1.0]), "x": two_normals(index=Ref("z") * 1)})
+    with pytest.raises(ValueError, match=r"has to be in \[0, 2\)"):
+        model.log_prob({"x": torch.zeros(1), "z": torch.tensor([2])})
+
+
+@pytest.mark.parametrize(
+    ("expr", "expected"), [(Normal(), True), (two_normals(), True), (Constant(1.0), False)]
+)
+def test_has_density(expr: Expr, expected: bool) -> None:
+    assert _has_density(expr) is expected
+
+
+def test_log_prob_mixture_choice_of_each_step() -> None:
+    x = torch.tensor([[0.0, 1.0]])
+    expected = (0.5 * normal(x, -1.0).exp() + 0.5 * normal(x, 2.0).exp()).log().sum(dim=1)
+    mixture = Mixture(
+        [Normal(-1.0, time=True), Normal(2.0, time=True)],
+        index=Categorical([1.0, 1.0], time=True),
+    )
+    assert objects_are_allclose(Model({"x": mixture}).log_prob({"x": x}), expected)
+
+
+def test_log_prob_mixture_given_index_of_each_step() -> None:
+    mixture = Mixture([Normal(-1.0, time=True), Normal(2.0, time=True)], index="z")
+    model = Model({"z": Categorical([1.0, 1.0], time=True), "x": mixture})
+    x, z = torch.tensor([[0.0, 1.0]]), torch.tensor([[0, 1]])
+    expected = normal(x[:, 0], -1.0) + normal(x[:, 1], 2.0) + 2 * math.log(0.5)
+    assert objects_are_allclose(model.log_prob({"x": x, "z": z}), expected)
+
+
+def nested_series(index: object) -> Mixture:
+    inner = [
+        Mixture([Normal(time=True), Normal(1.0, time=True)]),
+        Mixture([Normal(time=True), Normal(1.0, time=True)]),
+    ]
+    return Mixture(inner, index=index)
+
+
+@pytest.mark.parametrize(
+    "index", [Categorical([1.0, 1.0], time=True), Constant(0, time=True)], ids=["law", "constant"]
+)
+def test_log_prob_mixture_components_not_independent_in_time(index: Expr) -> None:
+    model = Model({"x": nested_series(index)})
+    with pytest.raises(NotImplementedError, match=r"not independent in time"):
+        model.log_prob({"x": torch.zeros(1, 2)})
+
+
+def test_log_prob_mixture_one_given_choice_for_all_steps() -> None:
+    mixture = Mixture([Normal(-1.0, time=True), Normal(2.0, time=True)], index=1)
+    x = torch.tensor([[0.0, 1.0]])
+    out = Model({"x": mixture}).log_prob({"x": x})
+    assert objects_are_allclose(out, normal(x, 2.0).sum(dim=1))
