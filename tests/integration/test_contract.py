@@ -76,6 +76,7 @@ LAWS: dict[str, Callable[[], Expr]] = {
     "Truncated": lambda: laws.Truncated(laws.Normal(), low=-1.0, high=1.0),
     "Uniform": laws.Uniform,
     "Weibull": laws.Weibull,
+    "ZeroInflated": lambda: laws.ZeroInflated(laws.Poisson(2.0), 0.3),
 }
 
 TEMPORAL: dict[str, Callable[[], Expr]] = {

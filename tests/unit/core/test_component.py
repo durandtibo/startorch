@@ -443,6 +443,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "Apply": {"op": op.Abs(), "inputs": [1.0]},
     "Mixture": {"components": [1.0]},
     "Truncated": {"law": laws.Normal()},
+    "ZeroInflated": {"law": laws.Normal()},
     "laws.categorical.Permutation": {"size": 2},
     "MissingValues": {"rate": 0.5},
     "Outliers": {"rate": 0.5, "scale": 2.0},
