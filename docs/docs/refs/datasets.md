@@ -20,6 +20,8 @@
 
 ::: startorch.datasets.sequence.key_value
 
+::: startorch.datasets.sequence.state_tracking
+
 ::: startorch.datasets.sequence.ngram
 
 ::: startorch.datasets.sequence.parentheses

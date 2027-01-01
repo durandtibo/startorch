@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+import pytest
+import torch
+
+from startorch.core import Var
+from startorch.datasets.sequence import StateTracking
+from startorch.datasets.sequence.state_tracking import TrackingTokens
+
+####################################
+#     Tests for TrackingTokens     #
+####################################
+
+
+def tokens(first: list, distance: list, query: int, length: int) -> list:
+    return (
+        TrackingTokens(num_objects=3, num_swaps=len(first))
+        .apply(
+            torch.arange(length).view(1, length),
+            torch.tensor(first).expand(1, length, len(first)),
+            torch.tensor(distance).expand(1, length, len(distance)),
+            torch.full((1, length), query),
+        )[0]
+        .tolist()
+    )
+
+
+def test_tracking_tokens_apply() -> None:
+    # the swaps (0, 1) then (1, 2) move the object 1 to the position 2
+    assert tokens([0, 1], [1, 1], query=2, length=6) == [
+        [1, 0],
+        [2, 0],
+        [2, 0],
+        [3, 0],
+        [3, 1],
+        [0, 0],
+    ]
+
+
+def test_tracking_tokens_wraps_the_second_position() -> None:
+    assert tokens([2], [1], query=0, length=3) == [[3, 0], [1, 0], [1, 3]]
+
+
+def test_tracking_tokens_too_short() -> None:
+    with pytest.raises(ValueError, match=r"at least 3"):
+        tokens([0], [1], query=0, length=2)
+
+
+def test_tracking_tokens_infer() -> None:
+    var = TrackingTokens(num_objects=3, num_swaps=1).infer(*[Var("int")] * 4)
+    assert var == Var("int", (2,), categories=4)
+
+
+###################################
+#     Tests for StateTracking     #
+###################################
+
+
+def track(first: list, distance: list, query: int) -> int:
+    state = [1, 2, 3, 4]
+    for a, d in zip(first, distance, strict=True):
+        b = (a + d) % 4
+        state[a], state[b] = state[b], state[a]
+    return state[query]
+
+
+def test_state_tracking_target_is_the_object_at_the_query() -> None:
+    batch = StateTracking(num_objects=4, num_swaps=3).sample(
+        50, sizes={"time": 7}, rng=1, keep="all"
+    )
+    expected = list(
+        map(track, batch["first"].tolist(), batch["distance"].tolist(), batch["query"].tolist())
+    )
+    assert batch["target"][:, 6].tolist() == expected
+
+
+def test_state_tracking_blank_targets() -> None:
+    batch = StateTracking().sample(5, sizes={"time": 12}, rng=1)
+    assert torch.count_nonzero(batch["target"], dim=1).tolist() == [1] * 5
+
+
+@pytest.mark.parametrize(("name", "value"), [("num_objects", 1), ("num_swaps", 0)])
+def test_state_tracking_incorrect_argument(name: str, value: int) -> None:
+    with pytest.raises(ValueError, match=name):
+        StateTracking(**{name: value})

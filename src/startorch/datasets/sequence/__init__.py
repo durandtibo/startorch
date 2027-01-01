@@ -20,6 +20,7 @@ __all__ = [
     "Reverse",
     "SortTask",
     "StackOperations",
+    "StateTracking",
 ]
 
 from startorch.datasets.sequence.adding import Adding
@@ -36,3 +37,4 @@ from startorch.datasets.sequence.palindrome import Palindromes
 from startorch.datasets.sequence.parentheses import Parentheses
 from startorch.datasets.sequence.regular import RegularGrammar
 from startorch.datasets.sequence.stack import StackOperations
+from startorch.datasets.sequence.state_tracking import StateTracking
