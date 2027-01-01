@@ -57,3 +57,5 @@
 ::: startorch.datasets.tabular.mixed
 
 ::: startorch.datasets.tabular.hierarchical
+
+::: startorch.datasets.causal
