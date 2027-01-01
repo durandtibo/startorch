@@ -147,7 +147,7 @@ TABULAR: dict[str, Callable[[], Model]] = {
 }
 
 GRAPHS: dict[str, Callable[[], Model]] = {
-    "ErdosRenyi": partial(graphs.ErdosRenyi, min_nodes=2),
+    "ErdosRenyi": graphs.ErdosRenyi,
     "PreferentialAttachment": graphs.PreferentialAttachment,
     "StochasticBlockModel": partial(graphs.StochasticBlockModel, seed=1),
 }
@@ -188,7 +188,7 @@ SERIES: dict[str, Callable[[], Model]] = {
 
 
 def sizes_of(model: Model) -> dict[str, int] | None:
-    return {"time": LENGTH} if any(var.axes for var in model.schema.values()) else None
+    return {axis: LENGTH for var in model.schema.values() for axis in var.axes} or None
 
 
 KERNELS: dict[str, Callable[[], kernels.Kernel]] = {
@@ -334,7 +334,7 @@ def test_matches_schema(name: str, num_examples: int) -> None:
     model = CASES[name]()
     batch = sample(model, num_examples)
     assert {key: value.shape for key, value in batch.items()} == {
-        key: (num_examples, *([LENGTH] if var.axes else []), *var.shape)
+        key: (num_examples, *[LENGTH] * len(var.axes), *var.shape)
         for key, var in model.schema.items()
     }
 
@@ -455,9 +455,9 @@ def test_built_on_meta_device(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(set(TEMPORAL_CASES) - NEEDS_STEPS))
 def test_length_0(name: str) -> None:
     model = CASES[name]()
-    batch = model.sample(3, sizes={"time": 0}, rng=1)
+    batch = model.sample(3, sizes=dict.fromkeys(model.axes, 0), rng=1)
     assert {key: value.shape for key, value in batch.items() if key in model.schema} == {
-        key: (3, *([0] if var.axes else []), *var.shape) for key, var in model.schema.items()
+        key: (3, *[0] * len(var.axes), *var.shape) for key, var in model.schema.items()
     }
 
 

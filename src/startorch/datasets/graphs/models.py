@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["ErdosRenyi", "PreferentialAttachment", "StochasticBlockModel"]
 
-from abc import ABC, abstractmethod
+from abc import ABC
 from typing import TYPE_CHECKING
 
 import torch
@@ -19,9 +19,8 @@ from coola.validation import (
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.core.expr import Ref
 from startorch.datasets.base import DatasetModel
-from startorch.datasets.graphs.ops import AttachmentEdges, BlockEdges, NodeMask, PadNodes
+from startorch.datasets.graphs.ops import AttachmentEdges, BlockEdges
 from startorch.laws import Integer, Normal, Uniform
 from startorch.ops import Lut
 
@@ -29,62 +28,28 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
 
-def _check_sizes(num_nodes: int, feature_size: int, min_nodes: int | None) -> None:
-    r"""Check the sizes of the graphs.
+def _check_feature_size(feature_size: int) -> None:
+    r"""Check the number of features of a node.
 
     Args:
-        num_nodes: The largest number of nodes, at least 1.
-        feature_size: The number of features of a node, at least 1.
-        min_nodes: ``None`` or the smallest number of nodes, in
-            ``[1, num_nodes]``.
+        feature_size: The number of features, at least 1.
 
     Raises:
-        TypeError: if a size is not an integer.
-        ValueError: if a size is not in its range.
+        TypeError: if it is not an integer.
+        ValueError: if it is lower than 1.
     """
-    for name, value in (("num_nodes", num_nodes), ("feature_size", feature_size)):
-        validate_int(value, name=name)
-        validate_ge(value, 1, name=name)
-    if min_nodes is not None:
-        validate_int(min_nodes, name="min_nodes")
-        validate_range(min_nodes, 1, num_nodes, name="min_nodes")
+    validate_int(feature_size, name="feature_size")
+    validate_ge(feature_size, 1, name="feature_size")
 
 
 class _GraphModel(DatasetModel, ABC):
     r"""Define the base class of the random graph models.
 
-    A child class gives the variables of its graphs with ``_graph``, and
-    this class pads them.
+    The nodes are the axis ``'node'``, whose size is given to ``sample``.
+    With a size ``(min, max)``, each graph has its own number of nodes:
+    the other rows and columns are zeros, and ``'node_mask'`` says which
+    nodes exist.
     """
-
-    @abstractmethod
-    def _graph(self) -> tuple[dict[str, object], list[str]]:
-        r"""Define the graphs with the largest number of nodes.
-
-        Returns:
-            The variables, which include ``'edges'`` and
-                ``'node_feature'``, and the names of the values of the
-                nodes in the batch.
-        """
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        variables, node_names = self._graph()
-        sources = {"adjacency": "edges", ct.FEATURE: "node_feature"}
-        outputs = ["adjacency", ct.FEATURE, *node_names]
-        min_nodes, num_nodes = self._args["min_nodes"], self._args["num_nodes"]
-        if min_nodes is not None:
-            variables["size"] = Integer(min_nodes, num_nodes + 1)
-            variables[ct.NODE_MASK] = NodeMask(num_nodes=num_nodes)("size")
-        for name in outputs[:]:
-            source = sources.get(name, f"node_{name}")
-            if min_nodes is None:
-                variables[name] = Ref(source)
-            else:
-                variables[name] = PadNodes(edges=name == "adjacency")(source, ct.NODE_MASK)
-        if min_nodes is not None:
-            outputs.append(ct.NODE_MASK)
-        return variables, outputs
 
 
 class ErdosRenyi(_GraphModel):
@@ -94,17 +59,15 @@ class ErdosRenyi(_GraphModel):
     The batch has the keys ``'adjacency'``, the symmetric boolean
     matrices of shape ``(num_examples, num_nodes, num_nodes)`` without
     self-loops, and ``'feature'``, standard Normal node features of shape
-    ``(num_examples, num_nodes, feature_size)``.
+    ``(num_examples, num_nodes, feature_size)``. The number of nodes is
+    the size of the axis ``'node'``, see ``Model.sample``: with
+    ``sizes={"node": (min, max)}``, each graph has its own number of
+    nodes, the other rows and columns are zeros, and ``'node_mask'`` says
+    which nodes exist.
 
     Args:
-        num_nodes: The number of nodes, the largest one if ``min_nodes``
-            is given.
         edge_prob: The probability of an edge, in ``[0, 1]``.
         feature_size: The number of features of a node.
-        min_nodes: ``None`` means that all the graphs have
-            ``num_nodes`` nodes. Otherwise the number of nodes is uniform
-            between ``min_nodes`` and ``num_nodes``, the other rows and
-            columns are zeros, and ``'node_mask'`` says which nodes exist.
 
     Raises:
         TypeError: if an argument has not the right type.
@@ -115,40 +78,28 @@ class ErdosRenyi(_GraphModel):
     ```pycon
 
     >>> from startorch.datasets.graphs import ErdosRenyi
-    >>> batch = ErdosRenyi(num_nodes=5, feature_size=3).sample(2, rng=1)
+    >>> batch = ErdosRenyi(feature_size=3).sample(2, sizes={"node": 5}, rng=1)
     >>> batch["adjacency"].shape, batch["feature"].shape
     (torch.Size([2, 5, 5]), torch.Size([2, 5, 3]))
 
     ```
     """
 
-    def __init__(
-        self,
-        *,
-        num_nodes: int = 32,
-        edge_prob: float = 0.1,
-        feature_size: int = 8,
-        min_nodes: int | None = None,
-    ) -> None:
-        _check_sizes(num_nodes, feature_size, min_nodes)
+    def __init__(self, *, edge_prob: float = 0.1, feature_size: int = 8) -> None:
+        _check_feature_size(feature_size)
         validate_number(edge_prob, name="edge_prob")
         validate_range(edge_prob, 0.0, 1.0, name="edge_prob")
-        super().__init__(
-            num_nodes=int(num_nodes),
-            edge_prob=float(edge_prob),
-            feature_size=int(feature_size),
-            min_nodes=None if min_nodes is None else int(min_nodes),
-        )
+        super().__init__(edge_prob=float(edge_prob), feature_size=int(feature_size))
 
     @override
-    def _graph(self) -> tuple[dict[str, object], list[str]]:
-        num_nodes, edge_prob = self._args["num_nodes"], self._args["edge_prob"]
+    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
+        edge_prob = self._args["edge_prob"]
         variables = {
-            "uniform": Uniform(shape=(num_nodes, num_nodes)),
-            "edges": BlockEdges(p_in=edge_prob, p_out=edge_prob)("uniform"),
-            "node_feature": Normal(shape=(num_nodes, self._args["feature_size"])),
+            "uniform": Uniform(axes=("node", "node")),
+            "adjacency": BlockEdges(p_in=edge_prob, p_out=edge_prob)("uniform"),
+            ct.FEATURE: Normal(shape=(self._args["feature_size"],), axes="node"),
         }
-        return variables, []
+        return variables, ["adjacency", ct.FEATURE]
 
 
 class StochasticBlockModel(_GraphModel):
@@ -161,15 +112,12 @@ class StochasticBlockModel(_GraphModel):
     The features of a node are Normal around the center of its community.
 
     Args:
-        num_nodes: The number of nodes, the largest one if ``min_nodes``
-            is given.
         num_communities: The number of communities, at least 1.
         p_in: The probability of an edge inside a community.
         p_out: The probability of an edge between two communities.
         feature_size: The number of features of a node.
         class_sep: The scale of the centers of the communities. With 0,
             only the edges tell the communities.
-        min_nodes: See ``ErdosRenyi``.
         seed: The seed of the centers.
 
     Raises:
@@ -181,7 +129,7 @@ class StochasticBlockModel(_GraphModel):
     ```pycon
 
     >>> from startorch.datasets.graphs import StochasticBlockModel
-    >>> batch = StochasticBlockModel(num_nodes=6, seed=1).sample(2, rng=1)
+    >>> batch = StochasticBlockModel(seed=1).sample(2, sizes={"node": 6}, rng=1)
     >>> batch["target"].shape
     torch.Size([2, 6])
 
@@ -191,16 +139,14 @@ class StochasticBlockModel(_GraphModel):
     def __init__(
         self,
         *,
-        num_nodes: int = 32,
         num_communities: int = 4,
         p_in: float = 0.3,
         p_out: float = 0.02,
         feature_size: int = 8,
         class_sep: float = 1.0,
-        min_nodes: int | None = None,
         seed: int,
     ) -> None:
-        _check_sizes(num_nodes, feature_size, min_nodes)
+        _check_feature_size(feature_size)
         validate_int(num_communities, name="num_communities")
         validate_ge(num_communities, 1, name="num_communities")
         for name, value in (("p_in", p_in), ("p_out", p_out)):
@@ -210,20 +156,18 @@ class StochasticBlockModel(_GraphModel):
         validate_ge(class_sep, 0, name="class_sep")
         validate_int(seed, name="seed")
         super().__init__(
-            num_nodes=int(num_nodes),
             num_communities=int(num_communities),
             p_in=float(p_in),
             p_out=float(p_out),
             feature_size=int(feature_size),
             class_sep=float(class_sep),
-            min_nodes=None if min_nodes is None else int(min_nodes),
             seed=int(seed),
         )
 
     @override
-    def _graph(self) -> tuple[dict[str, object], list[str]]:
+    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         args = self._args
-        num_nodes, feature_size = args["num_nodes"], args["feature_size"]
+        feature_size = args["feature_size"]
         centers = args["class_sep"] * torch.randn(
             args["num_communities"],
             feature_size,
@@ -231,12 +175,12 @@ class StochasticBlockModel(_GraphModel):
             device="cpu",
         )
         variables = {
-            "uniform": Uniform(shape=(num_nodes, num_nodes)),
-            "node_target": Integer(0, args["num_communities"], shape=(num_nodes,)),
-            "edges": BlockEdges(p_in=args["p_in"], p_out=args["p_out"])("uniform", "node_target"),
-            "node_feature": Lut(centers)("node_target") + Normal(shape=(num_nodes, feature_size)),
+            "uniform": Uniform(axes=("node", "node")),
+            ct.TARGET: Integer(0, args["num_communities"], axes="node"),
+            "adjacency": BlockEdges(p_in=args["p_in"], p_out=args["p_out"])("uniform", ct.TARGET),
+            ct.FEATURE: Lut(centers)(ct.TARGET) + Normal(shape=(feature_size,), axes="node"),
         }
-        return variables, [ct.TARGET]
+        return variables, ["adjacency", ct.FEATURE, ct.TARGET]
 
 
 class PreferentialAttachment(_GraphModel):
@@ -246,15 +190,13 @@ class PreferentialAttachment(_GraphModel):
     The graph starts as a star of ``num_edges + 1`` nodes, and each
     following node is linked to ``num_edges`` earlier nodes, drawn with
     a probability proportional to their degree. The nodes are in the
-    order of their arrival. The batch has the keys of ``ErdosRenyi``.
+    order of their arrival. The batch has the keys of ``ErdosRenyi``, and
+    the number of nodes is the size of the axis ``'node'``. A graph with
+    at most ``num_edges`` nodes is a part of the initial star.
 
     Args:
-        num_nodes: The number of nodes, the largest one if ``min_nodes``
-            is given, greater than ``num_edges``.
         num_edges: The number of edges of each new node, at least 1.
         feature_size: The number of features of a node.
-        min_nodes: See ``ErdosRenyi``. A graph with at most
-            ``num_edges`` nodes is a part of the initial star.
 
     Raises:
         TypeError: if an argument has not the right type.
@@ -265,37 +207,24 @@ class PreferentialAttachment(_GraphModel):
     ```pycon
 
     >>> from startorch.datasets.graphs import PreferentialAttachment
-    >>> batch = PreferentialAttachment(num_nodes=6, num_edges=2).sample(2, rng=1)
+    >>> batch = PreferentialAttachment(num_edges=2).sample(2, sizes={"node": 6}, rng=1)
     >>> batch["adjacency"].sum(dim=(1, 2)) // 2
     tensor([8, 8])
 
     ```
     """
 
-    def __init__(
-        self,
-        *,
-        num_nodes: int = 32,
-        num_edges: int = 2,
-        feature_size: int = 8,
-        min_nodes: int | None = None,
-    ) -> None:
-        _check_sizes(num_nodes, feature_size, min_nodes)
+    def __init__(self, *, num_edges: int = 2, feature_size: int = 8) -> None:
+        _check_feature_size(feature_size)
         validate_int(num_edges, name="num_edges")
-        validate_range(num_edges, 1, num_nodes - 1, name="num_edges")
-        super().__init__(
-            num_nodes=int(num_nodes),
-            num_edges=int(num_edges),
-            feature_size=int(feature_size),
-            min_nodes=None if min_nodes is None else int(min_nodes),
-        )
+        validate_ge(num_edges, 1, name="num_edges")
+        super().__init__(num_edges=int(num_edges), feature_size=int(feature_size))
 
     @override
-    def _graph(self) -> tuple[dict[str, object], list[str]]:
-        num_nodes = self._args["num_nodes"]
+    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         variables = {
-            "uniform": Uniform(shape=(num_nodes, num_nodes)),
-            "edges": AttachmentEdges(num_edges=self._args["num_edges"])("uniform"),
-            "node_feature": Normal(shape=(num_nodes, self._args["feature_size"])),
+            "uniform": Uniform(axes=("node", "node")),
+            "adjacency": AttachmentEdges(num_edges=self._args["num_edges"])("uniform"),
+            ct.FEATURE: Normal(shape=(self._args["feature_size"],), axes="node"),
         }
-        return variables, []
+        return variables, ["adjacency", ct.FEATURE]

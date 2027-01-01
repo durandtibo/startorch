@@ -59,7 +59,7 @@ class Sequential(Op):
 
     @property
     @override
-    def axis(self) -> str | None:
+    def axis(self) -> str | tuple[str, ...] | None:
         return next((op.axis for op in self._ops if op.axis is not None), None)
 
     @override
