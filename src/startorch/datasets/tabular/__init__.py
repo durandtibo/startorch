@@ -14,6 +14,7 @@ __all__ = [
     "HypercubeClassification",
     "Interactions",
     "LinearRegression",
+    "MixedTable",
     "MoonsClassification",
     "MultiLabel",
     "Ranking",
@@ -41,6 +42,7 @@ from startorch.datasets.tabular.geometry import (
     SpiralsClassification,
     SwissRoll,
 )
+from startorch.datasets.tabular.mixed import MixedTable
 from startorch.datasets.tabular.other import Anomaly, Interactions, Ranking, Survival
 from startorch.datasets.tabular.regression import (
     Friedman1Regression,
