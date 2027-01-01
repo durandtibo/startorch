@@ -509,3 +509,54 @@ def test_check_in_categories_valid(values: list) -> None:
 def test_check_in_categories_incorrect(values: list) -> None:
     with pytest.raises(ValueError, match=r"have to be categories in \[0, 3\)"):
         check_in_categories(torch.tensor(values), 3)
+
+
+###############################
+#     Tests for operators     #
+###############################
+
+
+@pytest.mark.parametrize(
+    ("expr", "expected"),
+    [
+        (Ref("x") < 2, [1, 0, 0]),
+        (Ref("x") <= 2, [1, 1, 0]),
+        (Ref("x") > 2, [0, 0, 1]),
+        (Ref("x") >= 2, [0, 1, 1]),
+        (int("2") < Ref("x"), [0, 0, 1]),
+        (torch.tensor(2) >= Ref("x"), [1, 1, 0]),
+        (abs(Ref("x") - 2), [1, 0, 1]),
+    ],
+)
+def test_expr_operator(expr: Expr, expected: list) -> None:
+    model = Model({"u": Constant(torch.tensor([1, 2, 3])), "x": Ref("u"), "y": expr})
+    assert model.sample(1)["y"][0].tolist() == expected
+
+
+def test_expr_getitem_indexes_the_event_dimensions() -> None:
+    model = Model({"x": Constant(torch.tensor([[1, 2], [3, 4]])), "y": Ref("x")[..., 1]})
+    assert model.sample(2)["y"].tolist() == [[2, 4], [2, 4]]
+
+
+def test_expr_getitem_with_time_axis() -> None:
+    model = Model({"x": Constant(torch.tensor([1, 2]), time=True), "y": Ref("x")[1]})
+    assert model.sample(2, length=3)["y"].tolist() == [[2, 2, 2], [2, 2, 2]]
+
+
+def test_expr_equality_is_the_one_of_python() -> None:
+    assert Ref("x") != Ref("x")
+
+
+def test_expr_has_no_truth_value() -> None:
+    with pytest.raises(TypeError, match=r"no truth value"):
+        bool(Ref("x"))
+
+
+def test_expr_chained_comparison() -> None:
+    with pytest.raises(TypeError, match=r"comparisons do not chain"):
+        _ = 0 < Ref("x") < 1
+
+
+def test_expr_is_not_iterable() -> None:
+    with pytest.raises(TypeError, match=r"not iterable"):
+        iter(Ref("x"))

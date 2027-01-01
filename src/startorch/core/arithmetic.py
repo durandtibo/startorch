@@ -3,7 +3,20 @@ and the base class of the operations that broadcast their inputs."""
 
 from __future__ import annotations
 
-__all__ = ["Add", "BroadcastOp", "Div", "MatMul", "Mul", "Neg", "Pow", "Sub"]
+__all__ = [
+    "Abs",
+    "Add",
+    "BroadcastOp",
+    "Div",
+    "Index",
+    "Less",
+    "LessEqual",
+    "MatMul",
+    "Mul",
+    "Neg",
+    "Pow",
+    "Sub",
+]
 
 import functools
 from abc import ABC
@@ -11,7 +24,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import torch
-from coola.validation import validate_finite, validate_in
+from coola.validation import validate_finite, validate_in, validate_isinstance
 from typing_extensions import override
 
 from startorch.core.expr import OPERATORS
@@ -82,6 +95,225 @@ def _check_not_bool(op: Op, kind: Kind) -> None:
     if kind == "bool":
         msg = f"{type(op).__qualname__} does not support values of kind 'bool'"
         raise TypeError(msg)
+
+
+class Abs(Op):
+    r"""Implement the operation that computes the absolute value of each
+    value.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.ops import Abs
+    >>> Abs().apply(torch.tensor([-2.0, 1.0]))
+    tensor([2., 1.])
+
+    ```
+    """
+
+    @override
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+        (value,) = inputs
+        return value.abs()
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        _check_not_bool(self, var.kind)
+        return Var(var.kind, var.shape)
+
+
+class Less(BroadcastOp):
+    r"""Implement the comparison ``first < second``, with the values 0 and
+    1.
+
+    In an expression, the event shapes of the inputs broadcast, see
+    ``BroadcastOp``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.ops import Less
+    >>> Less().apply(torch.tensor([1.0, 2.0]), torch.tensor([2.0, 2.0]))
+    tensor([1, 0])
+
+    ```
+    """
+
+    num_inputs: ClassVar[int | None] = 2
+
+    @override
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+        first, second = inputs
+        return (first < second).long()
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        return Var("int", variables[0].shape, categories=2)
+
+
+class LessEqual(BroadcastOp):
+    r"""Implement the comparison ``first <= second``, with the values 0
+    and 1.
+
+    In an expression, the event shapes of the inputs broadcast, see
+    ``BroadcastOp``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.ops import LessEqual
+    >>> LessEqual().apply(torch.tensor([1.0, 3.0]), torch.tensor([2.0, 2.0]))
+    tensor([1, 0])
+
+    ```
+    """
+
+    num_inputs: ClassVar[int | None] = 2
+
+    @override
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+        first, second = inputs
+        return (first <= second).long()
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        return Var("int", variables[0].shape, categories=2)
+
+
+class Index(Op):
+    r"""Implement the indexing of the event dimensions: ``value[index]``
+    for each example.
+
+    The kind and the number of categories are kept. In an expression,
+    the index applies to each example, and ``apply`` follows the
+    indexing of ``torch``.
+
+    Args:
+        index: One item, or a list or a tuple of items, one for each
+            indexed dimension. An item is an integer, a ``slice`` with a
+            positive step, ``...``, or their text form such as ``"1:3"``
+            and ``"..."``.
+
+    Raises:
+        TypeError: if an item is not an integer, a slice, ``...`` or a
+            string.
+        ValueError: if a string is not a slice, a step is not positive or
+            there is more than one ``...``, and, when a model is built,
+            if the index does not fit in the event shape.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.ops import Index
+    >>> Index([..., 0]).apply(torch.tensor([[1, 2], [3, 4]]))
+    tensor([1, 3])
+
+    ```
+    """
+
+    def __init__(self, index: object) -> None:
+        super().__init__()
+        items = index if isinstance(index, (list, tuple)) else [index]
+        self._index = [_encode_index(item) for item in items]
+        if self._index.count("...") > 1:
+            msg = f"`index` can have only one '...' (received {self._index})"
+            raise ValueError(msg)
+        self._items = tuple(_decode_index(item) for item in self._index)
+
+    @override
+    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+        (value,) = inputs
+        return value[self._items].clone()
+
+    @override
+    def compute_batch(
+        self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
+    ) -> torch.Tensor:
+        (value,) = values
+        # the first dimension is the one of the examples, which is not indexed
+        return value[(slice(None), *self._items)].clone()
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        try:
+            # the shape of the selection of one example, computed without data
+            shape = torch.empty(var.shape, device="meta")[self._items].shape
+        except IndexError as exc:
+            msg = f"The index {self._index} does not fit in the event shape {var.shape}"
+            raise ValueError(msg) from exc
+        return Var(var.kind, tuple(shape), categories=var.categories)
+
+
+def _encode_index(item: object) -> int | str:
+    r"""Write an item of an index with plain data.
+
+    Args:
+        item: An integer, a slice, ``...`` or their text form.
+
+    Returns:
+        The integer, or the text form of the slice or of ``...``.
+
+    Raises:
+        TypeError: if the item or a bound of a slice has not a supported
+            type.
+    """
+    if item is Ellipsis:
+        return "..."
+    if isinstance(item, slice):
+        parts = (item.start, item.stop, item.step)
+        for part in parts:
+            if part is not None:
+                validate_isinstance(part, int, name="slice bound")
+        start, stop, step = ("" if part is None else str(int(part)) for part in parts)
+        return f"{start}:{stop}:{step}" if step else f"{start}:{stop}"
+    if isinstance(item, str):
+        return item
+    if isinstance(item, int):
+        return int(item)
+    msg = f"An index has to be an integer, a slice or '...' (received {type(item).__name__})"
+    raise TypeError(msg)
+
+
+def _decode_index(item: int | str) -> Any:
+    r"""Get the item of an index from its plain form.
+
+    Args:
+        item: An integer, or the text form of a slice or of ``...``.
+
+    Returns:
+        The integer, the slice or ``...``.
+
+    Raises:
+        ValueError: if the text is not a slice or the step is not
+            positive.
+    """
+    if isinstance(item, int):
+        return item
+    if item == "...":
+        return Ellipsis
+    parts = item.split(":")
+    try:
+        bounds = [int(part) if part else None for part in parts]
+    except ValueError as exc:
+        msg = f"An index has to be an integer, a slice or '...' (received {item!r})"
+        raise ValueError(msg) from exc
+    if len(bounds) not in (2, 3):
+        msg = f"An index has to be an integer, a slice or '...' (received {item!r})"
+        raise ValueError(msg)
+    if len(bounds) == 3 and bounds[2] is not None and bounds[2] < 1:
+        msg = f"The step of a slice has to be positive (received {item!r})"
+        raise ValueError(msg)
+    return slice(*bounds)
 
 
 class Add(BroadcastOp):
@@ -351,4 +583,16 @@ class MatMul(Op):
         return torch.matmul(*inputs)
 
 
-OPERATORS.update(add=Add, sub=Sub, mul=Mul, truediv=Div, matmul=MatMul, pow=Pow, neg=Neg)
+OPERATORS.update(
+    abs=Abs,
+    add=Add,
+    getitem=Index,
+    le=LessEqual,
+    lt=Less,
+    matmul=MatMul,
+    mul=Mul,
+    neg=Neg,
+    pow=Pow,
+    sub=Sub,
+    truediv=Div,
+)

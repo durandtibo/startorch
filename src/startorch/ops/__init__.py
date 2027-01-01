@@ -27,8 +27,10 @@ __all__ = [
     "Floor",
     "Fmod",
     "Frac",
+    "Index",
     "IrregularSampling",
     "LabelNoise",
+    "Less",
     "LessEqual",
     "Linear",
     "Log",
@@ -66,10 +68,23 @@ __all__ = [
     "Where",
 ]
 
-from startorch.core.arithmetic import Add, BroadcastOp, Div, MatMul, Mul, Neg, Pow, Sub
+from startorch.core.arithmetic import (
+    Abs,
+    Add,
+    BroadcastOp,
+    Div,
+    Index,
+    Less,
+    LessEqual,
+    MatMul,
+    Mul,
+    Neg,
+    Pow,
+    Sub,
+)
 from startorch.ops.affine import MLP, Affine
 from startorch.ops.arithmetic import Fmod, Linear, SineWave
-from startorch.ops.array import Atan, Concat, LessEqual, Ndtr, Select, Stack, Sum, Where
+from startorch.ops.array import Atan, Concat, Ndtr, Select, Stack, Sum, Where
 from startorch.ops.classes import Argmax, Threshold
 from startorch.ops.corruption import (
     BlockMissing,
@@ -84,7 +99,6 @@ from startorch.ops.matrix import MaskSquare, Normalize
 from startorch.ops.sequential import Sequential
 from startorch.ops.time import Cumsum, IrregularSampling, Sort
 from startorch.ops.unary import (
-    Abs,
     Acosh,
     Asinh,
     Atanh,

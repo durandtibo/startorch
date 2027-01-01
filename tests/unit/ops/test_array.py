@@ -40,25 +40,6 @@ def test_concat_infer_different_shapes() -> None:
         Concat().infer(Var("int", (2, 1)), Var("int", (3, 1)))
 
 
-###############################
-#     Tests for LessEqual     #
-###############################
-
-
-def test_less_equal() -> None:
-    assert LessEqual().apply(torch.tensor([1, 2, 3]), torch.tensor([2, 2, 2])).tolist() == [1, 1, 0]
-
-
-def test_less_equal_infer() -> None:
-    assert LessEqual().infer_var(Var("float", (2, 1)), Var("float", (3,))) == Var(
-        "int", (2, 3), categories=2
-    )
-
-
-def test_less_equal_categories() -> None:
-    assert LessEqual().infer(Var("float"), Var("float")).categories == 2
-
-
 ##########################
 #     Tests for Ndtr     #
 ##########################
