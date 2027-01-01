@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+import pytest
+from coola.equality import objects_are_equal
+
+from startorch.datasets.sequence import RegularGrammar
+
+####################################
+#     Tests for RegularGrammar     #
+####################################
+
+PARITY = [[0, 1], [1, 0]]
+
+
+def test_regular_grammar_parity() -> None:
+    batch = RegularGrammar(PARITY, accepting=[0]).sample(20, length=12, rng=1)
+    ones = (batch["input"] == 2).long().cumsum(dim=1)
+    assert objects_are_equal(batch["target"], (ones % 2 == 0).long() + 1)
+
+
+def test_regular_grammar_symbols() -> None:
+    batch = RegularGrammar([[0, 0, 0]], accepting=[0]).sample(100, length=5, rng=1)
+    assert batch["input"].unique().tolist() == [1, 2, 3]
+
+
+def test_regular_grammar_no_accepting_state() -> None:
+    batch = RegularGrammar(PARITY, accepting=[]).sample(3, length=4, rng=1)
+    assert batch["target"].unique().tolist() == [1]
+
+
+def test_regular_grammar_empty() -> None:
+    assert RegularGrammar(PARITY, accepting=[0]).sample(0, length=4)["input"].shape == (0, 4)
+
+
+def test_regular_grammar_incorrect_dtype() -> None:
+    with pytest.raises(TypeError, match=r"`transitions` has to contain integers"):
+        RegularGrammar([[0.5]], accepting=[0])
+
+
+@pytest.mark.parametrize("transitions", [[[1]], [[-1]]])
+def test_regular_grammar_incorrect_state(transitions: list) -> None:
+    with pytest.raises(ValueError, match=r"`transitions` has to contain states"):
+        RegularGrammar(transitions, accepting=[0])
+
+
+@pytest.mark.parametrize("accepting", [[2], [-1], [0.5]])
+def test_regular_grammar_incorrect_accepting(accepting: list) -> None:
+    with pytest.raises(ValueError, match=r"`accepting` has to contain states"):
+        RegularGrammar(PARITY, accepting=accepting)
