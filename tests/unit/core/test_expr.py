@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from typing import TYPE_CHECKING
 
 import pytest
@@ -639,3 +640,22 @@ def test_expr_has_no_density() -> None:
 
 def test_expr_log_density() -> None:
     assert Constant(1.0).log_density(torch.ones(1), None) is None
+
+
+def test_constant_keeps_the_graph() -> None:
+    theta = torch.ones(2, requires_grad=True)
+    Constant(theta).sample(3).sum().backward()
+    assert theta.grad.tolist() == [3.0, 3.0]
+
+
+def test_constant_of_a_tensor_with_gradient_is_a_copy() -> None:
+    theta = torch.ones(2, requires_grad=True)
+    constant = Constant(theta)
+    with torch.no_grad():
+        theta.zero_()
+    assert constant.sample(1).tolist() == [[1.0, 1.0]]
+
+
+def test_constant_with_gradient_can_be_deepcopied() -> None:
+    constant = Constant(torch.ones(2, requires_grad=True))
+    assert copy.deepcopy(constant) is constant
