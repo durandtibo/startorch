@@ -8,6 +8,7 @@ __all__ = [
     "INPUT",
     "ITEM",
     "MASK",
+    "STATE",
     "TARGET",
     "TIME",
     "USER",
@@ -19,6 +20,7 @@ FEATURE = "feature"
 INPUT = "input"
 ITEM = "item"
 MASK = "mask"
+STATE = "state"
 TARGET = "target"
 TIME = "time"
 USER = "user"
