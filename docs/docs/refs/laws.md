@@ -73,3 +73,5 @@
 ::: startorch.laws.generalized_extreme_value
 
 ::: startorch.laws.skew_normal
+
+::: startorch.laws.multinomial

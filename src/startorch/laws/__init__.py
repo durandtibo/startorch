@@ -25,6 +25,7 @@ __all__ = [
     "LogUniform",
     "Logistic",
     "Mixture",
+    "Multinomial",
     "MultivariateNormal",
     "NegativeBinomial",
     "Normal",
@@ -63,6 +64,7 @@ from startorch.laws.log_normal import LogNormal
 from startorch.laws.log_uniform import LogUniform
 from startorch.laws.logistic import Logistic
 from startorch.laws.mixture import Mixture
+from startorch.laws.multinomial import Multinomial
 from startorch.laws.multivariate import MultivariateNormal
 from startorch.laws.negative_binomial import NegativeBinomial
 from startorch.laws.normal import Normal
