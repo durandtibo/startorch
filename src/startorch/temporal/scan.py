@@ -20,7 +20,7 @@ from coola.validation import (
 from typing_extensions import override
 
 from startorch.core.expr import Expr, Ref, as_expr, compile_tree, infer_tree, unwrap
-from startorch.core.model import _find_references, _sort_variables
+from startorch.core.graph import find_references, sort_variables
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -255,7 +255,7 @@ class Scan(Expr):
         validate_ge(warmup, 0, name="warmup")
         self._warmup = int(warmup)
 
-        references = [ref for expr in self._step.values() for ref in _find_step_references(expr)]
+        references = [ref for expr in self._step.values() for ref in find_references(expr)]
         self._lags: dict[str, int] = {}
         for ref in references:
             if not isinstance(ref, (Prev, Lags)):
@@ -281,8 +281,11 @@ class Scan(Expr):
             **{f"external.{name}": Ref(name) for name in self._external},
         }
         # the external variables are known before the variables of the step
-        read = {name: _find_references(expr) for name, expr in self._step.items()}
-        order = _sort_variables({**{name: [] for name in self._external}, **read})
+        read = {
+            name: [ref.name for ref in find_references(expr) if type(ref) is Ref]
+            for name, expr in self._step.items()
+        }
+        order = sort_variables({**{name: [] for name in self._external}, **read})
         self._order = [name for name in order if name in self._step]
 
     @property
@@ -485,20 +488,6 @@ class Scan(Expr):
             for name, past in history.items():
                 past.appendleft(env[name])
             yield env[self._output]
-
-
-def _find_step_references(expr: Expr) -> list[Ref]:
-    r"""Find the references of a tree of expressions.
-
-    Args:
-        expr: The root of the tree.
-
-    Returns:
-        The references, which can be repeated.
-    """
-    if isinstance(expr, Ref):
-        return [expr]
-    return [ref for child in expr.inputs.values() for ref in _find_step_references(child)]
 
 
 def _broadcasts_to(shape: tuple[int, ...], target: tuple[int, ...]) -> bool:
