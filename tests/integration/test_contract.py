@@ -151,6 +151,8 @@ SERIES: dict[str, Callable[[], Model]] = {
     "SIR": timeseries.SIR,
     "MackeyGlass": timeseries.MackeyGlass,
     "DoublePendulum": timeseries.DoublePendulum,
+    "Queue": timeseries.Queue,
+    "Inventory": timeseries.Inventory,
 }
 
 

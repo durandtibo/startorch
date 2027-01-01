@@ -6,10 +6,12 @@ __all__ = [
     "SIR",
     "ChangePoints",
     "DoublePendulum",
+    "Inventory",
     "LinearGaussianStateSpace",
     "Lorenz",
     "LotkaVolterra",
     "MackeyGlass",
+    "Queue",
     "RegimeSwitching",
     "VectorAutoRegressive",
 ]
@@ -17,6 +19,7 @@ __all__ = [
 from startorch.datasets.timeseries.change_points import ChangePoints
 from startorch.datasets.timeseries.lorenz import Lorenz
 from startorch.datasets.timeseries.mackey_glass import MackeyGlass
+from startorch.datasets.timeseries.operations import Inventory, Queue
 from startorch.datasets.timeseries.pendulum import DoublePendulum
 from startorch.datasets.timeseries.population import SIR, LotkaVolterra
 from startorch.datasets.timeseries.regime import RegimeSwitching
