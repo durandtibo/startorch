@@ -42,7 +42,7 @@ True
 ## Latent variables and densities
 
 `keep="all"` returns all the variables, the latent ones included. `log_prob` sums the log densities
-of the variables that are laws; deterministic variables add nothing. It raises if a random variable
+of the variables that are laws or transformed laws; deterministic variables add nothing. It raises if a random variable
 is missing or has no density, and for a model with updates.
 
 ```pycon
@@ -64,3 +64,18 @@ torch.Size([4])
 torch.Size([3])
 
 ```
+
+## Density of a transformed law
+
+A law whose values go through operations that can be inverted, such as `+`, `-`, `*`, `/` by a
+divisor, `Exp` and `Log`, keeps its density, if each operation has one random input:
+
+```pycon
+>>> from startorch.core import Ref
+>>> model = Model({"mean": Normal(), "y": Ref("mean") + 0.1 * Normal()})
+>>> model.log_prob(model.sample(3, rng=1, keep="all")).shape
+torch.Size([3])
+
+```
+
+An operation declares its inverse with `Op.invert`.

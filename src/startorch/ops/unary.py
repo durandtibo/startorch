@@ -35,7 +35,7 @@ from startorch.core.var import Var
 from startorch.ops.utils import check_kind
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from startorch.core.var import Kind
 
@@ -200,6 +200,15 @@ class Exp(_Elementwise):
 
     _function = staticmethod(torch.exp)
 
+    @override
+    def invert(
+        self, output: torch.Tensor, inputs: Sequence[torch.Tensor | None]
+    ) -> tuple[torch.Tensor, torch.Tensor] | None:
+        del inputs  # the only input is the one to find
+        positive = output > 0
+        value = torch.where(positive, output, torch.ones_like(output)).log()
+        return value, value.masked_fill(~positive, torch.inf)
+
 
 class Expm1(_Elementwise):
     r"""Implement the operation that computes ``exp(x) - 1`` of each value.
@@ -280,6 +289,13 @@ class Log(_Elementwise):
     """
 
     _function = staticmethod(torch.log)
+
+    @override
+    def invert(
+        self, output: torch.Tensor, inputs: Sequence[torch.Tensor | None]
+    ) -> tuple[torch.Tensor, torch.Tensor] | None:
+        del inputs  # the only input is the one to find
+        return output.exp(), output.neg()
 
 
 class Log1p(_Elementwise):
