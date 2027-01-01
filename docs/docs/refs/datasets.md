@@ -39,3 +39,5 @@
 ::: startorch.datasets.timeseries.state_space
 
 ::: startorch.datasets.timeseries.population
+
+::: startorch.datasets.timeseries.mackey_glass
