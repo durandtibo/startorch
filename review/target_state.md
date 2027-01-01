@@ -345,7 +345,7 @@ Status of the items:
 | Shift | shift and drift, as pairs of models | #1213 |
 | Sequence tasks | modular arithmetic | #1214 |
 | Sequence tasks | induction heads | #1215 |
-| Sequence tasks | palindromes | <!-- palindromes --> |
+| Sequence tasks | palindromes | #1216 |
 | Sequence tasks | regular grammars | <!-- regular-grammar --> |
 | Sequence tasks | context-free grammars | <!-- context-free-grammar --> |
 | Sequence tasks | stack operations | <!-- stack --> |
