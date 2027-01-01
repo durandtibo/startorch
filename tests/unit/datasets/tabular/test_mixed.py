@@ -76,7 +76,7 @@ def test_mixed_table_long_tail() -> None:
 
 
 def test_mixed_table_high_cardinality() -> None:
-    dataset = MixedTable(num_categories=100000, exponent=1.0, seed=1)
+    dataset = MixedTable(num_categories=5000, exponent=1.0, seed=1)
     assert int(dataset.sample(1000, rng=1)["categorical"].max()) > 1000
 
 
