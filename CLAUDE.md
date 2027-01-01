@@ -21,6 +21,12 @@
 
 - One branch and one pull request per logical change (one feature, one bug fix, one refactor).
   Branch from an up to date `main`.
+- Prefer several small PRs over one big PR: a small PR is easier to review.
+  Split unrelated changes (a fix, a refactor, a docs update, a new feature)
+  into separate branches and PRs.
+- Commit often on a feature branch so nothing is lost if something happens.
+  PRs are squash-merged, so extra commits do not add noise to the history of
+  `main`.
 - Name the branch `<type>/<short-description>` in lowercase kebab-case, for example
   `feat/add-cache-option` or `bugfix/handle-empty-input`. Use one of these types:
   `feat` (new feature), `bugfix` (bug fix), `hotfix` (urgent fix), `docs` (documentation),
@@ -31,6 +37,10 @@
   branch each PR from the branch of the previous one (not from `main`) and open it with the
   previous branch as its base. Keep each PR small and reviewable on its own. Once a PR of the stack
   is merged, retarget the next PR to `main` and merge `origin/main` into it.
+- Use stacked PRs whenever changes touch the same files or build on each other, even if the
+  dependency is only a shared test file or a shared helper. Independent PRs that edit the same
+  lines conflict when merged one after the other; a stack is merged in order and avoids the merge
+  conflicts. Branch from `main` only when the change is truly independent.
 - Write commit messages and PR titles as a short imperative sentence starting with a verb such as
   `Add`, `Fix`, `Update`, `Remove` or `Improve`. Do not use conventional-commit prefixes like
   `docs:` or `feat:` (the type prefix is only for branch names). The squash-merge appends the PR
@@ -56,6 +66,9 @@
   their own tests, not as private functions imported across modules. `startorch.utils` must not
   import other `startorch` packages (enforced by `import-linter`), and library code must not
   import `startorch.testing`.
+- A package only imports the packages below it. From the top: `data`, `priors` and `plot`, then
+  `datasets`, `processes`, `corruptions`, `ops` and `laws`, `core`, `utils` (the layers contract
+  of `import-linter` in `pyproject.toml`).
 - Validate a scalar argument with `coola.validation` (`validate_int`, `validate_ge`,
   `validate_range`, `validate_finite`, `validate_isinstance`, ...) and a tensor or a size with
   `startorch.utils.validation`, when a suitable check exists, and do not add a validator that is one
@@ -80,6 +93,10 @@
   or to the other dunder methods (`__repr__`, `__str__`, `__eq__`, ...).
 - Keep docstrings and documentation up to date and comprehensive: update them whenever the
   behaviour, signature or options of the code change.
+- The `pycon` blocks of the user guide (`docs/docs/guide/`) run as tests
+  (`tests/integration/test_docs.py`), and the notebooks run with `inv test.notebooks`: update them
+  when the API they use changes. The page that lists the generators and the operations is
+  generated: run `inv doc.generate-generator-list` after adding, renaming or removing one.
 
 ## Tests
 
@@ -87,6 +104,8 @@
   fast and efficient; move big or slow tests to `tests/integration/` if needed.
 - Unit tests mirror the source tree (`tests/unit/<package>/test_<module>.py`). Slow tests and tests
   that exercise the real collaborators without patching go in `tests/integration/`.
+- Every public class needs a case in the contract tests (`tests/integration/test_contract.py`, or
+  `tests/unit/ops/test_contract.py` for an operation).
 - Do not use local imports inside tests (for example `import matplotlib` in a test body). Import
   at the top of the module; use the `*_available` markers from `startorch.testing`
   (`matplotlib_available`) for optional libraries.
