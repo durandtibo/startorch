@@ -15,6 +15,7 @@ from startorch.core.expr import (
     Context,
     _operate,
     as_expr,
+    check_in_categories,
     check_length,
     compile_tree,
     evaluate,
@@ -205,7 +206,7 @@ def test_constant_infer(value: object, expected: Var) -> None:
 
 
 def test_constant_repr() -> None:
-    assert repr(Constant(2.0)) == "Constant(value=2.0, time=False)"
+    assert repr(Constant(2.0)) == "Constant(value=2.0, time=False, categories=None)"
 
 
 def test_constant_incorrect_value() -> None:
@@ -219,7 +220,7 @@ def test_constant_incorrect_value() -> None:
 
 
 def test_as_expr() -> None:
-    assert repr(as_expr(2.0)) == "Constant(value=2.0, time=False)"
+    assert repr(as_expr(2.0)) == "Constant(value=2.0, time=False, categories=None)"
 
 
 ############################
@@ -463,3 +464,48 @@ def test_constant_time() -> None:
 def test_constant_incorrect_time() -> None:
     with pytest.raises(TypeError, match=r"time"):
         Constant(1.0, time=1)
+
+
+def test_constant_categories() -> None:
+    assert Constant(1, categories=3).infer({}) == Var("int", categories=3)
+
+
+def test_constant_categories_repr() -> None:
+    assert repr(Constant(1, categories=3)) == "Constant(value=1, time=False, categories=3)"
+
+
+@pytest.mark.parametrize("value", [-1, 3, torch.tensor([0, 3])])
+def test_constant_not_a_category(value: object) -> None:
+    with pytest.raises(ValueError, match=r"have to be categories in \[0, 3\)"):
+        Constant(value, categories=3)
+
+
+def test_constant_categories_of_floats() -> None:
+    with pytest.raises(ValueError, match=r"Only integer values have categories"):
+        Constant(1.0, categories=3)
+
+
+def test_constant_categories_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"categories must be an int"):
+        Constant(1, categories=1.5)
+
+
+@pytest.mark.parametrize("constant", [Constant(1, time=True), Constant(1, categories=2)])
+def test_unwrap_keeps_the_constant(constant: Constant) -> None:
+    assert unwrap(constant) is constant
+
+
+#########################################
+#     Tests for check_in_categories     #
+#########################################
+
+
+@pytest.mark.parametrize("values", [[], [0], [0, 2, 2]])
+def test_check_in_categories_valid(values: list) -> None:
+    check_in_categories(torch.tensor(values, dtype=torch.long), 3)
+
+
+@pytest.mark.parametrize("values", [[-1], [0, 3]])
+def test_check_in_categories_incorrect(values: list) -> None:
+    with pytest.raises(ValueError, match=r"have to be categories in \[0, 3\)"):
+        check_in_categories(torch.tensor(values), 3)

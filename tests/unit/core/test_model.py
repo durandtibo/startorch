@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import json
 import pickle
 
 import pytest
@@ -9,7 +10,7 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch import Model
-from startorch.core import Constant, Ref, Var
+from startorch.core import Constant, Expr, Ref, Var
 from startorch.core.expr import make_context
 from startorch.core.model import (
     _build_nodes,
@@ -22,7 +23,7 @@ from startorch.core.model import (
     _sort_variables,
     _validate_outputs,
 )
-from startorch.laws import Bernoulli, Categorical, Normal, Permutation, Uniform
+from startorch.laws import Bernoulli, Categorical, Normal, Permutation, Poisson, Uniform
 from startorch.ops import MissingValues, Quantize, Sort
 
 ###########################
@@ -601,4 +602,43 @@ def test_make_intervention_expression() -> None:
 
 def test_make_intervention_number() -> None:
     constant = _make_intervention(2, Var("float", (2,), time=True), "x")
-    assert repr(constant) == "Constant(value=tensor([2., 2.]), time=True)"
+    assert repr(constant) == "Constant(value=tensor([2., 2.]), time=True, categories=None)"
+
+
+#####################################################
+#     Tests for the categories and time of do()     #
+#####################################################
+
+
+def test_do_keeps_the_categories() -> None:
+    model = Model({"x": Categorical(torch.ones(3))}).do(x=1)
+    assert model.schema == {"x": Var("int", categories=3)}
+
+
+@pytest.mark.parametrize("value", [-1, 3])
+def test_do_not_a_category(value: int) -> None:
+    with pytest.raises(ValueError, match=r"have to be categories in \[0, 3\)"):
+        Model({"x": Categorical(torch.ones(3))}).do(x=value)
+
+
+def test_do_expression_with_fewer_categories() -> None:
+    model = Model({"x": Categorical(torch.ones(3))}).do(x=Categorical(torch.ones(2)))
+    assert model.schema == {"x": Var("int", categories=2)}
+
+
+@pytest.mark.parametrize("value", [Categorical(torch.ones(4)), Poisson(1.0)])
+def test_do_expression_with_other_categories(value: Expr) -> None:
+    with pytest.raises(ValueError, match=r"can have at most 3 categories"):
+        Model({"x": Categorical(torch.ones(3))}).do(x=value)
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        Model({"x": Normal(time=True)}).do(x=1.0),
+        Model({"x": Categorical(torch.ones(3))}).do(x=1),
+    ],
+)
+def test_do_configuration_keeps_the_schema(model: Model) -> None:
+    config = json.loads(json.dumps(model.to_config()))
+    assert Model.resolve(config).schema == model.schema
