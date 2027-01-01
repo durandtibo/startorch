@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+import pytest
+import torch
+from coola.equality import objects_are_equal
+
+from startorch.datasets.sequence import StackOperations
+from startorch.datasets.sequence.stack import StackTokens
+
+#################################
+#     Tests for StackTokens     #
+#################################
+
+
+def test_stack_tokens_apply() -> None:
+    output = StackTokens(num_symbols=2, push_prob=0.5).apply(
+        torch.tensor([[1, 0, 0, 0, 0]]), torch.tensor([[0.0, 0.0, 0.9, 0.9, 0.9]])
+    )
+    assert objects_are_equal(output, torch.tensor([[[2, 2], [1, 1], [3, 2], [3, 0], [3, 0]]]))
+
+
+#####################################
+#     Tests for StackOperations     #
+#####################################
+
+
+def expected_target(tokens: list[int], pop: int) -> list[int]:
+    stack, target = [], []
+    for token in tokens:
+        if token != pop:
+            stack.append(token)
+        elif stack:
+            stack.pop()
+        target.append(stack[-1] if stack else 0)
+    return target
+
+
+def test_stack_operations_target_is_the_top() -> None:
+    batch = StackOperations(num_symbols=4).sample(20, length=30, rng=1)
+    assert batch["target"].tolist() == [expected_target(row, 5) for row in batch["input"].tolist()]
+
+
+def test_stack_operations_only_pushes() -> None:
+    batch = StackOperations(push_prob=1.0).sample(3, length=5, rng=1)
+    assert objects_are_equal(batch["target"], batch["input"])
+
+
+def test_stack_operations_only_pops() -> None:
+    batch = StackOperations(push_prob=0.0).sample(3, length=5, rng=1)
+    assert objects_are_equal(batch["target"], torch.zeros(3, 5, dtype=torch.long))
+
+
+@pytest.mark.parametrize(("name", "value"), [("num_symbols", 0), ("push_prob", -0.5)])
+def test_stack_operations_incorrect_argument(name: str, value: float) -> None:
+    with pytest.raises(ValueError, match=name):
+        StackOperations(**{name: value})
