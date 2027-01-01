@@ -327,7 +327,7 @@ Status of the items:
 | Processes | SDE, GBM, CIR, Heston, jump-diffusion | #1195 |
 | Processes | regime switching | #1196 |
 | Processes | linear Gaussian state space | #1197 |
-| Dynamics | Lotka-Volterra and SIR | <!-- population-dynamics --> |
+| Dynamics | Lotka-Volterra and SIR | #1198 |
 | Dynamics | Mackey-Glass | <!-- mackey-glass --> |
 | Dynamics | double pendulum | <!-- double-pendulum --> |
 | Dynamics | queues and inventory | <!-- queues --> |
