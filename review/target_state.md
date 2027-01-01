@@ -325,7 +325,7 @@ Status of the items:
 | Laws | `GaussianCopula` | #1193 |
 | Laws | `GaussianProcess` and its kernels | #1194 |
 | Processes | SDE, GBM, CIR, Heston, jump-diffusion | #1195 |
-| Processes | regime switching | <!-- regime-switching --> |
+| Processes | regime switching | #1196 |
 | Processes | linear Gaussian state space | <!-- state-space --> |
 | Dynamics | Lotka-Volterra and SIR | <!-- population-dynamics --> |
 | Dynamics | Mackey-Glass | <!-- mackey-glass --> |
