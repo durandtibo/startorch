@@ -9,19 +9,20 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from typing_extensions import override
 
-from startorch.core import Apply, Constant, Expr, Model, Ref, Stream, Var
+from startorch import ref, shared
+from startorch.core import Apply, Constant, Expr, Model, Ref, Shared, Stream, Var
 from startorch.core.arithmetic import Pow
 from startorch.core.expr import (
     Aligned,
     Context,
     _all_hold,
-    _make_indices,
     _operate,
     as_expr,
     check_in_categories,
     check_sizes,
     check_value,
     make_context,
+    make_indices,
     repeat_over_axis,
     run_checked,
     unwrap,
@@ -555,44 +556,44 @@ def test_make_context_not_one_of_num_examples_and_index(kwargs: dict) -> None:
 
 
 ###################################
-#     Tests for _make_indices     #
+#     Tests for make_indices     #
 ###################################
 
 
 @pytest.mark.parametrize("index", [[1, 2], (1, 2), range(1, 3), torch.tensor([1, 2])])
 def test_make_indices(index: object) -> None:
-    assert objects_are_equal(_make_indices(index, CPU), torch.tensor([1, 2]))
+    assert objects_are_equal(make_indices(index, CPU), torch.tensor([1, 2]))
 
 
 def test_make_indices_empty() -> None:
-    assert objects_are_equal(_make_indices([], CPU), torch.empty(0, dtype=torch.long))
+    assert objects_are_equal(make_indices([], CPU), torch.empty(0, dtype=torch.long))
 
 
 def test_make_indices_is_a_copy() -> None:
     index = torch.tensor([1])
-    _make_indices(index, CPU).add_(1)
+    make_indices(index, CPU).add_(1)
     assert objects_are_equal(index, torch.tensor([1]))
 
 
 def test_make_indices_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"index"):
-        _make_indices(3, CPU)
+        make_indices(3, CPU)
 
 
 @pytest.mark.parametrize("index", [[1.5], [True]])
 def test_make_indices_not_integers(index: list) -> None:
     with pytest.raises(TypeError, match=r"contain integers"):
-        _make_indices(index, CPU)
+        make_indices(index, CPU)
 
 
 def test_make_indices_incorrect_shape() -> None:
     with pytest.raises(ValueError, match=r"1-dimensional"):
-        _make_indices(torch.zeros(2, 2, dtype=torch.long), CPU)
+        make_indices(torch.zeros(2, 2, dtype=torch.long), CPU)
 
 
 def test_make_indices_negative() -> None:
     with pytest.raises(ValueError, match=r"non-negative"):
-        _make_indices([-1], CPU)
+        make_indices([-1], CPU)
 
 
 #################################
@@ -739,3 +740,40 @@ def test_context_keys_gets_prefetched_noise() -> None:
 
 def test_expr_noise_request() -> None:
     assert Ref("x").noise_request(Var("float"), context=checked_context(), stream=Stream(1)) is None
+
+
+############################
+#     Tests for Shared     #
+############################
+
+
+def test_shared_sample() -> None:
+    assert Shared(Normal()).sample(3, rng=1).shape == ()
+
+
+def test_shared_function() -> None:
+    assert isinstance(shared(1.0), Shared)
+
+
+def test_ref_function() -> None:
+    assert ref("x").name == "x"
+
+
+def test_shared_has_density() -> None:
+    assert Shared(Normal()).has_density
+
+
+def test_shared_log_density() -> None:
+    model = Model({"x": Shared(Normal())})
+    # log N(0; 0, 1)
+    particles = model.condition({"x": 0.0}, num_particles=2, rng=1)
+    assert particles.weights.tolist() == [0.5, 0.5]
+
+
+def test_shared_infer() -> None:
+    assert Shared(1.0).infer({"value": Var("float", (2,))}) == Var("float", (2,))
+
+
+def test_shared_compute() -> None:
+    value = torch.ones(2)
+    assert Shared(1.0).compute({"value": value}, {}, context=None, stream=None) is value

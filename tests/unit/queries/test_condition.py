@@ -4,7 +4,8 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch import Model, laws
+from startorch import Model, laws, shared
+from startorch.laws import Normal
 from startorch.queries.condition import _read_observed, condition
 
 
@@ -40,3 +41,9 @@ def test_read_observed() -> None:
     )
     assert context.num_examples == 2
     assert objects_are_equal(given, {graph.current["y"]: torch.tensor([2.0, 2.0])})
+
+
+def test_condition_shared_values_of_each_particle() -> None:
+    model = Model({"w": shared(Normal()), "y": Normal(mean="w")})
+    particles = condition(model, {"y": 1.0}, num_particles=5, rng=1)
+    assert len(particles.values["w"].unique()) == 5

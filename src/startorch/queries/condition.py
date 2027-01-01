@@ -6,6 +6,7 @@ __all__ = ["condition"]
 
 import math
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import torch
@@ -14,6 +15,7 @@ from coola.validation import validate_ge, validate_int, validate_isinstance, val
 from startorch.core.density import Particles
 from startorch.core.expr import check_value, make_context
 from startorch.core.model import split_sizes
+from startorch.core.plan import execute, task_contexts
 from startorch.queries.evaluate import needs_draw
 from startorch.queries.inputs import node_log_density
 from startorch.utils.tensor import to_data_tensor
@@ -78,7 +80,19 @@ def condition(
         rng=rng,
         device=device,
     )
-    results = graph.plan.bind(context, context.stream)(given)
+    if any(var.shared for var in graph.schema.values()):
+        # each particle is a task, so it has its own shared values
+        tasks = torch.arange(num_particles, device=context.device)
+        _, shared = task_contexts(context, None, context.stream)
+        shared = replace(
+            shared,
+            num_examples=num_particles,
+            indices=torch.zeros_like(tasks),
+            tasks=tasks,
+        )
+        results = execute(graph.plan, context, shared, given=given)
+    else:
+        results = graph.plan.bind(context, context.stream)(given)
     values = {name: results[index].clone() for name, index in graph.current.items()}
     log_weights = torch.zeros(num_particles, device=context.device)
     for name in observed:

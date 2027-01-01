@@ -12,6 +12,7 @@ from startorch.core.keys import (
     _fill_group,
     _num_bits,
     _signed,
+    _task_keys,
     _to_uniform,
     fill_noise,
     sampling_dtype,
@@ -315,3 +316,49 @@ def test_keys_prefetch_of_other_shape() -> None:
         NoiseRequest((1, 2), torch.arange(2), "uniform", 1, torch.float32), torch.zeros(2, 1)
     )
     assert objects_are_equal(keys.uniform((2, 2)), Keys((1, 2), torch.arange(2)).uniform((2, 2)))
+
+
+###########################
+#     Tests for tasks     #
+###########################
+
+
+def test_task_keys() -> None:
+    assert _task_keys((3, 5), torch.tensor([0, 2])).tolist() == [[3, 3], [5, 7]]
+
+
+def test_keys_task_0_is_the_default() -> None:
+    indices = torch.arange(3)
+    keys = Keys((1, 2), indices, tasks=torch.zeros(3, dtype=torch.long))
+    assert objects_are_equal(keys.uniform((3, 4)), Keys((1, 2), indices).uniform((3, 4)))
+
+
+def test_keys_of_another_task() -> None:
+    keys = Keys((1, 2), torch.arange(3), tasks=torch.ones(3, dtype=torch.long))
+    assert not torch.equal(keys.uniform((3,)), Keys((1, 2), torch.arange(3)).uniform((3,)))
+
+
+def test_keys_fork_keeps_the_tasks() -> None:
+    tasks = torch.ones(3, dtype=torch.long)
+    keys = Keys((1, 2), torch.arange(3), tasks=tasks)
+    assert keys.fork("a")._tasks is tasks
+
+
+def test_site_of_task() -> None:
+    indices = torch.zeros(2, dtype=torch.long)
+    both = Keys((1, 2), indices, tasks=torch.tensor([0, 1])).site((2,))
+    second = Keys((1, 2), indices[:1], tasks=torch.tensor([1])).site((1,))
+    assert objects_are_equal(
+        both.uniforms(torch.tensor([1]), attempt=0, num=1),
+        second.uniforms(torch.tensor([0]), attempt=0, num=1),
+    )
+
+
+@pytest.mark.parametrize("kind", ["uniform", "normal"])
+def test_fill_noise_of_tasks(kind: str) -> None:
+    indices, tasks = torch.tensor([0, 1]), torch.tensor([4, 7])
+    other = NoiseRequest((5, 6), indices, "uniform", 3, torch.float32)
+    request = NoiseRequest((1, 2), indices, kind, 3, torch.float32, tasks)
+    values = fill_noise([request, other])[0]
+    expected = getattr(Keys((1, 2), indices, tasks=tasks), kind)((2, 3))
+    assert objects_are_equal(values, expected)

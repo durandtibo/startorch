@@ -19,7 +19,7 @@ from coola.validation import (
 )
 from typing_extensions import override
 
-from startorch.core.expr import Constant, Expr, Ref, as_expr, unwrap
+from startorch.core.expr import Constant, Expr, Ref, Shared, as_expr, unwrap
 from startorch.core.graph import find_reads, find_references, is_random, sort_variables
 from startorch.core.law import Law
 from startorch.core.plan import NamePath, Plan, assign_paths
@@ -305,6 +305,7 @@ class Scan(Expr):
         }
         order = sort_variables({**{name: [] for name in self._external}, **read})
         self._order = [name for name in order if name in self._step]
+        _check_no_shared(self._step)
 
     @property
     @override
@@ -755,6 +756,45 @@ def _draw_hoisted(
             stream=own,
         )
     return output
+
+
+def _check_no_shared(step: Mapping[str, Expr]) -> None:
+    r"""Check that the step of a recurrence has no shared value, which
+    the loop would draw at each step.
+
+    Args:
+        step: The expression of each variable of the step.
+
+    Raises:
+        ValueError: if one of the expressions reads a ``Shared``.
+    """
+    for name, expr in step.items():
+        if _has_shared(expr):
+            msg = (
+                f"The step of {name!r} cannot have a shared value: make it a variable of "
+                "the model and read it by its name"
+            )
+            raise ValueError(msg)
+
+
+def _has_shared(expr: Expr) -> bool:
+    r"""Indicate if a tree of expressions has a shared value.
+
+    Args:
+        expr: The root of the tree.
+
+    Returns:
+        ``True`` if one of the expressions is a ``Shared``.
+    """
+    stack, found = [expr], set()
+    while stack:
+        item = stack.pop()
+        if isinstance(item, Shared):
+            return True
+        if id(item) not in found:
+            found.add(id(item))
+            stack.extend(item.inputs.values())
+    return False
 
 
 def _broadcasts_to(shape: tuple[int, ...], target: tuple[int, ...]) -> bool:

@@ -13,7 +13,7 @@ import torch
 from coola.validation import validate_isinstance
 
 from startorch.queries.density import log_joint
-from startorch.queries.values import read_values
+from startorch.queries.values import join_tasks, read_values, split_tasks
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -61,6 +61,9 @@ def posterior(model: Model, target: str, values: Mapping[str, torch.Tensor]) -> 
     if var.categories is None or var.axes:
         msg = f"The target has to have categories and no axes (received {var} for {target!r})"
         raise ValueError(msg)
+    if var.shared:
+        msg = f"The target cannot be shared by the examples (received {target!r})"
+        raise ValueError(msg)
     size = math.prod(var.shape)
     if var.categories**size > _MAX_VALUES:
         msg = (
@@ -70,6 +73,7 @@ def posterior(model: Model, target: str, values: Mapping[str, torch.Tensor]) -> 
         raise ValueError(msg)
     validate_isinstance(values, Mapping, name="values")
     observed = {name: value for name, value in values.items() if name != target}
+    observed, num_tasks = join_tasks(graph, observed)
     given, context = read_values(graph, observed)
     needed = _find_ancestors(graph, [target, *given])
     candidates = list(itertools.product(range(var.categories), repeat=size))
@@ -89,7 +93,8 @@ def posterior(model: Model, target: str, values: Mapping[str, torch.Tensor]) -> 
     choices = torch.tensor(candidates, device=context.device).reshape(len(candidates), size)
     one_hot = torch.nn.functional.one_hot(choices, var.categories).to(probabilities.dtype)
     marginals = torch.einsum("nc,cik->nik", probabilities, one_hot)
-    return marginals.reshape(context.num_examples, *var.shape, var.categories)
+    marginals = marginals.reshape(context.num_examples, *var.shape, var.categories)
+    return split_tasks(marginals, num_tasks)
 
 
 def _find_ancestors(graph: ModelGraph, names: Iterable[str]) -> frozenset[int]:

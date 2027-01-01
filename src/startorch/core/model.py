@@ -24,10 +24,12 @@ from startorch.core.density import Particles
 from startorch.core.expr import (
     Constant,
     Expr,
+    Shared,
     as_expr,
     check_in_categories,
     check_sizes,
     make_context,
+    make_indices,
     run_checked,
     unwrap,
 )
@@ -36,6 +38,8 @@ from startorch.core.plan import (
     NamePath,
     Plan,
     assign_paths,
+    execute,
+    task_contexts,
 )
 from startorch.core.var import kind_of
 from startorch.utils.mask import apply_masks, make_mask
@@ -282,6 +286,8 @@ class Model(Component):
         rng: torch.Generator | Stream | int | None = None,
         device: torch.device | str | None = None,
         keep: str = "outputs",
+        split: str | None = None,
+        tasks: int | Sequence[int] | torch.Tensor | None = None,
     ) -> dict[str, torch.Tensor]:
         r"""Sample the variables.
 
@@ -305,10 +311,18 @@ class Model(Component):
                 default device of ``torch``.
             keep: ``'outputs'`` to return the outputs, ``'all'`` to
                 return all the variables, the latent ones included.
+            split: The name of the split. Two splits of a seed have the
+                same shared values and independent examples.
+            tasks: The tasks: their number, for the tasks 0 to
+                ``tasks - 1``, or the index of each one. ``None`` means
+                the task 0, without a dimension for the tasks. The
+                values of a task only depend on its index.
 
         Returns:
             A new tensor of shape ``(num_examples, *axes, *event)`` for
-                each output.
+                each output, or ``(*axes, *event)`` if it is shared.
+                With ``tasks``, these shapes start with the number of
+                tasks.
 
         Raises:
             TypeError: if ``num_examples`` or a size is not an integer,
@@ -338,9 +352,19 @@ class Model(Component):
             raise ValueError(msg)
         sizes, minima = split_sizes(sizes, self._axes, self.variable_names)
         context = make_context(num_examples, index=index, sizes=sizes, rng=rng, device=device)
+        task_indices = None if tasks is None else _make_tasks(tasks, context.device)
+        stream = context.stream
+        if split is not None:
+            validate_isinstance(split, str, name="split")
+            context = replace(context, stream=stream.child(split))
+        # the number of tasks and of examples of each one
+        leading = context.num_examples
+        if task_indices is not None:
+            leading = (len(task_indices), leading)
+        context, shared = task_contexts(context, task_indices, stream)
         masks = {axis: self._sample_mask(axis, low, context) for axis, low in minima.items()}
         context = replace(context, masks=masks)
-        values = run_checked(lambda ctx: self._plan.bind(ctx, ctx.stream)({}), context)
+        values = run_checked(lambda ctx: execute(self._plan, ctx, shared), context)
         names = self._selected if keep == "outputs" else self._full_schema
         batch, seen = {}, set()
         for name in names:
@@ -349,8 +373,12 @@ class Model(Component):
             batch[name] = value.clone() if id(value) in seen else value
             seen.add(id(value))
         for name, value in batch.items():
-            batch[name] = apply_masks(value, self._full_schema[name].axes, masks)
-        batch.update({mask_name(axis): mask for axis, mask in masks.items()})
+            var = self._full_schema[name]
+            if var.shared:
+                batch[name] = value.squeeze(0) if tasks is None else value
+                continue
+            batch[name] = _split_tasks(apply_masks(value, var.axes, masks), leading)
+        batch.update({mask_name(axis): _split_tasks(mask, leading) for axis, mask in masks.items()})
         return batch
 
     def do(self, **values: object) -> Model:
@@ -395,7 +423,10 @@ class Model(Component):
         self.graph.check_names(values)
         interventions: dict[str, object] = dict(self._interventions)
         for name, value in values.items():
-            interventions[name] = _make_intervention(value, self._full_schema[name], name)
+            var = self._full_schema[name]
+            expr = _make_intervention(value, var, name)
+            # a shared variable stays one value per task
+            interventions[name] = Shared(expr) if var.shared else expr
         updates = [
             {name: expr for name, expr in update.items() if name not in values}
             for update in self._updates
@@ -408,7 +439,12 @@ class Model(Component):
         )
         for name in values:
             var, previous = model._full_schema[name], self._full_schema[name]
-            if (var.kind, var.shape, var.axes) != (previous.kind, previous.shape, previous.axes):
+            if (var.kind, var.shape, var.axes, var.shared) != (
+                previous.kind,
+                previous.shape,
+                previous.axes,
+                previous.shared,
+            ):
                 msg = (
                     f"The intervention on {name!r} has to keep its kind, event shape and "
                     f"axes (received {var} for {previous})"
@@ -695,6 +731,47 @@ class Model(Component):
         uniform = keys.uniform((context.num_examples,), dtype=torch.float64)
         lengths = (uniform * (size + 1 - minimum)).long() + minimum
         return make_mask(lengths, size)
+
+
+def _make_tasks(tasks: object, device: torch.device) -> torch.Tensor:
+    r"""Check the tasks of a call and make their tensor.
+
+    Args:
+        tasks: The number of tasks, or the index of each one.
+        device: The device of the tensor.
+
+    Returns:
+        A 1-dimensional ``int64`` tensor.
+
+    Raises:
+        TypeError: if ``tasks`` is not an integer or a sequence of
+            integers.
+        ValueError: if ``tasks`` or an index is negative, or the indices
+            are not 1-dimensional.
+    """
+    if isinstance(tasks, numbers.Integral):
+        validate_ge(int(tasks), 0, name="tasks")
+        return torch.arange(int(tasks), device=device)
+    if not isinstance(tasks, (list, tuple, range, torch.Tensor)):
+        msg = f"`tasks` has to be an integer or a sequence of integers (received {type(tasks)})"
+        raise TypeError(msg)
+    return make_indices(tasks, device)
+
+
+def _split_tasks(value: torch.Tensor, leading: int | tuple[int, int]) -> torch.Tensor:
+    r"""Separate the dimension of the tasks from the one of the
+    examples.
+
+    Args:
+        value: The values, whose first dimension has the examples of all
+            the tasks.
+        leading: The number of examples, or the numbers of tasks and of
+            examples.
+
+    Returns:
+        The values, of shape ``(*leading, ...)``.
+    """
+    return value if isinstance(leading, int) else value.reshape(*leading, *value.shape[1:])
 
 
 def mask_name(axis: str) -> str:

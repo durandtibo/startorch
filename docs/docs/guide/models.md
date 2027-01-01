@@ -39,7 +39,7 @@ before any sampling. `schema` describes the outputs.
 
 ```pycon
 >>> model.schema["label"]
-Var(kind='int', shape=(1,), axes=(), categories=2, random=True)
+Var(kind='int', shape=(1,), axes=(), categories=2, random=True, shared=False)
 
 ```
 
@@ -127,3 +127,46 @@ True
 torch.Size([4])
 
 ```
+
+## Shared values
+
+`shared` makes a value that is drawn once per task and shared by its examples, such as the weights of
+a regression:
+
+```pycon
+>>> import startorch as st
+>>> from startorch.laws import Normal
+>>> model = st.Model(
+...     {
+...         "w": st.shared(Normal(shape=(8, 1))),
+...         "x": Normal(shape=(8,)),
+...         "y": Normal(mean=st.ref("x") @ st.ref("w"), std=0.1),
+...     }
+... )
+>>> one = model.sample(128, rng=0)  # the task 0
+>>> one["x"].shape, one["w"].shape
+(torch.Size([128, 8]), torch.Size([8, 1]))
+>>> many = model.sample(128, tasks=256, rng=0)
+>>> many["x"].shape, many["w"].shape
+(torch.Size([256, 128, 8]), torch.Size([256, 8, 1]))
+
+```
+
+`tasks` is a number of tasks or their indices: the values of a task only depend on its index, so
+`tasks=range(100, 101)` gives `many[100:101]`. `split` gives other examples of the same tasks:
+
+```pycon
+>>> test = model.sample(128, rng=0, split="test")
+>>> bool((test["w"] == one["w"]).all()), bool((test["x"] == one["x"]).all())
+(True, False)
+
+```
+
+Everything that a shared value draws is drawn once per task. It can read constants and other shared
+values, but not a random value of each example, and a step of a `Scan` cannot have one: make it a
+variable and read it by its name. A shared value over an axis of variable size has the largest size:
+only the values of the examples are masked.
+
+The queries take the shared values of a batch as they are: `log_prob` gives the log densities of the
+examples given them, of shape `(num_tasks, num_examples)` with tasks. `condition` draws the shared
+values of each particle.
