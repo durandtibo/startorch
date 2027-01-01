@@ -47,6 +47,8 @@ DEVICES = [
 LENGTH = 9
 # The cases that draw float64 values, which MPS does not support.
 MPS_UNSUPPORTED = {
+    "SumKernel",
+    "ProductKernel",
     "Mediation",
     "StaggeredAdoption",
     "Bandit",
@@ -241,6 +243,8 @@ KERNELS: dict[str, Callable[[], kernels.Kernel]] = {
     "RBF": kernels.RBF,
     "Matern": kernels.Matern,
     "PeriodicKernel": kernels.Periodic,
+    "SumKernel": lambda: kernels.SumKernel(kernels.RBF(), kernels.Periodic()),
+    "ProductKernel": lambda: kernels.ProductKernel(kernels.RBF(), kernels.Periodic()),
 }
 
 
@@ -251,6 +255,10 @@ def make_gaussian_process(kernel: str) -> Model:
 PRIORS: dict[str, Callable[[], priors.Prior]] = {
     "CausalGraphPrior": priors.CausalGraphPrior,
     "TimeSeriesPrior": priors.TimeSeriesPrior,
+    "DecisionProcessPrior": priors.DecisionProcessPrior,
+    "GaussianProcessPrior": priors.GaussianProcessPrior,
+    "HierarchicalPanelPrior": priors.HierarchicalPanelPrior,
+    "TabularPrior": priors.TabularPrior,
 }
 
 DATA: dict[str, Callable[[], Component]] = {

@@ -2,7 +2,7 @@ r"""Contain the kernels of the Gaussian processes."""
 
 from __future__ import annotations
 
-__all__ = ["RBF", "Kernel", "Matern", "Periodic"]
+__all__ = ["RBF", "Kernel", "Matern", "Periodic", "ProductKernel", "SumKernel"]
 
 import math
 from abc import ABC, abstractmethod
@@ -197,3 +197,71 @@ class Periodic(Kernel):
     def correlation(self, distance: torch.Tensor) -> torch.Tensor:
         sine = torch.sin(math.pi * distance / self._period) / self._length_scale
         return torch.exp(-2.0 * sine.square())
+
+
+class SumKernel(Kernel):
+    r"""Implement the sum of two kernels: the covariance of the sum of
+    two independent processes.
+
+    Args:
+        left: The first kernel or its configuration.
+        right: The second kernel or its configuration.
+
+    Raises:
+        TypeError: if an argument is not a kernel.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.laws.kernels import RBF, Periodic, SumKernel
+    >>> SumKernel(RBF(variance=2.0), Periodic())(torch.tensor([0.0]))
+    tensor([3.])
+
+    ```
+    """
+
+    def __init__(self, left: Kernel | dict, right: Kernel | dict) -> None:
+        left, right = Kernel.resolve(left), Kernel.resolve(right)
+        super().__init__(variance=left._variance + right._variance)
+        self._left = left
+        self._right = right
+
+    @override
+    def correlation(self, distance: torch.Tensor) -> torch.Tensor:
+        return (self._left(distance) + self._right(distance)) / self._variance
+
+
+class ProductKernel(Kernel):
+    r"""Implement the product of two kernels, such as a periodic series
+    whose shape changes slowly.
+
+    Args:
+        left: The first kernel or its configuration.
+        right: The second kernel or its configuration.
+
+    Raises:
+        TypeError: if an argument is not a kernel.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.laws.kernels import RBF, Periodic, ProductKernel
+    >>> ProductKernel(RBF(variance=2.0), Periodic(variance=3.0))(torch.tensor([0.0]))
+    tensor([6.])
+
+    ```
+    """
+
+    def __init__(self, left: Kernel | dict, right: Kernel | dict) -> None:
+        left, right = Kernel.resolve(left), Kernel.resolve(right)
+        super().__init__(variance=left._variance * right._variance)
+        self._left = left
+        self._right = right
+
+    @override
+    def correlation(self, distance: torch.Tensor) -> torch.Tensor:
+        return self._left.correlation(distance) * self._right.correlation(distance)

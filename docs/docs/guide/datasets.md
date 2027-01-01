@@ -148,6 +148,9 @@ torch.Size([8])
 
 A prior samples a model, for in-context learning, meta-learning and the pre-training of foundation
 models. `CausalGraphPrior` gives tabular regression tasks and `TimeSeriesPrior` gives time series.
+`TabularPrior` gives tables with mixed types and missing values, `GaussianProcessPrior` Gaussian
+processes with random kernels, `HierarchicalPanelPrior` panels of related series and
+`DecisionProcessPrior` Markov decision processes.
 The model only depends on the seed, and can be saved and queried like any model.
 
 ```pycon
