@@ -70,6 +70,8 @@ class Context:
         indices: The index of each example of the call, which may have
             several steps in ``num_examples``. ``None`` means
             ``0`` to ``num_examples - 1``.
+        tasks: The task of each example, or ``None`` if they are all of
+            the task 0.
         sizes: The number of steps of each axis, by name.
         masks: The padding mask of each axis of variable size, by name.
 
@@ -95,6 +97,7 @@ class Context:
     checks: list[torch.Tensor] | None = None
     noise: dict[Stream, tuple[NoiseRequest, torch.Tensor]] | None = None
     indices: torch.Tensor | None = None
+    tasks: torch.Tensor | None = None
     sizes: Mapping[str, int] = field(default_factory=dict)
     masks: Mapping[str, torch.Tensor] = field(default_factory=dict)
 
@@ -126,7 +129,7 @@ class Context:
         indices = self.indices
         if indices is None:
             indices = torch.arange(self.num_examples, device=self.device)
-        keys = Keys(stream.key(), indices, loop=self.loop is not None)
+        keys = Keys(stream.key(), indices, loop=self.loop is not None, tasks=self.tasks)
         if self.noise and stream in self.noise:
             keys.prefetch(*self.noise.pop(stream))
         if self.loop is not None:
@@ -438,7 +441,12 @@ class Expr(Component, ABC):
         """
         # these modules import this module
         from startorch.core.graph import check_one_value  # noqa: PLC0415
-        from startorch.core.plan import Plan, assign_paths  # noqa: PLC0415
+        from startorch.core.plan import (  # noqa: PLC0415
+            Plan,
+            assign_paths,
+            execute,
+            task_contexts,
+        )
 
         check_one_value([("the expression", self)])
 
@@ -447,8 +455,12 @@ class Expr(Component, ABC):
         assign_paths(self, paths)
         plan = Plan()
         node = plan.add(self, inputs={}, paths=paths)
-        check_sizes(context.sizes, plan.nodes[node].var.axes)
-        return run_checked(lambda ctx: plan.bind(ctx, ctx.stream)({}), context)[node]
+        var = plan.nodes[node].var
+        check_sizes(context.sizes, var.axes)
+        _, shared = task_contexts(context, None, context.stream)
+        value = run_checked(lambda ctx: execute(plan, ctx, shared), context)[node]
+        # one value for the only task
+        return value.squeeze(0) if var.shared else value
 
     @classmethod
     def resolve(cls, value: object) -> Any:
@@ -548,6 +560,128 @@ class Ref(Expr):
     ) -> torch.Tensor:
         msg = f"The variable {self._name!r} can only be read in a model"
         raise ValueError(msg)
+
+
+class Shared(Expr):
+    r"""Implement a value that is drawn once per task and shared by its
+    examples.
+
+    Everything that ``value`` draws is drawn once per task. It can read
+    constants and other shared variables, but not a random value of each
+    example. In a batch, a shared value has the shape ``(*axes,
+    *event)``, or ``(num_tasks, *axes, *event)`` if ``tasks`` is given.
+
+    Args:
+        value: What ``Expr.resolve`` accepts.
+
+    Raises:
+        TypeError: if ``value`` does not give an expression.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch import Model
+    >>> from startorch.core import Shared
+    >>> from startorch.laws import Normal
+    >>> model = Model({"w": Shared(Normal()), "y": Normal(mean="w")})
+    >>> batch = model.sample(4, tasks=3, rng=1, keep="all")
+    >>> batch["w"].shape, batch["y"].shape
+    (torch.Size([3]), torch.Size([3, 4]))
+
+    ```
+    """
+
+    def __init__(self, value: object) -> None:
+        super().__init__()
+        self._value = as_expr(value)
+
+    @property
+    @override
+    def inputs(self) -> dict[str, Expr]:
+        return {"value": self._value}
+
+    @property
+    @override
+    def has_density(self) -> bool:
+        return True
+
+    @override
+    def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
+        return inputs.log_density("value", value, recovered=True)
+
+    @override
+    def infer(self, variables: Mapping[str, Var]) -> Var:
+        return variables["value"]
+
+    @override
+    def compute(
+        self,
+        values: Mapping[str, torch.Tensor],
+        variables: Mapping[str, Var],
+        *,
+        context: Context,
+        stream: Stream,
+    ) -> torch.Tensor:
+        return values["value"]
+
+
+def shared(value: object) -> Shared:
+    r"""Make a value that is drawn once per task, see ``Shared``.
+
+    Args:
+        value: What ``Expr.resolve`` accepts.
+
+    Returns:
+        The shared value.
+
+    Raises:
+        TypeError: if ``value`` does not give an expression.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import startorch as st
+    >>> from startorch.laws import Normal
+    >>> model = st.Model(
+    ...     {
+    ...         "w": st.shared(Normal(shape=(8,))),
+    ...         "x": Normal(shape=(8,)),
+    ...         "y": Normal(mean=st.ref("x") @ st.ref("w"), std=0.1),
+    ...     }
+    ... )
+    >>> model.sample(128, tasks=16, rng=0)["y"].shape
+    torch.Size([16, 128])
+
+    ```
+    """
+    return Shared(value)
+
+
+def ref(name: str) -> Ref:
+    r"""Read the value of a variable by its name, see ``Ref``.
+
+    Args:
+        name: The name of the variable.
+
+    Returns:
+        The reference.
+
+    Raises:
+        TypeError: if ``name`` is not a string.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import startorch as st
+    >>> st.ref("x")
+    Ref(name='x')
+
+    ```
+    """
+    return Ref(name)
 
 
 class Constant(Expr):
@@ -789,7 +923,7 @@ def make_context(
             raise ValueError(msg)
         indices = torch.arange(int(num_examples), device=device)
     elif index is not None and num_examples is None:
-        indices = _make_indices(index, device)
+        indices = make_indices(index, device)
     else:
         msg = "Exactly one of `num_examples` and `index` has to be given"
         raise ValueError(msg)
@@ -802,7 +936,7 @@ def make_context(
     )
 
 
-def _make_indices(index: Sequence[int] | torch.Tensor, device: torch.device) -> torch.Tensor:
+def make_indices(index: Sequence[int] | torch.Tensor, device: torch.device) -> torch.Tensor:
     r"""Check the indices of examples and make their tensor.
 
     Args:
@@ -816,6 +950,17 @@ def _make_indices(index: Sequence[int] | torch.Tensor, device: torch.device) -> 
         TypeError: if ``index`` is not a sequence of integers.
         ValueError: if ``index`` is not 1-dimensional or an index is
             negative.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core.expr import make_indices
+    >>> make_indices(range(2, 4), torch.device("cpu"))
+    tensor([2, 3])
+
+    ```
     """
     if isinstance(index, torch.Tensor):
         tensor = index

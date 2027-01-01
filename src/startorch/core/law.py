@@ -427,7 +427,7 @@ class Law(Expr, ABC):
         # the first of the flattened dimensions is shared by the values of an index
         count = math.prod(var.shape) * (context.num_examples // len(indices))
         dtype = self.noise_dtype or torch.get_default_dtype()
-        return NoiseRequest(stream.key(), indices, kind, count, dtype)
+        return NoiseRequest(stream.key(), indices, kind, count, dtype, context.tasks)
 
     def draw_steps(
         self,

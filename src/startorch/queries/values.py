@@ -2,7 +2,7 @@ r"""Contain the functions that read the values given to a query."""
 
 from __future__ import annotations
 
-__all__ = ["read_values", "split_values"]
+__all__ = ["join_tasks", "read_values", "split_tasks", "split_values"]
 
 from collections.abc import Mapping
 from dataclasses import replace
@@ -20,6 +20,117 @@ if TYPE_CHECKING:
     from startorch.core.expr import Context
     from startorch.core.model import ModelGraph
     from startorch.core.var import Kind
+
+
+def join_tasks(
+    graph: ModelGraph, values: Mapping[str, torch.Tensor]
+) -> tuple[Mapping[str, torch.Tensor], int | None]:
+    r"""Make the values of a batch of a model with shared variables look
+    like examples: the shared values are repeated for each example, and
+    the examples of all the tasks are put together.
+
+    Args:
+        graph: The graph of the model.
+        values: The values and the padding masks, by name, as given by
+            ``sample``.
+
+    Returns:
+        The values of examples, and the number of tasks, or ``None`` if
+            the values have no dimension for the tasks. Without a shared
+            value, ``values`` is returned as it is.
+
+    Raises:
+        ValueError: if the values do not have the same numbers of tasks
+            and of examples, or there is no value of examples.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch import Model, shared
+    >>> from startorch.laws import Normal
+    >>> from startorch.queries.values import join_tasks
+    >>> graph = Model({"w": shared(Normal()), "y": Normal(mean="w")}).graph
+    >>> values, num_tasks = join_tasks(graph, {"w": torch.zeros(2), "y": torch.zeros(2, 3)})
+    >>> values["w"].shape, values["y"].shape, num_tasks
+    (torch.Size([6]), torch.Size([6]), 2)
+
+    ```
+    """
+    if not isinstance(values, Mapping):
+        return values, None
+    found = {
+        name: value
+        for name, value in values.items()
+        if name in graph.schema and graph.schema[name].shared and isinstance(value, torch.Tensor)
+    }
+    if not found:
+        return values, None
+    numbers = set()
+    for name, value in found.items():
+        var = graph.schema[name]
+        extra = value.ndim - len(var.axes) - len(var.shape)
+        if extra not in (0, 1):
+            msg = f"The shared value of {name!r} has the shape {tuple(value.shape)} of another one"
+            raise ValueError(msg)
+        numbers.add(value.shape[0] if extra else None)
+    others = {name: value for name, value in values.items() if name not in found}
+    num_leading = 1 if None in numbers else 2
+    leading = {
+        value.shape[:num_leading] for value in others.values() if isinstance(value, torch.Tensor)
+    }
+    if len(numbers) != 1 or len(leading) != 1:
+        msg = (
+            "The values of a model with shared variables need the same numbers of tasks and "
+            f"of examples (received the tasks {numbers} and the shapes {leading})"
+        )
+        raise ValueError(msg)
+    num_tasks = next(iter(numbers))
+    shape = next(iter(leading))
+    if len(shape) != num_leading or (num_tasks is not None and shape[0] != num_tasks):
+        msg = f"The values do not start with the numbers of tasks and examples (received {shape})"
+        raise ValueError(msg)
+    num_examples = shape[-1]
+    output = {
+        name: value.flatten(0, 1) if num_tasks is not None else value
+        for name, value in others.items()
+    }
+    for name, value in found.items():
+        tasks = value.unsqueeze(0) if num_tasks is None else value
+        output[name] = tasks.repeat_interleave(num_examples, dim=0)
+    return output, num_tasks
+
+
+def split_tasks(value: torch.Tensor, num_tasks: int | None, *, dim: int = 0) -> torch.Tensor:
+    r"""Separate the tasks of the result of a query.
+
+    Args:
+        value: The result, whose dimension ``dim`` has the examples of
+            all the tasks.
+        num_tasks: The number of tasks, or ``None``, see
+            ``join_tasks``.
+        dim: The dimension of the examples.
+
+    Returns:
+        The result, with a dimension of tasks before the one of the
+            examples if ``num_tasks`` is given.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.queries.values import split_tasks
+    >>> split_tasks(torch.zeros(6), 2).shape
+    torch.Size([2, 3])
+
+    ```
+    """
+    if num_tasks is None:
+        return value
+    size = value.shape[dim] // max(num_tasks, 1)
+    return value.reshape(*value.shape[:dim], num_tasks, size, *value.shape[dim + 1 :])
 
 
 def read_values(

@@ -127,6 +127,7 @@ class NoiseRequest(NamedTuple):
         kind: ``'uniform'`` or ``'normal'``.
         count: The number of values of each example.
         dtype: The floating data type.
+        tasks: The task of each example, see ``Keys``.
 
     Example usage:
 
@@ -145,6 +146,7 @@ class NoiseRequest(NamedTuple):
     kind: str
     count: int
     dtype: torch.dtype
+    tasks: torch.Tensor | None = None
 
 
 def fill_noise(requests: Sequence[NoiseRequest]) -> list[torch.Tensor]:
@@ -204,6 +206,9 @@ class Keys:
         indices: The index of each example, ``int64``. The noise is on
             its device.
         loop: ``True`` if the calls are the steps of a loop.
+        tasks: The task of each example, ``int64``, or ``None`` if they
+            are all of the task 0. Examples of the same index in two
+            tasks have independent values.
 
     Example usage:
 
@@ -220,9 +225,17 @@ class Keys:
     ```
     """
 
-    def __init__(self, key: tuple[int, int], indices: torch.Tensor, *, loop: bool = False) -> None:
+    def __init__(
+        self,
+        key: tuple[int, int],
+        indices: torch.Tensor,
+        *,
+        loop: bool = False,
+        tasks: torch.Tensor | None = None,
+    ) -> None:
         self._key = key
         self._indices = indices
+        self._tasks = tasks
         self._loop = loop
         self._positions: dict[int, int] = {}
         self._forks: dict[str, Keys] = {}
@@ -291,7 +304,7 @@ class Keys:
                 int.from_bytes(digest[:8], "big", signed=True),
                 int.from_bytes(digest[8:16], "big", signed=True),
             )
-            fork = self._forks[name] = Keys(key, self._indices, loop=self._loop)
+            fork = self._forks[name] = Keys(key, self._indices, loop=self._loop, tasks=self._tasks)
         return fork
 
     def uniform(self, shape: tuple[int, ...], *, dtype: torch.dtype | None = None) -> torch.Tensor:
@@ -380,7 +393,9 @@ class Keys:
         """
         per_example = self._per_example(shape)
         start = self._reserve(_SITE, per_example)
-        return Site(self._key, self._indices, start=start, per_example=per_example)
+        return Site(
+            self._key, self._indices, start=start, per_example=per_example, tasks=self._tasks
+        )
 
     def _per_example(self, shape: tuple[int, ...]) -> int:
         r"""Find the number of values of each example.
@@ -464,7 +479,10 @@ class Keys:
         first, last = start // size, -(-(start + count) // size)
         shape = (len(self._indices), last - first)
         blocks = torch.arange(first, last, device=self.device) + (kind << _DRAW_SHIFT)
-        words = threefry(self._indices.unsqueeze(1).expand(shape), blocks.expand(shape), self._key)
+        key: tuple[int, int] | torch.Tensor = self._key
+        if self._tasks is not None:
+            key = _task_keys(self._key, self._tasks.unsqueeze(1).expand(shape))
+        words = threefry(self._indices.unsqueeze(1).expand(shape), blocks.expand(shape), key)
         values = _to_uniform(words, bits, dtype)
         if kind == _NORMAL:
             values = _box_muller(values)
@@ -484,6 +502,7 @@ class Site:
         indices: The index of each example.
         start: The position of the first value of each example.
         per_example: The number of values of each example.
+        tasks: The task of each example, see ``Keys``.
 
     Example usage:
 
@@ -500,8 +519,15 @@ class Site:
     """
 
     def __init__(
-        self, key: tuple[int, int], indices: torch.Tensor, *, start: int, per_example: int
+        self,
+        key: tuple[int, int],
+        indices: torch.Tensor,
+        *,
+        start: int,
+        per_example: int,
+        tasks: torch.Tensor | None = None,
     ) -> None:
+        self._tasks = tasks
         self._key = key
         self._indices = indices
         self._start = start
@@ -535,12 +561,15 @@ class Site:
         per_example = max(self._per_example, 1)
         counter0 = self._indices[elements // per_example]
         position = self._start + elements % per_example
+        key: tuple[int, int] | torch.Tensor = self._key
+        if self._tasks is not None:
+            key = _task_keys(self._key, self._tasks[elements // per_example])
         # a block gives two values of 53 bits, and an attempt has its own blocks
         num_blocks = (num + 1) // 2
         values = []
         for i in range(num_blocks):
             draw = _SITE + attempt * num_blocks + i
-            words = threefry(counter0, position + (draw << _DRAW_SHIFT), self._key)
+            words = threefry(counter0, position + (draw << _DRAW_SHIFT), key)
             # the top bits of each word: all the devices give the same values up to rounding
             dtype = sampling_dtype(counter0.device)
             bits = _num_bits(dtype)
@@ -591,6 +620,15 @@ def _fill_group(
     keys = torch.tensor([request.key for request in requests], device=device).T
     repeats = torch.tensor(lengths, device=device)
     keys = keys.repeat_interleave(repeats, dim=1, output_size=sum(lengths))
+    if any(request.tasks is not None for request in requests):
+        keys[1] += torch.cat(
+            [
+                torch.zeros(num_examples * num_blocks, dtype=torch.long, device=device)
+                if request.tasks is None
+                else request.tasks.repeat_interleave(num_blocks)
+                for request, (num_examples, num_blocks) in zip(requests, shapes, strict=True)
+            ]
+        )
     words = threefry(torch.cat(firsts), torch.cat(seconds), keys)
     values = _to_uniform((words[0].unsqueeze(0), words[1].unsqueeze(0)), bits, dtype)[0]
     normal = num_uniform * size
@@ -601,6 +639,23 @@ def _fill_group(
         part.reshape(num_examples, num_blocks * size)[:, : request.count]
         for part, request, (num_examples, num_blocks) in zip(parts, requests, shapes, strict=True)
     ]
+
+
+def _task_keys(key: tuple[int, int], tasks: torch.Tensor) -> torch.Tensor:
+    r"""Make the keys of elements of some tasks.
+
+    The task is added to the second word, so the task 0 has the key of
+    the stream.
+
+    Args:
+        key: The two words of the key of the stream.
+        tasks: The task of each element.
+
+    Returns:
+        The keys, of shape ``(2, *tasks.shape)``.
+    """
+    first = torch.full_like(tasks, key[0])
+    return torch.stack((first, tasks + key[1]))
 
 
 def _signed(value: int) -> int:

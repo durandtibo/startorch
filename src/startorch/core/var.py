@@ -39,6 +39,9 @@ class Var:
             draws or reads a random value. It is found when the graph is
             compiled, and it is not compared: two descriptions of the
             same values are equal.
+        shared: ``True`` if the values do not depend on the example:
+            they are the ones of a ``startorch.core.Shared``, or are
+            computed from them. It is not compared.
 
     Raises:
         TypeError: if ``shape`` is not a tuple or a list of integers,
@@ -55,7 +58,7 @@ class Var:
 
     >>> from startorch.core import Var
     >>> Var("int", (), categories=3)
-    Var(kind='int', shape=(), axes=(), categories=3, random=False)
+    Var(kind='int', shape=(), axes=(), categories=3, random=False, shared=False)
 
     ```
     """
@@ -65,6 +68,7 @@ class Var:
     axes: tuple[str, ...] = ()
     categories: int | None = None
     random: bool = field(default=False, compare=False)
+    shared: bool = field(default=False, compare=False)
 
     def __post_init__(self) -> None:
         validate_in(self.kind, ("float", "int", "bool"), name="kind")

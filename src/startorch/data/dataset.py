@@ -33,6 +33,10 @@ class Dataset(Component, data.Dataset):
     the order of the accesses or ``num_examples``. A batch of indices
     (``__getitems__``, which ``DataLoader`` uses) is sampled in one call.
 
+    The shared variables of the model are the ones of the task 0 of
+    ``seed``, so the splits share them. Each example has the whole value
+    of a shared output.
+
     Args:
         model: The model or its configuration.
         num_examples: The number of examples.
@@ -93,7 +97,8 @@ class Dataset(Component, data.Dataset):
 
     def __getitems__(self, indices: Sequence[int]) -> list[dict[str, torch.Tensor]]:
         batch = self.generate([self._find_position(index) for index in indices])
-        return [_get_example(batch, i) for i in range(len(indices))]
+        shared = _shared_keys(self._model)
+        return [_get_example(batch, i, shared=shared) for i in range(len(indices))]
 
     def generate(self, index: Sequence[int] | torch.Tensor) -> dict[str, torch.Tensor]:
         r"""Generate a batch of examples.
@@ -124,7 +129,8 @@ class Dataset(Component, data.Dataset):
         return self._model.sample(
             index=index,
             sizes=self._sizes,
-            rng=Stream(self._seed).child(self._split),
+            rng=Stream(self._seed),
+            split=self._split,
             device="cpu",
         )
 
@@ -181,7 +187,14 @@ class IterableDataset(Component, data.IterableDataset):
         split: The name of the split.
         sizes: The size of each axis of the model, see
             ``Model.sample``.
-        start: The index of the first example, at least 0.
+        start: The index of the first example, at least 0, or of the
+            first task with ``num_tasks``.
+        num_tasks: If given, a batch has ``num_tasks`` new tasks of
+            ``batch_size`` examples: the values have the shape
+            ``(num_tasks, batch_size, ...)``, and the shared ones
+            ``(num_tasks, ...)``. The batch ``n`` has the tasks
+            ``start + n * num_tasks`` to ``start + (n + 1) * num_tasks - 1``.
+            ``None`` means the examples of the task 0.
         device: The device of the batches.
 
     Raises:
@@ -217,6 +230,7 @@ class IterableDataset(Component, data.IterableDataset):
         sizes: Mapping[str, int | tuple[int, int]] | None = None,
         start: int = 0,
         device: torch.device | str = "cpu",
+        num_tasks: int | None = None,
     ) -> None:
         validate_int(batch_size, name="batch_size")
         validate_ge(batch_size, 1, name="batch_size")
@@ -224,6 +238,10 @@ class IterableDataset(Component, data.IterableDataset):
         validate_isinstance(split, str, name="split")
         validate_int(start, name="start")
         validate_ge(start, 0, name="start")
+        if num_tasks is not None:
+            validate_int(num_tasks, name="num_tasks")
+            validate_ge(num_tasks, 1, name="num_tasks")
+        self._num_tasks = None if num_tasks is None else int(num_tasks)
         self._model = Model.resolve(model)
         self._sizes = _validate_sizes(self._model, sizes)
         self._batch_size = int(batch_size)
@@ -267,11 +285,17 @@ class IterableDataset(Component, data.IterableDataset):
         """
         validate_int(index, name="index")
         validate_ge(index, 0, name="index")
+        tasks = None
         first = self._start + int(index) * self._batch_size
+        if self._num_tasks is not None:
+            start = self._start + int(index) * self._num_tasks
+            tasks, first = range(start, start + self._num_tasks), 0
         return self._model.sample(
             index=range(first, first + self._batch_size),
             sizes=self._sizes,
-            rng=Stream(self._seed).child(self._split),
+            rng=Stream(self._seed),
+            split=self._split,
+            tasks=tasks,
             device=self._device,
         )
 
@@ -310,14 +334,32 @@ def _get_rank() -> tuple[int, int]:
     return int(os.environ.get("RANK", "0")), int(os.environ.get("WORLD_SIZE", "1"))
 
 
-def _get_example(block: dict[str, torch.Tensor], offset: int) -> dict[str, torch.Tensor]:
+def _shared_keys(model: Model) -> frozenset[str]:
+    r"""Get the outputs of a model that are shared by the examples.
+
+    Args:
+        model: The model.
+
+    Returns:
+        Their names.
+    """
+    return frozenset(name for name, var in model.schema.items() if var.shared)
+
+
+def _get_example(
+    block: dict[str, torch.Tensor], offset: int, *, shared: frozenset[str] = frozenset()
+) -> dict[str, torch.Tensor]:
     r"""Get one example of a block.
 
     Args:
         block: The examples of the block.
         offset: The position of the example in the block.
+        shared: The keys whose value is the one of all the examples.
 
     Returns:
         A copy of the example, so the block cannot be changed through it.
     """
-    return {key: value[offset].clone() for key, value in block.items()}
+    return {
+        key: value.clone() if key in shared else value[offset].clone()
+        for key, value in block.items()
+    }

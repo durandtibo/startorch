@@ -6,13 +6,14 @@ import pytest
 import torch
 from coola.equality import objects_are_allclose, objects_are_equal
 
+from startorch import shared
 from startorch.core import Expr, Model, Ref, Stream, Var
 from startorch.core.expr import Context, make_context, unwrap
 from startorch.corruptions import outliers
 from startorch.laws import Normal, Poisson, Uniform
 from startorch.ops import Argmax
 from startorch.processes import Lags, Prev, Scan, lags, prev
-from startorch.processes.scan import _broadcasts_to, _draw_hoisted
+from startorch.processes.scan import _broadcasts_to, _check_no_shared, _draw_hoisted, _has_shared
 from startorch.queries.inputs import NodeInputs
 
 CPU = torch.device("cpu")
@@ -452,3 +453,18 @@ def test_draw_hoisted_law_that_reads_the_past() -> None:
 def test_scan_meta_device() -> None:
     scan = walk_scan()
     assert scan.sample(2, sizes={"time": 3}, rng=1, device="meta").is_meta
+
+
+def test_scan_step_with_shared_value() -> None:
+    with pytest.raises(ValueError, match=r"step of 'x' cannot have a shared value"):
+        Scan(init={"x": 0.0}, step={"x": prev("x") + shared(1.0)}, output="x")
+
+
+def test_check_no_shared() -> None:
+    with pytest.raises(ValueError, match=r"cannot have a shared value"):
+        _check_no_shared({"x": shared(1.0) + 1.0})
+
+
+@pytest.mark.parametrize(("expr", "expected"), [(shared(1.0) + 1.0, True), (Normal(), False)])
+def test_has_shared(expr: Expr, expected: bool) -> None:
+    assert _has_shared(expr) is expected
