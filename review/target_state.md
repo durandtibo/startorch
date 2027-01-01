@@ -426,6 +426,7 @@ which are removed once nothing uses them, so `main` works after each step.
 | 25   | `feat/add-target-categories`              | Categories of the labels, groups and identifiers.                        |        | #1239 |
 | 26   | `bugfix/check-min-length-at-construction` | `min_length` checked when a dataset is built.                            |        | #1240 |
 | 27   | `bugfix/log-prob-of-mask-variable`        | `log_prob` of a model with a variable named `mask`.                      |        | #1242 |
+| 28   | `bugfix/report-missing-density`           | Errors of `log_prob` for a variable without density and wrong values.    |        | #1243 |
 
 Steps 1 and 13 are worth doing even if the redesign is rejected. Steps 3, 8 and 11 are large and are split
 by family. The items of section 5 follow step 11. F10 has no step: speed is measured, not promised.
