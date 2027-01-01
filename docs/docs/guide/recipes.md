@@ -1,0 +1,126 @@
+# Recipes
+
+A generator that is a short composition of existing pieces has no class of its own. These recipes
+are ordinary models, so they can be sampled, changed and queried.
+
+## Hidden Markov model
+
+The states are a Markov chain, and each state gives the mean and the spread of the observations:
+
+```pycon
+>>> from startorch import Model
+>>> from startorch.laws import Normal
+>>> from startorch.ops import Lookup, Stack
+>>> from startorch.processes import Markov
+>>> means, stds = [[-2.0], [3.0]], [[0.5], [1.0]]
+>>> model = Model(
+...     {
+...         "state": Markov([[0.95, 0.05], [0.1, 0.9]]),
+...         "value": Lookup(means)(Stack()("state"))
+...         + Lookup(stds)(Stack()("state")) * Normal(shape=(1,), axes="time"),
+...     }
+... )
+>>> model.sample(4, sizes={"time": 50}, rng=1)["value"].shape
+torch.Size([4, 50, 1])
+
+```
+
+## Switching linear dynamics
+
+The coefficient of a recurrence follows the chain:
+
+```pycon
+>>> from startorch.ops import Lut
+>>> from startorch.processes import Scan, prev
+>>> coefficient = Lut([0.9, -0.5])("state")
+>>> model = Model(
+...     {
+...         "state": Markov([[0.95, 0.05], [0.1, 0.9]]),
+...         "value": Scan(init={"x": 0.0}, step={"x": coefficient * prev("x") + Normal()}, output="x"),
+...     }
+... )
+>>> model.sample(4, sizes={"time": 50}, rng=1)["value"].shape
+torch.Size([4, 50])
+
+```
+
+## Cointegrated series
+
+Two random walks are cointegrated if a linear combination of them is stationary:
+
+```pycon
+>>> from startorch.core import Ref
+>>> from startorch.ops import Cumsum
+>>> from startorch.processes import Arma
+>>> model = Model(
+...     {
+...         "trend": Cumsum()(Normal(axes="time")),
+...         "x": Ref("trend") + Arma(ar=[0.5]),
+...         "y": 2.0 * Ref("trend") + Arma(ar=[0.5]),
+...     }
+... )
+>>> model.sample(4, sizes={"time": 50}, rng=1)["y"].shape
+torch.Size([4, 50])
+
+```
+
+## Lévy flight and long memory
+
+```pycon
+>>> from startorch.laws import AlphaStable
+>>> from startorch.ops import FractionalIntegration
+>>> model = Model(
+...     {
+...         "flight": Cumsum()(AlphaStable(1.5, axes="time")),
+...         "arfima": FractionalIntegration(0.3)(Arma(ar=[0.5])),
+...     }
+... )
+>>> model.sample(4, sizes={"time": 50}, rng=1)["arfima"].shape
+torch.Size([4, 50])
+
+```
+
+## Intermittent demand
+
+A demand occurs at random steps, and its size is a positive count:
+
+```pycon
+>>> from startorch.laws import Bernoulli, Poisson
+>>> model = Model(
+...     {
+...         "occurs": Bernoulli(0.2, axes="time"),
+...         "size": 1 + Poisson(4.0, axes="time"),
+...         "demand": Ref("occurs") * Ref("size"),
+...     }
+... )
+>>> model.sample(4, sizes={"time": 50}, rng=1)["demand"].shape
+torch.Size([4, 50])
+
+```
+
+## Calendar seasonality with holidays and promotions
+
+Weekly effects, rare holidays and promotions that each change the level:
+
+```pycon
+>>> from startorch.ops import Cast, Exp, Fmod
+>>> from startorch.processes import Arange
+>>> week = [0.0, 0.0, 0.0, 0.1, 0.3, 0.6, 0.2]
+>>> model = Model(
+...     {
+...         "day": Arange(),
+...         "holiday": Bernoulli(0.03, axes="time"),
+...         "promotion": Bernoulli(0.1, axes="time"),
+...         "sales": Exp()(
+...             3.0
+...             + Lut(week)(Cast("long")(Fmod()("day", 7.0)))
+...             - 1.0 * Ref("holiday")
+...             + 0.5 * Ref("promotion")
+...             + 0.1 * Normal(axes="time")
+...         ),
+...     }
+... )
+>>> model.sample(4, sizes={"time": 28}, rng=1)["sales"].shape
+torch.Size([4, 28])
+
+```

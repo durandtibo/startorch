@@ -27,6 +27,7 @@ nav:
       - Querying a model: guide/queries.md
       - Distribution shift and drift: guide/shift.md
       - Datasets: guide/datasets.md
+      - Recipes: guide/recipes.md
       - Properties: guide/properties.md
       - List of public names: guide/generators.md
   - Reference:
