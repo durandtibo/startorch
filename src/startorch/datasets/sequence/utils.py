@@ -33,8 +33,8 @@ class TokenOp(Op, ABC):
 
     >>> from startorch.datasets.sequence.copy import CopyTokens
     >>> op = CopyTokens(num_symbols=8, min_length=None, answer="copy")
-    >>> op.over_time
-    True
+    >>> op.axis
+    'time'
 
     ```
     """
@@ -48,8 +48,8 @@ class TokenOp(Op, ABC):
 
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return "time"
 
     @override
     def infer(self, *variables: Var) -> Var:

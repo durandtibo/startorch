@@ -11,7 +11,7 @@ import torch
 from coola.validation import validate_finite, validate_ge, validate_gt
 from typing_extensions import override
 
-from startorch.core.expr import repeat_over_time
+from startorch.core.expr import repeat_over_axis
 from startorch.core.law import Law
 from startorch.laws.kernels import RBF, Kernel
 from startorch.utils.domain import REAL, Domain
@@ -66,7 +66,7 @@ class GaussianProcess(Law):
     >>> from startorch.laws import GaussianProcess
     >>> from startorch.laws.kernels import Matern
     >>> process = GaussianProcess(Matern(length_scale=5.0))
-    >>> process.sample(4, length=20, rng=1).shape
+    >>> process.sample(4, sizes={"time": 20}, rng=1).shape
     torch.Size([4, 20])
 
     ```
@@ -90,12 +90,12 @@ class GaussianProcess(Law):
         self._kernel = RBF() if kernel is None else Kernel.resolve(kernel)
         self._noise_std = float(noise_std)
         self._step = float(step)
-        super().__init__(shape=shape, time=True, mean=mean)
+        super().__init__(shape=shape, axes="time", mean=mean)
 
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return "time"
 
     @override
     def compute(
@@ -106,7 +106,7 @@ class GaussianProcess(Law):
         context: Context,
         stream: Stream,
     ) -> torch.Tensor:
-        aligned = repeat_over_time(values, variables, context)
+        aligned = repeat_over_axis(values, variables, context)
         event = self.event_shape(variables)
         length = aligned.length
         mean = self.cast(aligned.values["mean"])
@@ -128,7 +128,7 @@ class GaussianProcess(Law):
         *,
         context: Context,
     ) -> torch.Tensor:
-        mean = self.cast(repeat_over_time(values, variables, context).values["mean"])
+        mean = self.cast(repeat_over_axis(values, variables, context).values["mean"])
         missing = value.ndim - mean.ndim
         mean = mean.reshape(*mean.shape[:2], *[1] * missing, *mean.shape[2:])
         self._check_values([mean])
@@ -182,7 +182,7 @@ class GaussianProcess(Law):
     @override
     def _get_repr_args(self) -> dict[str, Any]:
         args = super()._get_repr_args()
-        args.pop("time", None)
+        args.pop("axes", None)
         return args
 
     def _factorize(self, length: int) -> torch.Tensor:

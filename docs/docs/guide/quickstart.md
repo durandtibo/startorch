@@ -24,11 +24,11 @@ torch.Size([3])
 
 ```
 
-An expression with a time axis also needs a `length`.
+An expression with a time axis also needs its size, `sizes={"time": length}`.
 
 ```pycon
 >>> from startorch.processes import Wiener
->>> Wiener(std=0.1).sample(4, length=16, rng=1).shape
+>>> Wiener(std=0.1).sample(4, sizes={"time": 16}, rng=1).shape
 torch.Size([4, 16])
 
 ```
@@ -56,7 +56,7 @@ The model describes its data before any sampling.
 
 ```pycon
 >>> model.schema["x"]
-Var(kind='float', shape=(8,), time=False, categories=None)
+Var(kind='float', shape=(8,), axes=(), categories=None)
 
 ```
 
@@ -90,7 +90,7 @@ Every object can be written as plain data and built back.
 
 ```pycon
 >>> Uniform(high=2.0).to_config()
-{'_target_': 'startorch.laws.Uniform', 'low': 0.0, 'high': 2.0, 'shape': None, 'time': False}
+{'_target_': 'startorch.laws.Uniform', 'low': 0.0, 'high': 2.0, 'shape': None, 'axes': []}
 
 ```
 

@@ -44,7 +44,7 @@ class Periodic(Expr):
     ```pycon
 
     >>> from startorch.processes import Arange, Periodic
-    >>> Periodic(Arange(), period=3).sample(1, length=7)
+    >>> Periodic(Arange(), period=3).sample(1, sizes={"time": 7})
     tensor([[0, 1, 2, 0, 1, 2, 0]])
 
     ```
@@ -69,14 +69,14 @@ class Periodic(Expr):
 
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return "time"
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         var = variables["value"]
-        if not var.time:
-            msg = "Periodic needs a time axis, but its input has none"
+        if "time" not in var.axes:
+            msg = "Periodic needs a 'time' axis, but its input has none"
             raise ValueError(msg)
         return var
 
@@ -90,7 +90,7 @@ class Periodic(Expr):
         stream: Stream,
     ) -> torch.Tensor:
         if context.length is None:
-            msg = "`length` is required: a value has a time axis"
+            msg = "The size of the 'time' axis is required, see `sizes`"
             raise ValueError(msg)
         return repeat_to_length(values["value"][:, : self._period], context.length)
 
@@ -116,7 +116,7 @@ class SegmentIndex(Expr):
     ```pycon
 
     >>> from startorch.processes import SegmentIndex
-    >>> SegmentIndex([2, 4]).sample(1, length=6)
+    >>> SegmentIndex([2, 4]).sample(1, sizes={"time": 6})
     tensor([[0, 0, 1, 1, 2, 2]])
 
     ```
@@ -138,8 +138,8 @@ class SegmentIndex(Expr):
 
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return "time"
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
@@ -147,10 +147,10 @@ class SegmentIndex(Expr):
             if var.kind != "int":
                 msg = f"A change point has to be an integer (received the kind {var.kind!r})"
                 raise TypeError(msg)
-            if var.shape != () or var.time:
+            if var.shape != () or var.axes:
                 msg = "A change point has to be one integer for each example"
                 raise ValueError(msg)
-        return Var("int", time=True, categories=len(self._changepoints) + 1)
+        return Var("int", axes=("time",), categories=len(self._changepoints) + 1)
 
     @override
     def compute(
@@ -163,7 +163,7 @@ class SegmentIndex(Expr):
     ) -> torch.Tensor:
         length = context.length
         if length is None:
-            msg = "`length` is required: a value has a time axis"
+            msg = "The size of the 'time' axis is required, see `sizes`"
             raise ValueError(msg)
         steps = torch.arange(length, device=context.device)
         index = torch.zeros(context.num_examples, length, dtype=torch.long, device=context.device)
@@ -203,7 +203,7 @@ class Segments(Mixture):
     ```pycon
 
     >>> from startorch.processes import Segments
-    >>> Segments([0.0, 1.0], changepoints=[2]).sample(1, length=4)
+    >>> Segments([0.0, 1.0], changepoints=[2]).sample(1, sizes={"time": 4})
     tensor([[0., 0., 1., 1.]])
 
     ```

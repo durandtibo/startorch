@@ -12,7 +12,7 @@ from startorch.core.var import combine_kinds, kind_of
 
 
 def test_var_default() -> None:
-    assert Var("float") == Var("float", (), False, None)
+    assert Var("float") == Var("float", (), (), None)
 
 
 def test_var_shape_list() -> None:
@@ -55,8 +55,13 @@ def test_var_categories_of_floats() -> None:
         Var("float", categories=2)
 
 
-def test_var_time() -> None:
-    assert Var("float", time=True).time
+def test_var_axes() -> None:
+    assert Var("float", axes="time").axes == ("time",)
+
+
+def test_var_incorrect_axis() -> None:
+    with pytest.raises(ValueError, match=r"has to be an identifier"):
+        Var("float", axes=("a b",))
 
 
 def test_var_incorrect_time() -> None:

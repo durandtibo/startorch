@@ -14,6 +14,8 @@ from startorch.utils.domain import POSITIVE, Domain
 from startorch.utils.standard import EXPONENTIAL
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from startorch.core.expr import Expr
     from startorch.core.keys import Keys
 
@@ -27,8 +29,7 @@ class Exponential(Law):
         rate: The rate, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
-        time: If ``True``, the values have a time axis, with one
-            draw for each step.
+        axes: The axes of the values, see ``Law``.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -52,9 +53,9 @@ class Exponential(Law):
         rate: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
-        time: bool = False,
+        axes: str | Sequence[str] = (),
     ) -> None:
-        super().__init__(shape=shape, time=time, rate=rate)
+        super().__init__(shape=shape, axes=axes, rate=rate)
 
     @override
     def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:

@@ -38,26 +38,26 @@ def test_key_value_recall_repr() -> None:
 
 @pytest.mark.parametrize("size", [(4, 9), (4, 12), (0, 9)])
 def test_key_value_recall_sample_shape(size: tuple[int, int]) -> None:
-    batch = KeyValueRecall().sample(size[0], length=size[1], rng=1)
+    batch = KeyValueRecall().sample(size[0], sizes={"time": size[1]}, rng=1)
     assert {key: value.shape for key, value in batch.items()} == {"input": size, "target": size}
 
 
 def test_key_value_recall_sample_distinct_keys() -> None:
-    batch = KeyValueRecall(num_pairs=3, num_keys=3).sample(100, length=7, rng=1)
+    batch = KeyValueRecall(num_pairs=3, num_keys=3).sample(100, sizes={"time": 7}, rng=1)
     assert objects_are_equal(
         batch["input"][:, :6:2].sort(dim=1).values, torch.tensor([1, 2, 3]).expand(100, 3)
     )
 
 
 def test_key_value_recall_sample_target_is_value_of_query() -> None:
-    batch = KeyValueRecall(num_pairs=3).sample(100, length=7, rng=1)
+    batch = KeyValueRecall(num_pairs=3).sample(100, sizes={"time": 7}, rng=1)
     matches = batch["input"][:, :6:2] == batch["input"][:, 6:7]
     assert objects_are_equal(batch["input"][:, 1:6:2][matches], batch["target"][:, 6])
 
 
 def test_key_value_recall_sample_too_short() -> None:
     with pytest.raises(ValueError, match=r"at least 9"):
-        KeyValueRecall().sample(2, length=8)
+        KeyValueRecall().sample(2, sizes={"time": 8})
 
 
 @pytest.mark.parametrize(("name", "value"), [("num_pairs", 0), ("num_values", 0), ("num_keys", 3)])

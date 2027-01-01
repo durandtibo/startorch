@@ -2,7 +2,7 @@ r"""Contain the model, a graph of named random variables."""
 
 from __future__ import annotations
 
-__all__ = ["MASK", "Model", "check_min_length"]
+__all__ = ["Model", "mask_name", "split_sizes"]
 
 import math
 import numbers
@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 import torch
 from coola.validation import (
+    validate_ge,
     validate_int,
     validate_isinstance,
     validate_not_empty,
@@ -19,20 +20,27 @@ from coola.validation import (
 )
 from typing_extensions import override
 
+from startorch.core.axes import align_axes
 from startorch.core.component import Component
 from startorch.core.expr import (
     Constant,
     Expr,
     as_expr,
     check_in_categories,
-    check_length,
+    check_sizes,
     check_value,
     make_context,
     unwrap,
 )
 from startorch.core.graph import find_reads, sort_variables
 from startorch.core.law import Law
-from startorch.core.plan import Plan, assign_paths, compute_node
+from startorch.core.plan import (
+    Plan,
+    assign_paths,
+    compute_node,
+    flatten_inputs,
+    node_context,
+)
 from startorch.core.stream import Stream
 from startorch.core.var import kind_of
 from startorch.utils.mask import make_mask
@@ -47,8 +55,6 @@ if TYPE_CHECKING:
 
 # the method ``_NoDraw.torch`` hides the module in its annotations
 
-# the key of the padding mask in a batch
-MASK = "mask"
 # separates the name of a variable and the number of an update in a stream name
 SEPARATOR = "@"
 # separates the name of a nested model and the one of its variable
@@ -157,7 +163,9 @@ class Model(Component):
         self._full_schema = {
             name: self._plan.nodes[index].var for name, index in self._current.items()
         }
-        self._time = any(self._plan.nodes[index].var.time for index in graph.versions.values())
+        self._axes = tuple(
+            dict.fromkeys(axis for node in self._plan.nodes for axis in node.var.axes)
+        )
         selected = flat.outputs if self._outputs is None else _expand(self._outputs, flat.groups)
         self._selected = tuple(selected)
         self._schema = {name: self._full_schema[name] for name in self._selected}
@@ -169,10 +177,10 @@ class Model(Component):
         return {**self._current, **self._groups}
 
     @property
-    def has_time(self) -> bool:
-        r"""``True`` if a variable has a time axis, so ``sample`` needs a
-        ``length``."""
-        return self._time
+    def axes(self) -> tuple[str, ...]:
+        r"""The names of the axes of the variables, whose sizes ``sample``
+        needs."""
+        return self._axes
 
     @property
     def variable_names(self) -> tuple[str, ...]:
@@ -200,8 +208,7 @@ class Model(Component):
         num_examples: int | None = None,
         *,
         index: Sequence[int] | torch.Tensor | None = None,
-        length: int | None = None,
-        min_length: int | None = None,
+        sizes: Mapping[str, int | tuple[int, int]] | None = None,
         rng: torch.Generator | Stream | int | None = None,
         device: torch.device | str | None = None,
         keep: str = "outputs",
@@ -215,13 +222,13 @@ class Model(Component):
                 ``num_examples``, such as ``range(64, 128)``. The values
                 of an example only depend on its index, the model and
                 ``rng``.
-            length: The number of time steps, at least 0. It is required
-                if, and only if, a variable has a time axis.
-            min_length: If given, the length of each example is drawn
-                uniformly in ``[min_length, length]``. The batch then has
-                a ``'mask'`` of shape ``(num_examples, length)``, ``True``
-                on the real steps, and the padded steps of the values
-                with a time axis are 0.
+            sizes: The number of steps of each axis, by name, such as
+                ``{"time": 100}``: one for each of ``axes``. With a pair
+                ``(min, max)``, the size of each example is drawn
+                uniformly in ``[min, max]`` and the axis has ``max``
+                steps. The batch then has a ``'<axis>_mask'`` of shape
+                ``(num_examples, max)``, ``True`` on the real steps, and
+                the padded steps of the values with this axis are 0.
             rng: The source of randomness, see ``Stream.from_rng``.
             device: The device of the values. ``None`` means the device
                 of ``rng`` if it is a ``torch.Generator``, otherwise the
@@ -230,18 +237,17 @@ class Model(Component):
                 return all the variables, the latent ones included.
 
         Returns:
-            A new tensor of shape ``(num_examples, *event)``, or
-                ``(num_examples, length, *event)``, for each output.
+            A new tensor of shape ``(num_examples, *axes, *event)`` for
+                each output.
 
         Raises:
-            TypeError: if ``num_examples``, ``length`` or
-                ``min_length`` is not an integer or ``rng`` is not a
-                source of randomness.
-            ValueError: if ``num_examples`` or ``length`` is negative,
-                ``length`` does not match the time axis, ``min_length``
-                is not in ``[0, length]`` or is given to a model with a
-                variable named ``'mask'``, ``keep`` is unknown, or a
-                parameter is not valid.
+            TypeError: if ``num_examples`` or a size is not an integer,
+                or ``rng`` is not a source of randomness.
+            ValueError: if ``num_examples`` or a size is negative,
+                ``sizes`` are not the ones of the axes, a minimum is
+                greater than its maximum or adds a mask named as a
+                variable, ``keep`` is unknown, or a parameter is not
+                valid.
 
         Example usage:
 
@@ -257,10 +263,10 @@ class Model(Component):
         if keep not in ("outputs", "all"):
             msg = f"`keep` has to be 'outputs' or 'all' (received {keep!r})"
             raise ValueError(msg)
-        context = make_context(num_examples, index=index, length=length, rng=rng, device=device)
-        check_length(length, self._time)
-        if min_length is not None:
-            context = replace(context, mask=self._sample_mask(min_length, context))
+        sizes, minima = split_sizes(sizes, self._axes, self.variable_names)
+        context = make_context(num_examples, index=index, sizes=sizes, rng=rng, device=device)
+        masks = {axis: self._sample_mask(axis, low, context) for axis, low in minima.items()}
+        context = replace(context, masks=masks)
         values = self._plan.bind(context, context.stream)({})
         names = self._selected if keep == "outputs" else self._full_schema
         batch, seen = {}, set()
@@ -269,13 +275,9 @@ class Model(Component):
             # two variables that are one value have their own tensors
             batch[name] = value.clone() if id(value) in seen else value
             seen.add(id(value))
-        if context.mask is None:
-            return batch
         for name, value in batch.items():
-            if self._full_schema[name].time:
-                padding = ~context.mask.view(*context.mask.shape, *[1] * (value.ndim - 2))
-                batch[name] = value.masked_fill(padding, 0)
-        batch[MASK] = context.mask
+            batch[name] = _apply_masks(value, self._full_schema[name].axes, masks)
+        batch.update({mask_name(axis): mask for axis, mask in masks.items()})
         return batch
 
     def do(self, **values: object) -> Model:
@@ -289,8 +291,7 @@ class Model(Component):
             **values: The value of each intervened variable: a number or
                 a tensor, broadcast to its event shape and used for all
                 the steps, or an expression, a configuration or the name
-                of a variable, with the same kind, event shape and time
-                axis. A variable with categories keeps them: a value has
+                of a variable, with the same kind, event shape and axes. A variable with categories keeps them: a value has
                 to be one of them, and an expression cannot have more.
 
         Returns:
@@ -333,10 +334,10 @@ class Model(Component):
         )
         for name in values:
             var, previous = model._full_schema[name], self._full_schema[name]
-            if (var.kind, var.shape, var.time) != (previous.kind, previous.shape, previous.time):
+            if (var.kind, var.shape, var.axes) != (previous.kind, previous.shape, previous.axes):
                 msg = (
-                    f"The intervention on {name!r} has to keep its kind, event shape and time "
-                    f"axis (received {var} for {previous})"
+                    f"The intervention on {name!r} has to keep its kind, event shape and "
+                    f"axes (received {var} for {previous})"
                 )
                 raise ValueError(msg)
             if previous.categories is not None and (
@@ -400,9 +401,9 @@ class Model(Component):
         laws or mixtures. A mixture sums out its index if it is random and
         is not a variable: its components have to be laws that nothing else reads.
         A deterministic variable adds nothing, and it is computed
-        if it is not given. The padded steps of a batch with a ``'mask'``
-        are ignored. In a model with a variable named ``'mask'``, it is
-        the value of this variable, not a padding mask.
+        if it is not given. The padded steps of a batch with a
+        ``'<axis>_mask'`` are ignored. In a model with a variable of this
+        name, it is the value of this variable, not a padding mask.
 
         Args:
             values: The values of the variables, as given by ``sample``
@@ -414,13 +415,12 @@ class Model(Component):
 
         Raises:
             TypeError: if ``values`` is not a mapping, a value is not a
-                tensor or has not the kind of its variable, or the mask is
+                tensor or has not the kind of its variable, or a mask is
                 not boolean.
             ValueError: if there is no value, a name is unknown, the
                 value of a random variable is missing, a value has not
-                the shape of its variable, the mask has not the shape
-                ``(num_examples, length)`` or is given to a model without
-                time axis, or a parameter is not valid.
+                the shape of its variable, a mask has not the shape
+                ``(num_examples, size)``, or a parameter is not valid.
             NotImplementedError: if the model has updates, a variable is
                 random but is not a law, such as a process, or a law or one
                 of its parameters has no density.
@@ -442,30 +442,36 @@ class Model(Component):
             raise NotImplementedError(msg)
         validate_isinstance(values, Mapping, name="values")
         given = dict(values)
-        # a model can have a variable of this name, which is then not the padding mask
-        mask = None if MASK in self._current else given.pop(MASK, None)
+        # a model can have a variable of this name, which is then not a padding mask
+        masks = {
+            axis: given.pop(mask_name(axis))
+            for axis in self._axes
+            if mask_name(axis) in given and mask_name(axis) not in self._current
+        }
         validate_not_empty(given, name="values")
         self._check_names(given)
+        sizes: dict[str, int] = {}
         for name, value in given.items():
             validate_isinstance(value, torch.Tensor, name=name)
             var = self._full_schema[name]
-            if value.ndim != 1 + var.time + len(var.shape):
+            ndim = 1 + len(var.axes) + len(var.shape)
+            if value.ndim != ndim:
                 msg = (
-                    f"The value of {name!r} has to have {1 + var.time + len(var.shape)} "
-                    f"dimension(s) (received the shape {tuple(value.shape)})"
+                    f"The value of {name!r} has to have {ndim} dimension(s) "
+                    f"(received the shape {tuple(value.shape)})"
                 )
                 raise ValueError(msg)
-        first = next(iter(given.values()))
-        lengths = [value.shape[1] for name, value in given.items() if self._full_schema[name].time]
-        if self._time and not lengths:
-            msg = "The value of a variable with a time axis is missing"
+            for i, axis in enumerate(var.axes):
+                sizes.setdefault(axis, value.shape[1 + i])
+        missing = [axis for axis in self._axes if axis not in sizes]
+        if missing:
+            msg = f"The value of a variable with the axis {missing[0]!r} is missing"
             raise ValueError(msg)
-        context = make_context(
-            first.shape[0], length=lengths[0] if lengths else None, rng=0, device=first.device
-        )
-        if mask is not None:
-            _check_mask(mask, context)
-        context = replace(context, stream=_NoDraw(), mask=mask)
+        first = next(iter(given.values()))
+        context = make_context(first.shape[0], sizes=sizes, rng=0, device=first.device)
+        for axis, mask in masks.items():
+            _check_mask(mask, axis, context)
+        context = replace(context, stream=_NoDraw(), masks=masks)
         total = torch.zeros(context.num_examples, device=context.device)
         known: dict[int, torch.Tensor] = {}
         for name in self._order:
@@ -548,8 +554,7 @@ class Model(Component):
         """
         if index not in known:
             node = self._plan.nodes[index]
-            if node.length is not None:
-                context = replace(context, length=node.length, mask=None)
+            context = node_context(context, node)
             known[index] = compute_node(
                 node,
                 {name: self._evaluate(i, known, context) for name, i in node.inputs.items()},
@@ -581,8 +586,8 @@ class Model(Component):
         Returns:
             The log density of each example, of shape
                 ``(num_examples,)``, or of each step, of shape
-                ``(num_examples, length)``, if the steps are
-                independent. The padded steps have a density of 0.
+                ``(num_examples, *axes)``, if the steps are independent.
+                The padded steps have a density of 0.
 
         Raises:
             ValueError: if a parameter is not valid.
@@ -608,14 +613,30 @@ class Model(Component):
                 )
                 raise NotImplementedError(msg) from exc
             variables[key] = self._plan.nodes[i].var
-        if not node.var.time:
-            context = replace(context, length=None, mask=None)
-        density = node.expr.log_density(value, parameters, variables, context=context)
-        leading = value.shape[: 1 + node.var.time]
+        context = node_context(context, node)
+        axes = node.var.axes
+        if not axes:
+            density = node.expr.log_density(value, parameters, variables, context=context)
+            return density.reshape(len(value), math.prod(density.shape[1:])).sum(dim=-1)
+        # a name that no parameter has
+        flat = flatten_inputs(
+            {**parameters, "": value},
+            {**variables, "": node.var},
+            axes=axes,
+            axis=node.expr.axis,
+            context=context,
+        )
+        inputs = dict(flat.values)
+        inner = inputs.pop("")
+        density = node.expr.log_density(
+            inner,
+            inputs,
+            {key: var for key, var in flat.variables.items() if key},
+            context=flat.context,
+        )
+        leading = inner.shape[: 1 + (flat.context.length is not None)]
         density = density.reshape(*leading, math.prod(density.shape[len(leading) :])).sum(dim=-1)
-        if node.var.time and context.mask is not None:
-            density = density.masked_fill(~context.mask, 0)
-        return density
+        return _apply_masks(flat.restore(density), axes, context.masks)
 
     def _selection_density(
         self,
@@ -653,49 +674,90 @@ class Model(Component):
         node = self._plan.nodes[index]
         selector, names = selection
         components = [node.inputs[key] for key in names]
+        axes = node.var.axes
         for i in components:
             self._check_summed_out(name, i)
-            if self._plan.nodes[i].var.time != node.var.time:
-                msg = f"{name!r} has no density: a component does not have its time axis"
+            if sorted(self._plan.nodes[i].var.axes) != sorted(axes):
+                msg = f"{name!r} has no density: a component does not have its axes"
                 raise NotImplementedError(msg)
-        densities = torch.stack(
-            [
-                self._log_density(name, i, value=value, known=known, context=context)
-                for i in components
-            ]
-        )
+        densities = []
+        for i in components:
+            own = self._plan.nodes[i].var.axes
+            aligned = value if not axes else align_axes(value, axes, own, context.sizes)
+            density = self._log_density(name, i, value=aligned, known=known, context=context)
+            if density.ndim > 1:
+                density = align_axes(density, own, axes, context.sizes)
+            densities.append(density)
+        densities = torch.stack(densities)
+        # the densities have one value for each step if the components have independent steps
+        steps = densities.ndim - 2
         selected = node.inputs[selector]
+        choice_axes = self._plan.nodes[selected].var.axes
         try:
             choice = self._evaluate(selected, known, context)
         except _DrawError:
             self._check_summed_out(name, selected)
-            time = self._plan.nodes[selected].var.time
-            if time and densities.ndim == 2:
-                msg = f"{name!r} has no density: its components are not independent in time"
+            if choice_axes and not steps:
+                msg = f"{name!r} has no density: its components are not independent along its axes"
                 raise NotImplementedError(msg) from None
-            if not time and densities.ndim == 3:
-                # one choice for all the steps
-                densities = densities.sum(dim=2)
-            weights = [
-                self._log_density(
-                    name,
-                    selected,
-                    value=torch.full(densities.shape[1:], k, device=context.device),
-                    known=known,
-                    context=context,
-                )
-                for k in range(len(components))
-            ]
-            return torch.logsumexp(densities + torch.stack(weights), dim=0)
+            return self._summed_density(
+                name, selected, densities=densities, axes=axes, known=known, context=context
+            )
         if ((choice < 0) | (choice >= len(components))).any():
             msg = f"The selector of {name!r} has to be in [0, {len(components)})"
             raise ValueError(msg)
-        if choice.ndim > densities.ndim - 1:
-            msg = f"{name!r} has no density: its components are not independent in time"
+        if choice.ndim != 1 + len(choice_axes) or (choice_axes and not steps):
+            msg = f"{name!r} has no density: its components are not independent along its axes"
             raise NotImplementedError(msg)
-        if choice.ndim < densities.ndim - 1:
-            choice = choice.unsqueeze(1).expand(densities.shape[1:])
+        if steps:
+            choice = align_axes(choice, choice_axes, axes, context.sizes)
         return densities.gather(0, choice.unsqueeze(0)).squeeze(0)
+
+    def _summed_density(
+        self,
+        name: str,
+        selected: int,
+        *,
+        densities: torch.Tensor,
+        axes: Sequence[str],
+        known: dict[int, torch.Tensor],
+        context: Context,
+    ) -> torch.Tensor:
+        r"""Sum a random selector out of the densities of the components.
+
+        Args:
+            name: The name of the variable, for the error messages.
+            selected: The index of the node of the selector.
+            densities: The density of each component, of shape
+                ``(num_components, num_examples)``, followed by the sizes
+                of ``axes`` if the components have independent steps.
+            axes: The axes of the variable.
+            known: The values of nodes, by index.
+            context: The context, whose stream cannot draw.
+
+        Returns:
+            The log densities, see ``_log_density``.
+
+        Raises:
+            ValueError: if a parameter of the selector is not valid.
+            NotImplementedError: if the selector has no density.
+        """
+        choice_axes = self._plan.nodes[selected].var.axes
+        reduced = tuple(axis for axis in axes if axis in choice_axes)
+        if densities.ndim > 2:
+            # one choice for all the steps of the axes that the selector does not have
+            extra = [2 + i for i, axis in enumerate(axes) if axis not in choice_axes]
+            densities = densities.sum(dim=extra) if extra else densities
+        weights = []
+        for k in range(len(densities)):
+            choices = torch.full(densities.shape[1:], k, device=context.device)
+            if choice_axes:
+                choices = align_axes(choices, reduced, choice_axes, context.sizes)
+            weight = self._log_density(name, selected, value=choices, known=known, context=context)
+            if choice_axes:
+                weight = align_axes(weight, choice_axes, reduced, context.sizes)
+            weights.append(weight)
+        return torch.logsumexp(densities + torch.stack(weights), dim=0)
 
     def _check_summed_out(self, name: str, index: int) -> None:
         r"""Check that the random values of a node can be summed out of
@@ -714,65 +776,129 @@ class Model(Component):
             msg = f"{name!r} has no density: a part of it is used elsewhere in the model"
             raise NotImplementedError(msg)
 
-    def _sample_mask(self, min_length: int, context: Context) -> torch.Tensor:
-        r"""Draw the length of each example and make the padding mask.
+    def _sample_mask(self, axis: str, minimum: int, context: Context) -> torch.Tensor:
+        r"""Draw the size of each example and make the padding mask of an
+        axis.
 
         Args:
-            min_length: The minimum length.
+            axis: The name of the axis.
+            minimum: The minimum size.
             context: The context of the call.
 
         Returns:
-            The mask of shape ``(num_examples, length)``.
-
-        Raises:
-            TypeError: if ``min_length`` is not an integer.
-            ValueError: if the model has no time axis or has a variable
-                named ``'mask'``, or ``min_length`` is not in
-                ``[0, length]``.
+            The mask of shape ``(num_examples, size)``.
         """
-        length = check_min_length(min_length, context.length, self.variable_names)
-        keys = context.keys(context.stream.child(MASK))
+        size = context.sizes[axis]
+        keys = context.keys(context.stream.child(mask_name(axis)))
         uniform = keys.uniform((context.num_examples,), dtype=torch.float64)
-        lengths = (uniform * (length + 1 - min_length)).long() + min_length
-        return make_mask(lengths, length)
+        lengths = (uniform * (size + 1 - minimum)).long() + minimum
+        return make_mask(lengths, size)
 
 
-def check_min_length(min_length: int, length: int | None, names: Iterable[str]) -> int:
-    r"""Check the minimum length of the sequences of a model.
+def mask_name(axis: str) -> str:
+    r"""Get the key of the padding mask of an axis in a batch.
 
     Args:
-        min_length: The minimum length.
-        length: The number of time steps, or ``None`` if no variable has
-            a time axis.
-        names: The names of the variables of the model.
+        axis: The name of the axis.
 
     Returns:
-        The number of time steps.
-
-    Raises:
-        TypeError: if ``min_length`` is not an integer.
-        ValueError: if there is no time axis, a variable is named
-            ``'mask'`` or ``min_length`` is not in ``[0, length]``.
+        The key.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.core.model import check_min_length
-    >>> check_min_length(2, length=5, names=["value"])
-    5
+    >>> from startorch.core.model import mask_name
+    >>> mask_name("time")
+    'time_mask'
 
     ```
     """
-    validate_int(min_length, name="min_length")
-    if length is None:
-        msg = "`min_length` cannot be given: no variable has a time axis"
-        raise ValueError(msg)
-    validate_range(min_length, 0, length, name="min_length")
-    if MASK in names:
-        msg = f"`min_length` adds {MASK!r} to the batch, which is already a variable"
-        raise ValueError(msg)
-    return length
+    return f"{axis}_mask"
+
+
+def split_sizes(
+    sizes: Mapping[str, int | tuple[int, int]] | None,
+    axes: Sequence[str],
+    names: Iterable[str],
+) -> tuple[dict[str, int], dict[str, int]]:
+    r"""Check the sizes given to a model.
+
+    Args:
+        sizes: The size of each axis, or a pair ``(min, max)`` for a
+            variable size. ``None`` means no size.
+        axes: The names of the axes of the model.
+        names: The names of the variables of the model.
+
+    Returns:
+        The largest size of each axis, and the minimum size of the axes
+            of variable size.
+
+    Raises:
+        TypeError: if ``sizes`` is not a mapping or a size is not an
+            integer or a pair of integers.
+        ValueError: if a size is missing or useless, is negative, a
+            minimum is greater than its maximum, or a mask has the name
+            of a variable.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.model import split_sizes
+    >>> split_sizes({"time": (2, 5)}, axes=["time"], names=["value"])
+    ({'time': 5}, {'time': 2})
+
+    ```
+    """
+    if sizes is not None:
+        validate_isinstance(sizes, Mapping, name="sizes")
+    sizes = dict(sizes or {})
+    check_sizes(sizes, axes)
+    maxima, minima = {}, {}
+    names = set(names)
+    for axis, value in sizes.items():
+        name = f"sizes[{axis!r}]"
+        if isinstance(value, (tuple, list)):
+            if len(value) != 2:
+                msg = f"`{name}` has to be an integer or a pair (min, max) (received {value})"
+                raise ValueError(msg)
+            low, high = value
+            validate_int(high, name=name)
+            validate_int(low, name=name)
+            validate_range(low, 0, high, name=name)
+            if mask_name(axis) in names:
+                msg = f"`{name}` adds {mask_name(axis)!r} to the batch, which is already a variable"
+                raise ValueError(msg)
+            minima[axis] = int(low)
+        else:
+            high = value
+            validate_int(high, name=name)
+            validate_ge(high, 0, name=name)
+        maxima[axis] = int(high)
+    return maxima, minima
+
+
+def _apply_masks(
+    value: torch.Tensor, axes: Sequence[str], masks: Mapping[str, torch.Tensor]
+) -> torch.Tensor:
+    r"""Set the padded steps of a value to zero.
+
+    Args:
+        value: The value, of shape ``(num_examples, *axes, *event)``.
+        axes: The axes of the value.
+        masks: The padding mask of the axes of variable size.
+
+    Returns:
+        The value, a new tensor if a step can be padded.
+    """
+    for i, axis in enumerate(axes):
+        if axis in masks:
+            mask = masks[axis]
+            shape = [len(mask), *[1] * (value.ndim - 1)]
+            shape[1 + i] = mask.shape[1]
+            value = value.masked_fill(~mask.reshape(shape), 0)
+    return value
 
 
 class _DrawError(Exception):
@@ -1159,30 +1285,29 @@ def _make_intervention(value: object, var: Var, name: str) -> object:
         raise ValueError(msg) from exc
     if var.categories is not None:
         check_in_categories(tensor, var.categories)
-    return Constant(tensor, time=var.time, categories=var.categories)
+    return Constant(tensor, axes=var.axes, categories=var.categories)
 
 
-def _check_mask(mask: torch.Tensor, context: Context) -> None:
-    r"""Check the padding mask of a batch.
+def _check_mask(mask: torch.Tensor, axis: str, context: Context) -> None:
+    r"""Check the padding mask of an axis of a batch.
 
     Args:
         mask: The mask.
+        axis: The name of the axis.
         context: The context of the call.
 
     Raises:
         TypeError: if the mask is not boolean.
-        ValueError: if there is no time axis or the mask has not the
-            shape ``(num_examples, length)``.
+        ValueError: if the mask has not the shape
+            ``(num_examples, size)``.
     """
+    name = mask_name(axis)
     if mask.dtype != torch.bool:
-        msg = f"The {MASK!r} has to be boolean (received {mask.dtype})"
+        msg = f"The {name!r} has to be boolean (received {mask.dtype})"
         raise TypeError(msg)
-    if context.length is None:
-        msg = f"A {MASK!r} is given, but no value has a time axis"
-        raise ValueError(msg)
-    shape = (context.num_examples, context.length)
+    shape = (context.num_examples, context.sizes[axis])
     if mask.shape != shape:
-        msg = f"The {MASK!r} has to have the shape {shape} (received {tuple(mask.shape)})"
+        msg = f"The {name!r} has to have the shape {shape} (received {tuple(mask.shape)})"
         raise ValueError(msg)
 
 

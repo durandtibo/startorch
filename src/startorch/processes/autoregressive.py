@@ -59,7 +59,7 @@ class AutoRegressive(Process):
     ```pycon
 
     >>> from startorch.processes import AutoRegressive
-    >>> AutoRegressive([0.5, 0.2]).sample(4, length=10, rng=1).shape
+    >>> AutoRegressive([0.5, 0.2]).sample(4, sizes={"time": 10}, rng=1).shape
     torch.Size([4, 10])
 
     ```
@@ -136,7 +136,7 @@ class Arma(Process):
     ```pycon
 
     >>> from startorch.processes import Arma
-    >>> Arma(ar=[0.5], ma=[0.3]).sample(4, length=10, rng=1).shape
+    >>> Arma(ar=[0.5], ma=[0.3]).sample(4, sizes={"time": 10}, rng=1).shape
     torch.Size([4, 10])
 
     ```

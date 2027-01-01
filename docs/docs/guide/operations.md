@@ -84,8 +84,8 @@ class. `log_prob` is optional.
 >>> from startorch.utils.domain import REAL
 >>> class Shift(Law):
 ...     domains: ClassVar = {"loc": REAL}
-...     def __init__(self, loc=0.0, *, shape=None, time=False):
-...         super().__init__(shape=shape, time=time, loc=loc)
+...     def __init__(self, loc=0.0, *, shape=None, axes=()):
+...         super().__init__(shape=shape, axes=axes, loc=loc)
 ...     def noise(self, shape, *, keys):
 ...         return keys.uniform(shape)
 ...     def transform(self, noise, loc):
@@ -110,7 +110,7 @@ values, the index of their step and the mask of the observations, all padded at 
 >>> from startorch.processes import Wiener
 >>> values, steps, observed = irregular_sampling("series", prob=0.3)
 >>> model = Model({"series": Wiener(), "values": values, "steps": steps, "observed": observed})
->>> batch = model.sample(4, length=20, rng=1)
+>>> batch = model.sample(4, sizes={"time": 20}, rng=1)
 >>> batch["values"].shape, batch["observed"].dtype
 (torch.Size([4, 20]), torch.bool)
 

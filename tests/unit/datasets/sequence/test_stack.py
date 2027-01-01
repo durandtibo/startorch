@@ -36,17 +36,17 @@ def expected_target(tokens: list[int], pop: int) -> list[int]:
 
 
 def test_stack_operations_target_is_the_top() -> None:
-    batch = StackOperations(num_symbols=4).sample(20, length=30, rng=1)
+    batch = StackOperations(num_symbols=4).sample(20, sizes={"time": 30}, rng=1)
     assert batch["target"].tolist() == [expected_target(row, 5) for row in batch["input"].tolist()]
 
 
 def test_stack_operations_only_pushes() -> None:
-    batch = StackOperations(push_prob=1.0).sample(3, length=5, rng=1)
+    batch = StackOperations(push_prob=1.0).sample(3, sizes={"time": 5}, rng=1)
     assert objects_are_equal(batch["target"], batch["input"])
 
 
 def test_stack_operations_only_pops() -> None:
-    batch = StackOperations(push_prob=0.0).sample(3, length=5, rng=1)
+    batch = StackOperations(push_prob=0.0).sample(3, sizes={"time": 5}, rng=1)
     assert objects_are_equal(batch["target"], torch.zeros(3, 5, dtype=torch.long))
 
 

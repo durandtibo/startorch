@@ -104,7 +104,7 @@ class MarkedHawkes(DatasetModel):
 
     >>> from startorch.datasets.events import MarkedHawkes
     >>> dataset = MarkedHawkes([1.0, 0.5], [[0.2, 0.4], [0.0, 0.3]])
-    >>> sorted(dataset.sample(2, length=5, rng=1))
+    >>> sorted(dataset.sample(2, sizes={"time": 5}, rng=1))
     ['mark', 'time']
 
     ```

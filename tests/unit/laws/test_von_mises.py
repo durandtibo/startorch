@@ -13,7 +13,7 @@ from startorch.laws import VonMises
 
 
 def test_von_mises_repr() -> None:
-    assert repr(VonMises()) == "VonMises(loc=0.0, concentration=1.0, shape=None, time=False)"
+    assert repr(VonMises()) == "VonMises(loc=0.0, concentration=1.0, shape=None, axes=())"
 
 
 def test_von_mises_range() -> None:

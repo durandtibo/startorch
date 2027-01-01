@@ -37,7 +37,7 @@ def test_double_pendulum_step_derivative_velocities() -> None:
 
 
 def test_double_pendulum_energy_is_constant() -> None:
-    values = DoublePendulum(dt=0.002).sample(4, length=500, rng=1)["value"].double()
+    values = DoublePendulum(dt=0.002).sample(4, sizes={"time": 500}, rng=1)["value"].double()
     angle1, angle2, velocity1, velocity2 = values.unbind(dim=-1)
     kinetic = (
         velocity1.square()
@@ -50,13 +50,13 @@ def test_double_pendulum_energy_is_constant() -> None:
 
 
 def test_double_pendulum_starts_at_rest() -> None:
-    values = DoublePendulum(max_angle=0.0).sample(1, length=2, rng=1)["value"]
+    values = DoublePendulum(max_angle=0.0).sample(1, sizes={"time": 2}, rng=1)["value"]
     assert objects_are_allclose(values, torch.zeros(1, 2, 4))
 
 
 def test_double_pendulum_noise() -> None:
-    clean = DoublePendulum().sample(2000, length=1, rng=1)["value"]
-    noisy = DoublePendulum(noise_std=0.5).sample(2000, length=1, rng=1)["value"]
+    clean = DoublePendulum().sample(2000, sizes={"time": 1}, rng=1)["value"]
+    noisy = DoublePendulum(noise_std=0.5).sample(2000, sizes={"time": 1}, rng=1)["value"]
     assert (noisy - clean).std().item() == pytest.approx(0.5, abs=0.02)
 
 

@@ -110,7 +110,7 @@ class MultiHopRecall(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import MultiHopRecall
-    >>> MultiHopRecall(num_pairs=3).sample(2, length=7, rng=1)
+    >>> MultiHopRecall(num_pairs=3).sample(2, sizes={"time": 7}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```

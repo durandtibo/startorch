@@ -13,6 +13,8 @@ from startorch.core.law import RejectionLaw
 from startorch.utils.domain import Domain
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from startorch.core.expr import Expr
     from startorch.core.keys import Keys
     from startorch.core.var import Kind
@@ -39,8 +41,7 @@ class Zipf(RejectionLaw):
         exponent: The exponent, greater than 1.
         shape: The event shape. ``None`` means the shape of the
             parameters.
-        time: If ``True``, the values have a time axis, with one
-            draw for each step.
+        axes: The axes of the values, see ``Law``.
 
     Raises:
         TypeError: if ``exponent`` does not give an expression.
@@ -66,9 +67,9 @@ class Zipf(RejectionLaw):
         exponent: Parameter = 2.0,
         *,
         shape: tuple[int, ...] | None = None,
-        time: bool = False,
+        axes: str | Sequence[str] = (),
     ) -> None:
-        super().__init__(shape=shape, time=time, exponent=exponent)
+        super().__init__(shape=shape, axes=axes, exponent=exponent)
 
     @override
     def draw(

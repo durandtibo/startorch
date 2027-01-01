@@ -50,19 +50,19 @@ def test_erdos_renyi_edge_frequency() -> None:
 
 
 def test_erdos_renyi_min_nodes_mask() -> None:
-    mask = ErdosRenyi(num_nodes=6, min_nodes=2).sample(200, rng=1)["mask"]
+    mask = ErdosRenyi(num_nodes=6, min_nodes=2).sample(200, rng=1)["node_mask"]
     assert mask.sum(dim=1).unique().tolist() == [2, 3, 4, 5, 6]
 
 
 def test_erdos_renyi_padded_nodes_have_no_edge() -> None:
     batch = ErdosRenyi(num_nodes=6, edge_prob=1.0, min_nodes=2).sample(20, rng=1)
-    sizes = batch["mask"].sum(dim=1)
+    sizes = batch["node_mask"].sum(dim=1)
     assert objects_are_equal(batch["adjacency"].sum(dim=(1, 2)), sizes * (sizes - 1))
 
 
 def test_erdos_renyi_padded_features_are_zeros() -> None:
     batch = ErdosRenyi(num_nodes=6, min_nodes=2).sample(20, rng=1)
-    assert not batch["feature"][~batch["mask"]].any()
+    assert not batch["feature"][~batch["node_mask"]].any()
 
 
 def test_erdos_renyi_incorrect_edge_prob() -> None:
@@ -89,7 +89,7 @@ def test_stochastic_block_model_features_of_a_community() -> None:
 
 def test_stochastic_block_model_padded_target() -> None:
     batch = StochasticBlockModel(num_nodes=6, min_nodes=2, seed=1).sample(20, rng=1)
-    assert not batch["target"][~batch["mask"]].any()
+    assert not batch["target"][~batch["node_mask"]].any()
 
 
 @pytest.mark.parametrize(

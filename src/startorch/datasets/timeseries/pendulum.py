@@ -130,7 +130,7 @@ class DoublePendulum(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.timeseries import DoublePendulum
-    >>> DoublePendulum().sample(2, length=5, rng=1)["value"].shape
+    >>> DoublePendulum().sample(2, sizes={"time": 5}, rng=1)["value"].shape
     torch.Size([2, 5, 4])
 
     ```

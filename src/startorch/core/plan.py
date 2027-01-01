@@ -2,24 +2,32 @@ r"""Contain the plan, the flat list of the nodes of expressions, and its
 executor.
 
 Expressions are compiled once into a plan, and there is one way to
-compute a node, so the rules about the time axis and the random streams
-are written once.
+compute a node, so the rules about the axes and the random streams are
+written once.
 """
 
 from __future__ import annotations
 
-__all__ = ["Node", "Plan", "assign_paths", "compute_node"]
+__all__ = ["Node", "Plan", "assign_paths", "compute_node", "flatten_inputs", "node_context"]
 
+import math
 from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING, NamedTuple
 
-from startorch.core.expr import Constant, Ref, check_value, repeat_over_time
+import torch
+
+from startorch.core.axes import (
+    align_axes,
+    flatten_axes,
+    merge_indices,
+    restore_axes,
+    union_axes,
+)
+from startorch.core.expr import Constant, Ref, check_value
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
-
-    import torch
+    from collections.abc import Callable, Mapping, Sequence
 
     from startorch.core.expr import Context, Expr
     from startorch.core.stream import Stream
@@ -36,8 +44,8 @@ class Node(NamedTuple):
             by argument name.
         var: The description of the values.
         path: The names from the stream of the plan to the one of the node.
-        length: The number of time steps of the node if it is not the
-            one of the call, otherwise ``None``.
+        sizes: The number of steps of the axes of the node that are not
+            the ones of the call, or ``None``.
 
     Example usage:
 
@@ -55,7 +63,7 @@ class Node(NamedTuple):
     inputs: dict[str, int]
     var: Var
     path: tuple[str, ...] = ()
-    length: int | None = None
+    sizes: Mapping[str, int] | None = None
 
 
 def assign_paths(
@@ -205,13 +213,13 @@ class Plan:
         >>> expr, paths = Ref("x") * 2, {}
         >>> assign_paths(expr, paths)
         >>> plan.nodes[plan.add(expr, inputs={"x": x}, paths=paths)].var
-        Var(kind='float', shape=(), time=False, categories=None)
+        Var(kind='float', shape=(), axes=(), categories=None)
 
         ```
         """
         aliases = {} if aliases is None else aliases
 
-        def visit(node: Expr, length: int | None, root: bool) -> int:
+        def visit(node: Expr, sizes: Mapping[str, int], root: bool) -> int:
             r"""Add a tree after its inputs."""
             if not root and id(node) in aliases:
                 return inputs[aliases[id(node)]]
@@ -220,21 +228,23 @@ class Plan:
                     # ``infer`` of a reference raises: it can only be read
                     node.infer({})
                 return inputs[node.key]
-            child_length = length if node.input_length is None else node.input_length
+            child_sizes = sizes
+            if node.axis is not None and node.input_length is not None:
+                child_sizes = {**sizes, node.axis: node.input_length}
             children = {
-                name: visit(child, child_length, root=False) for name, child in node.inputs.items()
+                name: visit(child, child_sizes, root=False) for name, child in node.inputs.items()
             }
-            key = (scope, id(node), tuple(children.values()), length)
+            key = (scope, id(node), tuple(children.values()), tuple(sizes.items()))
             if key not in self._found:
                 variables = {name: self._nodes[index].var for name, index in children.items()}
-                var = node.infer(variables)
-                if any(item.time for item in variables.values()):
-                    var = replace(var, time=True)
-                self._nodes.append(Node(node, children, var, paths[id(node)], length))
+                var = node.infer(_keep_axis(variables, node.axis))
+                axes = union_axes(*(item.axes for item in variables.values()), var.axes)
+                var = replace(var, axes=axes)
+                self._nodes.append(Node(node, children, var, paths[id(node)], sizes or None))
                 self._found[key] = len(self._nodes) - 1
             return self._found[key]
 
-        return visit(expr, None, root=True)
+        return visit(expr, {}, root=True)
 
     def bind(
         self, context: Context, stream: Stream, *, check: bool = True
@@ -279,10 +289,7 @@ class Plan:
         ```
         """
         streams = [_child(stream, node.path) for node in self._nodes]
-        contexts = [
-            context if node.length is None else replace(context, length=node.length, mask=None)
-            for node in self._nodes
-        ]
+        contexts = [node_context(context, node) for node in self._nodes]
         constants = {
             i: compute_node(node, {}, {}, context=contexts[i], stream=streams[i], check=check)
             for i, node in enumerate(self._nodes)
@@ -294,7 +301,7 @@ class Plan:
             if isinstance(node.expr, Ref) or i in constants:
                 continue
             variables = {name: self._nodes[j].var for name, j in node.inputs.items()}
-            if check or (node.var.time and not node.expr.over_time):
+            if check or node.var.axes:
                 compute = partial(compute_node, node, check=check)
             else:
                 # ``compute_node`` only calls ``compute``, which saves a call per step
@@ -333,9 +340,9 @@ def compute_node(
 ) -> torch.Tensor:
     r"""Compute the value of a node.
 
-    An expression with a time axis that does not combine the time steps
-    is computed with the steps as examples, its inputs without time axis
-    repeated over time, so no expression has to handle time.
+    The expression sees at most one axis, its ``axis``. The steps of the
+    other axes are computed as examples, its inputs without an axis
+    repeated along it, so no expression has to handle several axes.
 
     Args:
         node: The node, which is not an input of the plan.
@@ -353,7 +360,7 @@ def compute_node(
     Raises:
         TypeError: if the value has not the kind of the description.
         ValueError: if the value has not the shape of the description, or
-            a time axis needs a length.
+            the size of an axis is missing.
 
     Example usage:
 
@@ -369,26 +376,227 @@ def compute_node(
 
     ```
     """
-    expr = node.expr
-    if node.var.time and not expr.over_time:
-        aligned = repeat_over_time(values, variables, context)
-        num_examples, length = context.num_examples, aligned.length
-        num_steps = num_examples * length
-        value = expr.compute(
-            {
-                name: item.reshape(num_steps, *item.shape[2:])
-                for name, item in aligned.values.items()
-            },
-            variables,
-            context=replace(context, num_examples=num_steps, length=None, mask=None),
-            stream=stream,
-        )
-        value = value.reshape(num_examples, length, *value.shape[1:])
+    if node.var.axes:
+        value = _compute_over_axes(node, values, variables, context=context, stream=stream)
     else:
-        value = expr.compute(values, variables, context=context, stream=stream)
+        value = node.expr.compute(values, variables, context=context, stream=stream)
     if check:
-        check_value(value, node.var, context, expr)
+        check_value(value, node.var, context, node.expr)
     return value
+
+
+def _compute_over_axes(
+    node: Node,
+    values: Mapping[str, torch.Tensor],
+    variables: Mapping[str, Var],
+    *,
+    context: Context,
+    stream: Stream,
+) -> torch.Tensor:
+    r"""Compute the value of a node that has axes.
+
+    Args:
+        node: The node.
+        values: The value of each input, by argument name.
+        variables: The description of each input.
+        context: The context of the node.
+        stream: The random stream of the node.
+
+    Returns:
+        The value.
+
+    Raises:
+        ValueError: if the size of an axis is missing.
+    """
+    flat = flatten_inputs(
+        values,
+        variables,
+        axes=node.var.axes,
+        axis=node.expr.axis,
+        context=context,
+    )
+    value = node.expr.compute(flat.values, flat.variables, context=flat.context, stream=stream)
+    return flat.restore(value)
+
+
+class _Flattened(NamedTuple):
+    r"""Describe values whose extra axes are flattened into the
+    examples.
+
+    Args:
+        values: The values.
+        variables: Their descriptions, with at most one axis.
+        context: The context of the flattened examples.
+        restore: The function that gives back the axes of a result.
+    """
+
+    values: dict[str, torch.Tensor]
+    variables: dict[str, Var]
+    context: Context
+    restore: Callable[[torch.Tensor], torch.Tensor]
+
+
+def flatten_inputs(
+    values: Mapping[str, torch.Tensor],
+    variables: Mapping[str, Var],
+    *,
+    axes: Sequence[str],
+    axis: str | None,
+    context: Context,
+) -> _Flattened:
+    r"""Flatten the axes of values into the examples, except the one of an
+    expression.
+
+    The position axis is ``axis``, or the first one: its steps are the
+    positions of the noise of an example. The other axes are part of the
+    index of the examples. Without ``axis``, the position axis is also
+    flattened.
+
+    Args:
+        values: The value of each input, by argument name.
+        variables: The description of each input.
+        axes: The axes of the result.
+        axis: The axis that the expression sees, or ``None``.
+        context: The context of the node.
+
+    Returns:
+        The flattened values and descriptions, the context, and the
+            function that gives back the shape
+            ``(num_examples, *axes, *event)`` of a result.
+
+    Raises:
+        ValueError: if the size of an axis is missing.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core import Stream, Var
+    >>> from startorch.core.expr import Context
+    >>> from startorch.core.plan import flatten_inputs
+    >>> context = Context(1, torch.device("cpu"), Stream(1), sizes={"node": 2})
+    >>> flat = flatten_inputs(
+    ...     {"a": torch.tensor([3])}, {"a": Var("int")}, axes=("node",), axis=None, context=context
+    ... )
+    >>> flat.values["a"]
+    tensor([3, 3])
+    >>> flat.restore(flat.values["a"])
+    tensor([[3, 3]])
+
+    ```
+    """
+    keep = axis if axis in axes else None
+    lead = axes[0] if keep is None else keep
+    position = axes.index(lead)
+    others = (*axes[:position], *axes[position + 1 :])
+    sizes = _find_sizes(context, axes)
+    extra = [sizes[name] for name in others]
+    num_extra = math.prod(extra)
+    num_examples, length = context.num_examples, sizes[lead]
+
+    inputs = {}
+    for name, value in values.items():
+        own = variables[name].axes
+        # an input of another length, as the one of a periodic series, keeps its own
+        target = (*others, lead) if keep is None or keep in own else others
+        flat = flatten_axes(align_axes(value, own, target, sizes), len(others))
+        if keep is None:
+            flat = flat.reshape(num_examples * num_extra * length, *flat.shape[2:])
+        inputs[name] = flat
+
+    indices = context.indices
+    if others:
+        if indices is None:
+            indices = torch.arange(num_examples, device=context.device)
+        indices = merge_indices(indices, extra)
+    mask = context.masks.get(keep)
+    inner = replace(
+        context,
+        num_examples=num_examples * num_extra * (1 if keep else length),
+        indices=indices,
+        length=length if keep else None,
+        mask=None if mask is None else mask.repeat(num_extra, 1),
+    )
+
+    def restore(value: torch.Tensor) -> torch.Tensor:
+        r"""Give back the axes of a result."""
+        if keep is None:
+            value = value.reshape(num_examples * num_extra, length, *value.shape[1:])
+        value = restore_axes(value, extra, num_examples)
+        return align_axes(value, (*others, lead), axes, sizes)
+
+    return _Flattened(inputs, _keep_axis(variables, keep), inner, restore)
+
+
+def _find_sizes(context: Context, axes: Sequence[str]) -> Mapping[str, int]:
+    r"""Find the size of each axis of a node.
+
+    Args:
+        context: The context of the node.
+        axes: The axes of the node.
+
+    Returns:
+        The sizes of the context.
+
+    Raises:
+        ValueError: if a size is missing.
+    """
+    missing = [axis for axis in axes if axis not in context.sizes]
+    if missing:
+        msg = f"The size of the axes {list(dict.fromkeys(missing))} is required, see `sizes`"
+        raise ValueError(msg)
+    return context.sizes
+
+
+def _keep_axis(variables: Mapping[str, Var], axis: str | None) -> dict[str, Var]:
+    r"""Remove the axes that an expression does not see.
+
+    Args:
+        variables: The descriptions.
+        axis: The axis of the expression, or ``None``.
+
+    Returns:
+        The descriptions with at most the axis of the expression.
+    """
+    return {
+        name: replace(var, axes=(axis,) if axis in var.axes else ()) if var.axes else var
+        for name, var in variables.items()
+    }
+
+
+def node_context(context: Context, node: Node) -> Context:
+    r"""Get the context of a node.
+
+    Args:
+        context: The context of the call.
+        node: The node.
+
+    Returns:
+        The context with the sizes of the node, without the masks of the
+            axes whose size changes.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core import Constant, Stream, Var
+    >>> from startorch.core.expr import Context
+    >>> from startorch.core.plan import Node, node_context
+    >>> node = Node(Constant(1.0), {}, Var("float"), sizes={"time": 2})
+    >>> node_context(Context(1, torch.device("cpu"), Stream(1)), node).sizes
+    {'time': 2}
+
+    ```
+    """
+    if node.sizes is None:
+        return context
+    return replace(
+        context,
+        sizes={**context.sizes, **node.sizes},
+        masks={axis: mask for axis, mask in context.masks.items() if axis not in node.sizes},
+    )
 
 
 def _child(stream: Stream, path: tuple[str, ...]) -> Stream:

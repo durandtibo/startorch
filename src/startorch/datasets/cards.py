@@ -92,8 +92,7 @@ def _format_row(name: str, var: Var) -> str:
         The row in Markdown.
     """
     shape = [str(size) for size in var.shape]
-    if var.time:
-        shape = ["length", *shape]
+    shape = [*var.axes, *shape]
     text = f"({shape[0]},)" if len(shape) == 1 else f"({', '.join(shape)})"
     categories = "-" if var.categories is None else var.categories
     return f"| `{name}` | {var.kind} | {text} | {categories} |"

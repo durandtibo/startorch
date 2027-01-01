@@ -12,9 +12,9 @@ random weights requires a `seed`.
 >>> from startorch.datasets.timeseries import Lorenz
 >>> sorted(LinearRegression(weights=[1.0, 2.0]).sample(4, rng=1))
 ['feature', 'target']
->>> sorted(Copy().sample(4, length=10, rng=1))
+>>> sorted(Copy().sample(4, sizes={"time": 10}, rng=1))
 ['input', 'target']
->>> sorted(Lorenz().sample(2, length=20, rng=1))
+>>> sorted(Lorenz().sample(2, sizes={"time": 20}, rng=1))
 ['value']
 
 ```
@@ -47,7 +47,7 @@ True
 
 ## Reading examples by index
 
-`Dataset` samples examples on demand. An example only depends on the model, the lengths, the
+`Dataset` samples examples on demand. An example only depends on the model, the sizes, the
 seed, the split and its index.
 
 ```pycon
@@ -112,7 +112,7 @@ The model only depends on the seed, and can be saved and queried like any model.
 >>> table = task.sample(1024, rng=0)
 >>> table["feature"].shape[0]
 1024
->>> TimeSeriesPrior().sample(seed=12).sample(8, length=128, rng=0)["value"].shape
+>>> TimeSeriesPrior().sample(seed=12).sample(8, sizes={"time": 128}, rng=0)["value"].shape
 torch.Size([8, 128])
 
 ```

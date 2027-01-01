@@ -14,7 +14,7 @@ from startorch.core.law import Law
 from startorch.utils.domain import PROBABILITY, Domain
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from startorch.core.expr import Expr
     from startorch.core.keys import Keys
@@ -28,8 +28,7 @@ class Bernoulli(Law):
         prob: The probability of 1, in ``[0, 1]``.
         shape: The event shape. ``None`` means the shape of the
             parameters.
-        time: If ``True``, the values have a time axis, with one
-            draw for each step.
+        axes: The axes of the values, see ``Law``.
 
     Raises:
         TypeError: if ``prob`` does not give an expression.
@@ -54,9 +53,9 @@ class Bernoulli(Law):
         prob: Expr | str | float | torch.Tensor | list | dict = 0.5,
         *,
         shape: tuple[int, ...] | None = None,
-        time: bool = False,
+        axes: str | Sequence[str] = (),
     ) -> None:
-        super().__init__(shape=shape, time=time, prob=prob)
+        super().__init__(shape=shape, axes=axes, prob=prob)
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:

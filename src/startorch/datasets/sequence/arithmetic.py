@@ -152,7 +152,7 @@ class Arithmetic(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import Arithmetic
-    >>> Arithmetic().sample(2, length=9, rng=1)
+    >>> Arithmetic().sample(2, sizes={"time": 9}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
@@ -169,14 +169,14 @@ class Arithmetic(DatasetModel):
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         min_digits = self._args["min_digits"]
         variables = {
-            "digits": Integer(0, 10, shape=(2,), time=True),
-            "fraction": Uniform(time=True),
+            "digits": Integer(0, 10, shape=(2,), axes="time"),
+            "fraction": Uniform(axes="time"),
             "tokens": AdditionTokens(min_digits=min_digits)("digits", "fraction"),
             ct.INPUT: Select(0)("tokens"),
             ct.TARGET: Select(1)("tokens"),
         }
         outputs = [ct.INPUT, ct.TARGET]
         if min_digits is not None:
-            variables[ct.MASK] = Cast("bool")(Select(2)("tokens"))
-            outputs.append(ct.MASK)
+            variables[ct.TIME_MASK] = Cast("bool")(Select(2)("tokens"))
+            outputs.append(ct.TIME_MASK)
         return variables, outputs

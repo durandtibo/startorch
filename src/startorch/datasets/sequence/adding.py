@@ -52,8 +52,8 @@ class AddingInput(Op):
 
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return "time"
 
     @override
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
@@ -90,7 +90,7 @@ class Adding(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import Adding
-    >>> Adding().sample(2, length=6, rng=1)
+    >>> Adding().sample(2, sizes={"time": 6}, rng=1)
     {'input': tensor([[[...]]]), 'target': tensor([...])}
 
     ```
@@ -102,7 +102,7 @@ class Adding(DatasetModel):
     @override
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         variables = {
-            "values": Uniform(time=True),
+            "values": Uniform(axes="time"),
             "marked": Uniform(shape=(2,)),
             "positions": Uniform(shape=(2,)),
             ct.INPUT: AddingInput()("values", "marked", "positions"),

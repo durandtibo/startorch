@@ -45,7 +45,7 @@ class InContextRegression(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import InContextRegression
-    >>> sorted(InContextRegression().sample(2, length=5, rng=1))
+    >>> sorted(InContextRegression().sample(2, sizes={"time": 5}, rng=1))
     ['feature', 'target', 'weights']
 
     ```
@@ -64,7 +64,7 @@ class InContextRegression(DatasetModel):
         score = Sum()(Ref(ct.FEATURE) * Ref("weights")) / math.sqrt(size)
         variables = {
             "weights": Normal(shape=(size,)),
-            ct.FEATURE: Normal(shape=(size,), time=True),
+            ct.FEATURE: Normal(shape=(size,), axes="time"),
             ct.TARGET: add_noise(score, self._args["noise_std"]),
         }
         return variables, [ct.FEATURE, ct.TARGET, "weights"]

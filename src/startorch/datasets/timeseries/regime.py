@@ -52,7 +52,7 @@ class RegimeSwitching(DatasetModel):
 
     >>> from startorch.datasets.timeseries import RegimeSwitching
     >>> dataset = RegimeSwitching([[9, 1], [1, 9]], means=[-1.0, 1.0], stds=[0.1, 0.5])
-    >>> sorted(dataset.sample(2, length=5, rng=1))
+    >>> sorted(dataset.sample(2, sizes={"time": 5}, rng=1))
     ['state', 'value']
 
     ```

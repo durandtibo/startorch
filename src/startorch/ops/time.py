@@ -22,11 +22,16 @@ if TYPE_CHECKING:
 
 
 class Cumsum(Op):
-    r"""Implement the operation that computes the cumulative sum over time.
+    r"""Implement the operation that computes the cumulative sum over an
+    axis.
 
     The input has the shape ``(batch, seq, *feature)``.
 
+    Args:
+        axis: The name of the axis, in a graph of variables.
+
     Raises:
+        TypeError: if ``axis`` is not a string.
         ValueError: at application, if the input has less than 2
             dimensions.
 
@@ -43,10 +48,15 @@ class Cumsum(Op):
     ```
     """
 
+    def __init__(self, *, axis: str = "time") -> None:
+        super().__init__()
+        validate_isinstance(axis, str, name="axis")
+        self._axis = axis
+
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return self._axis
 
     @override
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
@@ -68,15 +78,26 @@ class _Observed(Op, ABC):
     The inputs of a child class end with the flags of the observed steps,
     of shape ``(batch, seq)``, and optionally the padding mask of the
     same shape, whose padded steps are not observed.
+
+    Args:
+        axis: The name of the axis of the steps, in a graph of variables.
+
+    Raises:
+        TypeError: if ``axis`` is not a string.
     """
 
     takes_mask: ClassVar[bool] = True
     num_inputs: ClassVar[int | None] = None
 
+    def __init__(self, *, axis: str = "time") -> None:
+        super().__init__()
+        validate_isinstance(axis, str, name="axis")
+        self._axis = axis
+
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return self._axis
 
     @override
     def check_num_inputs(self, num_inputs: int) -> None:
@@ -218,9 +239,11 @@ class Sort(Op):
     Args:
         descending: If ``True``, the values are sorted in descending
             order.
+        axis: The name of the axis, in a graph of variables.
 
     Raises:
-        TypeError: if ``descending`` is not a ``bool``.
+        TypeError: if ``descending`` is not a ``bool`` or ``axis`` is
+            not a string.
         ValueError: at application, if the values have less than 2
             dimensions.
 
@@ -240,15 +263,17 @@ class Sort(Op):
 
     num_inputs: ClassVar[int | None] = None
 
-    def __init__(self, *, descending: bool = False) -> None:
+    def __init__(self, *, descending: bool = False, axis: str = "time") -> None:
         super().__init__()
         validate_isinstance(descending, bool, name="descending")
         self._descending = descending
+        validate_isinstance(axis, str, name="axis")
+        self._axis = axis
 
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return self._axis
 
     @override
     def check_num_inputs(self, num_inputs: int) -> None:

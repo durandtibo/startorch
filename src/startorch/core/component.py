@@ -112,7 +112,7 @@ class Component:
 
         >>> from startorch.laws import Uniform
         >>> Uniform(high=2.0).to_config()
-        {'_target_': 'startorch.laws.Uniform', 'low': 0.0, 'high': 2.0, 'shape': None, 'time': False}
+        {'_target_': 'startorch.laws.Uniform', 'low': 0.0, 'high': 2.0, 'shape': None, 'axes': []}
 
         ```
         """
@@ -144,7 +144,7 @@ class Component:
 
         >>> from startorch.core import Expr
         >>> Expr.resolve({"_target_": "startorch.laws.Uniform"})
-        Uniform(low=0.0, high=1.0, shape=None, time=False)
+        Uniform(low=0.0, high=1.0, shape=None, axes=())
 
         ```
         """

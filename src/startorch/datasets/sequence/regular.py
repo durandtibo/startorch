@@ -99,7 +99,7 @@ class RegularGrammar(DatasetModel):
     >>> from startorch.datasets.sequence import RegularGrammar
     >>> # the strings with an even number of the symbol 1
     >>> parity = RegularGrammar([[0, 1], [1, 0]], accepting=[0])
-    >>> parity.sample(2, length=5, rng=1)
+    >>> parity.sample(2, sizes={"time": 5}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
@@ -133,7 +133,7 @@ class RegularGrammar(DatasetModel):
         accepting = torch.zeros(transitions.shape[0], dtype=torch.bool, device="cpu")
         accepting[self._args["accepting"]] = True
         variables = {
-            "symbols": Integer(0, transitions.shape[1], time=True),
+            "symbols": Integer(0, transitions.shape[1], axes="time"),
             "tokens": AutomatonTokens(transitions, accepting)("symbols"),
             ct.INPUT: Select(0)("tokens"),
             ct.TARGET: Select(1)("tokens"),

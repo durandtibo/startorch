@@ -12,7 +12,7 @@ from coola.validation import validate_isinstance
 from typing_extensions import override
 
 from startorch.core.component import Component
-from startorch.core.expr import Expr, as_expr, repeat_over_time, unwrap
+from startorch.core.expr import Expr, as_expr, repeat_over_axis, unwrap
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -41,8 +41,10 @@ class Op(Component, ABC):
 
     An operation with ``takes_mask`` receives the padding mask of a
     model as its last input, if it is given ``num_data_inputs`` inputs.
-    The inputs of ``static_inputs``, by position, of an operation over
-    time have no time axis.
+    An operation that combines the steps of an axis gives its name with
+    ``axis``, and receives the axis as the second dimension of its
+    inputs. The inputs of ``static_inputs``, by position, do not have
+    this axis.
 
     Example usage:
 
@@ -66,14 +68,14 @@ class Op(Component, ABC):
     static_inputs: ClassVar[tuple[int, ...]] = ()
 
     @property
-    def over_time(self) -> bool:
-        r"""``True`` if the operation combines the time steps.
+    def axis(self) -> str | None:
+        r"""The axis whose steps the operation combines, or ``None``.
 
-        Its inputs then need a time axis, the second dimension, and an
-        operation with ``takes_mask`` receives the padding mask of the
-        sequences of variable length.
+        The first input then needs this axis, and an operation with
+        ``takes_mask`` receives the padding mask of the sequences of
+        variable length.
         """
-        return False
+        return None
 
     def __call__(self, *inputs: object) -> Apply:
         r"""Apply the operation to expressions.
@@ -151,7 +153,7 @@ class Op(Component, ABC):
         >>> from startorch.core import Var
         >>> from startorch.ops import Argmax
         >>> Argmax().infer_var(Var("float", (5,)))
-        Var(kind='int', shape=(1,), time=False, categories=5)
+        Var(kind='int', shape=(1,), axes=(), categories=5)
 
         ```
         """
@@ -275,7 +277,7 @@ class Apply(Expr):
     Apply(
       (op): Abs()
       (inputs): (
-          (0): Normal(mean=0.0, std=1.0, shape=None, time=False)
+          (0): Normal(mean=0.0, std=1.0, shape=None, axes=())
         )
     )
     >>> expr.sample(3, rng=1).shape
@@ -298,8 +300,8 @@ class Apply(Expr):
 
     @property
     @override
-    def over_time(self) -> bool:
-        return self._op.over_time
+    def axis(self) -> str | None:
+        return self._op.axis
 
     @override
     def _get_repr_args(self) -> dict[str, Any]:
@@ -308,8 +310,9 @@ class Apply(Expr):
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         inputs = [variables[name] for name in self.inputs]
-        if self._op.over_time and not inputs[0].time:
-            msg = f"{type(self._op).__qualname__} needs a time axis, but its input has none"
+        axis = self._op.axis
+        if axis is not None and axis not in inputs[0].axes:
+            msg = f"{type(self._op).__qualname__} needs a {axis!r} axis, but its input has none"
             raise ValueError(msg)
         return self._op.infer_var(*inputs)
 
@@ -323,8 +326,8 @@ class Apply(Expr):
         stream: Stream,
     ) -> torch.Tensor:
         op = self._op
-        if op.over_time:
-            aligned = repeat_over_time(values, variables, context).values
+        if op.axis is not None:
+            aligned = repeat_over_axis(values, variables, context).values
             values = {
                 name: values[name] if int(name) in op.static_inputs else value
                 for name, value in aligned.items()

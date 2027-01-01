@@ -35,7 +35,7 @@ class LogisticMap(Process):
     ```pycon
 
     >>> from startorch.processes import LogisticMap
-    >>> LogisticMap().sample(4, length=10, rng=1).shape
+    >>> LogisticMap().sample(4, sizes={"time": 10}, rng=1).shape
     torch.Size([4, 10])
 
     ```

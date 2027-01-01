@@ -30,16 +30,16 @@ model, the name of a variable.
 
 ## Shapes
 
-A value has the shape `(num_examples, *event)`, or `(num_examples, length, *event)` if it has a
-time axis. The object declares the event shape and the caller gives the rest. The event shapes of
-the parameters broadcast together.
+A value has the shape `(num_examples, *axes, *event)`: the named axes, such as `time`, then the
+event shape of one step. Values align by axis name, and a value without an axis is repeated along
+it. A law declares its axes with `axes`, and an expression also has the axes of its inputs.
 
 A model is checked when it is built: an unknown name, a cycle or a shape that does not fit raises
 before any sampling. `schema` describes the outputs.
 
 ```pycon
 >>> model.schema["label"]
-Var(kind='int', shape=(1,), time=False, categories=2)
+Var(kind='int', shape=(1,), axes=(), categories=2)
 
 ```
 
@@ -67,16 +67,19 @@ by their short name, and the other expressions by their full name.
 
 ```
 
-## Time and variable lengths
+## Axes and variable sizes
 
-A variable with a time axis needs a `length`. With `min_length`, each example has its own length:
-the batch has a `mask` that is `True` on the real steps, and the padded steps are 0.
+`sample` needs the size of each axis of the model, which `Model.axes` gives. With a pair
+`(min, max)`, each example has its own size: the batch has an `<axis>_mask` that is `True` on the
+real steps, and the padded steps are 0.
 
 ```pycon
->>> series = Model({"x": Normal(time=True)})
->>> batch = series.sample(4, length=6, min_length=2, rng=1)
->>> sorted(batch), tuple(batch["mask"].shape)
-(['mask', 'x'], (4, 6))
+>>> series = Model({"x": Normal(axes="time")})
+>>> series.axes
+('time',)
+>>> batch = series.sample(4, sizes={"time": (2, 6)}, rng=1)
+>>> sorted(batch), tuple(batch["time_mask"].shape)
+(['time_mask', 'x'], (4, 6))
 
 ```
 

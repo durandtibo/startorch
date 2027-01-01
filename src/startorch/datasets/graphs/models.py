@@ -75,15 +75,15 @@ class _GraphModel(DatasetModel, ABC):
         min_nodes, num_nodes = self._args["min_nodes"], self._args["num_nodes"]
         if min_nodes is not None:
             variables["size"] = Integer(min_nodes, num_nodes + 1)
-            variables[ct.MASK] = NodeMask(num_nodes=num_nodes)("size")
+            variables[ct.NODE_MASK] = NodeMask(num_nodes=num_nodes)("size")
         for name in outputs[:]:
             source = sources.get(name, f"node_{name}")
             if min_nodes is None:
                 variables[name] = Ref(source)
             else:
-                variables[name] = PadNodes(edges=name == "adjacency")(source, ct.MASK)
+                variables[name] = PadNodes(edges=name == "adjacency")(source, ct.NODE_MASK)
         if min_nodes is not None:
-            outputs.append(ct.MASK)
+            outputs.append(ct.NODE_MASK)
         return variables, outputs
 
 
@@ -104,7 +104,7 @@ class ErdosRenyi(_GraphModel):
         min_nodes: ``None`` means that all the graphs have
             ``num_nodes`` nodes. Otherwise the number of nodes is uniform
             between ``min_nodes`` and ``num_nodes``, the other rows and
-            columns are zeros, and ``'mask'`` says which nodes exist.
+            columns are zeros, and ``'node_mask'`` says which nodes exist.
 
     Raises:
         TypeError: if an argument has not the right type.

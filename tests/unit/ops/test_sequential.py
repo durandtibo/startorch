@@ -63,11 +63,11 @@ def test_sequential_compute_batch() -> None:
 
 
 def test_sequential_over_time() -> None:
-    assert Sequential([Abs(), Cumsum()]).over_time
+    assert Sequential([Abs(), Cumsum()]).axis == "time"
 
 
 def test_sequential_not_over_time() -> None:
-    assert not Sequential([Abs()]).over_time
+    assert Sequential([Abs()]).axis is None
 
 
 def test_sequential_compute_one_steps_as_examples() -> None:

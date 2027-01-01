@@ -140,7 +140,7 @@ class Copy(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import Copy
-    >>> Copy(num_symbols=8).sample(2, length=7, rng=1)
+    >>> Copy(num_symbols=8).sample(2, sizes={"time": 7}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
@@ -162,16 +162,16 @@ class Copy(DatasetModel):
         num_symbols, min_length = self._args["num_symbols"], self._args["min_length"]
         op = CopyTokens(num_symbols=num_symbols, min_length=min_length, answer=self._answer)
         variables = {
-            "symbols": Integer(_NUM_SPECIAL, num_symbols + _NUM_SPECIAL, time=True),
-            "fraction": Uniform(time=True),
+            "symbols": Integer(_NUM_SPECIAL, num_symbols + _NUM_SPECIAL, axes="time"),
+            "fraction": Uniform(axes="time"),
             "tokens": op("symbols", "fraction"),
             ct.INPUT: Select(0)("tokens"),
             ct.TARGET: Select(1)("tokens"),
         }
         outputs = [ct.INPUT, ct.TARGET]
         if min_length is not None:
-            variables[ct.MASK] = Cast("bool")(Select(2)("tokens"))
-            outputs.append(ct.MASK)
+            variables[ct.TIME_MASK] = Cast("bool")(Select(2)("tokens"))
+            outputs.append(ct.TIME_MASK)
         return variables, outputs
 
 
@@ -199,7 +199,7 @@ class Reverse(Copy):
     ```pycon
 
     >>> from startorch.datasets.sequence import Reverse
-    >>> Reverse(num_symbols=8).sample(2, length=7, rng=1)
+    >>> Reverse(num_symbols=8).sample(2, sizes={"time": 7}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
@@ -231,7 +231,7 @@ class SortTask(Copy):
     ```pycon
 
     >>> from startorch.datasets.sequence import SortTask
-    >>> SortTask(num_symbols=8).sample(2, length=7, rng=1)
+    >>> SortTask(num_symbols=8).sample(2, sizes={"time": 7}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```

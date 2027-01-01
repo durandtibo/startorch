@@ -237,7 +237,7 @@ def test_rejection_law_transform() -> None:
 
 
 def test_law_log_density() -> None:
-    law = Uniform(0.0, 2.0, time=True)
+    law = Uniform(0.0, 2.0, axes="time")
     density = law.log_density(
         torch.ones(1, 2),
         {"low": torch.zeros(1), "high": torch.full((1,), 2.0)},

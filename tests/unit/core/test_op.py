@@ -122,7 +122,7 @@ def test_apply_incorrect_number_of_inputs() -> None:
 
 
 def test_op_over_time() -> None:
-    assert not Abs().over_time
+    assert Abs().axis is None
 
 
 def test_op_takes_mask() -> None:
@@ -131,18 +131,18 @@ def test_op_takes_mask() -> None:
 
 def test_apply_over_time_needs_time() -> None:
     expr = Apply(Cumsum(), ["x"])
-    with pytest.raises(ValueError, match=r"Cumsum needs a time axis"):
+    with pytest.raises(ValueError, match=r"Cumsum needs a 'time' axis"):
         expr.infer({"0": Var("float", (3,))})
 
 
 def test_apply_compute_over_time_op_keeps_the_time_axis() -> None:
     context = Context(1, torch.device("cpu"), Stream(1), length=3)
     value = Apply(Cumsum(), ["x"]).compute(
-        {"0": torch.ones(1, 3)}, {"0": Var("float", time=True)}, context=context, stream=Stream(1)
+        {"0": torch.ones(1, 3)}, {"0": Var("float", axes="time")}, context=context, stream=Stream(1)
     )
     assert objects_are_equal(value, torch.tensor([[1.0, 2.0, 3.0]]))
 
 
 @pytest.mark.parametrize(("op", "expected"), [(Cumsum(), True), (Abs(), False)])
 def test_apply_over_time(op: Op, expected: bool) -> None:
-    assert Apply(op, ["x"]).over_time is expected
+    assert Apply(op, ["x"]).axis == ("time" if expected else None)

@@ -38,7 +38,7 @@ def test_sir_step_derivative() -> None:
 
 
 def test_lotka_volterra_invariant() -> None:
-    values = LotkaVolterra(dt=0.01).sample(4, length=500, rng=1)["value"].double()
+    values = LotkaVolterra(dt=0.01).sample(4, sizes={"time": 500}, rng=1)["value"].double()
     prey, predator = values.unbind(dim=-1)
     # delta x - gamma log x + beta y - alpha log y is constant along a trajectory
     invariant = 0.1 * prey - 0.4 * prey.log() + 0.4 * predator - 1.1 * predator.log()
@@ -46,13 +46,13 @@ def test_lotka_volterra_invariant() -> None:
 
 
 def test_lotka_volterra_start() -> None:
-    values = LotkaVolterra(dt=1e-6).sample(1000, length=1, rng=1)["value"]
+    values = LotkaVolterra(dt=1e-6).sample(1000, sizes={"time": 1}, rng=1)["value"]
     assert bool(((values[:, 0, 0] > 4.9) & (values[:, 0, 0] < 15.1)).all())
 
 
 def test_lotka_volterra_noise() -> None:
-    clean = LotkaVolterra().sample(2000, length=1, rng=1)["value"]
-    noisy = LotkaVolterra(noise_std=0.5).sample(2000, length=1, rng=1)["value"]
+    clean = LotkaVolterra().sample(2000, sizes={"time": 1}, rng=1)["value"]
+    noisy = LotkaVolterra(noise_std=0.5).sample(2000, sizes={"time": 1}, rng=1)["value"]
     assert (noisy - clean).std().item() == pytest.approx(0.5, abs=0.02)
 
 
@@ -73,17 +73,17 @@ def test_lotka_volterra_incorrect_noise_std() -> None:
 
 
 def test_sir_population_is_constant() -> None:
-    values = SIR().sample(4, length=100, rng=1)["value"]
+    values = SIR().sample(4, sizes={"time": 100}, rng=1)["value"]
     assert torch.allclose(values.sum(dim=-1), torch.ones(4, 100))
 
 
 def test_sir_recovered_increase() -> None:
-    values = SIR().sample(4, length=100, rng=1)["value"]
+    values = SIR().sample(4, sizes={"time": 100}, rng=1)["value"]
     assert bool((values[:, 1:, 2] >= values[:, :-1, 2]).all())
 
 
 def test_sir_without_infected() -> None:
-    values = SIR(min_infected=0.0, max_infected=0.0).sample(1, length=2, rng=1)["value"]
+    values = SIR(min_infected=0.0, max_infected=0.0).sample(1, sizes={"time": 2}, rng=1)["value"]
     assert objects_are_allclose(values, torch.tensor([[[1.0, 0.0, 0.0], [1.0, 0.0, 0.0]]]))
 
 

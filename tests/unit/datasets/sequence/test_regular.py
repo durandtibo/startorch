@@ -13,23 +13,26 @@ PARITY = [[0, 1], [1, 0]]
 
 
 def test_regular_grammar_parity() -> None:
-    batch = RegularGrammar(PARITY, accepting=[0]).sample(20, length=12, rng=1)
+    batch = RegularGrammar(PARITY, accepting=[0]).sample(20, sizes={"time": 12}, rng=1)
     ones = (batch["input"] == 2).long().cumsum(dim=1)
     assert objects_are_equal(batch["target"], (ones % 2 == 0).long() + 1)
 
 
 def test_regular_grammar_symbols() -> None:
-    batch = RegularGrammar([[0, 0, 0]], accepting=[0]).sample(100, length=5, rng=1)
+    batch = RegularGrammar([[0, 0, 0]], accepting=[0]).sample(100, sizes={"time": 5}, rng=1)
     assert batch["input"].unique().tolist() == [1, 2, 3]
 
 
 def test_regular_grammar_no_accepting_state() -> None:
-    batch = RegularGrammar(PARITY, accepting=[]).sample(3, length=4, rng=1)
+    batch = RegularGrammar(PARITY, accepting=[]).sample(3, sizes={"time": 4}, rng=1)
     assert batch["target"].unique().tolist() == [1]
 
 
 def test_regular_grammar_empty() -> None:
-    assert RegularGrammar(PARITY, accepting=[0]).sample(0, length=4)["input"].shape == (0, 4)
+    assert RegularGrammar(PARITY, accepting=[0]).sample(0, sizes={"time": 4})["input"].shape == (
+        0,
+        4,
+    )
 
 
 def test_regular_grammar_incorrect_dtype() -> None:

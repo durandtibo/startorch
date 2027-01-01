@@ -53,7 +53,7 @@ class TimeSeriesPrior(Prior):
 
     >>> from startorch.priors import TimeSeriesPrior
     >>> task = TimeSeriesPrior().sample(seed=12)
-    >>> sorted(task.sample(4, length=32, rng=0, keep="all"))
+    >>> sorted(task.sample(4, sizes={"time": 32}, rng=0, keep="all"))
     ['recurrence', 'season', 'trend', 'value']
 
     ```

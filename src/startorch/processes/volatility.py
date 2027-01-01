@@ -41,7 +41,7 @@ class Garch(Process):
     ```pycon
 
     >>> from startorch.processes import Garch
-    >>> Garch().sample(4, length=10, rng=1).shape
+    >>> Garch().sample(4, sizes={"time": 10}, rng=1).shape
     torch.Size([4, 10])
 
     ```

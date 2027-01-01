@@ -22,7 +22,7 @@ class Counter(Process):
 
 
 def test_process_sample() -> None:
-    assert Counter().sample(1, length=3).tolist() == [[2.0, 3.0, 4.0]]
+    assert Counter().sample(1, sizes={"time": 3}).tolist() == [[2.0, 3.0, 4.0]]
 
 
 def test_process_repr() -> None:
@@ -40,21 +40,21 @@ def test_process_is_abstract() -> None:
 
 
 def test_signal_infer() -> None:
-    assert Arange(shape=(2,)).infer({}) == Var("int", (2,), time=True)
+    assert Arange(shape=(2,)).infer({}) == Var("int", (2,), axes="time")
 
 
 def test_signal_shape() -> None:
-    assert Arange(shape=(2, 3)).sample(4, length=5).shape == (4, 5, 2, 3)
+    assert Arange(shape=(2, 3)).sample(4, sizes={"time": 5}).shape == (4, 5, 2, 3)
 
 
 def test_signal_without_length() -> None:
-    with pytest.raises(ValueError, match=r"`length` is required"):
+    with pytest.raises(ValueError, match=r"is required"):
         Arange().sample(2)
 
 
 def test_signal_compute_without_length() -> None:
-    context = make_context(2, length=None, rng=1, device="cpu")
-    with pytest.raises(ValueError, match=r"`length` is required"):
+    context = make_context(2, sizes=None, rng=1, device="cpu")
+    with pytest.raises(ValueError, match=r"is required"):
         Arange().compute({}, {}, context=context, stream=context.stream)
 
 

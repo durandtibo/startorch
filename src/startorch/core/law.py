@@ -5,20 +5,19 @@ from __future__ import annotations
 __all__ = ["Law", "RejectionLaw", "Truncation"]
 
 import functools
-import math
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 
 import torch
-from coola.validation import validate_isinstance
 from typing_extensions import override
 
-from startorch.core.expr import Constant, Expr, as_expr, repeat_over_time
+from startorch.core.axes import normalize_axes
+from startorch.core.expr import Constant, Expr, as_expr
 from startorch.core.var import Var, kind_of
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
 
     from startorch.core.expr import Context
     from startorch.core.keys import Keys
@@ -104,14 +103,15 @@ class Law(Expr, ABC):
     Args:
         shape: The event shape. ``None`` means the shape of the
             parameters.
-        time: If ``True``, the values have a time axis, with one
-            draw for each step.
+        axes: The axes of the values, such as ``'time'``, with one draw
+            for each step. The values also have the axes of the
+            parameters.
         **parameters: The parameters of the law.
 
     Raises:
         TypeError: if a parameter does not give an expression, a
-            constant parameter is boolean or ``shape`` is not a tuple of
-            integers.
+            constant parameter is boolean, ``shape`` is not a tuple of
+            integers or ``axes`` is not a name or a sequence of names.
         ValueError: if a constant parameter has not enough dimensions
             or is not in its domain, the constant parameters are not
             consistent or ``shape`` has a negative dimension.
@@ -154,12 +154,15 @@ class Law(Expr, ABC):
     dimensions, 0 for the parameters that are not listed."""
 
     def __init__(
-        self, *, shape: tuple[int, ...] | None = None, time: bool = False, **parameters: object
+        self,
+        *,
+        shape: tuple[int, ...] | None = None,
+        axes: str | Sequence[str] = (),
+        **parameters: object,
     ) -> None:
         super().__init__()
         self._shape = None if shape is None else validate_size(shape, name="shape")
-        validate_isinstance(time, bool, name="time")
-        self._time = time
+        self._axes = normalize_axes(axes)
         for name in self.parameter_domains:
             setattr(self, f"_{name}", as_expr(parameters[name]))
         self._check_constants()
@@ -180,7 +183,7 @@ class Law(Expr, ABC):
         for name, var in variables.items():
             self._check_kind(name, var.kind)
         shape = (*self.event_shape(variables), *self.core_shape(variables))
-        return Var(self.kind, shape, time=self._time)
+        return Var(self.kind, shape, axes=self._axes)
 
     def core_shape(self, variables: Mapping[str, Var]) -> tuple[int, ...]:
         r"""Get the dimensions of a value that follow the event shape,
@@ -283,13 +286,11 @@ class Law(Expr, ABC):
         parameters.
 
         Args:
-            value: The values, of shape ``(num_examples, *event)``, or
-                ``(num_examples, length, *event)`` if the context has a
-                length.
+            value: The values, of shape ``(num_examples, *event)``: the
+                steps of the axes are examples.
             values: The value of each parameter, by name.
             variables: The description of each parameter.
-            context: The context of the call. Its ``length`` is ``None``
-                if the values have no time axis.
+            context: The context of the call.
 
         Returns:
             The log densities, of shape ``(num_examples, ...)``.
@@ -316,22 +317,13 @@ class Law(Expr, ABC):
 
         ```
         """
+        del context  # only a law over an axis needs it
         event = self.event_shape(variables)
-        leading = value.shape[:1]
-        if context.length is not None:
-            leading = value.shape[:2]
-            aligned = repeat_over_time(values, variables, context)
-            values = {
-                name: item.reshape(math.prod(leading), *item.shape[2:])
-                for name, item in aligned.values.items()
-            }
-            value = value.reshape(math.prod(leading), *value.shape[2:])
         parameters = [
             self.cast(self._align(name, values[name], event)) for name in self.parameter_domains
         ]
         self._check_values(parameters)
-        output = self.log_prob(value, *parameters)
-        return output.reshape(*leading, *output.shape[1:])
+        return self.log_prob(value, *parameters)
 
     def cast(self, value: torch.Tensor) -> torch.Tensor:
         r"""Convert the value of a parameter to the data type that the law

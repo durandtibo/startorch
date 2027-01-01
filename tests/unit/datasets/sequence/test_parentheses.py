@@ -77,30 +77,30 @@ def test_parentheses_repr() -> None:
 
 @pytest.mark.parametrize("size", [(4, 2), (4, 7), (0, 6)])
 def test_parentheses_sample_shape(size: tuple[int, int]) -> None:
-    batch = Parentheses().sample(size[0], length=size[1], rng=1)
+    batch = Parentheses().sample(size[0], sizes={"time": size[1]}, rng=1)
     assert {key: value.shape for key, value in batch.items()} == {"input": size, "target": size}
 
 
 def test_parentheses_sample_balanced() -> None:
-    inputs = Parentheses().sample(100, length=10, rng=1)["input"]
+    inputs = Parentheses().sample(100, sizes={"time": 10}, rng=1)["input"]
     opening = ((inputs >= 1) & (inputs <= 2)).sum(dim=1)
     assert objects_are_equal(opening, torch.full((100,), 5))
 
 
 def test_parentheses_sample_last_target_is_blank() -> None:
-    batch = Parentheses().sample(100, length=10, rng=1)
+    batch = Parentheses().sample(100, sizes={"time": 10}, rng=1)
     assert not batch["target"][:, -1].any()
 
 
 def test_parentheses_sample_variable_lengths() -> None:
-    batch = Parentheses(min_pairs=2).sample(100, length=8, rng=1)
-    assert objects_are_equal(batch["mask"], batch["input"] != 0)
+    batch = Parentheses(min_pairs=2).sample(100, sizes={"time": 8}, rng=1)
+    assert objects_are_equal(batch["time_mask"], batch["input"] != 0)
 
 
 @pytest.mark.parametrize(("min_pairs", "length", "required"), [(None, 1, 2), (3, 5, 6)])
 def test_parentheses_sample_too_short(min_pairs: int | None, length: int, required: int) -> None:
     with pytest.raises(ValueError, match=rf"at least {required}"):
-        Parentheses(min_pairs=min_pairs).sample(2, length=length)
+        Parentheses(min_pairs=min_pairs).sample(2, sizes={"time": length})
 
 
 @pytest.mark.parametrize("name", ["num_types", "min_pairs"])

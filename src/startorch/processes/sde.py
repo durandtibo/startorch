@@ -58,7 +58,7 @@ class SDE(Process):
 
     >>> from startorch.processes import SDE, prev
     >>> process = SDE(drift=-prev("x"), diffusion=0.5, init=1.0, dt=0.1)
-    >>> process.sample(4, length=10, rng=1).shape
+    >>> process.sample(4, sizes={"time": 10}, rng=1).shape
     torch.Size([4, 10])
 
     ```

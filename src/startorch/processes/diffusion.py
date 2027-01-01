@@ -43,7 +43,7 @@ class OrnsteinUhlenbeck(Process):
     ```pycon
 
     >>> from startorch.processes import OrnsteinUhlenbeck
-    >>> OrnsteinUhlenbeck().sample(4, length=10, rng=1).shape
+    >>> OrnsteinUhlenbeck().sample(4, sizes={"time": 10}, rng=1).shape
     torch.Size([4, 10])
 
     ```
@@ -100,7 +100,7 @@ class Wiener(Signal):
     ```pycon
 
     >>> from startorch.processes import Wiener
-    >>> Wiener(std=0.0).sample(1, length=3)
+    >>> Wiener(std=0.0).sample(1, sizes={"time": 3})
     tensor([[0., 0., 0.]])
 
     ```

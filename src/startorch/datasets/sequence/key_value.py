@@ -109,7 +109,7 @@ class KeyValueRecall(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import KeyValueRecall
-    >>> KeyValueRecall(num_pairs=2).sample(2, length=6, rng=1)
+    >>> KeyValueRecall(num_pairs=2).sample(2, sizes={"time": 6}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```

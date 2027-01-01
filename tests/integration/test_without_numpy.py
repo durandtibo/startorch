@@ -17,7 +17,7 @@ from startorch.datasets.tabular import make_uniform_blobs
 from startorch.laws import Categorical
 from startorch.processes import Markov
 
-Markov([[1, 1], [1, 1]]).sample(2, length=3)
+Markov([[1, 1], [1, 1]]).sample(2, sizes={"time": 3})
 Categorical([1.0, 2.0]).sample(3)
 make_uniform_blobs(random_seed=1).sample(2)
 """

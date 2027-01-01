@@ -18,73 +18,83 @@ CYCLE = [[0.0, 1.0], [1.0, 0.0]]
 
 
 def test_markov_cycle() -> None:
-    assert Markov(CYCLE, init=[0.0, 1.0]).sample(2, length=4).tolist() == [[1, 0, 1, 0]] * 2
+    assert (
+        Markov(CYCLE, init=[0.0, 1.0]).sample(2, sizes={"time": 4}).tolist() == [[1, 0, 1, 0]] * 2
+    )
 
 
 def test_markov_infer() -> None:
     variables = {"transition": Var("float", (2, 2))}
-    assert Markov(CYCLE, shape=(3,)).infer(variables) == Var("int", (3,), time=True, categories=2)
+    assert Markov(CYCLE, shape=(3,)).infer(variables) == Var("int", (3,), axes="time", categories=2)
 
 
 def test_markov_stationary_frequency() -> None:
-    values = Markov([[0.9, 0.1], [0.5, 0.5]]).sample(5000, length=50, rng=1)
+    values = Markov([[0.9, 0.1], [0.5, 0.5]]).sample(5000, sizes={"time": 50}, rng=1)
     assert values[:, -1].float().mean().item() == pytest.approx(1 / 6, abs=0.02)
 
 
 def test_markov_expression_transition() -> None:
     expr = Markov(Uniform(0.1, 1.0, shape=(3, 3)), num_states=3, shape=(2,))
-    assert expr.sample(4, length=6, rng=1).shape == (4, 6, 2)
+    assert expr.sample(4, sizes={"time": 6}, rng=1).shape == (4, 6, 2)
 
 
 def test_markov_length_zero() -> None:
-    assert Markov(CYCLE).sample(2, length=0).shape == (2, 0)
+    assert Markov(CYCLE).sample(2, sizes={"time": 0}).shape == (2, 0)
 
 
 def test_markov_without_length() -> None:
-    with pytest.raises(ValueError, match=r"`length` is required"):
+    with pytest.raises(ValueError, match=r"is required"):
         Markov(CYCLE).sample(2)
 
 
 def test_markov_compute_without_length() -> None:
-    context = make_context(2, length=None, rng=1, device="cpu")
-    with pytest.raises(ValueError, match=r"`length` is required"):
+    context = make_context(2, sizes=None, rng=1, device="cpu")
+    with pytest.raises(ValueError, match=r"is required"):
         Markov(CYCLE).compute({}, {}, context=context, stream=context.stream)
 
 
 def test_markov_invalid_drawn_weights() -> None:
     expr = Markov(Uniform(-2.0, -1.0, shape=(2, 2)), num_states=2)
     with pytest.raises(ValueError, match=r"finite and non-negative"):
-        expr.sample(2, length=3, rng=1)
+        expr.sample(2, sizes={"time": 3}, rng=1)
 
 
 def test_markov_expression_with_wrong_shape() -> None:
     with pytest.raises(ValueError, match=r"has to have the event shape"):
-        Markov(Uniform(shape=(2, 3)), num_states=2).sample(2, length=3)
+        Markov(Uniform(shape=(2, 3)), num_states=2).sample(2, sizes={"time": 3})
 
 
 def test_markov_default_shape() -> None:
-    assert Markov([[0.9, 0.1], [0.5, 0.5]]).sample(4, length=6, rng=1).shape == (4, 6)
+    assert Markov([[0.9, 0.1], [0.5, 0.5]]).sample(4, sizes={"time": 6}, rng=1).shape == (4, 6)
 
 
 def test_markov_default_same_seed() -> None:
     expr = Markov([[0.9, 0.1], [0.5, 0.5]])
-    assert torch.equal(expr.sample(4, length=6, rng=1), expr.sample(4, length=6, rng=1))
+    assert torch.equal(
+        expr.sample(4, sizes={"time": 6}, rng=1), expr.sample(4, sizes={"time": 6}, rng=1)
+    )
 
 
 def test_markov_default_different_seeds() -> None:
     expr = Markov([[0.9, 0.1], [0.5, 0.5]])
-    assert not torch.equal(expr.sample(4, length=6, rng=1), expr.sample(4, length=6, rng=2))
+    assert not torch.equal(
+        expr.sample(4, sizes={"time": 6}, rng=1), expr.sample(4, sizes={"time": 6}, rng=2)
+    )
 
 
 def test_markov_default_config_round_trip() -> None:
     expr = Markov([[0.9, 0.1], [0.5, 0.5]])
     resolved = type(expr).resolve(expr.to_config())
-    assert torch.equal(resolved.sample(3, length=5, rng=1), expr.sample(3, length=5, rng=1))
+    assert torch.equal(
+        resolved.sample(3, sizes={"time": 5}, rng=1), expr.sample(3, sizes={"time": 5}, rng=1)
+    )
 
 
 def test_markov_shorter_is_a_prefix() -> None:
     expr = Markov([[0.9, 0.1], [0.5, 0.5]])
-    assert torch.equal(expr.sample(4, length=4, rng=1), expr.sample(4, length=9, rng=1)[:, :4])
+    assert torch.equal(
+        expr.sample(4, sizes={"time": 4}, rng=1), expr.sample(4, sizes={"time": 9}, rng=1)[:, :4]
+    )
 
 
 def test_markov_missing_num_states() -> None:

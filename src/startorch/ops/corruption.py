@@ -168,8 +168,8 @@ class BlockMask(Op):
 
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return "time"
 
     @override
     def check_num_inputs(self, num_inputs: int) -> None:

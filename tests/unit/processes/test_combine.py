@@ -15,52 +15,58 @@ from startorch.processes import Arange, Periodic, SegmentIndex, Segments
 
 
 def test_periodic_values() -> None:
-    assert Periodic(Arange(), 3).sample(1, length=7).tolist() == [[0, 1, 2, 0, 1, 2, 0]]
+    assert Periodic(Arange(), 3).sample(1, sizes={"time": 7}).tolist() == [[0, 1, 2, 0, 1, 2, 0]]
 
 
 def test_periodic_longer_than_length() -> None:
-    assert Periodic(Arange(), 5).sample(1, length=3).tolist() == [[0, 1, 2]]
+    assert Periodic(Arange(), 5).sample(1, sizes={"time": 3}).tolist() == [[0, 1, 2]]
 
 
 def test_periodic_variable() -> None:
     model = Model({"x": Arange(), "y": Periodic("x", 2)})
-    assert model.sample(1, length=5)["y"].tolist() == [[0, 1, 0, 1, 0]]
+    assert model.sample(1, sizes={"time": 5})["y"].tolist() == [[0, 1, 0, 1, 0]]
 
 
 def test_periodic_value_without_time_axis() -> None:
-    with pytest.raises(ValueError, match=r"needs a time axis"):
-        Periodic(Normal(), 2).sample(2, length=3)
+    with pytest.raises(ValueError, match=r"needs a 'time' axis"):
+        Periodic(Normal(), 2).sample(2, sizes={"time": 3})
 
 
 def test_periodic_without_length() -> None:
-    with pytest.raises(ValueError, match=r"`length` is required"):
+    with pytest.raises(ValueError, match=r"is required"):
         Periodic(Arange(), 2).sample(2)
 
 
 def test_periodic_compute_without_length() -> None:
-    context = make_context(2, length=None, rng=1, device="cpu")
-    with pytest.raises(ValueError, match=r"`length` is required"):
+    context = make_context(2, sizes=None, rng=1, device="cpu")
+    with pytest.raises(ValueError, match=r"is required"):
         Periodic(Arange(), 2).compute({}, {}, context=context, stream=context.stream)
 
 
 def test_periodic_noise_shape() -> None:
-    assert Periodic(Normal(time=True), 2).sample(4, length=6, rng=1).shape == (4, 6)
+    assert Periodic(Normal(axes="time"), 2).sample(4, sizes={"time": 6}, rng=1).shape == (4, 6)
 
 
 def test_periodic_noise_same_seed() -> None:
-    expr = Periodic(Normal(time=True), 2)
-    assert torch.equal(expr.sample(4, length=6, rng=1), expr.sample(4, length=6, rng=1))
+    expr = Periodic(Normal(axes="time"), 2)
+    assert torch.equal(
+        expr.sample(4, sizes={"time": 6}, rng=1), expr.sample(4, sizes={"time": 6}, rng=1)
+    )
 
 
 def test_periodic_noise_different_seeds() -> None:
-    expr = Periodic(Normal(time=True), 2)
-    assert not torch.equal(expr.sample(4, length=6, rng=1), expr.sample(4, length=6, rng=2))
+    expr = Periodic(Normal(axes="time"), 2)
+    assert not torch.equal(
+        expr.sample(4, sizes={"time": 6}, rng=1), expr.sample(4, sizes={"time": 6}, rng=2)
+    )
 
 
 def test_periodic_noise_config_round_trip() -> None:
-    expr = Periodic(Normal(time=True), 2)
+    expr = Periodic(Normal(axes="time"), 2)
     resolved = type(expr).resolve(expr.to_config())
-    assert torch.equal(resolved.sample(3, length=5, rng=1), expr.sample(3, length=5, rng=1))
+    assert torch.equal(
+        resolved.sample(3, sizes={"time": 5}, rng=1), expr.sample(3, sizes={"time": 5}, rng=1)
+    )
 
 
 def test_periodic_incorrect_period() -> None:
@@ -74,19 +80,19 @@ def test_periodic_incorrect_period() -> None:
 
 
 def test_segment_index_values() -> None:
-    assert SegmentIndex([2, 4]).sample(1, length=6).tolist() == [[0, 0, 1, 1, 2, 2]]
+    assert SegmentIndex([2, 4]).sample(1, sizes={"time": 6}).tolist() == [[0, 0, 1, 1, 2, 2]]
 
 
 def test_segment_index_empty_segment() -> None:
-    assert SegmentIndex([0, 0]).sample(1, length=2).tolist() == [[2, 2]]
+    assert SegmentIndex([0, 0]).sample(1, sizes={"time": 2}).tolist() == [[2, 2]]
 
 
 def test_segment_index_without_changepoints() -> None:
-    assert SegmentIndex([]).sample(1, length=2).tolist() == [[0, 0]]
+    assert SegmentIndex([]).sample(1, sizes={"time": 2}).tolist() == [[0, 0]]
 
 
 def test_segment_index_infer() -> None:
-    assert SegmentIndex([1]).infer({"0": Var("int", ())}) == Var("int", time=True, categories=2)
+    assert SegmentIndex([1]).infer({"0": Var("int", ())}) == Var("int", axes="time", categories=2)
 
 
 def test_segment_index_repr_args() -> None:
@@ -96,48 +102,54 @@ def test_segment_index_repr_args() -> None:
 @pytest.mark.parametrize("changepoints", [[4, 2], [7], [-1]])
 def test_segment_index_invalid_values(changepoints: list[int]) -> None:
     with pytest.raises(ValueError, match=r"have to increase"):
-        SegmentIndex(changepoints).sample(1, length=6)
+        SegmentIndex(changepoints).sample(1, sizes={"time": 6})
 
 
 def test_segment_index_float_changepoint() -> None:
     with pytest.raises(TypeError, match=r"has to be an integer"):
-        SegmentIndex([1.5]).sample(1, length=6)
+        SegmentIndex([1.5]).sample(1, sizes={"time": 6})
 
 
 def test_segment_index_vector_changepoint() -> None:
     with pytest.raises(ValueError, match=r"one integer for each example"):
-        SegmentIndex([Integer(1, 3, shape=(2,))]).sample(1, length=6)
+        SegmentIndex([Integer(1, 3, shape=(2,))]).sample(1, sizes={"time": 6})
 
 
 def test_segment_index_without_length() -> None:
-    with pytest.raises(ValueError, match=r"`length` is required"):
+    with pytest.raises(ValueError, match=r"is required"):
         SegmentIndex([1]).sample(2)
 
 
 def test_segment_index_compute_without_length() -> None:
-    context = make_context(2, length=None, rng=1, device="cpu")
-    with pytest.raises(ValueError, match=r"`length` is required"):
+    context = make_context(2, sizes=None, rng=1, device="cpu")
+    with pytest.raises(ValueError, match=r"is required"):
         SegmentIndex([1]).compute({}, {}, context=context, stream=context.stream)
 
 
 def test_segment_index_drawn_shape() -> None:
-    assert SegmentIndex([Integer(1, 6)]).sample(4, length=6, rng=1).shape == (4, 6)
+    assert SegmentIndex([Integer(1, 6)]).sample(4, sizes={"time": 6}, rng=1).shape == (4, 6)
 
 
 def test_segment_index_drawn_same_seed() -> None:
     expr = SegmentIndex([Integer(1, 6)])
-    assert torch.equal(expr.sample(4, length=6, rng=1), expr.sample(4, length=6, rng=1))
+    assert torch.equal(
+        expr.sample(4, sizes={"time": 6}, rng=1), expr.sample(4, sizes={"time": 6}, rng=1)
+    )
 
 
 def test_segment_index_drawn_different_seeds() -> None:
     expr = SegmentIndex([Integer(1, 6)])
-    assert not torch.equal(expr.sample(4, length=6, rng=1), expr.sample(4, length=6, rng=2))
+    assert not torch.equal(
+        expr.sample(4, sizes={"time": 6}, rng=1), expr.sample(4, sizes={"time": 6}, rng=2)
+    )
 
 
 def test_segment_index_drawn_config_round_trip() -> None:
     expr = SegmentIndex([Integer(1, 6)])
     resolved = type(expr).resolve(expr.to_config())
-    assert torch.equal(resolved.sample(3, length=5, rng=1), expr.sample(3, length=5, rng=1))
+    assert torch.equal(
+        resolved.sample(3, sizes={"time": 5}, rng=1), expr.sample(3, sizes={"time": 5}, rng=1)
+    )
 
 
 def test_segment_index_incorrect_type() -> None:
@@ -151,7 +163,7 @@ def test_segment_index_incorrect_type() -> None:
 
 
 def test_segments_values() -> None:
-    assert Segments([0.0, 1.0], [2]).sample(1, length=4).tolist() == [[0.0, 0.0, 1.0, 1.0]]
+    assert Segments([0.0, 1.0], [2]).sample(1, sizes={"time": 4}).tolist() == [[0.0, 0.0, 1.0, 1.0]]
 
 
 def test_segments_repr_args() -> None:
@@ -162,26 +174,34 @@ def test_segments_repr_args() -> None:
 
 
 def test_segments_drawn_shape() -> None:
-    assert Segments([Normal(time=True), 0.0], [Integer(1, 6)]).sample(4, length=6, rng=1).shape == (
+    assert Segments([Normal(axes="time"), 0.0], [Integer(1, 6)]).sample(
+        4, sizes={"time": 6}, rng=1
+    ).shape == (
         4,
         6,
     )
 
 
 def test_segments_drawn_same_seed() -> None:
-    expr = Segments([Normal(time=True), 0.0], [Integer(1, 6)])
-    assert torch.equal(expr.sample(4, length=6, rng=1), expr.sample(4, length=6, rng=1))
+    expr = Segments([Normal(axes="time"), 0.0], [Integer(1, 6)])
+    assert torch.equal(
+        expr.sample(4, sizes={"time": 6}, rng=1), expr.sample(4, sizes={"time": 6}, rng=1)
+    )
 
 
 def test_segments_drawn_different_seeds() -> None:
-    expr = Segments([Normal(time=True), 0.0], [Integer(1, 6)])
-    assert not torch.equal(expr.sample(4, length=6, rng=1), expr.sample(4, length=6, rng=2))
+    expr = Segments([Normal(axes="time"), 0.0], [Integer(1, 6)])
+    assert not torch.equal(
+        expr.sample(4, sizes={"time": 6}, rng=1), expr.sample(4, sizes={"time": 6}, rng=2)
+    )
 
 
 def test_segments_drawn_config_round_trip() -> None:
-    expr = Segments([Normal(time=True), 0.0], [Integer(1, 6)])
+    expr = Segments([Normal(axes="time"), 0.0], [Integer(1, 6)])
     resolved = type(expr).resolve(expr.to_config())
-    assert torch.equal(resolved.sample(3, length=5, rng=1), expr.sample(3, length=5, rng=1))
+    assert torch.equal(
+        resolved.sample(3, sizes={"time": 5}, rng=1), expr.sample(3, sizes={"time": 5}, rng=1)
+    )
 
 
 def test_segments_incorrect_number_of_changepoints() -> None:
@@ -205,4 +225,4 @@ def test_periodic_input_length() -> None:
 
 @pytest.mark.parametrize("expr", [Periodic(Arange(), 2), SegmentIndex([1])])
 def test_combine_over_time(expr: Expr) -> None:
-    assert expr.over_time
+    assert expr.axis == "time"

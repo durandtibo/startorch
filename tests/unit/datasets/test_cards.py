@@ -50,8 +50,8 @@ def test_dataset_card_incorrect_type() -> None:
     [
         (Var("float"), "| `x` | float | () | - |"),
         (Var("float", (3,)), "| `x` | float | (3,) | - |"),
-        (Var("int", (), time=True, categories=4), "| `x` | int | (length,) | 4 |"),
-        (Var("bool", (2, 3), time=True), "| `x` | bool | (length, 2, 3) | - |"),
+        (Var("int", (), axes="time", categories=4), "| `x` | int | (time,) | 4 |"),
+        (Var("bool", (2, 3), axes="time"), "| `x` | bool | (time, 2, 3) | - |"),
     ],
 )
 def test_format_row(var: Var, row: str) -> None:

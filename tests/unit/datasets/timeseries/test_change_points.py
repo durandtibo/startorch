@@ -44,17 +44,17 @@ def test_change_points_repr() -> None:
 
 @pytest.mark.parametrize("size", [(4, 1), (4, 7), (0, 6), (3, 0)])
 def test_change_points_sample_shape(size: tuple[int, int]) -> None:
-    batch = ChangePoints().sample(size[0], length=size[1], rng=1)
+    batch = ChangePoints().sample(size[0], sizes={"time": size[1]}, rng=1)
     assert {key: value.shape for key, value in batch.items()} == {"value": size, "target": size}
 
 
 def test_change_points_sample_every_step() -> None:
-    batch = ChangePoints(rate=1.0).sample(2, length=4, rng=1)
+    batch = ChangePoints(rate=1.0).sample(2, sizes={"time": 4}, rng=1)
     assert objects_are_equal(batch["target"], torch.tensor([[0, 1, 1, 1]] * 2))
 
 
 def test_change_points_sample_level_changes_at_change_points() -> None:
-    batch = ChangePoints(rate=0.3, noise_std=0.0).sample(10, length=20, rng=1)
+    batch = ChangePoints(rate=0.3, noise_std=0.0).sample(10, sizes={"time": 20}, rng=1)
     assert objects_are_equal((batch["value"].diff(dim=1) != 0).long(), batch["target"][:, 1:])
 
 

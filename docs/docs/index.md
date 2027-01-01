@@ -82,7 +82,7 @@ distribution.
 ```python
 from startorch.laws import Normal
 
-batch = Normal(mean=0.0, std=1.0, time=True).sample(4, length=128)  # (num_examples, length)
+batch = Normal(mean=0.0, std=1.0, axes="time").sample(4, sizes={"time": 128})  # (num_examples, time)
 ```
 
 <p align="center">
@@ -107,7 +107,7 @@ def sine_wave():
 
 
 expr = sine_wave() + sine_wave() + sine_wave()
-batch = expr.sample(4, length=128)
+batch = expr.sample(4, sizes={"time": 128})
 ```
 
 <p align="center">

@@ -11,19 +11,21 @@ __all__ = [
     "Ref",
     "as_expr",
     "check_in_categories",
-    "check_length",
-    "repeat_over_time",
+    "check_sizes",
+    "repeat_over_axis",
 ]
 
 import numbers
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 
 import torch
 from coola.validation import validate_ge, validate_int, validate_isinstance
 from typing_extensions import override
 
+from startorch.core.axes import normalize_axes
 from startorch.core.component import Component
 from startorch.core.keys import Keys
 from startorch.core.stream import Stream, resolve_device
@@ -31,7 +33,7 @@ from startorch.core.var import Var, kind_of
 from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Sequence
 
 
 # the class of the operation of each operator of the expressions, filled by
@@ -47,16 +49,19 @@ class Context:
         num_examples: The number of examples.
         device: The device of the values.
         stream: The random stream of the call.
-        length: The number of time steps, or ``None`` if no value has a
-            time axis.
-        mask: The padding mask of shape ``(num_examples, length)``, or
-            ``None`` if all the sequences have the same length.
+        length: For an expression that works on an axis, the number of
+            steps of this axis, otherwise ``None``.
+        mask: The padding mask of this axis, of shape
+            ``(num_examples, length)``, or ``None`` if all the sequences
+            have the same length.
         loop: In a loop over time, the noise of each stream, which the
             steps share so each step draws new values, or ``None``
             outside a loop.
         indices: The index of each example of the call, which may have
             several steps in ``num_examples``. ``None`` means
             ``0`` to ``num_examples - 1``.
+        sizes: The number of steps of each axis, by name.
+        masks: The padding mask of each axis of variable size, by name.
 
     Example usage:
 
@@ -78,6 +83,8 @@ class Context:
     mask: torch.Tensor | None = None
     loop: dict[Stream, Keys] | None = None
     indices: torch.Tensor | None = None
+    sizes: Mapping[str, int] = field(default_factory=dict)
+    masks: Mapping[str, torch.Tensor] = field(default_factory=dict)
 
     def keys(self, stream: Stream) -> Keys:
         r"""Get the noise of a stream.
@@ -118,14 +125,19 @@ class Expr(Component, ABC):
     example.
 
     The values of an expression have the shape
-    ``(num_examples, *event)``, or ``(num_examples, length, *event)``
-    if it has a time axis, where ``event`` is the event shape that
-    ``infer`` gives. An expression has a time axis if it declares one or
-    if one of its inputs has one. An input without time axis is then
-    repeated over time. An expression reads other expressions, its
+    ``(num_examples, *axes, *event)``, where ``event`` is the event
+    shape that ``infer`` gives and ``axes`` are named axes, such as
+    ``time``. An expression has the axes that ``infer`` gives and the
+    ones of its inputs: values align by axis name, and a value without
+    an axis is repeated. An expression reads other expressions, its
     ``inputs``, so expressions form a graph, which is compiled into a
     ``Plan``. A child class implements ``infer`` and ``compute``, and
     ``inputs`` if it reads other expressions.
+
+    An expression that combines the steps of an axis, such as a
+    cumulative sum, gives the name of the axis with ``axis``. It then
+    sees this axis as the second dimension of its values. Any other axis
+    is handled by the executor, so no expression has to.
 
     Each expression of a graph has its own random stream, named by the
     names of the arguments from the root. An expression object that is
@@ -215,15 +227,15 @@ class Expr(Component, ABC):
         raise TypeError(msg)
 
     @property
-    def over_time(self) -> bool:
-        r"""``True`` if ``compute`` handles the time axis itself, because
-        the expression combines the time steps."""
-        return False
+    def axis(self) -> str | None:
+        r"""The axis whose steps the expression combines, or ``None``
+        if each value only depends on the values of the same steps."""
+        return None
 
     @property
     def input_length(self) -> int | None:
-        r"""The number of time steps of the inputs if it is not the one
-        of the values, otherwise ``None``."""
+        r"""The number of steps of ``axis`` of the inputs if it is not
+        the one of the values, otherwise ``None``."""
         return None
 
     @property
@@ -270,22 +282,22 @@ class Expr(Component, ABC):
     ) -> torch.Tensor:
         r"""Compute the values from the values of the inputs.
 
-        The executor computes the steps of an expression with a time axis
-        as examples, so only an expression with ``over_time`` sees the
-        time axis.
+        The executor computes the steps of the axes as examples, so an
+        expression only sees its own ``axis``, and the descriptions of
+        the values only have this one.
 
         Args:
             values: The value of each input, by argument name. They must
                 not be modified.
             variables: The description of each input.
             context: The number of examples, the device, and the number
-                of time steps if ``over_time`` is ``True``.
+                of steps of ``axis``.
             stream: The random stream of the expression.
 
         Returns:
             A new tensor of shape ``(context.num_examples, *event)``, or
-                ``(context.num_examples, context.length, *event)``, on
-                ``context.device``.
+                ``(context.num_examples, context.length, *event)`` if the
+                values have ``axis``, on ``context.device``.
         """
 
     def sample(
@@ -293,7 +305,7 @@ class Expr(Component, ABC):
         num_examples: int | None = None,
         *,
         index: Sequence[int] | torch.Tensor | None = None,
-        length: int | None = None,
+        sizes: Mapping[str, int] | None = None,
         rng: torch.Generator | Stream | int | None = None,
         device: torch.device | str | None = None,
     ) -> torch.Tensor:
@@ -306,22 +318,21 @@ class Expr(Component, ABC):
                 ``num_examples``, such as ``range(64, 128)``. The values
                 of an example only depend on its index, the expression
                 and ``rng``.
-            length: The number of time steps, at least 0. It is required
-                if, and only if, the values have a time axis.
+            sizes: The number of steps of each axis of the values, at
+                least 0, such as ``{"time": 100}``.
             rng: The source of randomness, see ``Stream.from_rng``.
             device: The device of the values. ``None`` means the device
                 of ``rng`` if it is a ``torch.Generator``, otherwise the
                 default device of ``torch``.
 
         Returns:
-            A new tensor of shape ``(num_examples, *event)``, or
-                ``(num_examples, length, *event)``.
+            A new tensor of shape ``(num_examples, *axes, *event)``.
 
         Raises:
-            TypeError: if ``num_examples`` or ``length`` is not an
-                integer or ``rng`` is not a source of randomness.
-            ValueError: if ``num_examples`` or ``length`` is negative,
-                ``length`` does not match the time axis, or the
+            TypeError: if ``num_examples`` or a size is not an integer
+                or ``rng`` is not a source of randomness.
+            ValueError: if ``num_examples`` or a size is negative,
+                ``sizes`` are not the ones of the axes, or the
                 expression refers to a variable of a model.
 
         Example usage:
@@ -337,12 +348,12 @@ class Expr(Component, ABC):
         # the plan imports this module
         from startorch.core.plan import Plan, assign_paths  # noqa: PLC0415
 
-        context = make_context(num_examples, length=length, rng=rng, device=device, index=index)
+        context = make_context(num_examples, sizes=sizes, rng=rng, device=device, index=index)
         paths: dict = {}
         assign_paths(self, paths)
         plan = Plan()
         node = plan.add(self, inputs={}, paths=paths)
-        check_length(length, plan.nodes[node].var.time)
+        check_sizes(context.sizes, plan.nodes[node].var.axes)
         return plan.bind(context, context.stream)({})[node]
 
     @classmethod
@@ -453,15 +464,15 @@ class Constant(Expr):
     Args:
         value: A number, a ``bool`` or a tensor. The shape of a tensor
             is the event shape. A tensor is copied.
-        time: If ``True``, the expression has a time axis, and the value
-            is the one of all the steps.
+        axes: The axes of the expression. The value is the one of all
+            their steps.
         categories: The number of categories of integer values, or
             ``None``. The values have to be in ``[0, categories)``.
 
     Raises:
         TypeError: if ``value`` is not a number or a tensor,
-            ``time`` is not a boolean or ``categories`` is not an
-            integer.
+            ``axes`` is not a name or a sequence of names, or
+            ``categories`` is not an integer.
         ValueError: if ``categories`` is lower than 1, is given for
             values that are not integers or a value is not in
             ``[0, categories)``.
@@ -486,12 +497,11 @@ class Constant(Expr):
         self,
         value: bool | float | numbers.Real | torch.Tensor,
         *,
-        time: bool = False,
+        axes: str | Sequence[str] = (),
         categories: int | None = None,
     ) -> None:
         super().__init__()
-        validate_isinstance(time, bool, name="time")
-        self._time = time
+        self._axes = normalize_axes(axes)
         validate_isinstance(value, (numbers.Real, torch.Tensor), name="value")
         if isinstance(value, torch.Tensor):
             self._value = value.detach().clone()
@@ -513,13 +523,13 @@ class Constant(Expr):
 
     @override
     def _get_repr_args(self) -> dict[str, Any]:
-        return {"value": self._value, "time": self._time, "categories": self._categories}
+        return {"value": self._value, "axes": self._axes, "categories": self._categories}
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         value = self.tensor
         return Var(
-            kind_of(value.dtype), tuple(value.shape), time=self._time, categories=self._categories
+            kind_of(value.dtype), tuple(value.shape), axes=self._axes, categories=self._categories
         )
 
     @override
@@ -581,7 +591,7 @@ def as_expr(value: object) -> Expr:
 
     >>> from startorch.core.expr import as_expr
     >>> as_expr(2.0)
-    Constant(value=2.0, time=False, categories=None)
+    Constant(value=2.0, axes=(), categories=None)
 
     ```
     """
@@ -596,8 +606,8 @@ def unwrap(value: Any) -> Any:
         value: The value.
 
     Returns:
-        The name of a ``Ref``, the value of a ``Constant`` without time
-            axis and without categories, which the value alone gives
+        The name of a ``Ref``, the value of a ``Constant`` without axes
+            and without categories, which the value alone gives
             back, the unwrapped items of a dictionary, a list or a tuple,
             otherwise the value itself.
 
@@ -615,7 +625,7 @@ def unwrap(value: Any) -> Any:
     # a child class of ``Ref`` reads another value, so it keeps its class
     if type(value) is Ref:
         return value.name
-    if isinstance(value, Constant) and not value._time and value._categories is None:
+    if isinstance(value, Constant) and not value._axes and value._categories is None:
         return value._value
     if isinstance(value, dict):
         return {key: unwrap(item) for key, item in value.items()}
@@ -628,7 +638,7 @@ def make_context(
     num_examples: int | None = None,
     *,
     index: Sequence[int] | torch.Tensor | None = None,
-    length: int | None = None,
+    sizes: Mapping[str, int] | None = None,
     rng: torch.Generator | Stream | int | None,
     device: torch.device | str | None,
 ) -> Context:
@@ -639,7 +649,7 @@ def make_context(
             is given.
         index: The index of each example, or ``None`` for ``0`` to
             ``num_examples - 1``.
-        length: The number of time steps, or ``None``.
+        sizes: The number of steps of each axis, or ``None``.
         rng: The source of randomness.
         device: The requested device, or ``None``.
 
@@ -647,9 +657,10 @@ def make_context(
         The context of the call.
 
     Raises:
-        TypeError: if ``num_examples`` or ``length`` is not an integer,
-            or ``index`` is not a sequence of integers.
-        ValueError: if ``num_examples`` or ``length`` is negative, both
+        TypeError: if ``num_examples`` or a size is not an integer,
+            ``sizes`` is not a mapping or ``index`` is not a sequence of
+            integers.
+        ValueError: if ``num_examples`` or a size is negative, both
             or none of ``num_examples`` and ``index`` are given, or an
             index is negative.
 
@@ -663,10 +674,11 @@ def make_context(
 
     ```
     """
-    if length is not None:
-        validate_int(length, name="length")
-        validate_ge(length, 0, name="length")
-        length = int(length)
+    if sizes is not None:
+        validate_isinstance(sizes, Mapping, name="sizes")
+    for name, size in (sizes or {}).items():
+        validate_int(size, name=f"sizes[{name!r}]")
+        validate_ge(size, 0, name=f"sizes[{name!r}]")
     device = resolve_device(rng, device)
     if num_examples is not None and index is None:
         validate_int(num_examples, name="num_examples")
@@ -679,7 +691,13 @@ def make_context(
     else:
         msg = "Exactly one of `num_examples` and `index` has to be given"
         raise ValueError(msg)
-    return Context(len(indices), device, Stream.from_rng(rng), length=length, indices=indices)
+    return Context(
+        len(indices),
+        device,
+        Stream.from_rng(rng),
+        indices=indices,
+        sizes={name: int(size) for name, size in (sizes or {}).items()},
+    )
 
 
 def _make_indices(index: Sequence[int] | torch.Tensor, device: torch.device) -> torch.Tensor:
@@ -728,41 +746,43 @@ def _operate(name: str, *inputs: object, **kwargs: Any) -> Expr:
     return OPERATORS[name](**kwargs)(*inputs)
 
 
-def check_length(length: int | None, time: bool) -> None:
-    r"""Check that a length is given if, and only if, there is a time
-    axis.
+def check_sizes(sizes: Mapping[str, object], axes: Sequence[str]) -> None:
+    r"""Check that a size is given for each axis, and only for the axes.
 
     Args:
-        length: The number of time steps, or ``None``.
-        time: ``True`` if a value has a time axis.
+        sizes: The size of each axis, by name.
+        axes: The names of the axes of the values.
 
     Raises:
-        ValueError: if the length is missing or useless.
+        ValueError: if a size is missing or useless.
 
     Example usage:
 
     ```pycon
 
-    >>> from startorch.core.expr import check_length
-    >>> check_length(5, time=True)
+    >>> from startorch.core.expr import check_sizes
+    >>> check_sizes({"time": 5}, ("time",))
 
     ```
     """
-    if time and length is None:
-        msg = "`length` is required: a value has a time axis"
+    missing = [axis for axis in dict.fromkeys(axes) if axis not in sizes]
+    if missing:
+        msg = f"The size of the axes {missing} is required, see `sizes`"
         raise ValueError(msg)
-    if not time and length is not None:
-        msg = f"`length` cannot be given: no value has a time axis (received {length})"
+    useless = [axis for axis in sizes if axis not in axes]
+    if useless:
+        msg = f"`sizes` cannot be given for {useless}: no value has such an axis"
         raise ValueError(msg)
 
 
 class Aligned(NamedTuple):
-    r"""Describe the values of inputs aligned on the time axis.
+    r"""Describe the values of inputs aligned on the axis of an
+    expression.
 
     Args:
         values: The value of each input, of shape
             ``(num_examples, length, *event)``.
-        length: The number of time steps.
+        length: The number of steps.
 
     Example usage:
 
@@ -779,18 +799,19 @@ class Aligned(NamedTuple):
     length: int
 
 
-def repeat_over_time(
+def repeat_over_axis(
     values: Mapping[str, torch.Tensor], variables: Mapping[str, Var], context: Context
 ) -> Aligned:
-    r"""Repeat over time the values that have no time axis.
+    r"""Repeat the values that do not have the axis of an expression.
 
     Args:
         values: The value of each input.
-        variables: The description of each input.
+        variables: The description of each input, which only has the axis
+            of the expression.
         context: The context of the call.
 
     Returns:
-        The aligned values and the length.
+        The aligned values and the number of steps.
 
     Raises:
         ValueError: if the context has no length.
@@ -801,21 +822,21 @@ def repeat_over_time(
 
     >>> import torch
     >>> from startorch.core import Stream, Var
-    >>> from startorch.core.expr import Context, repeat_over_time
+    >>> from startorch.core.expr import Context, repeat_over_axis
     >>> context = Context(1, torch.device("cpu"), Stream(1), length=2)
-    >>> repeat_over_time({"a": torch.tensor([3])}, {"a": Var("int")}, context).values
+    >>> repeat_over_axis({"a": torch.tensor([3])}, {"a": Var("int")}, context).values
     {'a': tensor([[3, 3]])}
 
     ```
     """
     length = context.length
     if length is None:
-        msg = "`length` is required: a value has a time axis"
+        msg = "The number of steps is required: a value has an axis"
         raise ValueError(msg)
     aligned = {
         name: (
             value
-            if variables[name].time
+            if variables[name].axes
             else value.unsqueeze(1).expand(value.shape[0], length, *value.shape[1:])
         )
         for name, value in values.items()
@@ -845,8 +866,8 @@ def check_value(value: torch.Tensor, var: Var, context: Context, expr: Expr) -> 
             f"(received {value.dtype})"
         )
         raise TypeError(msg)
-    time = (context.length,) if var.time else ()
-    shape = (context.num_examples, *time, *var.shape)
+    steps = tuple(context.sizes[axis] for axis in var.axes)
+    shape = (context.num_examples, *steps, *var.shape)
     if value.shape != shape:
         msg = (
             f"{type(expr).__qualname__} has to give values of shape {shape} "

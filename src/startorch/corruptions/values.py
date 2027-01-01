@@ -88,8 +88,8 @@ def block_missing(value: object, num_blocks: int, length: int) -> tuple[Expr, Ex
 
     >>> from startorch.corruptions import block_missing
     >>> from startorch.laws import Normal
-    >>> values, missing = block_missing(Normal(time=True), num_blocks=1, length=3)
-    >>> missing.sample(2, length=3)
+    >>> values, missing = block_missing(Normal(axes="time"), num_blocks=1, length=3)
+    >>> missing.sample(2, sizes={"time": 3})
     tensor([[True, True, True],
             [True, True, True]])
 
@@ -210,7 +210,7 @@ def irregular_sampling(value: object, prob: float = 0.5) -> tuple[Expr, Expr, Ex
     >>> from startorch.processes import Arange
     >>> values, steps, observed = irregular_sampling("t", prob=1.0)
     >>> model = Model({"t": Arange(), "values": values, "steps": steps})
-    >>> model.sample(1, length=3)["steps"]
+    >>> model.sample(1, sizes={"time": 3})["steps"]
     tensor([[0, 1, 2]])
 
     ```

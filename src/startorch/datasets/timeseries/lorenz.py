@@ -98,7 +98,7 @@ class Lorenz(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.timeseries import Lorenz
-    >>> Lorenz().sample(2, length=5, rng=1)
+    >>> Lorenz().sample(2, sizes={"time": 5}, rng=1)
     {'value': tensor([[[...]]])}
 
     ```

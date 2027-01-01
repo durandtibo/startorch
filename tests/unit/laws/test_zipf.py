@@ -13,7 +13,7 @@ from startorch.laws import Zipf
 
 
 def test_zipf_repr() -> None:
-    assert repr(Zipf()) == "Zipf(exponent=2.0, shape=None, time=False)"
+    assert repr(Zipf()) == "Zipf(exponent=2.0, shape=None, axes=())"
 
 
 @pytest.mark.parametrize(

@@ -12,7 +12,7 @@ from startorch.datasets.timeseries import MackeyGlass
 
 
 def test_mackey_glass_follows_the_equation() -> None:
-    values = MackeyGlass(tau=3.0, warmup=0).sample(2, length=10, rng=1)["value"].double()
+    values = MackeyGlass(tau=3.0, warmup=0).sample(2, sizes={"time": 10}, rng=1)["value"].double()
     delayed = values[:, :-3]
     current = values[:, 2:-1]
     expected = current + 0.2 * delayed / (1.0 + delayed**10) - 0.1 * current
@@ -21,24 +21,24 @@ def test_mackey_glass_follows_the_equation() -> None:
 
 def test_mackey_glass_delay_in_steps() -> None:
     assert objects_are_equal(
-        MackeyGlass(tau=2.0, dt=0.5).sample(1, length=5, rng=1),
-        MackeyGlass(tau=2.1, dt=0.5).sample(1, length=5, rng=1),
+        MackeyGlass(tau=2.0, dt=0.5).sample(1, sizes={"time": 5}, rng=1),
+        MackeyGlass(tau=2.1, dt=0.5).sample(1, sizes={"time": 5}, rng=1),
     )
 
 
 def test_mackey_glass_bounded() -> None:
-    values = MackeyGlass().sample(4, length=500, rng=1)["value"]
+    values = MackeyGlass().sample(4, sizes={"time": 500}, rng=1)["value"]
     assert bool(((values > 0.0) & (values < 2.0)).all())
 
 
 def test_mackey_glass_series_differ() -> None:
-    values = MackeyGlass().sample(2, length=10, rng=1)["value"]
+    values = MackeyGlass().sample(2, sizes={"time": 10}, rng=1)["value"]
     assert not torch.equal(values[0], values[1])
 
 
 def test_mackey_glass_noise() -> None:
-    clean = MackeyGlass(warmup=10).sample(2000, length=2, rng=1)["value"]
-    noisy = MackeyGlass(warmup=10, noise_std=0.5).sample(2000, length=2, rng=1)["value"]
+    clean = MackeyGlass(warmup=10).sample(2000, sizes={"time": 2}, rng=1)["value"]
+    noisy = MackeyGlass(warmup=10, noise_std=0.5).sample(2000, sizes={"time": 2}, rng=1)["value"]
     assert (noisy - clean).std().item() == pytest.approx(0.5, abs=0.02)
 
 

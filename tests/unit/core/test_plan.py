@@ -6,15 +6,26 @@ from coola.equality import objects_are_equal
 
 from startorch.core import Constant, Ref, Stream, Var
 from startorch.core.expr import Context
-from startorch.core.plan import Node, Plan, _child, assign_paths, compute_node
+from startorch.core.plan import (
+    Node,
+    Plan,
+    _child,
+    _compute_over_axes,
+    _find_sizes,
+    _keep_axis,
+    assign_paths,
+    compute_node,
+    flatten_inputs,
+    node_context,
+)
 from startorch.laws import Normal, Uniform
 from startorch.processes import Arange, Periodic
 
 CPU = torch.device("cpu")
 
 
-def context(num_examples: int = 2, length: int | None = None) -> Context:
-    return Context(num_examples, CPU, Stream(1), length=length)
+def context(num_examples: int = 2, sizes: dict[str, int] | None = None) -> Context:
+    return Context(num_examples, CPU, Stream(1), sizes=sizes or {})
 
 
 ##################################
@@ -96,7 +107,7 @@ def test_plan_add_scopes_are_independent() -> None:
 def test_plan_add_input_length() -> None:
     plan = Plan()
     compile_expr(Periodic(Arange(), 3), plan)
-    assert [node.length for node in plan.nodes] == [3, None]
+    assert [node.sizes for node in plan.nodes] == [{"time": 3}, None]
 
 
 def test_plan_bind() -> None:
@@ -122,14 +133,14 @@ def test_plan_bind_wrong_shape() -> None:
 
 
 def test_compute_node_repeats_over_time() -> None:
-    node = Node(Constant(2.0), {}, Var("float", time=True))
-    value = compute_node(node, {}, {}, context=context(length=3), stream=Stream(1))
+    node = Node(Constant(2.0), {}, Var("float", axes="time"))
+    value = compute_node(node, {}, {}, context=context(sizes={"time": 3}), stream=Stream(1))
     assert objects_are_equal(value, torch.full((2, 3), 2.0))
 
 
 def test_compute_node_without_length() -> None:
-    node = Node(Constant(2.0), {}, Var("float", time=True))
-    with pytest.raises(ValueError, match=r"`length` is required"):
+    node = Node(Constant(2.0), {}, Var("float", axes="time"))
+    with pytest.raises(ValueError, match=r"is required"):
         compute_node(node, {}, {}, context=context(), stream=Stream(1))
 
 
@@ -156,3 +167,105 @@ def test_child() -> None:
 
 def test_child_empty_path() -> None:
     assert _child(Stream(1), ()) == Stream(1)
+
+
+##################################
+#     Tests for node_context     #
+##################################
+
+
+def test_node_context_without_sizes() -> None:
+    call = context(sizes={"time": 3})
+    assert node_context(call, Node(Constant(1.0), {}, Var("float"))) is call
+
+
+def test_node_context_replaces_sizes_and_removes_masks() -> None:
+    call = Context(
+        2,
+        CPU,
+        Stream(1),
+        sizes={"time": 3, "node": 2},
+        masks={"time": torch.ones(2, 3), "node": torch.ones(2, 2)},
+    )
+    out = node_context(call, Node(Constant(1.0), {}, Var("float"), sizes={"time": 5}))
+    assert (out.sizes, list(out.masks)) == ({"time": 5, "node": 2}, ["node"])
+
+
+####################################
+#     Tests for flatten_inputs     #
+####################################
+
+
+def test_flatten_inputs_keeps_the_axis_of_the_expression() -> None:
+    flat = flatten_inputs(
+        {"a": torch.tensor([[1, 2, 3]])},
+        {"a": Var("int", axes="time")},
+        axes=("node", "time"),
+        axis="time",
+        context=context(num_examples=1, sizes={"node": 2, "time": 3}),
+    )
+    assert (flat.values["a"].tolist(), flat.context.num_examples, flat.context.length) == (
+        [[1, 2, 3], [1, 2, 3]],
+        2,
+        3,
+    )
+
+
+def test_flatten_inputs_repeats_the_mask() -> None:
+    call = Context(
+        1,
+        CPU,
+        Stream(1),
+        sizes={"node": 2, "time": 2},
+        masks={"time": torch.tensor([[True, False]])},
+    )
+    flat = flatten_inputs({}, {}, axes=("node", "time"), axis="time", context=call)
+    assert flat.context.mask.tolist() == [[True, False], [True, False]]
+
+
+def test_flatten_inputs_restore_gives_the_axes() -> None:
+    flat = flatten_inputs(
+        {}, {}, axes=("time", "node"), axis=None, context=context(sizes={"time": 3, "node": 2})
+    )
+    assert flat.restore(torch.zeros(flat.context.num_examples)).shape == (2, 3, 2)
+
+
+#################################
+#     Tests for _find_sizes     #
+#################################
+
+
+def test_find_sizes() -> None:
+    assert _find_sizes(context(sizes={"time": 3}), ("time",)) == {"time": 3}
+
+
+def test_find_sizes_missing() -> None:
+    with pytest.raises(ValueError, match=r"size of the axes \['node'\] is required"):
+        _find_sizes(context(), ("node", "node"))
+
+
+################################
+#     Tests for _keep_axis     #
+################################
+
+
+def test_keep_axis() -> None:
+    variables = {"a": Var("int", axes=("node", "time")), "b": Var("int", axes="node")}
+    assert _keep_axis(variables, "time") == {"a": Var("int", axes="time"), "b": Var("int")}
+
+
+def test_keep_axis_none() -> None:
+    assert _keep_axis({"a": Var("int", axes="node")}, None) == {"a": Var("int")}
+
+
+########################################
+#     Tests for _compute_over_axes     #
+########################################
+
+
+def test_compute_over_axes_two_axes() -> None:
+    node = Node(Constant(2.0), {}, Var("float", axes=("node", "time")))
+    value = _compute_over_axes(
+        node, {}, {}, context=context(sizes={"node": 3, "time": 4}), stream=Stream(1)
+    )
+    assert torch.equal(value, torch.full((2, 3, 4), 2.0))

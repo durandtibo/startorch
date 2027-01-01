@@ -57,7 +57,7 @@ A value with a time axis can change with the time, here a level that increases a
 >>> from startorch.processes import Arange
 >>> source = VectorAutoRegressive([[0.5]])
 >>> drifting = source.update(value=Ref("value") + (0.1 * Arange(shape=(1,))))
->>> change = drifting.sample(2, length=50, rng=1)["value"] - source.sample(2, length=50, rng=1)["value"]
+>>> change = drifting.sample(2, sizes={"time": 50}, rng=1)["value"] - source.sample(2, sizes={"time": 50}, rng=1)["value"]
 >>> torch.allclose(change[:, -1], torch.tensor(4.9))
 True
 

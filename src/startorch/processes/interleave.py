@@ -12,10 +12,10 @@ from typing_extensions import override
 
 from startorch.core.component import Component
 from startorch.core.expr import make_context
-from startorch.core.model import MASK, Model
+from startorch.core.model import Model, mask_name, split_sizes
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from startorch.core.stream import Stream
     from startorch.core.var import Schema
@@ -25,10 +25,11 @@ class Interleave(Component):
     r"""Implement the merge of the series of several models, ordered by
     time.
 
-    The models have the same variables, all with a time axis. The steps
-    of all the models are sorted by the variable ``by``, and the first
-    ``length`` ones are kept. With ``min_length``, the padded steps are
-    put last and the batch has a mask.
+    The models have the same variables, all with the axis ``'time'``
+    only. The steps of all the models are sorted by the variable ``by``,
+    and the first ones are kept, as many as the size of the axis. With a
+    size ``(min, max)``, the padded steps are put last and the batch has
+    a ``'time_mask'``.
 
     Args:
         models: The models or their configurations.
@@ -38,8 +39,8 @@ class Interleave(Component):
         TypeError: if ``models`` is not a list or a tuple, or an element
             is not a model.
         ValueError: if there is no model, the models have not the same
-            variables, a variable has no time axis or ``by`` is not a
-            variable with one value for each step.
+            variables, the axes of a variable are not ``('time',)`` or
+            ``by`` is not a variable with one value for each step.
 
     Example usage:
 
@@ -48,7 +49,7 @@ class Interleave(Component):
     >>> from startorch import Model
     >>> from startorch.processes import Interleave, PoissonProcess
     >>> model = Model({"time": PoissonProcess()})
-    >>> batch = Interleave([model, model]).sample(2, length=4, rng=1)
+    >>> batch = Interleave([model, model]).sample(2, sizes={"time": 4}, rng=1)
     >>> bool((batch["time"].diff(dim=1) >= 0).all())
     True
 
@@ -66,9 +67,9 @@ class Interleave(Component):
         if any(model.schema != schema for model in self._models):
             msg = "The models have to have the same variables, with the same description"
             raise ValueError(msg)
-        static = [name for name, var in schema.items() if not var.time]
+        static = [name for name, var in schema.items() if var.axes != ("time",)]
         if static:
-            msg = f"All the variables need a time axis (not the case of {static})"
+            msg = f"All the variables need the axes ('time',) (not the case of {static})"
             raise ValueError(msg)
         if by not in schema or schema[by].shape not in ((), (1,)):
             msg = f"`by` has to be a variable with one value for each step (received {by!r})"
@@ -88,8 +89,7 @@ class Interleave(Component):
         num_examples: int | None = None,
         *,
         index: Sequence[int] | torch.Tensor | None = None,
-        length: int,
-        min_length: int | None = None,
+        sizes: Mapping[str, int | tuple[int, int]],
         rng: torch.Generator | Stream | int | None = None,
         device: torch.device | str | None = None,
     ) -> dict[str, torch.Tensor]:
@@ -100,9 +100,9 @@ class Interleave(Component):
                 ``index`` is given.
             index: The index of each example, instead of
                 ``num_examples``, see ``Model.sample``.
-            length: The number of time steps.
-            min_length: The minimum length of the series of each model,
-                see ``Model.sample``. The batch then has a mask.
+            sizes: The number of time steps, ``{"time": size}``. With
+                ``(min, max)``, the length of the series of each model is
+                drawn, see ``Model.sample``, and the batch has a mask.
             rng: The source of randomness, see ``Stream.from_rng``.
             device: The device of the values.
 
@@ -119,17 +119,17 @@ class Interleave(Component):
 
         >>> from startorch import Model
         >>> from startorch.processes import Arange, Interleave
-        >>> Interleave([Model({"time": Arange()})] * 2).sample(1, length=4)
+        >>> Interleave([Model({"time": Arange()})] * 2).sample(1, sizes={"time": 4})
         {'time': tensor([[0, 0, 1, 1]])}
 
         ```
         """
-        context = make_context(num_examples, length=length, rng=rng, device=device, index=index)
+        maxima, minima = split_sizes(sizes, ("time",), self.schema)
+        context = make_context(num_examples, sizes=maxima, rng=rng, device=device, index=index)
         batches = [
             model.sample(
                 index=context.indices,
-                length=length,
-                min_length=min_length,
+                sizes=sizes,
                 rng=context.stream.child(str(i)),
                 device=context.device,
             )
@@ -138,11 +138,11 @@ class Interleave(Component):
         merged = {name: torch.cat([batch[name] for batch in batches], dim=1) for name in batches[0]}
         time = merged[self._by].reshape(merged[self._by].shape[:2])
         order = time.argsort(dim=1, stable=True)
-        if min_length is not None:
+        if minima:
             # a stable sort keeps the order by time among the real steps
-            padded = (~merged[MASK].gather(1, order)).long()
+            padded = (~merged[mask_name("time")].gather(1, order)).long()
             order = order.gather(1, padded.argsort(dim=1, stable=True))
-        order = order[:, : context.length]
+        order = order[:, : maxima["time"]]
         output = {}
         for name, value in merged.items():
             index = order.view(*order.shape, *[1] * (value.ndim - 2))

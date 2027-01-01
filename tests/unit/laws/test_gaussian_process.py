@@ -24,24 +24,24 @@ def test_gaussian_process_repr() -> None:
 
 
 def test_gaussian_process_shape() -> None:
-    assert GaussianProcess(shape=(3,)).sample(2, length=5, rng=1).shape == (2, 5, 3)
+    assert GaussianProcess(shape=(3,)).sample(2, sizes={"time": 5}, rng=1).shape == (2, 5, 3)
 
 
 @pytest.mark.parametrize(("num_examples", "length"), [(0, 3), (2, 0)])
 def test_gaussian_process_empty(num_examples: int, length: int) -> None:
-    values = GaussianProcess().sample(num_examples, length=length, rng=1)
+    values = GaussianProcess().sample(num_examples, sizes={"time": length}, rng=1)
     assert values.shape == (num_examples, length)
 
 
 def test_gaussian_process_prefix() -> None:
     process = GaussianProcess(RBF(length_scale=3.0))
-    long = process.sample(4, length=20, rng=1)
-    assert objects_are_allclose(process.sample(4, length=10, rng=1), long[:, :10])
+    long = process.sample(4, sizes={"time": 20}, rng=1)
+    assert objects_are_allclose(process.sample(4, sizes={"time": 10}, rng=1), long[:, :10])
 
 
 def test_gaussian_process_covariance() -> None:
     values = GaussianProcess(Matern(nu=0.5, variance=2.0), noise_std=0.0).sample(
-        20000, length=3, rng=1
+        20000, sizes={"time": 3}, rng=1
     )
     # 2 * exp(-distance)
     expected = torch.tensor([[2.0, 0.7358, 0.2707], [0.7358, 2.0, 0.7358], [0.2707, 0.7358, 2.0]])
@@ -49,24 +49,24 @@ def test_gaussian_process_covariance() -> None:
 
 
 def test_gaussian_process_step() -> None:
-    values = GaussianProcess(Matern(nu=0.5), step=10.0).sample(20000, length=2, rng=1)
+    values = GaussianProcess(Matern(nu=0.5), step=10.0).sample(20000, sizes={"time": 2}, rng=1)
     assert torch.corrcoef(values.T)[0, 1].item() == pytest.approx(0.0, abs=0.02)
 
 
 def test_gaussian_process_static_mean() -> None:
-    values = GaussianProcess(mean=Normal(shape=(2,))).sample(3, length=4, rng=1)
+    values = GaussianProcess(mean=Normal(shape=(2,))).sample(3, sizes={"time": 4}, rng=1)
     assert values.shape == (3, 4, 2)
 
 
 def test_gaussian_process_temporal_mean() -> None:
-    low = GaussianProcess(mean=Normal(time=True)).sample(3, length=4, rng=1)
+    low = GaussianProcess(mean=Normal(axes="time")).sample(3, sizes={"time": 4}, rng=1)
     assert low.shape == (3, 4)
 
 
 def test_gaussian_process_log_prob() -> None:
     process = GaussianProcess(Matern(nu=0.5), noise_std=0.1)
     model = Model({"x": process})
-    batch = model.sample(3, length=4, rng=1)
+    batch = model.sample(3, sizes={"time": 4}, rng=1)
     times = torch.arange(4.0)
     covariance = torch.exp(-(times[:, None] - times[None]).abs()) + 0.01 * torch.eye(4)
     expected = torch.distributions.MultivariateNormal(torch.zeros(4), covariance).log_prob(
@@ -77,8 +77,8 @@ def test_gaussian_process_log_prob() -> None:
 
 def test_gaussian_process_log_prob_ignores_padding() -> None:
     model = Model({"x": GaussianProcess(mean=1.0)})
-    batch = model.sample(8, length=6, min_length=2, rng=1)
-    first = {"x": batch["x"][:1, : batch["mask"][0].sum()]}
+    batch = model.sample(8, sizes={"time": (2, 6)}, rng=1)
+    first = {"x": batch["x"][:1, : batch["time_mask"][0].sum()]}
     assert objects_are_allclose(model.log_prob(batch)[:1], model.log_prob(first), atol=1e-4)
 
 
@@ -103,7 +103,7 @@ def test_gaussian_process_noise_moments() -> None:
 
 def test_gaussian_process_not_positive_definite() -> None:
     with pytest.raises(ValueError, match=r"increase `noise_std`"):
-        GaussianProcess(RBF(length_scale=100.0), noise_std=0.0).sample(1, length=50)
+        GaussianProcess(RBF(length_scale=100.0), noise_std=0.0).sample(1, sizes={"time": 50})
 
 
 @pytest.mark.parametrize(("name", "value"), [("noise_std", -1.0), ("step", 0.0)])

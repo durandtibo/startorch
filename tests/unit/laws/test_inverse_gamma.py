@@ -14,7 +14,7 @@ from startorch.laws import InverseGamma
 
 def test_inverse_gamma_repr() -> None:
     assert repr(InverseGamma()) == (
-        "InverseGamma(concentration=1.0, rate=1.0, shape=None, time=False)"
+        "InverseGamma(concentration=1.0, rate=1.0, shape=None, axes=())"
     )
 
 

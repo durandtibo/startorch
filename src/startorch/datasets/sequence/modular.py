@@ -104,7 +104,7 @@ class ModularArithmetic(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import ModularArithmetic
-    >>> ModularArithmetic(modulus=11).sample(2, length=4, rng=1)
+    >>> ModularArithmetic(modulus=11).sample(2, sizes={"time": 4}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```

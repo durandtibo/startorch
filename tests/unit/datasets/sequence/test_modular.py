@@ -30,7 +30,7 @@ def test_modular_tokens_operation(operation: str, result: int) -> None:
 
 
 def test_modular_arithmetic_result() -> None:
-    batch = ModularArithmetic(modulus=11).sample(100, length=4, rng=1)
+    batch = ModularArithmetic(modulus=11).sample(100, sizes={"time": 4}, rng=1)
     tokens = batch["input"]
     expected = (tokens[:, 0] - 3 + tokens[:, 2] - 3) % 11 + 3
     assert objects_are_equal(batch["target"][:, 3], expected)
@@ -38,7 +38,7 @@ def test_modular_arithmetic_result() -> None:
 
 def test_modular_arithmetic_length_too_short() -> None:
     with pytest.raises(ValueError, match=r"`length` has to be at least 4"):
-        ModularArithmetic().sample(1, length=3)
+        ModularArithmetic().sample(1, sizes={"time": 3})
 
 
 def test_modular_arithmetic_incorrect_modulus() -> None:

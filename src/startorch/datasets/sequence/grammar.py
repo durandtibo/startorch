@@ -164,8 +164,8 @@ class ContextFreeGrammar(DatasetModel):
     >>> from startorch.datasets.sequence import ContextFreeGrammar
     >>> # a^n b^n
     >>> grammar = ContextFreeGrammar([("S", ["a", "S", "b"], 1.0), ("S", ["a", "b"], 1.0)])
-    >>> sorted(grammar.sample(2, length=8, rng=1))
-    ['input', 'mask', 'target']
+    >>> sorted(grammar.sample(2, sizes={"time": 8}, rng=1))
+    ['input', 'target', 'time_mask']
 
     ```
     """
@@ -214,10 +214,10 @@ class ContextFreeGrammar(DatasetModel):
             probabilities[index[left], i] = weight
         op = GrammarTokens(table, probabilities.to(torch.float32), num_terminals=len(terminals))
         variables = {
-            "uniform": Uniform(shape=(_EXPANSIONS,), time=True),
+            "uniform": Uniform(shape=(_EXPANSIONS,), axes="time"),
             "tokens": op("uniform"),
             ct.INPUT: Select(0)("tokens"),
             ct.TARGET: Select(1)("tokens"),
-            ct.MASK: Cast("bool")(Select(2)("tokens")),
+            ct.TIME_MASK: Cast("bool")(Select(2)("tokens")),
         }
-        return variables, [ct.INPUT, ct.TARGET, ct.MASK]
+        return variables, [ct.INPUT, ct.TARGET, ct.TIME_MASK]

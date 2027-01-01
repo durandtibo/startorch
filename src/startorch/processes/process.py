@@ -81,7 +81,7 @@ class Signal(Expr, ABC):
     ```pycon
 
     >>> from startorch.processes import Arange
-    >>> Arange().sample(2, length=3)
+    >>> Arange().sample(2, sizes={"time": 3})
     tensor([[0, 1, 2],
             [0, 1, 2]])
 
@@ -108,12 +108,12 @@ class Signal(Expr, ABC):
 
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return "time"
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
-        return Var(self.kind, self._shape, time=True)
+        return Var(self.kind, self._shape, axes=("time",))
 
     @override
     def compute(
@@ -125,7 +125,7 @@ class Signal(Expr, ABC):
         stream: Stream,
     ) -> torch.Tensor:
         if context.length is None:
-            msg = "`length` is required: a value has a time axis"
+            msg = "The size of the 'time' axis is required, see `sizes`"
             raise ValueError(msg)
         size = (context.num_examples, context.length, *self._shape)
         return self.generate(size, keys=context.keys(stream))

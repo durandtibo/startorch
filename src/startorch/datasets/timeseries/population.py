@@ -133,7 +133,7 @@ class LotkaVolterra(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.timeseries import LotkaVolterra
-    >>> LotkaVolterra().sample(2, length=5, rng=1)["value"].shape
+    >>> LotkaVolterra().sample(2, sizes={"time": 5}, rng=1)["value"].shape
     torch.Size([2, 5, 2])
 
     ```
@@ -217,7 +217,7 @@ class SIR(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.timeseries import SIR
-    >>> SIR().sample(2, length=5, rng=1)["value"].shape
+    >>> SIR().sample(2, sizes={"time": 5}, rng=1)["value"].shape
     torch.Size([2, 5, 3])
 
     ```

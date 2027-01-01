@@ -26,27 +26,27 @@ def test_induction_tokens_apply() -> None:
 
 
 def test_induction_heads_repeats_the_block() -> None:
-    tokens = InductionHeads(period=4).sample(5, length=12, rng=1)["input"]
+    tokens = InductionHeads(period=4).sample(5, sizes={"time": 12}, rng=1)["input"]
     assert objects_are_equal(tokens[:, 4:], tokens[:, :-4])
 
 
 def test_induction_heads_distinct_symbols() -> None:
-    tokens = InductionHeads(num_symbols=5, period=5).sample(20, length=5, rng=1)["input"]
+    tokens = InductionHeads(num_symbols=5, period=5).sample(20, sizes={"time": 5}, rng=1)["input"]
     assert objects_are_equal(tokens.sort(dim=1).values, torch.arange(1, 6).expand(20, 5))
 
 
 def test_induction_heads_target_is_the_next_symbol() -> None:
-    batch = InductionHeads(period=3).sample(5, length=10, rng=1)
+    batch = InductionHeads(period=3).sample(5, sizes={"time": 10}, rng=1)
     assert objects_are_equal(batch["target"][:, 3:-1], batch["input"][:, 4:])
 
 
 def test_induction_heads_target_is_blank_in_the_first_block() -> None:
-    batch = InductionHeads(period=3).sample(5, length=10, rng=1)
+    batch = InductionHeads(period=3).sample(5, sizes={"time": 10}, rng=1)
     assert objects_are_equal(batch["target"][:, :3], torch.zeros(5, 3, dtype=torch.long))
 
 
 def test_induction_heads_length_shorter_than_period() -> None:
-    assert InductionHeads(period=8).sample(2, length=3, rng=1)["input"].shape == (2, 3)
+    assert InductionHeads(period=8).sample(2, sizes={"time": 3}, rng=1)["input"].shape == (2, 3)
 
 
 @pytest.mark.parametrize(("name", "value"), [("period", 0), ("num_symbols", 4)])
@@ -57,7 +57,7 @@ def test_induction_heads_incorrect_argument(name: str, value: int) -> None:
 
 def test_induction_heads_length_0() -> None:
     assert objects_are_equal(
-        InductionHeads().sample(2, length=0, rng=1),
+        InductionHeads().sample(2, sizes={"time": 0}, rng=1),
         {
             "input": torch.zeros(2, 0, dtype=torch.long),
             "target": torch.zeros(2, 0, dtype=torch.long),

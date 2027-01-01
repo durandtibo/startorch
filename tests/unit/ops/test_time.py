@@ -122,11 +122,11 @@ def test_sort_infer_categories() -> None:
 
 
 def test_cumsum_over_time() -> None:
-    assert Cumsum().over_time
+    assert Cumsum().axis == "time"
 
 
 def test_sort_over_time() -> None:
-    assert Sort().over_time
+    assert Sort().axis == "time"
 
 
 def test_sort_takes_mask() -> None:
@@ -169,7 +169,7 @@ def test_observed_values_apply_one_dimension() -> None:
 
 
 def test_observed_values_over_time() -> None:
-    assert ObservedValues().over_time
+    assert ObservedValues().axis == "time"
 
 
 def test_observed_values_infer() -> None:
