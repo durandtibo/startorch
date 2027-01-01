@@ -137,6 +137,8 @@ class Component:
         Raises:
             TypeError: if the object, or the object that the
                 configuration builds, is not an instance of this class.
+            ValueError: if the configuration of a shared object is
+                missing.
 
         Example usage:
 
@@ -234,8 +236,8 @@ def _find_definitions(value: object, definitions: dict[str, dict]) -> None:
 
 
 def _build_shared(value: Any, definitions: dict[str, dict], built: dict[str, object]) -> Any:
-    r"""Build the objects of a configuration with shared objects, from the
-    inner ones to the outer ones.
+    r"""Build the objects of a configuration with shared objects, from
+    the inner ones to the outer ones.
 
     Args:
         value: A value of a configuration.

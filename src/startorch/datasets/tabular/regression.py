@@ -111,7 +111,8 @@ def make_uniform_linear_regression(
         The dataset.
 
     Raises:
-        ValueError: if a size is not valid.
+        TypeError: if an argument has not the right type.
+        ValueError: if an argument is not valid.
 
     Example usage:
 

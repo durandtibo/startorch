@@ -3,7 +3,7 @@
 ## Ready-made datasets
 
 The datasets are models, in `startorch.datasets.tabular`, `startorch.datasets.sequence` and
-`startorch.datasets.timeseries`, so they can be sampled and queried like any model. A dataset with
+`startorch.datasets.timeseries`, and in `causal`, `events` and `graphs`, so they can be sampled and queried like any model. A dataset with
 random weights requires a `seed`.
 
 ```pycon

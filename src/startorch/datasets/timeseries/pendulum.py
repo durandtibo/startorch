@@ -101,8 +101,8 @@ class DoublePendulumStep(ODEStep):
 
 
 class DoublePendulum(DatasetModel):
-    r"""Implement trajectories of a frictionless double pendulum, a chaotic
-    system.
+    r"""Implement trajectories of a frictionless double pendulum, a
+    chaotic system.
 
     The two pendulums start at rest, with angles uniform in
     ``[-max_angle, max_angle)``. The equations of motion are integrated

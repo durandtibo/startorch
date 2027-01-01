@@ -16,8 +16,8 @@ from startorch.core.component import Component
 
 
 class Kernel(Component, ABC):
-    r"""Define the base class of the stationary kernels: the covariance of
-    two values only depends on the time between them.
+    r"""Define the base class of the stationary kernels: the covariance
+    of two values only depends on the time between them.
 
     A child class implements ``correlation``.
 
@@ -115,8 +115,9 @@ class RBF(Kernel):
 
 
 class Matern(Kernel):
-    r"""Implement the Matern kernel of smoothness 0.5, 1.5 or 2.5. The
-    smoothness 0.5 gives the exponential kernel of the Ornstein-Uhlenbeck
+    r"""Implement the Matern kernel of smoothness 0.5, 1.5 or 2.5.
+
+    The smoothness 0.5 gives the exponential kernel of the Ornstein-Uhlenbeck
     process.
 
     Args:

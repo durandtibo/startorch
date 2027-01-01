@@ -28,14 +28,15 @@ if TYPE_CHECKING:
 
 
 class Clamp(Op):
-    r"""Implement a operation that clamps the values.
+    r"""Implement an operation that clamps the values.
 
     Args:
         min_value: The lower bound, or ``None``.
         max_value: The upper bound, or ``None``.
 
     Raises:
-        TypeError: if a bound is not a number (a ``bool`` is not).
+        TypeError: if a bound is not a number (a ``bool`` is not), or
+            when a model is built, if the input is boolean.
         ValueError: if ``min_value`` and ``max_value`` are both
             ``None``, if one is ``nan`` or if ``min_value`` is higher
             than ``max_value``.
@@ -81,13 +82,14 @@ class Clamp(Op):
 
 
 class Round(Op):
-    r"""Implement a operation that rounds the values.
+    r"""Implement an operation that rounds the values.
 
     Args:
         decimals: The number of decimals.
 
     Raises:
-        TypeError: if ``decimals`` is not an integer.
+        TypeError: if ``decimals`` is not an integer, or when a model is
+            built, if the input is not floating.
 
     Example usage:
 
@@ -120,7 +122,7 @@ class Round(Op):
 
 
 class Logit(Op):
-    r"""Implement a operation that computes the logit.
+    r"""Implement an operation that computes the logit.
 
     Args:
         eps: The value used to clamp the input to ``[eps, 1 - eps]``,
@@ -161,7 +163,7 @@ class Logit(Op):
 
 
 class Cast(Op):
-    r"""Implement a operation that changes the data type.
+    r"""Implement an operation that changes the data type.
 
     Args:
         dtype: The target data type: a ``torch.dtype`` or its name
@@ -174,9 +176,9 @@ class Cast(Op):
     Raises:
         TypeError: if ``dtype`` is not a data type or
             ``num_categories`` is not an integer.
-        ValueError: if ``num_categories`` is lower than 1 or ``dtype``
-            is not an integer data type, or at application if a value is
-            not in ``[0, num_categories)``.
+        ValueError: if ``num_categories`` is lower than 1 or is given
+            with a ``dtype`` that is not an integer data type, or at
+            application if a value is not in ``[0, num_categories)``.
 
     Example usage:
 
