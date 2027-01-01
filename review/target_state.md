@@ -413,6 +413,7 @@ which are removed once nothing uses them, so `main` works after each step.
 | 12   | `feat/add-priors`            | `priors`.                                                                |        | #1185 |
 | 13   | `docs/remove-roadmap`        | Move the lasting rules of `roadmap.md` to `docs/`, then delete it.       |        | #1186 |
 | 14 | `bugfix/check-categories-at-construction` | Categories of `Lut`, `Lookup` and `LabelNoise` checked at construction. | | #1226 |
+| 15 | `bugfix/build-hawkes-on-meta-device` | `HawkesProcess` can be built under the `meta` default device. | | #1227 |
 
 Steps 1 and 13 are worth doing even if the redesign is rejected. Steps 3, 8 and 11 are large and are split
 by family. The items of section 5 follow step 11. F10 has no step: speed is measured, not promised.
