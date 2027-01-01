@@ -6,7 +6,7 @@ from coola.equality import objects_are_equal
 
 from startorch.core import Constant, Ref, Stream, Var
 from startorch.core.expr import Context
-from startorch.core.plan import Node, Plan, StreamPath, assign_paths, compute_node
+from startorch.core.plan import Node, Plan, _child, assign_paths, compute_node
 from startorch.laws import Normal, Uniform
 from startorch.temporal import Arange, Periodic
 
@@ -15,23 +15,6 @@ CPU = torch.device("cpu")
 
 def context(num_examples: int = 2, length: int | None = None) -> Context:
     return Context(num_examples, CPU, Stream(1), length=length)
-
-
-################################
-#     Tests for StreamPath     #
-################################
-
-
-def test_stream_path_child() -> None:
-    assert StreamPath(("a",), absolute=True).child("b") == StreamPath(("a", "b"), absolute=True)
-
-
-def test_stream_path_resolve_relative() -> None:
-    assert StreamPath(("a", "b")).resolve(Stream(1), Stream(2)) == Stream(1, ("a", "b"))
-
-
-def test_stream_path_resolve_absolute() -> None:
-    assert StreamPath(("a",), absolute=True).resolve(Stream(1), Stream(2)) == Stream(2, ("a",))
 
 
 ##################################
@@ -44,14 +27,14 @@ def test_assign_paths_first_use() -> None:
     expr = Normal(mean=u, std=u)
     paths: dict = {}
     assign_paths(expr, paths)
-    assert paths[id(u)] == StreamPath(("mean",))
+    assert paths[id(u)] == ("mean",)
 
 
 def test_assign_paths_keeps_the_known_path() -> None:
     u = Uniform()
-    paths = {id(u): StreamPath(("x",))}
-    assign_paths(Normal(mean=u), paths, path=StreamPath(("y",)))
-    assert paths[id(u)] == StreamPath(("x",))
+    paths = {id(u): ("x",)}
+    assign_paths(Normal(mean=u), paths, path=("y",))
+    assert paths[id(u)] == ("x",)
 
 
 def test_assign_paths_skips_references() -> None:
@@ -160,3 +143,16 @@ def test_compute_node_no_check() -> None:
     node = Node(Constant(2.0), {}, Var("int"))
     value = compute_node(node, {}, {}, context=context(), stream=Stream(1), check=False)
     assert objects_are_equal(value, torch.full((2,), 2.0))
+
+
+############################
+#     Tests for _child     #
+############################
+
+
+def test_child() -> None:
+    assert _child(Stream(1), ("a", "b")) == Stream(1, ("a", "b"))
+
+
+def test_child_empty_path() -> None:
+    assert _child(Stream(1), ()) == Stream(1)

@@ -2,22 +2,21 @@ r"""Contain the operations that select, combine and compare tensors."""
 
 from __future__ import annotations
 
-__all__ = ["Atan", "Concat", "Ndtr", "Select", "Stack", "Sum", "Where"]
+__all__ = ["Atan", "Concat", "FullLike", "Ndtr", "Select", "Stack", "Sum", "Where"]
 
 from typing import TYPE_CHECKING
 
 import torch
-from coola.validation import validate_int
+from coola.validation import validate_ge, validate_int, validate_number
 from typing_extensions import override
 
 from startorch.core.op import Op
-from startorch.core.var import Var, combine_kinds
+from startorch.core.var import Var, combine_kinds, kind_of
+from startorch.utils.number import to_python_number
 from startorch.utils.tensor import insert_dims
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-
-    from startorch.core.stream import Stream
 
 
 class Atan(Op):
@@ -38,7 +37,7 @@ class Atan(Op):
     num_inputs = 1
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return inputs[0].atan()
 
     @override
@@ -65,7 +64,7 @@ class Concat(Op):
     min_event_ndim = 1
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return torch.cat(inputs, dim=-1)
 
     @override
@@ -79,6 +78,78 @@ class Concat(Op):
             raise ValueError(msg)
         shape = (*shapes[0][:-1], sum(shape[-1] for shape in shapes))
         return Var(combine_kinds(variables), shape, categories=_common_categories(variables))
+
+
+class FullLike(Op):
+    r"""Implement the tensor of the shape of its input filled with a
+    value, such as the parameter of a law that draws one value for each
+    element.
+
+    A floating ``fill_value`` gives the default floating data type, and
+    an integer one ``int64``.
+
+    Args:
+        fill_value: The value.
+        event_dims: The number of event dimensions of the input that are
+            kept, ``None`` for all of them. 0 gives one value for each
+            example, or for each step.
+
+    Raises:
+        TypeError: if ``fill_value`` is not a number or ``event_dims`` is
+            not an integer.
+        ValueError: if ``event_dims`` is negative, or when a model is
+            built if the input has less event dimensions.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.ops import FullLike
+    >>> FullLike(0.5).apply(torch.tensor([1, 2]))
+    tensor([0.5000, 0.5000])
+
+    ```
+    """
+
+    def __init__(self, fill_value: float, *, event_dims: int | None = None) -> None:
+        super().__init__()
+        validate_number(fill_value, name="fill_value")
+        if event_dims is not None:
+            validate_int(event_dims, name="event_dims")
+            validate_ge(event_dims, 0, name="event_dims")
+        self._fill_value = to_python_number(fill_value)
+        self._event_dims = event_dims
+
+    @property
+    def dtype(self) -> torch.dtype:
+        r"""The data type of the output."""
+        return torch.int64 if isinstance(self._fill_value, int) else torch.get_default_dtype()
+
+    @override
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        (value,) = inputs
+        return torch.full_like(value, self._fill_value, dtype=self.dtype)
+
+    @override
+    def compute_batch(self, values: Sequence[torch.Tensor]) -> torch.Tensor:
+        (value,) = values
+        if self._event_dims is not None:
+            value = value[
+                (slice(None),) * (1 + self._event_dims) + (0,) * (value.ndim - 1 - self._event_dims)
+            ]
+        return self.forward(value)
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        shape = var.shape
+        if self._event_dims is not None:
+            if self._event_dims > len(shape):
+                msg = f"The input has less than {self._event_dims} event dimensions ({shape})"
+                raise ValueError(msg)
+            shape = shape[: self._event_dims]
+        return Var(kind_of(self.dtype), shape)
 
 
 class Ndtr(Op):
@@ -100,7 +171,7 @@ class Ndtr(Op):
     num_inputs = 1
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return torch.special.ndtr(inputs[0])
 
     @override
@@ -138,7 +209,7 @@ class Select(Op):
         self._index = int(index)
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return inputs[0].select(-1, self._index).clone()
 
     @override
@@ -170,7 +241,7 @@ class Stack(Op):
     num_inputs = None
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return torch.stack(inputs, dim=-1)
 
     @override
@@ -205,7 +276,7 @@ class Sum(Op):
     min_event_ndim = 1
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return inputs[0].sum(dim=-1)
 
     @override
@@ -238,19 +309,17 @@ class Where(Op):
     num_inputs = 3
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         condition, first, second = inputs
         ndim = max(first.ndim, second.ndim)
         condition = condition.view(*condition.shape, *[1] * (ndim - condition.ndim))
         return torch.where(condition != 0, first, second)
 
     @override
-    def compute_batch(
-        self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
-    ) -> torch.Tensor:
+    def compute_batch(self, values: Sequence[torch.Tensor]) -> torch.Tensor:
         condition, first, second = values
         ndim = max(first.ndim, second.ndim)
-        return self.apply(condition, insert_dims(first, ndim), insert_dims(second, ndim), rng=rng)
+        return self.apply(condition, insert_dims(first, ndim), insert_dims(second, ndim))
 
     @override
     def infer(self, *variables: Var) -> Var:

@@ -284,10 +284,6 @@ def test_expr_operators(expr: Expr, expected: list[float]) -> None:
     assert objects_are_equal(expr.sample(1), torch.tensor([expected]))
 
 
-def test_expr_stream_key() -> None:
-    assert Constant(1.0).stream_key is None
-
-
 def test_operate() -> None:
     assert _operate("pow", "x", exponent=2).to_config() == Apply(Pow(2), ["x"]).to_config()
 

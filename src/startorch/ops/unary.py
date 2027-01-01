@@ -37,7 +37,6 @@ from startorch.ops.utils import check_kind
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from startorch.core.stream import Stream
     from startorch.core.var import Kind
 
 
@@ -57,7 +56,7 @@ class _Elementwise(Op):
     _function: ClassVar[Callable[[torch.Tensor], torch.Tensor]]
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (value,) = inputs
         return self._function(value)
 

@@ -15,7 +15,7 @@ from startorch.core.expr import Ref
 from startorch.core.op import Op
 from startorch.core.var import Var
 from startorch.datasets.base import DatasetModel
-from startorch.datasets.events.utils import AsCategory, FirstEvent
+from startorch.datasets.events.utils import AsCategory, FirstIndex, FirstTime
 from startorch.laws import Uniform
 from startorch.ops import Exp, Lookup, Select, Stack
 from startorch.temporal import Scan, prev
@@ -24,8 +24,6 @@ from startorch.utils.validation import validate_all_finite, validate_ndim, valid
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
-
-    from startorch.core.stream import Stream
 
 
 class HawkesGaps(Op):
@@ -61,7 +59,7 @@ class HawkesGaps(Op):
         self._decay = decay
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         excitation, uniform = inputs
         regular, excited = (-torch.log1p(-uniform)).unbind(dim=-2)
         # the next event of the baseline alone
@@ -147,7 +145,7 @@ class MarkedHawkes(DatasetModel):
         baseline = self._args["baseline"].to(dtype)
         branching, decay = self._args["branching"].to(dtype), self._args["decay"]
         num_types = baseline.numel()
-        gap, mark = FirstEvent()("gaps")
+        gap, mark = FirstTime()("gaps"), FirstIndex()("gaps")
         step = {
             "uniform": Uniform(shape=(2, num_types)),
             "gaps": HawkesGaps(baseline=baseline, decay=decay)(prev("excitation"), "uniform"),

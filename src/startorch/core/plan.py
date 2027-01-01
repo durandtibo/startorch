@@ -8,7 +8,7 @@ are written once.
 
 from __future__ import annotations
 
-__all__ = ["Node", "Plan", "StreamPath", "assign_paths", "compute_node"]
+__all__ = ["Node", "Plan", "assign_paths", "compute_node"]
 
 from dataclasses import replace
 from functools import partial
@@ -26,76 +26,6 @@ if TYPE_CHECKING:
     from startorch.core.var import Var
 
 
-class StreamPath(NamedTuple):
-    r"""Describe the random stream of a node.
-
-    Args:
-        names: The names from the base stream to the stream of the node.
-        absolute: If ``True``, the base stream is the one of the call,
-            otherwise the one given to the executor.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.core.plan import StreamPath
-    >>> StreamPath(("x",)).child("mean")
-    StreamPath(names=('x', 'mean'), absolute=False)
-
-    ```
-    """
-
-    names: tuple[str, ...] = ()
-    absolute: bool = False
-
-    def child(self, name: str) -> StreamPath:
-        r"""Get the path of a child.
-
-        Args:
-            name: The name of the child.
-
-        Returns:
-            The path followed by ``name``.
-
-        Example usage:
-
-        ```pycon
-
-        >>> from startorch.core.plan import StreamPath
-        >>> StreamPath().child("x").names
-        ('x',)
-
-        ```
-        """
-        return StreamPath((*self.names, name), self.absolute)
-
-    def resolve(self, stream: Stream, call: Stream) -> Stream:
-        r"""Get the stream of the path.
-
-        Args:
-            stream: The stream given to the executor.
-            call: The stream of the call.
-
-        Returns:
-            The stream.
-
-        Example usage:
-
-        ```pycon
-
-        >>> from startorch.core import Stream
-        >>> from startorch.core.plan import StreamPath
-        >>> StreamPath(("x",)).resolve(Stream(1), Stream(2))
-        Stream(seed=1, path=('x',))
-
-        ```
-        """
-        output = call if self.absolute else stream
-        for name in self.names:
-            output = output.child(name)
-        return output
-
-
 class Node(NamedTuple):
     r"""Describe one computation of a plan.
 
@@ -105,7 +35,7 @@ class Node(NamedTuple):
         inputs: The index of the node of each input of the expression,
             by argument name.
         var: The description of the values.
-        path: The random stream of the node.
+        path: The names from the stream of the plan to the one of the node.
         length: The number of time steps of the node if it is not the
             one of the call, otherwise ``None``.
 
@@ -124,15 +54,13 @@ class Node(NamedTuple):
     expr: Expr
     inputs: dict[str, int]
     var: Var
-    path: StreamPath = StreamPath()
+    path: tuple[str, ...] = ()
     length: int | None = None
 
 
-# the path of the stream given to the executor
-ROOT = StreamPath()
-
-
-def assign_paths(expr: Expr, paths: dict[int, StreamPath], *, path: StreamPath = ROOT) -> None:
+def assign_paths(
+    expr: Expr, paths: dict[int, tuple[str, ...]], *, path: tuple[str, ...] = ()
+) -> None:
     r"""Find the random stream of each expression of a tree.
 
     An expression object that is used several times has the stream of
@@ -154,23 +82,21 @@ def assign_paths(expr: Expr, paths: dict[int, StreamPath], *, path: StreamPath =
     >>> mean = Uniform()
     >>> paths = {}
     >>> assign_paths(Normal(mean=mean), paths)
-    >>> paths[id(mean)].names
+    >>> paths[id(mean)]
     ('mean',)
 
     ```
     """
     visited: set[int] = set()
 
-    def visit(node: Expr, default: StreamPath) -> None:
+    def visit(node: Expr, default: tuple[str, ...]) -> None:
         r"""Assign the paths of a tree."""
         if isinstance(node, Ref) or id(node) in visited:
             return
         visited.add(id(node))
-        if node.stream_key is not None:
-            paths.setdefault(id(node), StreamPath(("outputs", node.stream_key), absolute=True))
         own = paths.setdefault(id(node), default)
         for name, child in node.inputs.items():
-            visit(child, own.child(name))
+            visit(child, (*own, name))
 
     visit(expr, path)
 
@@ -243,7 +169,7 @@ class Plan:
         expr: Expr,
         *,
         inputs: Mapping[str, int],
-        paths: Mapping[int, StreamPath],
+        paths: Mapping[int, tuple[str, ...]],
         aliases: Mapping[int, str] | None = None,
         scope: str = "",
     ) -> int:
@@ -352,7 +278,7 @@ class Plan:
 
         ```
         """
-        streams = [node.path.resolve(stream, context.stream) for node in self._nodes]
+        streams = [_child(stream, node.path) for node in self._nodes]
         contexts = [
             context if node.length is None else replace(context, length=node.length, mask=None)
             for node in self._nodes
@@ -463,3 +389,18 @@ def compute_node(
     if check:
         check_value(value, node.var, context, expr)
     return value
+
+
+def _child(stream: Stream, path: tuple[str, ...]) -> Stream:
+    r"""Get the stream of a path.
+
+    Args:
+        stream: The stream at the start of the path.
+        path: The names.
+
+    Returns:
+        The stream.
+    """
+    for name in path:
+        stream = stream.child(name)
+    return stream

@@ -21,8 +21,6 @@ if TYPE_CHECKING:
 
     import torch
 
-    from startorch.core.stream import Stream
-
 
 class ChangeFlags(Op):
     r"""Implement the operation that removes the change of the first time
@@ -46,7 +44,7 @@ class ChangeFlags(Op):
         return True
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         flags = inputs[0].clone()
         flags[:, :1] = 0
         return flags
@@ -83,7 +81,7 @@ class SegmentValues(Op):
         return True
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         flags, values = inputs
         return values.gather(1, flags.cumsum(dim=1))
 

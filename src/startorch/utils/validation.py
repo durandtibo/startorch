@@ -14,13 +14,14 @@ __all__ = [
     "validate_ndim",
     "validate_noise_std",
     "validate_ordered",
+    "validate_rate",
     "validate_same_shape",
     "validate_size",
     "validate_stationary",
 ]
 
 import torch
-from coola.validation import validate_finite, validate_ge
+from coola.validation import validate_finite, validate_ge, validate_number, validate_range
 
 
 def resolve_dtype(dtype: object) -> torch.dtype:
@@ -309,3 +310,32 @@ def validate_stationary(matrix: torch.Tensor, name: str) -> None:
             f"lower than 1 (received {moduli.max().item():.6g})"
         )
         raise ValueError(msg)
+
+
+def validate_rate(rate: float, *, name: str = "rate") -> float:
+    r"""Check a proportion and convert it to a float.
+
+    Args:
+        rate: The proportion.
+        name: The name of the argument, for the error messages.
+
+    Returns:
+        The proportion.
+
+    Raises:
+        TypeError: if ``rate`` is not a number.
+        ValueError: if ``rate`` is not in ``[0, 1]``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.utils.validation import validate_rate
+    >>> validate_rate(1)
+    1.0
+
+    ```
+    """
+    validate_number(rate, name=name)
+    validate_range(rate, 0.0, 1.0, name=name)
+    return float(rate)

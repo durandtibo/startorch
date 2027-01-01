@@ -20,8 +20,6 @@ from startorch.ops import Select
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
-
 
 class NGramTokens(TokenOp):
     r"""Implement the operation that samples the tokens of an n-gram
@@ -58,7 +56,7 @@ class NGramTokens(TokenOp):
         self._cdf = cdf
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         uniform, context, first = inputs
         batch_size, length = uniform.shape
         cdf = self._cdf.to(uniform.device)

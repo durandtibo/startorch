@@ -20,7 +20,6 @@ from startorch.utils.mask import make_mask
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
 
 # the digit d is the token d + 1
 _BLANK = 0
@@ -62,7 +61,7 @@ class AdditionTokens(TokenOp):
         self._min_digits = min_digits
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         digits, fraction = inputs
         length = digits.shape[1]
         check_length(length, 3 * (self._min_digits or 1) + 3)

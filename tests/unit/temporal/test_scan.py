@@ -6,8 +6,9 @@ from coola.equality import objects_are_equal
 
 from startorch.core import Model, Ref, Stream, Var
 from startorch.core.expr import Context, unwrap
+from startorch.corruptions import outliers
 from startorch.laws import Normal, Poisson, Uniform
-from startorch.ops import Argmax, Outliers
+from startorch.ops import Argmax
 from startorch.temporal import Lags, Prev, Scan, lags, prev
 from startorch.temporal.scan import _broadcasts_to
 
@@ -124,7 +125,9 @@ def test_scan_keeps_the_noise_when_a_parameter_changes() -> None:
 
 
 @pytest.mark.parametrize(
-    "step", [prev("x") + Poisson(3.0), prev("x") + Outliers(0.5, 1.0)(1.0)[0]], ids=["law", "op"]
+    "step",
+    [prev("x") + Poisson(3.0), prev("x") + outliers(1.0, rate=0.5, scale=1.0)[0]],
+    ids=["law", "corruption"],
 )
 def test_scan_random_steps_differ(step: object) -> None:
     init = 0 if isinstance(step.inputs["1"], Poisson) else 0.0

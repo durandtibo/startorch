@@ -13,6 +13,7 @@ from startorch.utils.validation import (
     validate_ndim,
     validate_noise_std,
     validate_ordered,
+    validate_rate,
     validate_same_shape,
     validate_size,
     validate_stationary,
@@ -242,3 +243,29 @@ def test_validate_size_max_ndim() -> None:
 def test_validate_size_too_many_dimensions() -> None:
     with pytest.raises(ValueError, match=r"at most 1 dimension"):
         validate_size((2, 3), max_ndim=1)
+
+
+###################################
+#     Tests for validate_rate     #
+###################################
+
+
+@pytest.mark.parametrize("rate", [0, 0.5, 1.0])
+def test_validate_rate(rate: float) -> None:
+    assert validate_rate(rate) == float(rate)
+
+
+@pytest.mark.parametrize("rate", [-0.1, 1.1, math.nan])
+def test_validate_rate_incorrect_value(rate: float) -> None:
+    with pytest.raises(ValueError, match=r"rate"):
+        validate_rate(rate)
+
+
+def test_validate_rate_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"rate"):
+        validate_rate("0.5")
+
+
+def test_validate_rate_name() -> None:
+    with pytest.raises(ValueError, match=r"prob"):
+        validate_rate(2.0, name="prob")

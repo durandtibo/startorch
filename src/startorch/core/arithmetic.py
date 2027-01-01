@@ -36,7 +36,6 @@ from startorch.utils.tensor import insert_dims
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from startorch.core.stream import Stream
     from startorch.core.var import Kind
 
 
@@ -63,7 +62,7 @@ class BroadcastOp(Op, ABC):
     """
 
     @override
-    def infer_var(self, *variables: Var) -> Any:
+    def infer_var(self, *variables: Var) -> Var:
         shapes = [var.shape for var in variables]
         try:
             shape = tuple(torch.broadcast_shapes(*shapes))
@@ -73,13 +72,11 @@ class BroadcastOp(Op, ABC):
         return super().infer_var(*(replace(var, shape=shape) for var in variables))
 
     @override
-    def compute_batch(
-        self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
-    ) -> Any:
+    def compute_batch(self, values: Sequence[torch.Tensor]) -> Any:
         ndim = max(value.ndim for value in values)
         # ``torch`` broadcasts the values once they have the same number of dimensions
         aligned = [value if value.ndim == ndim else insert_dims(value, ndim) for value in values]
-        return super().compute_batch(aligned, rng=rng)
+        return super().compute_batch(aligned)
 
 
 def _check_not_bool(op: Op, kind: Kind) -> None:
@@ -114,7 +111,7 @@ class Abs(Op):
     """
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (value,) = inputs
         return value.abs()
 
@@ -147,7 +144,7 @@ class Less(BroadcastOp):
     num_inputs: ClassVar[int | None] = 2
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         first, second = inputs
         return (first < second).long()
 
@@ -178,7 +175,7 @@ class LessEqual(BroadcastOp):
     num_inputs: ClassVar[int | None] = 2
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         first, second = inputs
         return (first <= second).long()
 
@@ -230,14 +227,12 @@ class Index(Op):
         self._items = tuple(_decode_index(item) for item in self._index)
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (value,) = inputs
         return value[self._items].clone()
 
     @override
-    def compute_batch(
-        self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
-    ) -> torch.Tensor:
+    def compute_batch(self, values: Sequence[torch.Tensor]) -> torch.Tensor:
         (value,) = values
         # the first dimension is the one of the examples, which is not indexed
         return value[(slice(None), *self._items)].clone()
@@ -336,7 +331,7 @@ class Add(BroadcastOp):
     num_inputs: ClassVar[int | None] = None
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return functools.reduce(torch.add, inputs[1:], inputs[0].clone())
 
     @override
@@ -364,7 +359,7 @@ class Mul(BroadcastOp):
     num_inputs: ClassVar[int | None] = None
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return functools.reduce(torch.mul, inputs[1:], inputs[0].clone())
 
     @override
@@ -390,7 +385,7 @@ class Sub(BroadcastOp):
     num_inputs: ClassVar[int | None] = 2
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return torch.sub(*inputs)
 
     @override
@@ -430,7 +425,7 @@ class Div(BroadcastOp):
         self._rounding_mode = rounding_mode
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return torch.div(*inputs, rounding_mode=self._rounding_mode)
 
     @override
@@ -471,7 +466,7 @@ class Pow(Op):
         self._exponent = to_python_number(exponent)
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.pow(self._exponent)
 
@@ -502,7 +497,7 @@ class Neg(Op):
     """
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (value,) = inputs
         return value.neg()
 
@@ -560,9 +555,7 @@ class MatMul(Op):
         return Var(kind, tuple(shape))
 
     @override
-    def compute_batch(
-        self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
-    ) -> torch.Tensor:
+    def compute_batch(self, values: Sequence[torch.Tensor]) -> torch.Tensor:
         left, right = values
         # ``torch.matmul`` does not promote the data types
         dtype = torch.promote_types(left.dtype, right.dtype)
@@ -573,13 +566,13 @@ class MatMul(Op):
         if column:
             right = right.unsqueeze(2)
         ndim = max(left.ndim, right.ndim)
-        output = self.apply(insert_dims(left, ndim), insert_dims(right, ndim), rng=rng)
+        output = self.apply(insert_dims(left, ndim), insert_dims(right, ndim))
         if column:
             output = output.squeeze(-1)
         return output.squeeze(-1 if column else -2) if row else output
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return torch.matmul(*inputs)
 
 

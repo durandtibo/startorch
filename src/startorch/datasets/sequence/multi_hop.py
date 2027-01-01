@@ -20,8 +20,6 @@ from startorch.temporal import Arange
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
-
 
 class HopTokens(TokenOp):
     r"""Implement the operation that makes the input and the target of the
@@ -67,7 +65,7 @@ class HopTokens(TokenOp):
         self._num_hops = num_hops
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         steps, keys, order, start = inputs
         num_pairs = self._num_pairs
         check_length(steps.shape[1], 2 * num_pairs + 1)

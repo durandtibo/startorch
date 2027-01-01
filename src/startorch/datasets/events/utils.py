@@ -2,7 +2,7 @@ r"""Contain the operations shared by the datasets of events."""
 
 from __future__ import annotations
 
-__all__ = ["AsCategory", "FirstEvent"]
+__all__ = ["AsCategory", "FirstIndex", "FirstTime"]
 
 from typing import TYPE_CHECKING, ClassVar
 
@@ -13,8 +13,6 @@ from startorch.core.var import Var
 
 if TYPE_CHECKING:
     import torch
-
-    from startorch.core.stream import Stream
 
 
 class AsCategory(Op):
@@ -40,7 +38,7 @@ class AsCategory(Op):
         self._num_categories = num_categories
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return inputs[0].long().clone()
 
     @override
@@ -48,36 +46,57 @@ class AsCategory(Op):
         return Var("int", variables[0].shape, categories=self._num_categories)
 
 
-class FirstEvent(Op):
-    r"""Implement the first of competing events.
+class FirstTime(Op):
+    r"""Implement the time of the first of competing events.
 
     The input contains the time of each event, along the last dimension.
-    There are two outputs: the time of the first event, and its index.
 
     Example usage:
 
     ```pycon
 
     >>> import torch
-    >>> from startorch.datasets.events.utils import FirstEvent
-    >>> FirstEvent().apply(torch.tensor([[3.0, 1.0, 2.0]]))
-    (tensor([1.]), tensor([1]))
+    >>> from startorch.datasets.events.utils import FirstTime
+    >>> FirstTime().apply(torch.tensor([[3.0, 1.0, 2.0]]))
+    tensor([1.])
 
     ```
     """
 
-    num_outputs: ClassVar[int] = 2
     min_event_ndim: ClassVar[int] = 1
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> tuple[torch.Tensor, torch.Tensor]:
-        time, index = inputs[0].min(dim=-1)
-        return time, index
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        return inputs[0].amin(dim=-1)
 
     @override
-    def infer(self, *variables: Var) -> tuple[Var, Var]:
+    def infer(self, *variables: Var) -> Var:
+        return Var("float", variables[0].shape[:-1])
+
+
+class FirstIndex(Op):
+    r"""Implement the index of the first of competing events, see
+    ``FirstTime``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.datasets.events.utils import FirstIndex
+    >>> FirstIndex().apply(torch.tensor([[3.0, 1.0, 2.0]]))
+    tensor([1])
+
+    ```
+    """
+
+    min_event_ndim: ClassVar[int] = 1
+
+    @override
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        return inputs[0].argmin(dim=-1)
+
+    @override
+    def infer(self, *variables: Var) -> Var:
         shape = variables[0].shape
-        return (
-            Var("float", shape[:-1]),
-            Var("int", shape[:-1], categories=shape[-1]),
-        )
+        return Var("int", shape[:-1], categories=shape[-1])

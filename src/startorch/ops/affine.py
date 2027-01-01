@@ -5,7 +5,7 @@ from __future__ import annotations
 __all__ = ["MLP", "Affine"]
 
 import math
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.random import make_torch_generator
@@ -15,9 +15,6 @@ from typing_extensions import override
 from startorch.core.op import Op
 from startorch.core.var import Var
 from startorch.ops.utils import check_feature_size, validate_has_dimension
-
-if TYPE_CHECKING:
-    from startorch.core.stream import Stream
 
 
 def _validate_dimension(value: int, name: str) -> int:
@@ -130,7 +127,7 @@ class Affine(Op):
         )
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (values,) = inputs
         values = _prepare_inputs(values, self._in_size)
         output = values @ self._weights.to(values)
@@ -192,7 +189,7 @@ class MLP(Op):
         self._out_offset = torch.randn(self._out_size, generator=generator, device="cpu")
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (values,) = inputs
         values = _prepare_inputs(values, self._in_size)
         hidden = values @ self._hidden_weights.to(values) + self._hidden_offset.to(values)

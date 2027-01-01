@@ -20,7 +20,6 @@ from startorch.utils.mask import make_mask
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
 
 # the tokens that are not symbols
 _BLANK = 0
@@ -65,7 +64,7 @@ class CopyTokens(TokenOp):
         self._answer = answer
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         symbols, fraction = inputs
         batch_size, length = symbols.shape
         check_length(length, 2 * (self._min_length or 1) + 1)

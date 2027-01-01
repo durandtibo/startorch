@@ -5,11 +5,9 @@ import math
 import pytest
 import torch
 from coola.equality import objects_are_equal
-from coola.random import make_torch_generator
 
 from startorch.core import Op, Var
 from startorch.ops import MaskSquare, Normalize
-from startorch.ops.matrix import _mask_square_matrices
 
 ###############################
 #     Tests for Normalize     #
@@ -36,9 +34,70 @@ def test_normalize_transform_complex() -> None:
 ################################
 
 
-def test_mask_square_transform() -> None:
-    values = MaskSquare(num_mask=2).apply(torch.ones(5, 5), rng=make_torch_generator(1))
-    assert torch.equal(values.sum(dim=1), torch.full((5,), 3.0))
+def uniform(*shape: int) -> torch.Tensor:
+    return torch.rand(shape, generator=torch.Generator().manual_seed(1))
+
+
+@pytest.mark.parametrize("num_mask", [0, 1, 3, 5])
+def test_mask_square_apply_rows(num_mask: int) -> None:
+    out = MaskSquare(num_mask).apply(torch.ones(5, 5), uniform(5), uniform(5))
+    assert objects_are_equal(out.eq(0).sum(dim=1), torch.full((5,), num_mask))
+
+
+@pytest.mark.parametrize("num_mask", [0, 1, 3, 5])
+def test_mask_square_apply_columns(num_mask: int) -> None:
+    out = MaskSquare(num_mask).apply(torch.ones(5, 5), uniform(5), uniform(5))
+    assert objects_are_equal(out.eq(0).sum(dim=0), torch.full((5,), num_mask))
+
+
+def test_mask_square_apply_sorted_uniform_values() -> None:
+    steps = torch.tensor([0.1, 0.2, 0.3])
+    out = MaskSquare(1).apply(torch.ones(3, 3), steps, steps)
+    assert objects_are_equal(out, 1.0 - torch.eye(3))
+
+
+def test_mask_square_apply_batch() -> None:
+    out = MaskSquare(2).apply(torch.ones(2, 3, 5, 5), uniform(2, 3, 5), uniform(2, 3, 5))
+    assert objects_are_equal(out.sum(dim=-1), torch.full((2, 3, 5), 3.0))
+
+
+def test_mask_square_apply_keeps_values() -> None:
+    matrix = torch.arange(1, 10).view(3, 3)
+    out = MaskSquare(1).apply(matrix, uniform(3), uniform(3))
+    assert torch.all((out == matrix) | (out == 0))
+
+
+def test_mask_square_apply_does_not_change_input() -> None:
+    matrix = torch.ones(3, 3)
+    MaskSquare(1).apply(matrix, uniform(3), uniform(3))
+    assert objects_are_equal(matrix, torch.ones(3, 3))
+
+
+@pytest.mark.parametrize("size", [(0, 3, 3), (2, 0, 0), (0, 0)])
+def test_mask_square_apply_empty(size: tuple[int, ...]) -> None:
+    rows = torch.ones(size[:-1])
+    assert MaskSquare(0).apply(torch.ones(size), rows, rows).shape == size
+
+
+@pytest.mark.parametrize("size", [(5,), (5, 4), (2, 5, 4)])
+def test_mask_square_apply_incorrect_shape(size: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"Expected a tensor of shape \(\*, n, n\)"):
+        MaskSquare(1).apply(torch.ones(size), torch.ones(5), torch.ones(5))
+
+
+def test_mask_square_apply_too_many_values() -> None:
+    with pytest.raises(ValueError, match=r"Incorrect number of values to mask: 6"):
+        MaskSquare(6).apply(torch.ones(5, 5), uniform(5), uniform(5))
+
+
+def test_mask_square_negative_num_mask() -> None:
+    with pytest.raises(ValueError, match=r"num_mask must be greater than or equal to 0"):
+        MaskSquare(-1)
+
+
+#########################################
+#     Tests for Normalize arguments     #
+#########################################
 
 
 @pytest.mark.parametrize("p", [0.0, -1.0, math.nan])
@@ -50,81 +109,6 @@ def test_normalize_incorrect_p(p: float) -> None:
 def test_normalize_incorrect_dim() -> None:
     with pytest.raises(TypeError, match=r"dim must be an int"):
         Normalize(dim=1.5)
-
-
-def test_mask_square_negative_num_mask() -> None:
-    with pytest.raises(ValueError, match=r"num_mask must be greater than or equal to 0"):
-        MaskSquare(-1)
-
-
-def test_mask_square_transform_batch() -> None:
-    values = MaskSquare(num_mask=2).apply(torch.ones(2, 3, 5, 5), rng=make_torch_generator(1))
-    assert objects_are_equal(values.sum(dim=-1), torch.full((2, 3, 5), 3.0))
-
-
-def test_mask_square_transform_does_not_change_input() -> None:
-    matrix = torch.ones(3, 3)
-    MaskSquare(num_mask=1).apply(matrix)
-    assert torch.equal(matrix, torch.ones(3, 3))
-
-
-###########################################
-#     Tests for _mask_square_matrices     #
-###########################################
-
-
-@pytest.mark.parametrize("num_mask", [0, 1, 2, 3, 4, 5])
-@pytest.mark.parametrize("dtype", [torch.long, torch.float])
-def test_mask_square_matrices_rows(num_mask: int, dtype: torch.dtype) -> None:
-    out = _mask_square_matrices(torch.ones(5, 5, dtype=dtype), num_mask)
-    assert objects_are_equal(out.eq(0).sum(dim=1), torch.full((5,), num_mask))
-
-
-@pytest.mark.parametrize("num_mask", [0, 1, 2, 3, 4, 5])
-def test_mask_square_matrices_columns(num_mask: int) -> None:
-    out = _mask_square_matrices(torch.ones(5, 5), num_mask)
-    assert objects_are_equal(out.eq(0).sum(dim=0), torch.full((5,), num_mask))
-
-
-def test_mask_square_matrices_keeps_values() -> None:
-    matrix = torch.arange(1, 10).view(3, 3)
-    out = _mask_square_matrices(matrix, 1, rng=make_torch_generator(1))
-    assert torch.all((out == matrix) | (out == 0))
-
-
-@pytest.mark.parametrize("size", [(0, 3, 3), (2, 0, 0), (0, 0)])
-def test_mask_square_matrices_empty(size: tuple[int, ...]) -> None:
-    assert _mask_square_matrices(torch.ones(size), 0).shape == size
-
-
-def test_mask_square_matrices_independent_masks() -> None:
-    out = _mask_square_matrices(torch.ones(2, 8, 8), 4, rng=make_torch_generator(1))
-    assert not torch.equal(out[0], out[1])
-
-
-@pytest.mark.parametrize("size", [(5,), (5, 4), (2, 5, 4)])
-def test_mask_square_matrices_incorrect_shape(size: tuple[int, ...]) -> None:
-    with pytest.raises(ValueError, match=r"Expected a tensor of shape \(\*, n, n\)"):
-        _mask_square_matrices(torch.ones(size), 1)
-
-
-def test_mask_square_matrices_too_many_values() -> None:
-    with pytest.raises(ValueError, match=r"Incorrect number of values to mask: 6"):
-        _mask_square_matrices(torch.ones(5, 5), 6)
-
-
-def test_mask_square_matrices_same_random_seed() -> None:
-    assert objects_are_equal(
-        _mask_square_matrices(torch.ones(5, 5), 2, rng=make_torch_generator(1)),
-        _mask_square_matrices(torch.ones(5, 5), 2, rng=make_torch_generator(1)),
-    )
-
-
-def test_mask_square_matrices_different_random_seeds() -> None:
-    assert not objects_are_equal(
-        _mask_square_matrices(torch.ones(5, 5), 2, rng=make_torch_generator(1)),
-        _mask_square_matrices(torch.ones(5, 5), 2, rng=make_torch_generator(2)),
-    )
 
 
 @pytest.mark.parametrize("dtype", [torch.long, torch.bool])
@@ -153,7 +137,11 @@ def test_normalize_incorrect_p_type() -> None:
     ("operation", "inputs", "output"),
     [
         (Normalize(), [Var("float", (3,))], Var("float", (3,))),
-        (MaskSquare(1), [Var("int", (3, 3))], Var("int", (3, 3))),
+        (
+            MaskSquare(1),
+            [Var("int", (3, 3)), Var("float", (3,)), Var("float", (3,))],
+            Var("int", (3, 3)),
+        ),
     ],
 )
 def test_matrix_infer(operation: Op, inputs: list[Var], output: Var) -> None:
@@ -177,10 +165,12 @@ def test_normalize_infer_var_incorrect_dim(dim: int) -> None:
 
 
 def test_mask_square_infer_var() -> None:
-    assert MaskSquare(num_mask=1).infer_var(Var("float", (3, 3))) == Var("float", (3, 3))
+    assert MaskSquare(num_mask=1).infer_var(
+        Var("float", (3, 3)), Var("float", (3,)), Var("float", (3,))
+    ) == Var("float", (3, 3))
 
 
 @pytest.mark.parametrize("shape", [(3, 2), (2, 2)])
 def test_mask_square_infer_var_incorrect_shape(shape: tuple[int, int]) -> None:
     with pytest.raises(ValueError, match=r"needs square matrices"):
-        MaskSquare(num_mask=3).infer_var(Var("float", shape))
+        MaskSquare(num_mask=3).infer_var(Var("float", shape), Var("float"), Var("float"))

@@ -15,8 +15,6 @@ from startorch.core.var import Var
 if TYPE_CHECKING:
     import torch
 
-    from startorch.core.stream import Stream
-
 
 class ODEStep(Op, ABC):
     r"""Define the base class of the time step of an ordinary differential
@@ -62,7 +60,7 @@ class ODEStep(Op, ABC):
         """
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (state,) = inputs
         k1 = self.derivative(state)
         k2 = self.derivative(state + 0.5 * self._dt * k1)

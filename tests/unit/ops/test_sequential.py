@@ -5,8 +5,8 @@ import torch
 from coola.equality import objects_are_equal
 from coola.factory.config import OBJECT_TARGET
 
-from startorch.core import Op, Stream, Var
-from startorch.ops import Abs, Add, Argmax, Cumsum, Exp, MissingValues, Neg, Sequential, Sub
+from startorch.core import Op, Var
+from startorch.ops import Abs, Add, Argmax, Cumsum, Exp, Neg, Sequential, Sub
 
 ################################
 #     Tests for Sequential     #
@@ -52,11 +52,6 @@ def test_sequential_infer(operation: Op, inputs: list[Var], output: Var) -> None
     assert operation.infer(*inputs) == output
 
 
-def test_sequential_op_with_several_outputs() -> None:
-    with pytest.raises(ValueError, match=r"have to have one output"):
-        Sequential([MissingValues(0.5)])
-
-
 def test_sequential_infer_var() -> None:
     op = Sequential([Argmax(), Abs()])
     assert op.infer_var(Var("float", (4,))) == Var("int", (1,))
@@ -81,6 +76,12 @@ def test_sequential_compute_one_steps_as_examples() -> None:
     assert objects_are_equal(out, torch.tensor([[2.0, 4.0, 6.0], [2.0, 4.0, 6.0]]))
 
 
-def test_sequential_compute_one() -> None:
-    out = Sequential([Abs()])._compute_one(Abs(), [-torch.ones(2)], Stream(1))
-    assert objects_are_equal(out, torch.ones(2))
+def test_sequential_compute_one_over_time_sequence() -> None:
+    op = Sequential([Cumsum(), Argmax()])
+    out = op._compute_one(Argmax(), [torch.tensor([[[1.0, 2.0], [3.0, 0.0]]])])
+    assert objects_are_equal(out, torch.tensor([[[1], [0]]]))
+
+
+def test_sequential_compute_one_step_operation() -> None:
+    out = Sequential([Neg()])._compute_one(Neg(), [torch.ones(2, 3)])
+    assert objects_are_equal(out, -torch.ones(2, 3))

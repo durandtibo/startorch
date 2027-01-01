@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["Fmod", "Linear", "SineWave"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from typing_extensions import override
@@ -13,9 +13,6 @@ from startorch.core.arithmetic import BroadcastOp
 from startorch.core.var import Var, combine_kinds
 from startorch.ops.utils import check_kind
 from startorch.utils.tensor import linear, sine_wave
-
-if TYPE_CHECKING:
-    from startorch.core.stream import Stream
 
 
 class Fmod(BroadcastOp):
@@ -37,7 +34,7 @@ class Fmod(BroadcastOp):
     num_inputs: ClassVar[int | None] = 2
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return torch.fmod(*inputs)
 
     @override
@@ -68,7 +65,7 @@ class Linear(BroadcastOp):
     num_inputs: ClassVar[int | None] = 3
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return linear(*inputs)
 
     @override
@@ -98,7 +95,7 @@ class SineWave(BroadcastOp):
     num_inputs: ClassVar[int | None] = 4
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return sine_wave(*inputs)
 
     @override

@@ -20,7 +20,6 @@ from startorch.temporal import Arange
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
 
 # the tokens that are not numbers
 _BLANK = 0
@@ -65,7 +64,7 @@ class ModularTokens(TokenOp):
         self._operation = operation
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         steps, numbers = inputs
         check_length(steps.shape[1], 4)
         first, second = numbers[:, 0].unbind(dim=-1)

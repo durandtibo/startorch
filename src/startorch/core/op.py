@@ -8,12 +8,11 @@ __all__ = ["Apply", "Op"]
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from coola.validation import validate_int, validate_isinstance, validate_range
+from coola.validation import validate_isinstance
 from typing_extensions import override
 
 from startorch.core.component import Component
 from startorch.core.expr import Expr, as_expr, repeat_over_time, unwrap
-from startorch.core.stream import Stream
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -21,24 +20,29 @@ if TYPE_CHECKING:
     import torch
 
     from startorch.core.expr import Context
+    from startorch.core.stream import Stream
     from startorch.core.var import Var
 
 
 class Op(Component, ABC):
     r"""Define the base class of the operations on tensors.
 
-    An operation computes a new tensor from one or several tensors. It
-    is used on tensors, on the values of a batch and
-    in a graph of variables. A child class implements ``forward`` and
-    ``infer``, and ``apply`` checks the number of inputs first. ``num_inputs`` is the
+    An operation is a function: it computes a new tensor from one or
+    several tensors, and draws no random number, which only a law does.
+    It is used on tensors, on the values of a batch and in a graph of
+    variables. A child class implements ``forward`` and ``infer``, and
+    ``apply`` checks the number of inputs first. ``num_inputs`` is the
     number of inputs, or ``None`` for any positive number.
-    ``num_outputs`` is the number of outputs: an operation with more
-    than one returns a tuple.
 
     Calling an operation on expressions, names of variables, numbers or
-    tensors gives an expression, or a tuple of expressions, see
-    ``Apply``. ``min_event_ndim`` is the minimum number of event
-    dimensions of the first input of the expression.
+    tensors gives an expression, see ``Apply``. ``min_event_ndim`` is
+    the minimum number of event dimensions of the first input of the
+    expression.
+
+    An operation with ``takes_mask`` receives the padding mask of a
+    model as its last input, if it is given ``num_data_inputs`` inputs.
+    The inputs of ``static_inputs``, by position, of an operation over
+    time have no time axis.
 
     Example usage:
 
@@ -56,9 +60,10 @@ class Op(Component, ABC):
     """
 
     num_inputs: ClassVar[int | None] = 1
-    num_outputs: ClassVar[int] = 1
     min_event_ndim: ClassVar[int] = 0
     takes_mask: ClassVar[bool] = False
+    num_data_inputs: ClassVar[int] = 1
+    static_inputs: ClassVar[tuple[int, ...]] = ()
 
     @property
     def over_time(self) -> bool:
@@ -70,22 +75,20 @@ class Op(Component, ABC):
         """
         return False
 
-    def __call__(self, *inputs: object, key: str | None = None) -> Any:
+    def __call__(self, *inputs: object) -> Apply:
         r"""Apply the operation to expressions.
 
         Args:
             *inputs: The inputs: expressions, their configurations,
                 names of variables, numbers or tensors.
-            key: The name of the random stream of an operation with
-                several outputs, see ``Apply``.
 
         Returns:
-            The expression, or a tuple of ``num_outputs`` expressions.
+            The expression.
 
         Raises:
             TypeError: if an input does not give an expression.
             ValueError: if the operation does not accept this number of
-                inputs, or ``key`` is given for one output.
+                inputs.
 
         Example usage:
 
@@ -97,25 +100,16 @@ class Op(Component, ABC):
 
         ```
         """
-        if self.num_outputs == 1:
-            return Apply(self, inputs, key=key)
-        return tuple(Apply(self, inputs, output=i, key=key) for i in range(self.num_outputs))
+        return Apply(self, inputs)
 
-    def apply(
-        self, *inputs: torch.Tensor, rng: torch.Generator | Stream | int | None = None
-    ) -> Any:
+    def apply(self, *inputs: torch.Tensor) -> torch.Tensor:
         r"""Compute the value of the inputs.
 
         Args:
             *inputs: The inputs. They are not modified.
-            rng: The source of randomness of a stochastic operation,
-                see ``Stream.from_rng``. A deterministic operation
-                draws nothing.
 
         Returns:
-            A new tensor, on the device of the inputs, or a tuple of
-                ``num_outputs`` tensors if the operation has several
-                outputs.
+            A new tensor, on the device of the inputs.
 
         Raises:
             ValueError: if the number of inputs is not the one of the
@@ -133,9 +127,9 @@ class Op(Component, ABC):
         ```
         """
         self.check_num_inputs(len(inputs))
-        return self.forward(*inputs, stream=Stream.from_rng(rng))
+        return self.forward(*inputs)
 
-    def infer_var(self, *variables: Var) -> Any:
+    def infer_var(self, *variables: Var) -> Var:
         r"""Check the inputs and describe the values of an expression
         that applies the operation.
 
@@ -143,8 +137,7 @@ class Op(Component, ABC):
             *variables: The description of each input.
 
         Returns:
-            The description of the values, or a tuple of one
-                description for each output.
+            The description of the values.
 
         Raises:
             TypeError: if a kind is not supported.
@@ -171,20 +164,16 @@ class Op(Component, ABC):
             raise ValueError(msg)
         return self.infer(*variables)
 
-    def compute_batch(
-        self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
-    ) -> Any:
+    def compute_batch(self, values: Sequence[torch.Tensor]) -> torch.Tensor:
         r"""Compute the values of an expression that applies the
         operation.
 
         Args:
             values: The value of each input, of shape
                 ``(num_examples, *event)``.
-            rng: The source of randomness, see ``apply``.
 
         Returns:
-            The output, or the tuple of outputs, of ``num_examples``
-                examples.
+            The output of ``num_examples`` examples.
 
         Example usage:
 
@@ -197,7 +186,7 @@ class Op(Component, ABC):
 
         ```
         """
-        return self.apply(*values, rng=rng)
+        return self.apply(*values)
 
     def check_num_inputs(self, num_inputs: int) -> None:
         r"""Check that the operation accepts a number of inputs.
@@ -228,19 +217,18 @@ class Op(Component, ABC):
             raise ValueError(msg)
 
     @abstractmethod
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> Any:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         r"""Compute the value of a checked number of inputs.
 
         Args:
             *inputs: The inputs, which must not be modified.
-            stream: The random stream of the operation.
 
         Returns:
-            A new tensor, or a tuple of ``num_outputs`` tensors.
+            A new tensor.
         """
 
     @abstractmethod
-    def infer(self, *variables: Var) -> Any:
+    def infer(self, *variables: Var) -> Var:
         r"""Describe the output from the description of the inputs.
 
         The number of inputs and ``min_event_ndim`` are already checked,
@@ -250,8 +238,7 @@ class Op(Component, ABC):
             *variables: The description of each input.
 
         Returns:
-            The description of the output, or a tuple of one
-                description for each output.
+            The description of the output.
 
         Raises:
             TypeError: if a kind is not supported.
@@ -266,28 +253,16 @@ class Apply(Expr):
     Calling an operation on expressions gives this expression. The
     values of the inputs have the shape ``(num_examples, *event)``.
 
-    An operation with several outputs gives one expression for each
-    output, which draws from a stream named by ``key``, not by the
-    variable that reads it, so the outputs are consistent: the values
-    and the flags of a corruption match. Two calls with the same
-    operation, inputs and ``key`` give the same values.
-
     Args:
         op: The operation or its configuration.
         inputs: The inputs of the operation: expressions, their
             configurations, names of variables, numbers or tensors.
-        output: The index of the output, for an operation with several
-            outputs only.
-        key: The name of the random stream of an operation with several
-            outputs. ``None`` means a name made from the operation and
-            the inputs.
 
     Raises:
         TypeError: if ``op`` is not an operation, ``inputs`` is not a
             list or a tuple, or a value does not give an expression.
         ValueError: if the operation does not accept this number of
-            inputs, ``output`` does not match the number of outputs, or
-            ``key`` is given for an operation with one output.
+            inputs.
 
     Example usage:
 
@@ -302,8 +277,6 @@ class Apply(Expr):
       (inputs): (
           (0): Normal(mean=0.0, std=1.0, shape=None, time=False)
         )
-      (output): None
-      (key): None
     )
     >>> expr.sample(3, rng=1).shape
     torch.Size([3])
@@ -311,31 +284,12 @@ class Apply(Expr):
     ```
     """
 
-    def __init__(
-        self,
-        op: Op | dict,
-        inputs: Sequence[object],
-        *,
-        output: int | None = None,
-        key: str | None = None,
-    ) -> None:
+    def __init__(self, op: Op | dict, inputs: Sequence[object]) -> None:
         super().__init__()
         self._op: Op = Op.resolve(op)
         validate_isinstance(inputs, (list, tuple), name="inputs")
         self._op.check_num_inputs(len(inputs))
         self._inputs = tuple(as_expr(value) for value in inputs)
-        num_outputs = self._op.num_outputs
-        if num_outputs == 1:
-            if output is not None or key is not None:
-                msg = f"`output` and `key` are for operations with several outputs ({self._op})"
-                raise ValueError(msg)
-        else:
-            validate_int(output, name="output")
-            validate_range(output, 0, num_outputs - 1, name="output")
-        if key is not None:
-            validate_isinstance(key, str, name="key")
-        self._output = output
-        self._key = key
 
     @property
     @override
@@ -347,23 +301,9 @@ class Apply(Expr):
     def over_time(self) -> bool:
         return self._op.over_time
 
-    @property
-    @override
-    def stream_key(self) -> str | None:
-        if self._output is None:
-            return None
-        if self._key is not None:
-            return self._key
-        return repr((self._op, unwrap(list(self._inputs))))
-
     @override
     def _get_repr_args(self) -> dict[str, Any]:
-        return {
-            "op": self._op,
-            "inputs": unwrap(list(self._inputs)),
-            "output": self._output,
-            "key": self._key,
-        }
+        return {"op": self._op, "inputs": unwrap(list(self._inputs))}
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
@@ -371,8 +311,7 @@ class Apply(Expr):
         if self._op.over_time and not inputs[0].time:
             msg = f"{type(self._op).__qualname__} needs a time axis, but its input has none"
             raise ValueError(msg)
-        output = self._op.infer_var(*inputs)
-        return output if self._output is None else output[self._output]
+        return self._op.infer_var(*inputs)
 
     @override
     def compute(
@@ -383,11 +322,15 @@ class Apply(Expr):
         context: Context,
         stream: Stream,
     ) -> torch.Tensor:
-        if self._op.over_time:
-            values = repeat_over_time(values, variables, context).values
+        op = self._op
+        if op.over_time:
+            aligned = repeat_over_time(values, variables, context).values
+            values = {
+                name: values[name] if int(name) in op.static_inputs else value
+                for name, value in aligned.items()
+            }
         # the values are in the order of ``inputs``, which is slow to make
         inputs = list(values.values())
-        if context.mask is not None and self._op.takes_mask and len(inputs) == 1:
+        if context.mask is not None and op.takes_mask and len(inputs) == op.num_data_inputs:
             inputs.append(context.mask)
-        output = self._op.compute_batch(inputs, rng=context.rng(stream.child("op")))
-        return output if self._output is None else output[self._output]
+        return op.compute_batch(inputs)

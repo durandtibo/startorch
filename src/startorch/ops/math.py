@@ -26,8 +26,6 @@ from startorch.utils.validation import resolve_dtype
 if TYPE_CHECKING:
     import torch
 
-    from startorch.core.stream import Stream
-
 
 class Clamp(Op):
     r"""Implement a operation that clamps the values.
@@ -70,7 +68,7 @@ class Clamp(Op):
         self._max_value = None if max_value is None else to_python_number(max_value)
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.clamp(self._min_value, self._max_value)
 
@@ -110,7 +108,7 @@ class Round(Op):
         self._decimals = decimals
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.round(decimals=self._decimals)
 
@@ -153,7 +151,7 @@ class Logit(Op):
         self._eps = None if eps is None else to_python_number(eps)
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (tensor,) = inputs
         return tensor.logit(self._eps)
 
@@ -206,7 +204,7 @@ class Cast(Op):
         self._num_categories = num_categories
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (tensor,) = inputs
         output = tensor.to(self._dtype, copy=True)
         if self._num_categories is not None:

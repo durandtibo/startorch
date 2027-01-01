@@ -20,7 +20,6 @@ from torch.nn import functional
 from typing_extensions import override
 
 from startorch.core.op import Op
-from startorch.core.stream import Stream
 from startorch.core.var import Var
 from startorch.utils.number import to_python_number
 
@@ -68,7 +67,7 @@ class Normalize(Op):
         self._dim = dim
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (tensor,) = inputs
         if not (tensor.is_floating_point() or tensor.is_complex()):
             msg = f"Expected a floating tensor but received {tensor.dtype}"
@@ -91,10 +90,13 @@ class Normalize(Op):
 
 
 class MaskSquare(Op):
-    r"""Implement a operation that sets to 0 some values of each
-    row and column of square matrices.
+    r"""Implement a operation that sets to 0 some values of each row and
+    column of square matrices.
 
-    The input has the shape ``(*, n, n)``. Each matrix has its own mask.
+    The inputs are the matrices, of shape ``(*, n, n)``, and two tensors
+    of uniform values of shape ``(*, n)``, which shuffle the rows and the
+    columns of the mask. Each matrix has its own mask, a band of a
+    circulant matrix whose rows and columns are shuffled.
 
     Args:
         num_mask: The number of values to mask in each row and column.
@@ -114,7 +116,7 @@ class MaskSquare(Op):
     >>> op = MaskSquare(num_mask=3)
     >>> op
     MaskSquare(num_mask=3)
-    >>> out = op.apply(torch.ones(2, 4, 4))
+    >>> out = op.apply(torch.ones(2, 4, 4), torch.rand(2, 4), torch.rand(2, 4))
     >>> out.sum(dim=-1)
     tensor([[1., 1., 1., 1.],
             [1., 1., 1., 1.]])
@@ -122,6 +124,7 @@ class MaskSquare(Op):
     ```
     """
 
+    num_inputs: ClassVar[int | None] = 3
     min_event_ndim: ClassVar[int] = 2
 
     def __init__(self, num_mask: int) -> None:
@@ -131,13 +134,24 @@ class MaskSquare(Op):
         self._num_mask = num_mask
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
-        (tensor,) = inputs
-        return _mask_square_matrices(tensor, num_mask=self._num_mask, rng=stream)
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        matrices, rows, columns = inputs
+        if matrices.ndim < 2 or matrices.shape[-1] != matrices.shape[-2]:
+            msg = f"Expected a tensor of shape (*, n, n) but received {tuple(matrices.shape)}"
+            raise ValueError(msg)
+        size = matrices.shape[-1]
+        if self._num_mask > size:
+            msg = f"Incorrect number of values to mask: {self._num_mask}"
+            raise ValueError(msg)
+        indices = torch.arange(size, device=matrices.device)
+        band = (indices.unsqueeze(1) - indices) % max(size, 1) < self._num_mask
+        rows, columns = rows.argsort(dim=-1), columns.argsort(dim=-1)
+        mask = band[rows.unsqueeze(-1), columns.unsqueeze(-2)]
+        return matrices.masked_fill(mask, 0)
 
     @override
     def infer(self, *variables: Var) -> Var:
-        (var,) = variables
+        var = variables[0]
         shape = var.shape
         if shape[-1] != shape[-2] or self._num_mask > shape[-1]:
             msg = (
@@ -146,48 +160,3 @@ class MaskSquare(Op):
             )
             raise ValueError(msg)
         return Var(var.kind, shape)
-
-
-def _mask_square_matrices(
-    matrices: torch.Tensor,
-    num_mask: int,
-    *,
-    rng: torch.Generator | Stream | int | None = None,
-) -> torch.Tensor:
-    r"""Set to 0 the same number of values in each row and column of
-    square matrices.
-
-    The mask of each matrix is a band of a circulant matrix whose rows
-    and columns are shuffled.
-
-    Args:
-        matrices: The matrices, of shape ``(*, n, n)``.
-        num_mask: The number of values to mask in each row and column.
-        rng: The source of randomness, see ``Stream.from_rng``.
-
-    Returns:
-        A new tensor with the masked values.
-
-    Raises:
-        ValueError: if the input is not a batch of square matrices or
-            ``num_mask`` is greater than ``n``.
-    """
-    if matrices.ndim < 2 or matrices.shape[-1] != matrices.shape[-2]:
-        msg = f"Expected a tensor of shape (*, n, n) but received {tuple(matrices.shape)}"
-        raise ValueError(msg)
-    size = matrices.shape[-1]
-    if num_mask > size:
-        msg = f"Incorrect number of values to mask: {num_mask}"
-        raise ValueError(msg)
-    stream = Stream.from_rng(rng)
-    device = matrices.device
-    indices = torch.arange(size, device=device)
-    band = (indices.unsqueeze(1) - indices) % max(size, 1) < num_mask
-    rows, columns = (
-        torch.rand(
-            matrices.shape[:-1], generator=stream.child(name).torch(device), device=device
-        ).argsort(dim=-1)
-        for name in ("rows", "columns")
-    )
-    mask = band[rows.unsqueeze(-1), columns.unsqueeze(-2)]
-    return matrices.masked_fill(mask, 0)

@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Constant, Expr, Model, Op, Var
-from startorch.ops import Atan, Concat, LessEqual, Ndtr, Select, Stack, Sum, Where
+from startorch.ops import Atan, Concat, FullLike, LessEqual, Ndtr, Select, Stack, Sum, Where
 from startorch.ops.array import _common_categories
 
 ##########################
@@ -204,3 +204,54 @@ def test_where_categories() -> None:
 def test_common_categories(categories: list, expected: int | None) -> None:
     variables = tuple(Var("int", categories=value) for value in categories)
     assert _common_categories(variables) == expected
+
+
+##############################
+#     Tests for FullLike     #
+##############################
+
+
+def test_full_like_apply() -> None:
+    assert objects_are_equal(FullLike(0.5).apply(torch.tensor([1, 2])), torch.tensor([0.5, 0.5]))
+
+
+def test_full_like_apply_integer() -> None:
+    assert objects_are_equal(FullLike(2).apply(torch.zeros(2)), torch.tensor([2, 2]))
+
+
+def test_full_like_dtype() -> None:
+    assert FullLike(0.5).dtype == torch.get_default_dtype()
+
+
+@pytest.mark.parametrize(("event_dims", "shape"), [(0, (2,)), (1, (2, 3)), (2, (2, 3, 4))])
+def test_full_like_compute_batch_event_dims(event_dims: int, shape: tuple[int, ...]) -> None:
+    out = FullLike(0.0, event_dims=event_dims).compute_batch([torch.ones(2, 3, 4)])
+    assert out.shape == shape
+
+
+def test_full_like_infer() -> None:
+    assert FullLike(1).infer(Var("float", (3, 4))) == Var("int", (3, 4))
+
+
+def test_full_like_infer_event_dims() -> None:
+    assert FullLike(0.5, event_dims=1).infer(Var("int", (3, 4))) == Var("float", (3,))
+
+
+def test_full_like_infer_too_many_event_dims() -> None:
+    with pytest.raises(ValueError, match=r"less than 2 event dimensions"):
+        FullLike(0.5, event_dims=2).infer(Var("float", (3,)))
+
+
+def test_full_like_incorrect_fill_value() -> None:
+    with pytest.raises(TypeError, match=r"fill_value"):
+        FullLike("1")
+
+
+def test_full_like_incorrect_event_dims() -> None:
+    with pytest.raises(ValueError, match=r"event_dims"):
+        FullLike(1.0, event_dims=-1)
+
+
+def test_full_like_incorrect_event_dims_type() -> None:
+    with pytest.raises(TypeError, match=r"event_dims"):
+        FullLike(1.0, event_dims=1.5)

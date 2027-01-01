@@ -24,8 +24,6 @@ from startorch.ops import Select
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
-
 
 class StackTokens(TokenOp):
     r"""Implement the operation that applies pushes and pops to an empty
@@ -65,7 +63,7 @@ class StackTokens(TokenOp):
         self._push_prob = push_prob
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         symbols, uniform = inputs
         batch_size, length = symbols.shape
         push = uniform < self._push_prob

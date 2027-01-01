@@ -24,8 +24,6 @@ from startorch.ops import Select
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
-
 
 class PalindromeTokens(TokenOp):
     r"""Implement the operation that makes the input and the target of the
@@ -66,7 +64,7 @@ class PalindromeTokens(TokenOp):
         self._prob = prob
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         symbols, uniform = inputs
         length = symbols.shape[1]
         check_length(length, 2)

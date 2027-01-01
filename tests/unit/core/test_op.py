@@ -6,10 +6,10 @@ from coola.equality import objects_are_equal
 from coola.factory.config import OBJECT_TARGET
 from typing_extensions import override
 
-from startorch.core import Apply, Model, Op, Stream, Var
+from startorch.core import Apply, Op, Stream, Var
 from startorch.core.expr import Context
 from startorch.laws import Normal
-from startorch.ops import Abs, Add, Argmax, Cumsum, MissingValues
+from startorch.ops import Abs, Add, Argmax, Cumsum
 
 ########################
 #     Tests for Op     #
@@ -17,8 +17,8 @@ from startorch.ops import Abs, Add, Argmax, Cumsum, MissingValues
 
 
 class Double(Op):
-    def forward(self, *inputs: torch.Tensor, **kwargs: object) -> torch.Tensor:
-        return inputs[0] * kwargs.get("factor", 2)
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        return inputs[0] * 2
 
     @override
     def infer(self, *variables: Var) -> Var:
@@ -67,22 +67,8 @@ def test_op_call() -> None:
     assert isinstance(Abs()(1.0), Apply)
 
 
-def test_op_call_several_outputs() -> None:
-    assert len(MissingValues(0.5)(1.0)) == 2
-
-
-def test_op_call_key_with_one_output() -> None:
-    with pytest.raises(ValueError, match=r"several outputs"):
-        Abs()(1.0, key="k")
-
-
 def test_op_infer_var() -> None:
     assert Abs().infer_var(Var("int", (2,))) == Var("int", (2,))
-
-
-def test_op_infer_var_several_outputs() -> None:
-    expected = (Var("float", (2,)), Var("bool", (2,)))
-    assert MissingValues(0.5).infer_var(Var("float", (2,))) == expected
 
 
 def test_op_infer_var_min_event_ndim() -> None:
@@ -115,48 +101,14 @@ def test_apply_infer() -> None:
     assert Apply(Abs(), ["a"]).infer({"0": Var("float", (3,))}) == Var("float", (3,))
 
 
-def test_apply_infer_output() -> None:
-    expr = Apply(MissingValues(0.5), ["a"], output=1)
-    assert expr.infer({"0": Var("float", (3,))}) == Var("bool", (3,))
-
-
-def test_apply_one_output_has_no_stream_key() -> None:
-    assert Apply(Abs(), ["a"]).stream_key is None
-
-
-def test_apply_stream_key() -> None:
-    assert Apply(MissingValues(0.5), ["a"], output=0, key="k").stream_key == "k"
-
-
-def test_apply_default_stream_key_is_the_same_for_all_outputs() -> None:
-    first, second = MissingValues(0.5)("a")
-    assert first.stream_key == second.stream_key
-
-
-def test_apply_outputs_are_consistent_with_random_inputs() -> None:
-    values, missing = MissingValues(0.5)(Normal())
-    model = Model({"x": values, "y": missing})
-    batch = model.sample(100, rng=1)
-    assert objects_are_equal(batch["x"].isnan(), batch["y"])
-
-
-def test_apply_different_keys_give_different_values() -> None:
-    op = MissingValues(0.5)
-    model = Model({"a": op(1.0, key="a")[1], "b": op(1.0, key="b")[1]})
-    batch = model.sample(100, rng=1)
-    assert not torch.equal(batch["a"], batch["b"])
-
-
 def test_apply_configuration() -> None:
-    expr = MissingValues(0.5)(Normal())[1]
+    expr = Abs()(Normal())
     resolved = Apply.resolve(expr.to_config())
     assert objects_are_equal(resolved.sample(10, rng=1), expr.sample(10, rng=1))
 
 
 def test_apply_repr() -> None:
-    assert repr(Apply(Abs(), ["a"])) == (
-        "Apply(\n  (op): Abs()\n  (inputs): ['a']\n  (output): None\n  (key): None\n)"
-    )
+    assert repr(Apply(Abs(), ["a"])) == ("Apply(\n  (op): Abs()\n  (inputs): ['a']\n)")
 
 
 def test_apply_incorrect_inputs() -> None:
@@ -167,27 +119,6 @@ def test_apply_incorrect_inputs() -> None:
 def test_apply_incorrect_number_of_inputs() -> None:
     with pytest.raises(ValueError, match=r"Abs takes 1 input"):
         Apply(Abs(), [1.0, 2.0])
-
-
-@pytest.mark.parametrize("kwargs", [{"output": 0}, {"key": "k"}])
-def test_apply_output_or_key_with_one_output(kwargs: dict) -> None:
-    with pytest.raises(ValueError, match=r"operations with several outputs"):
-        Apply(Abs(), [1.0], **kwargs)
-
-
-def test_apply_missing_output() -> None:
-    with pytest.raises(TypeError, match=r"output"):
-        Apply(MissingValues(0.5), [1.0])
-
-
-def test_apply_output_out_of_range() -> None:
-    with pytest.raises(ValueError, match=r"output"):
-        Apply(MissingValues(0.5), [1.0], output=2)
-
-
-def test_apply_incorrect_key() -> None:
-    with pytest.raises(TypeError, match=r"key"):
-        Apply(MissingValues(0.5), [1.0], output=0, key=1)
 
 
 def test_op_over_time() -> None:
