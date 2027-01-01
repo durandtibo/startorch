@@ -8,7 +8,15 @@ written once.
 
 from __future__ import annotations
 
-__all__ = ["Node", "Plan", "assign_paths", "compute_node", "flatten_inputs", "node_context"]
+__all__ = [
+    "NamePath",
+    "Node",
+    "Plan",
+    "assign_paths",
+    "compute_node",
+    "flatten_inputs",
+    "node_context",
+]
 
 import math
 from dataclasses import replace
@@ -25,6 +33,7 @@ from startorch.core.axes import (
     union_axes,
 )
 from startorch.core.expr import Constant, Ref, check_value
+from startorch.utils.recursion import run_recursion
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -32,6 +41,88 @@ if TYPE_CHECKING:
     from startorch.core.expr import Context, Expr
     from startorch.core.stream import Stream
     from startorch.core.var import Var
+    from startorch.utils.recursion import Call
+
+
+class NamePath:
+    r"""Implement the names from the stream of a plan to the one of a
+    node.
+
+    A path only stores its last name and the path before it, so the
+    paths of a deep expression share their start.
+
+    Args:
+        parent: The path before the last name, or ``None``.
+        name: The last name.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.plan import NamePath
+    >>> NamePath(NamePath(None, "mean"), "low").names()
+    ('mean', 'low')
+
+    ```
+    """
+
+    __slots__ = ("name", "parent")
+
+    def __init__(self, parent: NamePath | None, name: str) -> None:
+        self.parent = parent
+        self.name = name
+
+    def __repr__(self) -> str:
+        return f"{type(self).__qualname__}{self.names()}"
+
+    @classmethod
+    def from_names(cls, names: Sequence[str]) -> NamePath | None:
+        r"""Make the path of names.
+
+        Args:
+            names: The names.
+
+        Returns:
+            The path, or ``None`` if there is no name.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.core.plan import NamePath
+        >>> NamePath.from_names(["a", "b"])
+        NamePath('a', 'b')
+
+        ```
+        """
+        path = None
+        for name in names:
+            path = cls(path, name)
+        return path
+
+    def names(self) -> tuple[str, ...]:
+        r"""Get the names of the path, from the first one to the last
+        one.
+
+        Returns:
+            The names.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.core.plan import NamePath
+        >>> NamePath(None, "a").names()
+        ('a',)
+
+        ```
+        """
+        names = []
+        path: NamePath | None = self
+        while path is not None:
+            names.append(path.name)
+            path = path.parent
+        return tuple(reversed(names))
 
 
 class Node(NamedTuple):
@@ -43,7 +134,8 @@ class Node(NamedTuple):
         inputs: The index of the node of each input of the expression,
             by argument name.
         var: The description of the values.
-        path: The names from the stream of the plan to the one of the node.
+        path: The names from the stream of the plan to the one of the node,
+            or ``None`` for this stream.
         sizes: The number of steps of the axes of the node that are not
             the ones of the call, or ``None``.
 
@@ -62,12 +154,12 @@ class Node(NamedTuple):
     expr: Expr
     inputs: dict[str, int]
     var: Var
-    path: tuple[str, ...] = ()
+    path: NamePath | None = None
     sizes: Mapping[str, int] | None = None
 
 
 def assign_paths(
-    expr: Expr, paths: dict[int, tuple[str, ...]], *, path: tuple[str, ...] = ()
+    expr: Expr, paths: dict[int, NamePath | None], *, path: NamePath | None = None
 ) -> None:
     r"""Find the random stream of each expression of a tree.
 
@@ -91,22 +183,22 @@ def assign_paths(
     >>> paths = {}
     >>> assign_paths(Normal(mean=mean), paths)
     >>> paths[id(mean)]
-    ('mean',)
+    NamePath('mean',)
 
     ```
     """
     visited: set[int] = set()
 
-    def visit(node: Expr, default: tuple[str, ...]) -> None:
+    def visit(node: Expr, default: NamePath | None) -> Call:
         r"""Assign the paths of a tree."""
         if isinstance(node, Ref) or id(node) in visited:
             return
         visited.add(id(node))
         own = paths.setdefault(id(node), default)
         for name, child in node.inputs.items():
-            visit(child, (*own, name))
+            yield visit(child, NamePath(own, name))
 
-    visit(expr, path)
+    run_recursion(visit(expr, path))
 
 
 class Plan:
@@ -177,7 +269,7 @@ class Plan:
         expr: Expr,
         *,
         inputs: Mapping[str, int],
-        paths: Mapping[int, tuple[str, ...]],
+        paths: Mapping[int, NamePath | None],
         aliases: Mapping[int, str] | None = None,
         scope: str = "",
     ) -> int:
@@ -219,7 +311,7 @@ class Plan:
         """
         aliases = {} if aliases is None else aliases
 
-        def visit(node: Expr, sizes: Mapping[str, int], root: bool) -> int:
+        def visit(node: Expr, sizes: Mapping[str, int], root: bool) -> Call:
             r"""Add a tree after its inputs."""
             if not root and id(node) in aliases:
                 return inputs[aliases[id(node)]]
@@ -231,9 +323,9 @@ class Plan:
             child_sizes = sizes
             if isinstance(node.axis, str) and node.input_length is not None:
                 child_sizes = {**sizes, node.axis: node.input_length}
-            children = {
-                name: visit(child, child_sizes, root=False) for name, child in node.inputs.items()
-            }
+            children = {}
+            for name, child in node.inputs.items():
+                children[name] = yield visit(child, child_sizes, root=False)
             key = (scope, id(node), tuple(children.values()), tuple(sizes.items()))
             if key not in self._found:
                 variables = {name: self._nodes[index].var for name, index in children.items()}
@@ -244,7 +336,7 @@ class Plan:
                 self._found[key] = len(self._nodes) - 1
             return self._found[key]
 
-        return visit(expr, {}, root=True)
+        return run_recursion(visit(expr, {}, root=True))
 
     def bind(
         self, context: Context, stream: Stream, *, check: bool = True
@@ -288,7 +380,8 @@ class Plan:
 
         ```
         """
-        streams = [_child(stream, node.path) for node in self._nodes]
+        found: dict[int, Stream] = {}
+        streams = [_child(stream, node.path, found) for node in self._nodes]
         contexts = [node_context(context, node) for node in self._nodes]
         constants = {
             i: compute_node(node, {}, {}, context=contexts[i], stream=streams[i], check=check)
@@ -622,16 +715,24 @@ def node_context(context: Context, node: Node) -> Context:
     )
 
 
-def _child(stream: Stream, path: tuple[str, ...]) -> Stream:
+def _child(stream: Stream, path: NamePath | None, found: dict[int, Stream]) -> Stream:
     r"""Get the stream of a path.
 
     Args:
         stream: The stream at the start of the path.
         path: The names.
+        found: The streams of the paths already found, by the ``id`` of
+            the path. The new ones are added.
 
     Returns:
         The stream.
     """
-    for name in path:
-        stream = stream.child(name)
+    missing = []
+    while path is not None and id(path) not in found:
+        missing.append(path)
+        path = path.parent
+    if path is not None:
+        stream = found[id(path)]
+    for item in reversed(missing):
+        stream = found[id(item)] = stream.child(item.name)
     return stream

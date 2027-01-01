@@ -27,6 +27,13 @@ def test_find_references_child_classes() -> None:
     assert [ref.key for ref in find_references(expr)] == ["prev:x", "lags:2:y", "z"]
 
 
+def test_find_references_deep_expression() -> None:
+    expr = Ref("x")
+    for _ in range(5000):
+        expr = expr + 1.0
+    assert [ref.name for ref in find_references(expr)] == ["x"]
+
+
 def test_find_references_none() -> None:
     assert find_references(Uniform()) == []
 
@@ -43,6 +50,13 @@ def test_find_reads_references() -> None:
 def test_find_reads_object_of_a_variable() -> None:
     u = Uniform()
     assert find_reads(u - u, {id(u): "x"}, name="y") == ["x", "x"]
+
+
+def test_find_reads_deep_expression() -> None:
+    expr = Ref("x")
+    for _ in range(5000):
+        expr = expr + 1.0
+    assert find_reads(expr, {}, name="y") == ["x"]
 
 
 def test_find_reads_own_object() -> None:

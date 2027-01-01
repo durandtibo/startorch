@@ -9,11 +9,13 @@ import heapq
 from typing import TYPE_CHECKING
 
 from startorch.core.expr import Ref
+from startorch.utils.recursion import run_recursion
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from startorch.core.expr import Expr
+    from startorch.utils.recursion import Call
 
 
 def find_references(expr: Expr) -> list[Ref]:
@@ -37,9 +39,18 @@ def find_references(expr: Expr) -> list[Ref]:
 
     ```
     """
-    if isinstance(expr, Ref):
-        return [expr]
-    return [ref for child in expr.inputs.values() for ref in find_references(child)]
+    found: list[Ref] = []
+
+    def visit(node: Expr) -> Call:
+        r"""Add the references of a tree."""
+        if isinstance(node, Ref):
+            found.append(node)
+            return
+        for child in node.inputs.values():
+            yield visit(child)
+
+    run_recursion(visit(expr))
+    return found
 
 
 def find_reads(expr: Expr, aliases: Mapping[int, str], *, name: str) -> list[str]:
@@ -67,14 +78,22 @@ def find_reads(expr: Expr, aliases: Mapping[int, str], *, name: str) -> list[str
 
     ```
     """
-    owner = aliases.get(id(expr))
-    if owner is not None and owner != name:
-        return [owner]
-    if isinstance(expr, Ref):
-        return [expr.name] if type(expr) is Ref else []
-    return [
-        read for child in expr.inputs.values() for read in find_reads(child, aliases, name=name)
-    ]
+    found: list[str] = []
+
+    def visit(node: Expr) -> Call:
+        r"""Add the variables that a tree reads."""
+        owner = aliases.get(id(node))
+        if owner is not None and owner != name:
+            found.append(owner)
+        elif isinstance(node, Ref):
+            if type(node) is Ref:
+                found.append(node.name)
+        else:
+            for child in node.inputs.values():
+                yield visit(child)
+
+    run_recursion(visit(expr))
+    return found
 
 
 def sort_variables(references: Mapping[str, Sequence[str]]) -> list[str]:
