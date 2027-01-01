@@ -215,8 +215,8 @@ class Model(Component):
 
     @property
     def axes(self) -> tuple[str, ...]:
-        r"""The names of the axes of the variables, whose sizes ``sample``
-        needs."""
+        r"""The names of the axes of the variables, whose sizes
+        ``sample`` needs."""
         return self._axes
 
     @property
@@ -431,7 +431,9 @@ class Model(Component):
             interventions=self._interventions or None,
         )
 
-    def log_prob(self, values: Mapping[str, torch.Tensor]) -> torch.Tensor:
+    def log_prob(
+        self, values: Mapping[str, torch.Tensor], *, names: Sequence[str] | None = None
+    ) -> torch.Tensor:
         r"""Compute the log density of examples.
 
         It is the sum of the log densities of the variables that are
@@ -447,6 +449,10 @@ class Model(Component):
         Args:
             values: The values of the variables, as given by ``sample``
                 with ``keep='all'``.
+            names: If given, only the densities of these variables are
+                summed, given the values of the other ones. It is the
+                log score of an oracle that knows the model and the
+                values of the variables that they read.
 
         Returns:
             The log density of each example, of shape
@@ -459,7 +465,8 @@ class Model(Component):
             ValueError: if there is no value, a name is unknown, the
                 value of a random variable is missing, a value has not
                 the shape of its variable, a mask has not the shape
-                ``(num_examples, size)``, or a parameter is not valid.
+                ``(num_examples, size)``, a parameter is not valid, or a
+                variable of ``names`` has no value.
             NotImplementedError: if a variable is random but has no
                 density, such as a process, or a law or one of its
                 parameters has no density.
@@ -476,7 +483,91 @@ class Model(Component):
 
         ```
         """
-        return self._log_joint(*self._read_values(values))
+        given, context = self._read_values(values)
+        if names is None:
+            return self._log_joint(given, context)
+        validate_isinstance(names, (list, tuple), name="names")
+        self._check_names(dict.fromkeys(names))
+        given = self._split_values(given)
+        missing = [name for name in names if name not in given]
+        if missing:
+            msg = f"The value of {missing[0]!r} is missing"
+            raise ValueError(msg)
+        return self._log_joint(given, context, names=frozenset(names))
+
+    def resample(
+        self,
+        name: str,
+        values: Mapping[str, torch.Tensor],
+        *,
+        num_samples: int,
+        rng: torch.Generator | Stream | int | None = None,
+    ) -> torch.Tensor:
+        r"""Draw new values of one variable from its law, given the values
+        of the variables that it reads.
+
+        These are the draws of an oracle that knows the model and the
+        latent variables of the examples, such as to compute its CRPS
+        with ``startorch.utils.scores.crps``.
+
+        Args:
+            name: The name of the variable, which has to be a law.
+            values: The values of variables, as for ``log_prob``. The
+                value of ``name`` is not read.
+            num_samples: The number of draws of each example, at least 1.
+            rng: The source of randomness, see ``sample``.
+
+        Returns:
+            The draws, of shape
+                ``(num_samples, num_examples, *axes, *event)``.
+
+        Raises:
+            TypeError: if an argument has not the right type.
+            ValueError: if a name is unknown, ``num_samples`` is lower
+                than 1 or a value that is needed is missing.
+            NotImplementedError: if the variable is not a law.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch import Model
+        >>> from startorch.laws import Normal
+        >>> model = Model({"x": Normal(), "y": Normal(mean="x", std=0.1)})
+        >>> batch = model.sample(3, rng=1, keep="all")
+        >>> model.resample("y", batch, num_samples=5, rng=2).shape
+        torch.Size([5, 3])
+
+        ```
+        """
+        validate_isinstance(name, str, name="name")
+        self._check_names({name: None})
+        validate_int(num_samples, name="num_samples")
+        validate_ge(num_samples, 1, name="num_samples")
+        node = self._plan.nodes[self._current[name]]
+        if not self._defined[name] or not isinstance(node.expr, Law):
+            msg = f"{name!r} cannot be drawn alone: it is not a law"
+            raise NotImplementedError(msg)
+        given, context = self._read_values(values)
+        given = self._split_values(given)
+        known = {
+            self._current[key]: value
+            for key, value in given.items()
+            if self._defined[key] and key != name
+        }
+        inputs = {
+            key: self._compute_deterministic(name, i, known, context)
+            for key, i in node.inputs.items()
+        }
+        variables = {key: self._plan.nodes[i].var for key, i in node.inputs.items()}
+        stream = make_context(1, rng=rng, device=context.device).stream
+        context = replace(context, stream=stream)
+        return torch.stack(
+            [
+                compute_node(node, inputs, variables, context=context, stream=stream.child(str(i)))
+                for i in range(num_samples)
+            ]
+        )
 
     def _read_values(
         self, values: Mapping[str, torch.Tensor]
@@ -536,6 +627,7 @@ class Model(Component):
         *,
         needed: frozenset[int] | None = None,
         verify: bool = False,
+        names: frozenset[str] | None = None,
     ) -> torch.Tensor:
         r"""Compute the log density of checked values.
 
@@ -547,6 +639,8 @@ class Model(Component):
             verify: If ``True``, an example whose value of a
                 deterministic variable is not the computed one has a
                 density of 0.
+            names: The variables whose densities are summed. ``None``
+                means all of them.
 
         Returns:
             The log density of each example.
@@ -585,6 +679,8 @@ class Model(Component):
                 known[index] = value if own else known.get(index, value)
                 continue
             known[index] = value
+            if names is not None and name not in names:
+                continue
             density = self._log_density(name, index, value=value, known=known, context=context)
             total = total + density.reshape(len(total), math.prod(density.shape[1:])).sum(dim=1)
         return total
@@ -1038,8 +1134,8 @@ class Model(Component):
         known: dict[int, torch.Tensor],
         context: Context,
     ) -> torch.Tensor:
-        r"""Compute the log density of the value of an operation that is a
-        bijection of its only random input.
+        r"""Compute the log density of the value of an operation that is
+        a bijection of its only random input.
 
         Args:
             name: The name of the variable, for the error messages.
@@ -1381,7 +1477,8 @@ class _NoDraw(Stream):
 
 
 def _as_kind(value: torch.Tensor, kind: Kind) -> torch.Tensor:
-    r"""Convert a value to the data type of a kind, if it has another one.
+    r"""Convert a value to the data type of a kind, if it has another
+    one.
 
     Args:
         value: The value.

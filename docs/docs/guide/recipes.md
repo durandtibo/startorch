@@ -196,3 +196,34 @@ For a selection, add the variable that says which units are in the study and obs
 example `"selected": Bernoulli(Sigmoid()(Ref("x") + Ref("y")))` then
 `model.condition({"selected": 1})`. The particles are weighted: check
 `particles.effective_sample_size` before using them.
+
+## The scores of an oracle
+
+An oracle knows the model and the latent variables of each example, so its scores are the best
+ones that a prediction of the target can reach on average. `log_prob` with `names` gives its log
+score, and `resample` the draws to compute its CRPS:
+
+```pycon
+>>> from startorch.utils.scores import crps
+>>> model = Model({"x": Normal(), "y": Normal(Ref("x"), 0.5)})
+>>> batch = model.sample(1000, rng=1, keep="all")
+>>> log_score = -model.log_prob(batch, names=["y"])
+>>> samples = model.resample("y", batch, num_samples=200, rng=2)
+>>> score = crps(samples, batch["y"])
+>>> log_score.shape, score.shape
+(torch.Size([1000]), torch.Size([1000]))
+
+```
+
+## Severity ladders of shift
+
+A ladder is the same model with one change of increasing strength, such as a shift of the mean of a
+feature. With the same `rng`, the steps share their noise, so only the shift differs:
+
+```pycon
+>>> model = Model({"x": Normal(), "y": Normal(Ref("x"), 0.5)})
+>>> ladder = [model.update(x=Ref("x") + shift) for shift in (0.0, 0.5, 1.0, 2.0)]
+>>> [round(step.sample(1000, rng=1)["x"].mean().item(), 1) for step in ladder]
+[0.1, 0.6, 1.1, 2.1]
+
+```
