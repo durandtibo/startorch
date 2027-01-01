@@ -15,6 +15,7 @@ __all__ = [
     "HalfCauchy",
     "HalfNormal",
     "Integer",
+    "InverseGamma",
     "Laplace",
     "LogNormal",
     "LogUniform",
@@ -38,7 +39,7 @@ from startorch.laws.categorical import Bernoulli, Categorical, Permutation
 from startorch.laws.cauchy import Cauchy, HalfCauchy
 from startorch.laws.counts import Binomial, NegativeBinomial, Poisson
 from startorch.laws.exponential import Exponential, Laplace, Pareto, Weibull
-from startorch.laws.gamma import Beta, Dirichlet, Gamma, StudentT
+from startorch.laws.gamma import Beta, Dirichlet, Gamma, InverseGamma, StudentT
 from startorch.laws.mixture import Mixture
 from startorch.laws.multivariate import MultivariateNormal
 from startorch.laws.normal import HalfNormal, LogNormal, Normal

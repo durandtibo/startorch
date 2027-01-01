@@ -43,6 +43,7 @@ LAWS: list[Expr] = [
     laws.ZeroInflated(laws.Poisson(2.0), 0.3),
     laws.VonMises(1.0, 2.0),
     laws.Zipf(2.0),
+    laws.InverseGamma(3.0, 2.0),
 ]
 
 
