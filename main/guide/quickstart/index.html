@@ -12,7 +12,7 @@
         <link rel="prev" href="../../get_started/">
       
       
-        <link rel="next" href="../shapes/">
+        <link rel="next" href="../properties/">
       
       
         
@@ -287,7 +287,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../refs/example/" class="md-tabs__link">
+        <a href="../../refs/compose/" class="md-tabs__link">
           
   
   
@@ -572,6 +572,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#compute-keys-from-other-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compute keys from other keys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recipe-a-noisy-wave" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -586,6 +597,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -634,6 +673,34 @@
     
   
     Composing generators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
   
 
     
@@ -718,6 +785,34 @@
     
   
     Examples and time series
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Recipes of datasets
   
 
     
@@ -853,6 +948,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../../refs/compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../refs/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../refs/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../refs/example/" class="md-nav__link">
         
   
@@ -861,6 +1040,34 @@
     
   
     example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../refs/op/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    op
   
 
     
@@ -973,34 +1180,6 @@
     
   
     tensor
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../refs/transformer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    transformer
   
 
     
@@ -1136,6 +1315,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#compute-keys-from-other-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compute keys from other keys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recipe-a-noisy-wave" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1179,32 +1369,48 @@ A <em>generator</em> is an object that creates data, and the caller chooses the 
 </code></pre></div>
 <h2 id="generate-sequences">Generate sequences<a class="headerlink" href="#generate-sequences" title="Permanent link">&para;</a></h2>
 <p>A batch of sequences is a tensor of shape <code>(batch_size, seq_len, *features)</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">Arange</span><span class="p">,</span> <span class="n">SineWave</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">wave</span> <span class="o">=</span> <span class="n">SineWave</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">Arange</span><span class="p">(),</span> <span class="n">frequency</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span> <span class="n">phase</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">amplitude</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">Arange</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.compose</span><span class="w"> </span><span class="kn">import</span> <span class="n">Map</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.op</span><span class="w"> </span><span class="kn">import</span> <span class="n">SineWave</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">wave</span> <span class="o">=</span> <span class="n">Map</span><span class="p">(</span><span class="n">SineWave</span><span class="p">(),</span> <span class="p">[</span><span class="n">Arange</span><span class="p">(),</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">])</span>  <span class="c1"># value, frequency, phase, amplitude</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">wave</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">3</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span><span class="o">.</span><span class="n">shape</span>
 <span class="go">torch.Size([3, 8, 1])</span>
 </code></pre></div>
 <h2 id="generate-examples">Generate examples<a class="headerlink" href="#generate-examples" title="Permanent link">&para;</a></h2>
 <p>An example generator returns a dictionary of tensors.</p>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.example</span><span class="w"> </span><span class="kn">import</span> <span class="n">SwissRoll</span>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.example.tabular</span><span class="w"> </span><span class="kn">import</span> <span class="n">SwissRoll</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">batch</span> <span class="o">=</span> <span class="n">SwissRoll</span><span class="p">(</span><span class="n">noise_std</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">4</span><span class="p">,))</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">batch</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
 <span class="go">{'target': (4,), 'feature': (4, 3)}</span>
 </code></pre></div>
-<h2 id="recipe-a-noisy-wave">Recipe: a noisy wave<a class="headerlink" href="#recipe-a-noisy-wave" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">Arange</span><span class="p">,</span> <span class="n">Constant</span><span class="p">,</span> <span class="n">SineWave</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.tensor</span><span class="w"> </span><span class="kn">import</span> <span class="n">Add</span><span class="p">,</span> <span class="n">LogUniform</span><span class="p">,</span> <span class="n">Normal</span><span class="p">,</span> <span class="n">Uniform</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">recipe</span> <span class="o">=</span> <span class="n">Add</span><span class="p">(</span>
-<span class="gp">... </span>    <span class="p">[</span>
-<span class="gp">... </span>        <span class="n">SineWave</span><span class="p">(</span>
-<span class="gp">... </span>            <span class="n">value</span><span class="o">=</span><span class="n">Arange</span><span class="p">(),</span>
-<span class="gp">... </span>            <span class="n">frequency</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">LogUniform</span><span class="p">(</span><span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">)),</span>
-<span class="gp">... </span>            <span class="n">phase</span><span class="o">=</span><span class="n">Constant</span><span class="p">(</span><span class="n">Uniform</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)),</span>
-<span class="gp">... </span>            <span class="n">amplitude</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
-<span class="gp">... </span>        <span class="p">),</span>
-<span class="gp">... </span>        <span class="n">Normal</span><span class="p">(</span><span class="n">std</span><span class="o">=</span><span class="mf">0.1</span><span class="p">),</span>
-<span class="gp">... </span>    <span class="p">]</span>
+<h2 id="compute-keys-from-other-keys">Compute keys from other keys<a class="headerlink" href="#compute-keys-from-other-keys" title="Permanent link">&para;</a></h2>
+<p><code>compose.Graph</code> creates a batch whose keys depend on each other. A node gives the values of its
+parents to an <a href="../operations/">operation</a>, and <code>sources</code> start the graph from other generators of
+batches, such as a dataset. A node that has its own name as parent overwrites a key, which is how
+data is <a href="../examples/#corrupt-the-data">corrupted</a>. See <a href="../composing/">composing generators</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.compose</span><span class="w"> </span><span class="kn">import</span> <span class="n">Graph</span><span class="p">,</span> <span class="n">Node</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.example.tabular</span><span class="w"> </span><span class="kn">import</span> <span class="n">SwissRoll</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.op</span><span class="w"> </span><span class="kn">import</span> <span class="n">Affine</span><span class="p">,</span> <span class="n">Outliers</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">generator</span> <span class="o">=</span> <span class="n">Graph</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="p">{</span>
+<span class="gp">... </span>        <span class="s2">"cost"</span><span class="p">:</span> <span class="n">Node</span><span class="p">([</span><span class="s2">"feature"</span><span class="p">],</span> <span class="n">Affine</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)),</span>
+<span class="gp">... </span>        <span class="s2">"target"</span><span class="p">:</span> <span class="n">Node</span><span class="p">([</span><span class="s2">"target"</span><span class="p">],</span> <span class="n">Outliers</span><span class="p">(</span><span class="n">rate</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="mf">5.0</span><span class="p">),</span> <span class="n">extra</span><span class="o">=</span><span class="p">[</span><span class="s2">"outlier"</span><span class="p">]),</span>
+<span class="gp">... </span>    <span class="p">},</span>
+<span class="gp">... </span>    <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="n">SwissRoll</span><span class="p">()],</span>
 <span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">generator</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">4</span><span class="p">,)))</span>
+<span class="go">['cost', 'feature', 'outlier', 'target']</span>
+</code></pre></div>
+<h2 id="recipe-a-noisy-wave">Recipe: a noisy wave<a class="headerlink" href="#recipe-a-noisy-wave" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.compose</span><span class="w"> </span><span class="kn">import</span> <span class="n">Map</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.op</span><span class="w"> </span><span class="kn">import</span> <span class="n">Add</span><span class="p">,</span> <span class="n">SineWave</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">Arange</span><span class="p">,</span> <span class="n">Constant</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.tensor</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogUniform</span><span class="p">,</span> <span class="n">Normal</span><span class="p">,</span> <span class="n">Uniform</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">wave</span> <span class="o">=</span> <span class="n">Map</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">SineWave</span><span class="p">(),</span>
+<span class="gp">... </span>    <span class="p">[</span><span class="n">Arange</span><span class="p">(),</span> <span class="n">Constant</span><span class="p">(</span><span class="n">LogUniform</span><span class="p">(</span><span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">)),</span> <span class="n">Constant</span><span class="p">(</span><span class="n">Uniform</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)),</span> <span class="mf">1.0</span><span class="p">],</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">recipe</span> <span class="o">=</span> <span class="n">Map</span><span class="p">(</span><span class="n">Add</span><span class="p">(),</span> <span class="p">[</span><span class="n">wave</span><span class="p">,</span> <span class="n">Normal</span><span class="p">(</span><span class="n">std</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">recipe</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span><span class="o">.</span><span class="n">shape</span>
 <span class="go">torch.Size([4, 128, 1])</span>
 </code></pre></div>

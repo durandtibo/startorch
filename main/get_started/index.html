@@ -287,7 +287,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../refs/example/" class="md-tabs__link">
+        <a href="../refs/compose/" class="md-tabs__link">
           
   
   
@@ -573,6 +573,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../guide/properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../guide/shapes/" class="md-nav__link">
         
   
@@ -609,6 +637,34 @@
     
   
     Composing generators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
   
 
     
@@ -693,6 +749,34 @@
     
   
     Examples and time series
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/recipes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Recipes of datasets
   
 
     
@@ -828,6 +912,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../refs/compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../refs/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../refs/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../refs/example/" class="md-nav__link">
         
   
@@ -836,6 +1004,34 @@
     
   
     example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../refs/op/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    op
   
 
     
@@ -948,34 +1144,6 @@
     
   
     tensor
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../refs/transformer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    transformer
   
 
     
@@ -1130,9 +1298,9 @@ to keep your system in order.</p>
 <p>To make the package as slim as possible, only the packages required to use <code>startorch</code> are
 installed.
 It is possible to install all the optional dependencies by running the following command:</p>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'startorch[all]'</span>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'startorch[matplotlib]'</span>
 </code></pre></div>
-<p>This command also install all the optional packages like matplotlib.
+<p>This command also installs the optional packages used by <code>startorch.plot</code>: <code>matplotlib</code> and <code>numpy</code>.
 It is also possible to install the optional packages manually or to select the packages to install.
 In the following example, only matplotlib is installed:</p>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>startorch<span class="w"> </span>matplotlib

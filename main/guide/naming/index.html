@@ -9,7 +9,7 @@
       
       
       
-        <link rel="prev" href="../examples/">
+        <link rel="prev" href="../recipes/">
       
       
         <link rel="next" href="../generators/">
@@ -287,7 +287,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../refs/example/" class="md-tabs__link">
+        <a href="../../refs/compose/" class="md-tabs__link">
           
   
   
@@ -507,6 +507,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../shapes/" class="md-nav__link">
         
   
@@ -543,6 +571,34 @@
     
   
     Composing generators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
   
 
     
@@ -627,6 +683,34 @@
     
   
     Examples and time series
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Recipes of datasets
   
 
     
@@ -772,6 +856,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../../refs/compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../refs/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../refs/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../refs/example/" class="md-nav__link">
         
   
@@ -780,6 +948,34 @@
     
   
     example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../refs/op/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    op
   
 
     
@@ -912,34 +1108,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../refs/transformer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    transformer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../refs/utils/" class="md-nav__link">
         
   
@@ -1040,9 +1208,11 @@
   It has no <code>Rand</code> or <code>Trunc</code> prefix: parameters are numbers or generators, and truncation is
   given by <code>min_value</code> and <code>max_value</code>.</li>
 <li>A behaviour that is a composition of two classes is not a third class: there is no
-  <code>AbsNormal</code>, use <code>Transform(Normal(), Unary("abs"))</code>.</li>
-<li>A sequence generator is in <code>startorch.sequence</code> only if it needs a time axis.</li>
-<li>A function that creates a dataset is <code>make_&lt;name&gt;</code>, and its class is <code>&lt;Name&gt;</code>.</li>
+  <code>AbsNormal</code>, use <code>Map(Abs(), [Normal()])</code>.</li>
+<li>A sequence generator is in <code>startorch.sequence</code> only if it makes a series (a process or a chain,
+  and <code>Constant</code>). An operation over time is in <code>startorch.op</code>, and a generator that combines other
+  generators is in <code>startorch.compose</code>.</li>
+<li>A dataset is created by its class, <code>&lt;Name&gt;(...).generate(size)</code>.</li>
 <li>The random number generator argument is always <code>rng</code>.</li>
 </ul>
 

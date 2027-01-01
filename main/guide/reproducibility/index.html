@@ -9,7 +9,7 @@
       
       
       
-        <link rel="prev" href="../composing/">
+        <link rel="prev" href="../operations/">
       
       
         <link rel="next" href="../writing_generator/">
@@ -287,7 +287,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../refs/example/" class="md-tabs__link">
+        <a href="../../refs/compose/" class="md-tabs__link">
           
   
   
@@ -507,6 +507,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../shapes/" class="md-nav__link">
         
   
@@ -543,6 +571,34 @@
     
   
     Composing generators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
   
 
     
@@ -634,10 +690,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#order-of-the-draws" class="md-nav__link">
+  <a href="#random-streams" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Order of the draws
+        Random streams
       
     </span>
   </a>
@@ -649,6 +705,17 @@
     <span class="md-ellipsis">
       
         Recipe: a reproducible dataset
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples-by-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples by index
       
     </span>
   </a>
@@ -707,6 +774,34 @@
     
   
     Examples and time series
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Recipes of datasets
   
 
     
@@ -842,6 +937,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../../refs/compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../refs/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../refs/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../refs/example/" class="md-nav__link">
         
   
@@ -850,6 +1029,34 @@
     
   
     example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../refs/op/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    op
   
 
     
@@ -982,34 +1189,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../refs/transformer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    transformer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../refs/utils/" class="md-nav__link">
         
   
@@ -1103,10 +1282,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#order-of-the-draws" class="md-nav__link">
+  <a href="#random-streams" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Order of the draws
+        Random streams
       
     </span>
   </a>
@@ -1118,6 +1297,17 @@
     <span class="md-ellipsis">
       
         Recipe: a reproducible dataset
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples-by-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples by index
       
     </span>
   </a>
@@ -1145,68 +1335,92 @@
 
 
 <h1 id="reproducibility-and-the-random-number-generator-contract">Reproducibility and the random number generator contract<a class="headerlink" href="#reproducibility-and-the-random-number-generator-contract" title="Permanent link">&para;</a></h1>
-<p>Every random call takes an optional keyword argument <code>rng</code>, a <code>torch.Generator</code>.
-The same generator, size and seed give the same values.</p>
+<p>Every random call takes an optional keyword argument <code>rng</code>: a <code>torch.Generator</code>, an <code>int</code> seed or
+a <code>startorch.core.Stream</code>. The same seed and size give the same values.</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.tensor</span><span class="w"> </span><span class="kn">import</span> <span class="n">Normal</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.utils.seed</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_torch_generator</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">coola.random</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_torch_generator</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">generator</span> <span class="o">=</span> <span class="n">Normal</span><span class="p">()</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">first</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">4</span><span class="p">,),</span> <span class="n">rng</span><span class="o">=</span><span class="n">get_torch_generator</span><span class="p">(</span><span class="mi">42</span><span class="p">))</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">second</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">4</span><span class="p">,),</span> <span class="n">rng</span><span class="o">=</span><span class="n">get_torch_generator</span><span class="p">(</span><span class="mi">42</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">first</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">4</span><span class="p">,),</span> <span class="n">rng</span><span class="o">=</span><span class="n">make_torch_generator</span><span class="p">(</span><span class="mi">42</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">second</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">4</span><span class="p">,),</span> <span class="n">rng</span><span class="o">=</span><span class="n">make_torch_generator</span><span class="p">(</span><span class="mi">42</span><span class="p">))</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">torch</span><span class="o">.</span><span class="n">equal</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="p">)</span>
 <span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">torch</span><span class="o">.</span><span class="n">equal</span><span class="p">(</span><span class="n">generator</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">4</span><span class="p">,),</span> <span class="n">rng</span><span class="o">=</span><span class="mi">42</span><span class="p">),</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">4</span><span class="p">,),</span> <span class="n">rng</span><span class="o">=</span><span class="mi">42</span><span class="p">))</span>
+<span class="go">True</span>
 </code></pre></div>
+<p>An <code>int</code> is the seed itself: nothing is drawn from a generator of <code>torch</code>. A <code>torch.Generator</code>, or
+<code>None</code> (the global generator), gives one integer, which becomes the seed. A call that uses no
+randomness draws nothing.</p>
 <h2 id="rules">Rules<a class="headerlink" href="#rules" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A generator never seeds, stores or replaces <code>rng</code>.</li>
-<li>The values are created on the device of <code>rng</code>.</li>
-<li>A composite generator draws its children in a fixed order, and uses the same <code>rng</code> for all of
-  them. Changing the order, or adding a random child, changes the following draws.</li>
+<li>A generator returns values on <code>device</code> if it is given, else on the device of <code>rng</code> if it is a
+  <code>torch.Generator</code>, else on the default device of <code>torch</code>. This includes stored data (<code>Vanilla</code>),
+  which is moved there.</li>
+<li>An operation returns values on the device of its input, and a stochastic one
+  draws on that device.</li>
+<li>The classes with random weights (<code>Affine</code>, <code>MLP</code>, <code>Classification</code>, ...), <code>BlockDataset</code> and
+  the seeded factories have no default seed: you give it.</li>
+<li>The seeded factories (<code>make_uniform_blobs</code>, <code>make_uniform_linear_regression</code>)
+  draw on the CPU, so they give the same data whatever the default device is.</li>
+<li><code>Integer</code> and the truncated laws (<code>min_value</code> or <code>max_value</code>) use <code>float64</code>, which <code>torch</code> does
+  not support on MPS, so they do not run there.</li>
 <li>The outputs are stable for a given release of <code>startorch</code> and of <code>torch</code>, not across releases.</li>
 </ul>
-<h2 id="order-of-the-draws">Order of the draws<a class="headerlink" href="#order-of-the-draws" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Generator</th>
-<th>Order</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>Normal</code>, ...</td>
-<td>the parameters in the order of the signature, then the values</td>
-</tr>
-<tr>
-<td><code>Add</code>, <code>Mul</code></td>
-<td>the operands from left to right</td>
-</tr>
-<tr>
-<td><code>AutoRegressive</code></td>
-<td>the order, the values, the noise, the coefficients</td>
-</tr>
-<tr>
-<td><code>Cat</code></td>
-<td>the change points, then the segments from left to right</td>
-</tr>
-<tr>
-<td><code>Periodic</code></td>
-<td>the period, then the values of one period</td>
-</tr>
-<tr>
-<td><code>Choice</code></td>
-<td>the index of each row, then the generators from left to right</td>
-</tr>
-</tbody>
-</table>
+<h2 id="random-streams">Random streams<a class="headerlink" href="#random-streams" title="Permanent link">&para;</a></h2>
+<p>A composite gives each of its children its own random stream, so the values of a child depend on
+the seed and on its <strong>name</strong> in its parent, not on its siblings. The name is the key (<code>Graph</code>,
+a dictionary of <code>sample_recipe</code>), the name of the parameter (<code>mean</code>, <code>std</code>) or the
+position (the terms of <code>Add</code>, the generators of <code>Choice</code>, the operations of <code>Sequential</code>).
+Adding, removing or reordering a key, or changing how a parameter is generated, does not change
+the other values. A position is a name too: inserting an item changes the following ones.</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.compose</span><span class="w"> </span><span class="kn">import</span> <span class="n">Graph</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">alone</span> <span class="o">=</span> <span class="n">Graph</span><span class="p">({</span><span class="s2">"b"</span><span class="p">:</span> <span class="n">Normal</span><span class="p">()})</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">3</span><span class="p">,),</span> <span class="n">rng</span><span class="o">=</span><span class="n">make_torch_generator</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">both</span> <span class="o">=</span> <span class="n">Graph</span><span class="p">({</span><span class="s2">"a"</span><span class="p">:</span> <span class="n">Normal</span><span class="p">(),</span> <span class="s2">"b"</span><span class="p">:</span> <span class="n">Normal</span><span class="p">()})</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">3</span><span class="p">,),</span> <span class="n">rng</span><span class="o">=</span><span class="n">make_torch_generator</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">torch</span><span class="o">.</span><span class="n">equal</span><span class="p">(</span><span class="n">alone</span><span class="p">[</span><span class="s2">"b"</span><span class="p">],</span> <span class="n">both</span><span class="p">[</span><span class="s2">"b"</span><span class="p">])</span>
+<span class="go">True</span>
+</code></pre></div>
+<p>A <code>Stream</code> is a seed and a path of names. <code>child(name)</code> gives the stream of a child and draws
+nothing. <code>torch(device)</code> makes the <code>torch.Generator</code> of the stream, seeded from the seed and the
+path. A composite generator of your own passes <code>stream.child(name)</code> to each child, and a generator
+that draws values itself calls <code>torch</code>, once per stream: two calls give two identical generators.</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Stream</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">stream</span> <span class="o">=</span> <span class="n">Stream</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">child</span><span class="p">(</span><span class="s2">"noise"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">stream</span>
+<span class="go">Stream(seed=1, path=('noise',))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">torch</span><span class="o">.</span><span class="n">rand</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">generator</span><span class="o">=</span><span class="n">stream</span><span class="o">.</span><span class="n">torch</span><span class="p">(</span><span class="s2">"cpu"</span><span class="p">))</span><span class="o">.</span><span class="n">shape</span>
+<span class="go">torch.Size([3])</span>
+</code></pre></div>
 <h2 id="recipe-a-reproducible-dataset">Recipe: a reproducible dataset<a class="headerlink" href="#recipe-a-reproducible-dataset" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.example</span><span class="w"> </span><span class="kn">import</span> <span class="n">HypercubeClassification</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.utils.seed</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_torch_generator</span>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.example.tabular</span><span class="w"> </span><span class="kn">import</span> <span class="n">HypercubeClassification</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">coola.random</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_torch_generator</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">HypercubeClassification</span><span class="p">(</span><span class="n">num_classes</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">feature_size</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">batch</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">100</span><span class="p">,),</span> <span class="n">rng</span><span class="o">=</span><span class="n">get_torch_generator</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">again</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">100</span><span class="p">,),</span> <span class="n">rng</span><span class="o">=</span><span class="n">get_torch_generator</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">batch</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">100</span><span class="p">,),</span> <span class="n">rng</span><span class="o">=</span><span class="n">make_torch_generator</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">again</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">generate</span><span class="p">((</span><span class="mi">100</span><span class="p">,),</span> <span class="n">rng</span><span class="o">=</span><span class="n">make_torch_generator</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">bool</span><span class="p">((</span><span class="n">batch</span><span class="p">[</span><span class="s2">"feature"</span><span class="p">]</span> <span class="o">==</span> <span class="n">again</span><span class="p">[</span><span class="s2">"feature"</span><span class="p">])</span><span class="o">.</span><span class="n">all</span><span class="p">())</span>
 <span class="go">True</span>
+</code></pre></div>
+<h2 id="examples-by-index">Examples by index<a class="headerlink" href="#examples-by-index" title="Permanent link">&para;</a></h2>
+<p>A batch is drawn from one <code>rng</code>, so an example depends on the size of its batch.
+<code>data.BlockDataset</code> generates fixed blocks, each with the stream <code>Stream(seed).child(str(i))</code>, so
+an example does not depend on the batch size of the loader or on the number of workers. The block
+size and the seed are part of the identity of a dataset. <code>data.write_shards(dataset, path)</code> saves a
+large dataset in several files without holding it in memory, and <code>dataset.json</code> records the
+configuration of the dataset with the <code>startorch</code> and <code>torch</code> versions.</p>
+<p>A <code>DataLoader</code> reads each batch of indices from the dataset at once, so each block of a batch is
+generated once. A full shuffle (<code>shuffle=True</code>) still spreads a batch over many blocks. Use
+<code>data.BlockSampler</code>, which shuffles the blocks and then the examples of each block, so a shuffled
+epoch generates each block once (with <code>num_workers=0</code>). It changes the order, not the values.</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlockDataset</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.example.tabular</span><span class="w"> </span><span class="kn">import</span> <span class="n">Friedman1Regression</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">BlockDataset</span><span class="p">(</span><span class="n">Friedman1Regression</span><span class="p">(),</span> <span class="n">num_examples</span><span class="o">=</span><span class="mi">10_000_000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">bool</span><span class="p">((</span><span class="n">dataset</span><span class="p">[</span><span class="mi">5_000_000</span><span class="p">][</span><span class="s2">"feature"</span><span class="p">]</span> <span class="o">==</span> <span class="n">dataset</span><span class="p">[</span><span class="mi">5_000_000</span><span class="p">][</span><span class="s2">"feature"</span><span class="p">])</span><span class="o">.</span><span class="n">all</span><span class="p">())</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">torch.utils.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataLoader</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">startorch.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlockSampler</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">loader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">sampler</span><span class="o">=</span><span class="n">BlockSampler</span><span class="p">(</span><span class="n">dataset</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">loader</span><span class="p">))[</span><span class="s2">"feature"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span>
+<span class="go">torch.Size([32, 10])</span>
 </code></pre></div>
 
 
