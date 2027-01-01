@@ -13,6 +13,7 @@ __all__ = [
     "Exponential",
     "Gamma",
     "GaussianCopula",
+    "GaussianProcess",
     "HalfCauchy",
     "HalfNormal",
     "Integer",
@@ -42,6 +43,7 @@ from startorch.laws.copula import GaussianCopula
 from startorch.laws.counts import Binomial, NegativeBinomial, Poisson
 from startorch.laws.exponential import Exponential, Laplace, Pareto, Weibull
 from startorch.laws.gamma import Beta, Dirichlet, Gamma, InverseGamma, StudentT
+from startorch.laws.gaussian_process import GaussianProcess
 from startorch.laws.mixture import Mixture
 from startorch.laws.multivariate import MultivariateNormal
 from startorch.laws.normal import HalfNormal, LogNormal, Normal

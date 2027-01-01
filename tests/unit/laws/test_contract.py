@@ -45,6 +45,7 @@ LAWS: list[Expr] = [
     laws.Zipf(2.0),
     laws.InverseGamma(3.0, 2.0),
     laws.GaussianCopula(torch.eye(3)),
+    laws.GaussianProcess(),
 ]
 
 
@@ -57,29 +58,41 @@ def test_every_law_has_a_case() -> None:
     assert {type(law).__name__ for law in LAWS} == public
 
 
+def length_of(law: Expr) -> int | None:
+    return 4 if Model({"x": law}).schema["x"].time else None
+
+
 @pytest.mark.parametrize("num_examples", [0, 1, 5])
 @pytest.mark.parametrize("law", LAWS, ids=ids)
 def test_law_matches_schema(law: Expr, num_examples: int) -> None:
     var = Model({"x": law}).schema["x"]
-    assert law.sample(num_examples, rng=1).shape == (num_examples, *var.shape)
+    time = (4,) if var.time else ()
+    length = 4 if var.time else None
+    assert law.sample(num_examples, length=length, rng=1).shape == (num_examples, *time, *var.shape)
 
 
 @pytest.mark.parametrize("law", LAWS, ids=ids)
 def test_law_default_dtype(law: Expr) -> None:
     kind = Model({"x": law}).schema["x"].kind
     expected = {"float": torch.float32, "int": torch.int64}[kind]
-    assert law.sample(2, rng=1).dtype == expected
+    assert law.sample(2, length=length_of(law), rng=1).dtype == expected
 
 
 @pytest.mark.parametrize("law", LAWS, ids=ids)
 def test_law_same_seed(law: Expr) -> None:
-    assert objects_are_equal(law.sample(5, rng=1), law.sample(5, rng=1))
+    length = length_of(law)
+    assert objects_are_equal(
+        law.sample(5, length=length, rng=1), law.sample(5, length=length, rng=1)
+    )
 
 
 @pytest.mark.parametrize("law", LAWS, ids=ids)
 def test_law_configuration(law: Expr) -> None:
     resolved = type(law).resolve(law.to_config())
-    assert objects_are_equal(resolved.sample(3, rng=1), law.sample(3, rng=1))
+    length = length_of(law)
+    assert objects_are_equal(
+        resolved.sample(3, length=length, rng=1), law.sample(3, length=length, rng=1)
+    )
 
 
 @pytest.mark.parametrize(
