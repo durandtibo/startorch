@@ -2,9 +2,19 @@ r"""Contain the corruptions of values."""
 
 from __future__ import annotations
 
-__all__ = ["block_missing", "irregular_sampling", "mask_square", "missing_values", "outliers"]
+__all__ = [
+    "block_missing",
+    "irregular_sampling",
+    "mask_square",
+    "missing_at_random",
+    "missing_not_at_random",
+    "missing_values",
+    "outliers",
+]
 
 from typing import TYPE_CHECKING
+
+from coola.validation import validate_finite
 
 from startorch import ops
 from startorch.core.expr import as_expr
@@ -53,6 +63,97 @@ def missing_values(value: object, rate: float) -> tuple[Expr, Expr]:
     value = as_expr(value)
     flags = ops.Cast("bool")(Bernoulli(prob=ops.FullLike(rate)(value)))
     return ops.SetMissing()(value, flags), flags
+
+
+def missing_at_random(
+    value: object, driver: object, *, slope: float = 1.0, bias: float = 0.0
+) -> tuple[Expr, Expr]:
+    r"""Set values to ``nan`` with a probability that depends on other,
+    observed, values.
+
+    An element is missing with the probability
+    ``sigmoid(slope * driver + bias)``: it is missing at random (MAR) if
+    ``driver`` is observed and does not depend on the missing values.
+    ``missing_values`` gives values missing completely at random.
+
+    Args:
+        value: The floating values: an expression, its configuration, the
+            name of a variable, a number or a tensor.
+        driver: The values that the probability depends on, whose event
+            shape broadcasts to the one of ``value``.
+        slope: The effect of ``driver`` on the log odds.
+        bias: The log odds where ``driver`` is 0.
+
+    Returns:
+        The values, and a boolean expression that is ``True`` for the
+            missing values.
+
+    Raises:
+        TypeError: if ``slope`` or ``bias`` is not a number, or when a
+            model is built, if the values are not floating.
+        ValueError: if ``slope`` or ``bias`` is not finite, or when a
+            model is built, if the shapes do not broadcast.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch import Model
+    >>> from startorch.corruptions import missing_at_random
+    >>> values, missing = missing_at_random("x", "age", slope=100.0)
+    >>> model = Model({"age": 1.0, "x": 5.0, "y": values, "missing": missing})
+    >>> model.sample(2)["y"]
+    tensor([nan, nan])
+
+    ```
+    """
+    validate_finite(slope, name="slope")
+    validate_finite(bias, name="bias")
+    value = as_expr(value)
+    # the bias has the shape of the values, so the probabilities have it too
+    odds = ops.Add()(ops.FullLike(float(bias))(value), ops.Mul()(float(slope), as_expr(driver)))
+    flags = ops.Cast("bool")(Bernoulli(prob=ops.Sigmoid()(odds)))
+    return ops.SetMissing()(value, flags), flags
+
+
+def missing_not_at_random(
+    value: object, *, slope: float = 1.0, bias: float = 0.0
+) -> tuple[Expr, Expr]:
+    r"""Set values to ``nan`` with a probability that depends on
+    themselves.
+
+    An element is missing with the probability
+    ``sigmoid(slope * value + bias)``: it is missing not at random
+    (MNAR), so the observed values are a biased sample.
+
+    Args:
+        value: The floating values, see ``missing_at_random``.
+        slope: The effect of the value on the log odds of being missing.
+        bias: The log odds of a value of 0.
+
+    Returns:
+        The values, and a boolean expression that is ``True`` for the
+            missing values.
+
+    Raises:
+        TypeError: if ``slope`` or ``bias`` is not a number, or when a
+            model is built, if the values are not floating.
+        ValueError: if ``slope`` or ``bias`` is not finite.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.corruptions import missing_not_at_random
+    >>> values, missing = missing_not_at_random(torch.tensor([-1.0, 1.0]), slope=100.0)
+    >>> values.sample(1)
+    tensor([[-1., nan]])
+
+    ```
+    """
+    value = as_expr(value)
+    return missing_at_random(value, value, slope=slope, bias=bias)
 
 
 def block_missing(value: object, num_blocks: int, length: int) -> tuple[Expr, Expr]:

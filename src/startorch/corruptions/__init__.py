@@ -12,6 +12,8 @@ __all__ = [
     "irregular_sampling",
     "label_noise",
     "mask_square",
+    "missing_at_random",
+    "missing_not_at_random",
     "missing_values",
     "outliers",
 ]
@@ -21,6 +23,8 @@ from startorch.corruptions.values import (
     block_missing,
     irregular_sampling,
     mask_square,
+    missing_at_random,
+    missing_not_at_random,
     missing_values,
     outliers,
 )
