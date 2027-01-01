@@ -24,8 +24,8 @@ if TYPE_CHECKING:
 
 
 class BetaBinomial(RejectionLaw):
-    r"""Implement the beta-binomial law: the number of successes of trials
-    whose probability of success is drawn from a Beta law.
+    r"""Implement the beta-binomial law: the number of successes of
+    trials whose probability of success is drawn from a Beta law.
 
     Args:
         num_trials: The number of trials, an integer of at least 0.

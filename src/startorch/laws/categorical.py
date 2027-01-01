@@ -23,8 +23,8 @@ if TYPE_CHECKING:
 
 
 class Categorical(Law):
-    r"""Implement the categorical law: the values are categories, integers
-    in ``[0, num_categories)``.
+    r"""Implement the categorical law: the values are categories,
+    integers in ``[0, num_categories)``.
 
     Args:
         weights: The weight of each category, non-negative with a

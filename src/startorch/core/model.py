@@ -130,8 +130,8 @@ class Model(Component):
             variables, see ``do``.
 
     Raises:
-        TypeError: if ``variables`` or an update is not a mapping,
-            ``updates`` is not a list or a tuple, a name is not a
+        TypeError: if ``variables``, an update or ``interventions``
+            is not a mapping, ``updates`` is not a list or a tuple, a name is not a
             string, a value does not give an expression, ``outputs`` is
             not a list or a tuple, or an expression does not support the
             kind of its inputs.
@@ -215,8 +215,8 @@ class Model(Component):
 
     @property
     def axes(self) -> tuple[str, ...]:
-        r"""The names of the axes of the variables, whose sizes ``sample``
-        needs."""
+        r"""The names of the axes of the variables, whose sizes
+        ``sample`` needs."""
         return self._axes
 
     @property
@@ -279,8 +279,11 @@ class Model(Component):
 
         Raises:
             TypeError: if ``num_examples`` or a size is not an integer,
-                or ``rng`` is not a source of randomness.
-            ValueError: if ``num_examples`` or a size is negative,
+                ``sizes`` is not a mapping, ``index`` is not a sequence of
+                integers or ``rng`` is not a source of randomness.
+            ValueError: if both or none of ``num_examples`` and
+                ``index`` are given, ``index`` is not 1-dimensional,
+                ``num_examples``, an index or a size is negative,
                 ``sizes`` are not the ones of the axes, a minimum is
                 greater than its maximum or adds a mask named as a
                 variable, ``keep`` is unknown, or a parameter is not
@@ -328,8 +331,9 @@ class Model(Component):
             **values: The value of each intervened variable: a number or
                 a tensor, broadcast to its event shape and used for all
                 the steps, or an expression, a configuration or the name
-                of a variable, with the same kind, event shape and axes. A variable with categories keeps them: a value has
-                to be one of them, and an expression cannot have more.
+                of a variable, with the same kind, event shape and axes. A
+                variable with categories keeps them: a value has to be one
+                of them, and an expression cannot have more.
 
         Returns:
             The new model. The updates of the intervened variables are
@@ -1038,8 +1042,8 @@ class Model(Component):
         known: dict[int, torch.Tensor],
         context: Context,
     ) -> torch.Tensor:
-        r"""Compute the log density of the value of an operation that is a
-        bijection of its only random input.
+        r"""Compute the log density of the value of an operation that is
+        a bijection of its only random input.
 
         Args:
             name: The name of the variable, for the error messages.
@@ -1381,7 +1385,8 @@ class _NoDraw(Stream):
 
 
 def _as_kind(value: torch.Tensor, kind: Kind) -> torch.Tensor:
-    r"""Convert a value to the data type of a kind, if it has another one.
+    r"""Convert a value to the data type of a kind, if it has another
+    one.
 
     Args:
         value: The value.

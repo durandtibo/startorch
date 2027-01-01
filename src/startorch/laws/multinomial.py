@@ -25,8 +25,8 @@ if TYPE_CHECKING:
 
 
 class Multinomial(RejectionLaw):
-    r"""Implement the multinomial law: the number of trials that give each
-    category. The values have one more dimension, the categories.
+    r"""Implement the multinomial law: the number of trials that give
+    each category. The values have one more dimension, the categories.
 
     Args:
         num_trials: The number of trials, an integer of at least 0.

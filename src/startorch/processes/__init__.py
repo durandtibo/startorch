@@ -1,4 +1,5 @@
-r"""Contain the expressions that depend on the past, and the processes."""
+r"""Contain the expressions that depend on the past, and the
+processes."""
 
 from __future__ import annotations
 

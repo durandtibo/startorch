@@ -80,7 +80,8 @@ class ModularTokens(TokenOp):
 
 
 class ModularArithmetic(DatasetModel):
-    r"""Implement modular arithmetic, a usual task to study generalization.
+    r"""Implement modular arithmetic, a usual task to study
+    generalization.
 
     ``input`` is the first number, the operator, the second number, ``=``,
     then blanks. ``target`` is blanks, except at the step of ``=``, where

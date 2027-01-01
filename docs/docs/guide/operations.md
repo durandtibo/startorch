@@ -32,7 +32,9 @@ torch.Size([4, 2])
 ## Corruptions
 
 The functions of `startorch.corruptions` add defects to clean data: `missing_values`,
-`block_missing`, `outliers`, `label_noise`, `mask_square` and `irregular_sampling`. Each one is a
+`missing_at_random`,
+`missing_not_at_random`, `block_missing`, `outliers`, `label_noise`, `class_conditional_label_noise`,
+`mask_square` and `irregular_sampling`. Each one is a
 few laws, which draw, and operations, which apply the draws. A function that also tells which
 values changed gives a tuple of expressions, which read the same draws.
 

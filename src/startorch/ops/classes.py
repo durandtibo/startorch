@@ -27,6 +27,7 @@ class Argmax(Op):
     a tie.
 
     Raises:
+        TypeError: when a model is built, if the scores are boolean.
         ValueError: at application, if there is no dimension or no class.
 
     Example usage:

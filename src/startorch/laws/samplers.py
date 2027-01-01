@@ -218,8 +218,8 @@ def _invert(
     first: torch.Tensor,
     ratio: Callable[[int, torch.Tensor], torch.Tensor],
 ) -> torch.Tensor:
-    r"""Invert the distribution function of laws on the natural numbers by
-    a search from 0.
+    r"""Invert the distribution function of laws on the natural numbers
+    by a search from 0.
 
     Args:
         uniform: A uniform value for each element.

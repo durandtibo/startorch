@@ -151,8 +151,8 @@ class Constant(Expr):
 
 
 def _make_gain(length: int, exponent: float) -> torch.Tensor:
-    r"""Make the gain of each frequency of a coloured noise, normalized to
-    keep a variance of 1.
+    r"""Make the gain of each frequency of a coloured noise, normalized
+    to keep a variance of 1.
 
     Args:
         length: The number of steps, at least 1.
