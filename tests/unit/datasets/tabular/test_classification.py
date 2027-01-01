@@ -335,3 +335,8 @@ def test_multi_label_class_probabilities_without_scale() -> None:
     dataset = MultiLabel(num_labels=2, feature_size=3, scale=0.0, seed=1)
     probabilities = dataset.class_probabilities(torch.ones(1, 3))
     assert objects_are_allclose(probabilities, torch.sigmoid(dataset._draw_parameters()[1])[None])
+
+
+def test_classification_weights_not_iterable() -> None:
+    with pytest.raises(TypeError, match=r"weights must be an instance of .*Iterable"):
+        Classification(weights=1.0, seed=1)

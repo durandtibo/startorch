@@ -136,3 +136,9 @@ def test_arma_not_stationary() -> None:
 def test_arma_infinite_coefficient() -> None:
     with pytest.raises(ValueError, match=r"ma"):
         Arma(ma=[float("inf")])
+
+
+@pytest.mark.parametrize("name", ["ar", "ma"])
+def test_arma_coefficients_not_iterable(name: str) -> None:
+    with pytest.raises(TypeError, match=rf"{name} must be an instance of .*Iterable"):
+        Arma(**{name: 0.5})

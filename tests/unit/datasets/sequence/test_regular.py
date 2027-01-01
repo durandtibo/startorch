@@ -47,3 +47,8 @@ def test_regular_grammar_incorrect_state(transitions: list) -> None:
 def test_regular_grammar_incorrect_accepting(accepting: list) -> None:
     with pytest.raises(ValueError, match=r"`accepting` has to contain states"):
         RegularGrammar(PARITY, accepting=accepting)
+
+
+def test_regular_grammar_accepting_not_iterable() -> None:
+    with pytest.raises(TypeError, match=r"accepting must be an instance of .*Iterable"):
+        RegularGrammar([[0, 1], [1, 0]], accepting=0)
