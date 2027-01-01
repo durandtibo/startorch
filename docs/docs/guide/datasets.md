@@ -47,34 +47,37 @@ True
 
 ## Reading examples by index
 
-`Dataset` samples blocks of examples on demand. An example only depends on the model, the lengths,
-the block size, the seed, the split and its index.
+`Dataset` samples examples on demand. An example only depends on the model, the lengths, the
+seed, the split and its index.
 
 ```pycon
 >>> from torch.utils.data import DataLoader
->>> from startorch.data import BlockSampler, Dataset
+>>> from startorch.data import Dataset
 >>> train = Dataset(LinearRegression(weights=[1.0]), num_examples=1000, seed=1)
 >>> test = Dataset(LinearRegression(weights=[1.0]), num_examples=100, seed=1, split="test")
->>> loader = DataLoader(train, batch_size=100, sampler=BlockSampler(train))
+>>> loader = DataLoader(train, batch_size=100, shuffle=True)
 >>> len(loader)
 10
 
 ```
 
-`write_shards` saves a dataset in files with its configuration.
+`write_shards` saves a dataset in files with its configuration, in several processes with
+`num_workers`.
 
 ## Endless streams
 
-`IterableDataset` gives batches without end. The processes and the workers never give the same
-batches. It has no state: to resume, give the number of batches already read by each worker as
-`start`.
+`IterableDataset` gives the examples of a `Dataset` without end. The processes and the workers of a
+loader share the batches, so together they give the examples of a single process. It has no state:
+to resume, give the index of the next example as `start`.
 
 ```pycon
+>>> import torch
 >>> from startorch.data import IterableDataset
 >>> stream = IterableDataset(LinearRegression(weights=[1.0]), batch_size=32, seed=1)
 >>> loader = DataLoader(stream, batch_size=None)
->>> next(iter(loader))["feature"].shape
-torch.Size([32, 1])
+>>> batch = next(iter(loader))
+>>> torch.equal(batch["feature"], train.generate(range(32))["feature"])
+True
 
 ```
 

@@ -7,7 +7,7 @@ __all__ = ["Dataset", "IterableDataset"]
 import itertools
 import operator
 import os
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import torch
 from coola.validation import validate_ge, validate_int, validate_isinstance
@@ -25,19 +25,14 @@ if TYPE_CHECKING:
 
 class Dataset(Component, data.Dataset):
     r"""Implement a map-style dataset whose examples are sampled from a
-    model on demand, in blocks of fixed size.
+    model on demand.
 
-    The block ``i`` is sampled on the CPU with the random stream
-    ``Stream(seed).child(split).child(str(i))``, so an example only
-    depends on the model, ``length``, ``min_length``, ``block_size``,
-    ``seed``, ``split`` and its index: not on the batch size of the loader, the number of workers,
-    the order of the accesses or ``num_examples``.
-
-    The last used block is kept in memory, so reading the examples in
-    order samples each block once. It is not pickled. A batch of indices
-    (``__getitems__``, which ``DataLoader`` uses) samples each of its
-    blocks once. To shuffle a dataset and still sample each block once
-    per epoch, use ``BlockSampler``.
+    The example ``i`` is ``model.sample(index=[i])``, on the CPU, with
+    the random stream ``Stream(seed).child(split)``. So it only depends
+    on the model, ``length``, ``min_length``, ``seed``, ``split`` and
+    ``i``: not on the batch size of the loader, the number of workers,
+    the order of the accesses or ``num_examples``. A batch of indices
+    (``__getitems__``, which ``DataLoader`` uses) is sampled in one call.
 
     Args:
         model: The model or its configuration.
@@ -45,19 +40,17 @@ class Dataset(Component, data.Dataset):
         length: The number of time steps, required if, and only if, the
             model has a time axis.
         min_length: See ``Model.sample``.
-        block_size: The number of examples of a block, at least 1.
         seed: The seed of the dataset.
         split: The name of the split. Datasets that only differ by their
             split have independent examples.
 
     Raises:
-        TypeError: if ``num_examples``, ``length``, ``block_size`` or
-            ``seed`` is not an integer, ``split`` is not a string or
-            ``model`` is not a model.
+        TypeError: if ``num_examples``, ``length`` or ``seed`` is not an
+            integer, ``split`` is not a string or ``model`` is not a
+            model.
         ValueError: if ``num_examples`` or ``length`` is negative,
-            ``length`` does not match the time axis, ``block_size`` is
-            lower than 1 or ``min_length`` is not valid, see
-            ``Model.sample``.
+            ``length`` does not match the time axis or ``min_length`` is
+            not valid, see ``Model.sample``.
         IndexError: when an example is read, if the index is not in
             ``[-num_examples, num_examples)``.
 
@@ -83,49 +76,62 @@ class Dataset(Component, data.Dataset):
         *,
         length: int | None = None,
         min_length: int | None = None,
-        block_size: int = 1024,
         seed: int,
         split: str = "train",
     ) -> None:
         validate_int(num_examples, name="num_examples")
         validate_ge(num_examples, 0, name="num_examples")
-        validate_int(block_size, name="block_size")
-        validate_ge(block_size, 1, name="block_size")
         validate_int(seed, name="seed")
         validate_isinstance(split, str, name="split")
         self._model = Model.resolve(model)
         self._length, self._min_length = _validate_lengths(self._model, length, min_length)
         self._num_examples = int(num_examples)
-        self._block_size = int(block_size)
         self._seed = int(seed)
         self._split = split
-        self._cache: tuple[int, dict[str, torch.Tensor]] | None = None
-
-    @property
-    def block_size(self) -> int:
-        r"""The number of examples of a block."""
-        return self._block_size
 
     def __len__(self) -> int:
         return self._num_examples
 
     def __getitem__(self, index: int) -> dict[str, torch.Tensor]:
-        block_index, offset = divmod(self._find_position(index), self._block_size)
-        return _get_example(self._load_block(block_index), offset)
+        return self.__getitems__([index])[0]
 
     def __getitems__(self, indices: Sequence[int]) -> list[dict[str, torch.Tensor]]:
-        positions = [divmod(self._find_position(index), self._block_size) for index in indices]
-        offsets: dict[int, list[tuple[int, int]]] = {}
-        for i, (block_index, offset) in enumerate(positions):
-            offsets.setdefault(block_index, []).append((i, offset))
-        # the cached block is read first, so it is not generated again
-        cached = None if self._cache is None else self._cache[0]
-        examples: list[dict[str, torch.Tensor]] = [{}] * len(positions)
-        for block_index in sorted(offsets, key=lambda index: index != cached):
-            block = self._load_block(block_index)
-            for i, offset in offsets[block_index]:
-                examples[i] = _get_example(block, offset)
-        return examples
+        batch = self.generate([self._find_position(index) for index in indices])
+        return [_get_example(batch, i) for i in range(len(indices))]
+
+    def generate(self, index: Sequence[int] | torch.Tensor) -> dict[str, torch.Tensor]:
+        r"""Generate a batch of examples.
+
+        Args:
+            index: The index of each example, at least 0. It can be
+                greater than the number of examples.
+
+        Returns:
+            The batch.
+
+        Raises:
+            TypeError: if ``index`` is not a sequence of integers.
+            ValueError: if an index is negative.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.data import Dataset
+        >>> from startorch.datasets.tabular import SwissRoll
+        >>> dataset = Dataset(SwissRoll(), num_examples=100, seed=1)
+        >>> dataset.generate(range(8, 12))["feature"].shape
+        torch.Size([4, 3])
+
+        ```
+        """
+        return self._model.sample(
+            index=index,
+            length=self._length,
+            min_length=self._min_length,
+            rng=Stream(self._seed).child(self._split),
+            device="cpu",
+        )
 
     def _find_position(self, index: int) -> int:
         r"""Get the position of an example from its index.
@@ -148,76 +154,26 @@ class Dataset(Component, data.Dataset):
             raise IndexError(msg)
         return position
 
-    def _load_block(self, block_index: int) -> dict[str, torch.Tensor]:
-        r"""Get a block from the cache, or generate and cache it.
-
-        Args:
-            block_index: The index of the block.
-
-        Returns:
-            The cached block, which must not be modified.
-        """
-        cache = self._cache
-        if cache is None or cache[0] != block_index:
-            cache = (block_index, self.generate_block(block_index))
-            self._cache = cache
-        return cache[1]
-
-    def __getstate__(self) -> dict[str, Any]:
-        return self.__dict__ | {"_cache": None}
-
-    def generate_block(self, block_index: int) -> dict[str, torch.Tensor]:
-        r"""Generate a block of examples.
-
-        A block always has ``block_size`` examples, even the last one of
-        the dataset.
-
-        Args:
-            block_index: The index of the block, at least 0.
-
-        Returns:
-            The examples of the block.
-
-        Raises:
-            TypeError: if ``block_index`` is not an integer.
-            ValueError: if ``block_index`` is negative.
-
-        Example usage:
-
-        ```pycon
-
-        >>> from startorch.data import Dataset
-        >>> from startorch.datasets.tabular import SwissRoll
-        >>> dataset = Dataset(SwissRoll(), num_examples=100, block_size=4, seed=1)
-        >>> dataset.generate_block(2)["feature"].shape
-        torch.Size([4, 3])
-
-        ```
-        """
-        validate_int(block_index, name="block_index")
-        validate_ge(block_index, 0, name="block_index")
-        return self._model.sample(
-            self._block_size,
-            length=self._length,
-            min_length=self._min_length,
-            rng=Stream(self._seed).child(self._split).child(str(int(block_index))),
-            device="cpu",
-        )
-
 
 class IterableDataset(Component, data.IterableDataset):
     r"""Implement an endless stream of batches sampled from a model.
 
-    The batch ``i`` of the worker ``w`` of the process of rank ``r`` is
-    sampled with the random stream of the path ``(split, 'batches', r,
-    w, i)``, so the processes and the workers of a ``DataLoader`` never
-    give the same batches, and no batch is one of a ``Dataset``. The
-    rank is the one of ``torch.distributed`` if it is initialized,
-    otherwise the environment variable ``RANK``, otherwise 0.
+    The stream is the examples of a ``Dataset`` of the same model,
+    ``seed`` and ``split``, without end: the batch ``n`` has the
+    examples ``start + n * batch_size`` to
+    ``start + (n + 1) * batch_size - 1``. The batches are split between
+    the processes and the workers of a ``DataLoader``: the consumer
+    ``c`` of ``k`` gives the batches ``c``, ``c + k``, ``c + 2k``, etc.
+    So ``k`` consumers give the same examples as one, in an order that
+    depends on ``k``. The rank and the number of processes are the ones
+    of ``torch.distributed`` if it is initialized, otherwise the
+    environment variables ``RANK`` and ``WORLD_SIZE``, otherwise 0 and 1.
 
     The dataset has no state: each iteration starts at ``start``, so two
     iterations give the same batches. To resume, make the dataset with
-    the number of batches that each worker already gave as ``start``.
+    the index of the next example as ``start``, which is ``batch_size``
+    times the number of batches that all the consumers gave, if they
+    gave the same number.
 
     The dataset gives batches, so a ``DataLoader`` needs
     ``batch_size=None``. To sample on an accelerator, use
@@ -231,8 +187,8 @@ class IterableDataset(Component, data.IterableDataset):
         length: The number of time steps, required if, and only if, the
             model has a time axis.
         min_length: See ``Model.sample``.
-        start: The index of the first batch, at least 0.
-        device: The device of the batches. The values depend on it.
+        start: The index of the first example, at least 0.
+        device: The device of the batches.
 
     Raises:
         TypeError: if ``batch_size``, ``seed``, ``length`` or ``start``
@@ -287,27 +243,23 @@ class IterableDataset(Component, data.IterableDataset):
     @override
     def __iter__(self) -> Iterator[dict[str, torch.Tensor]]:
         info = data.get_worker_info()
-        worker = 0 if info is None else info.id
-        rank = _get_rank()
-        for index in itertools.count(self._start):
-            yield self.generate_batch(index, rank=rank, worker=worker)
+        worker, num_workers = (0, 1) if info is None else (info.id, info.num_workers)
+        rank, world_size = _get_rank()
+        for index in itertools.count(rank * num_workers + worker, world_size * num_workers):
+            yield self.generate_batch(index)
 
-    def generate_batch(
-        self, index: int, *, rank: int = 0, worker: int = 0
-    ) -> dict[str, torch.Tensor]:
+    def generate_batch(self, index: int) -> dict[str, torch.Tensor]:
         r"""Generate one batch of the stream.
 
         Args:
             index: The index of the batch, at least 0.
-            rank: The rank of the process.
-            worker: The index of the worker.
 
         Returns:
             The batch.
 
         Raises:
-            TypeError: if an argument is not an integer.
-            ValueError: if an argument is negative.
+            TypeError: if ``index`` is not an integer.
+            ValueError: if ``index`` is negative.
 
         Example usage:
 
@@ -321,16 +273,14 @@ class IterableDataset(Component, data.IterableDataset):
 
         ```
         """
-        stream = Stream(self._seed).child(self._split).child("batches")
-        for name, value in (("rank", rank), ("worker", worker), ("index", index)):
-            validate_int(value, name=name)
-            validate_ge(value, 0, name=name)
-            stream = stream.child(str(int(value)))
+        validate_int(index, name="index")
+        validate_ge(index, 0, name="index")
+        first = self._start + int(index) * self._batch_size
         return self._model.sample(
-            self._batch_size,
+            index=range(first, first + self._batch_size),
             length=self._length,
             min_length=self._min_length,
-            rng=stream,
+            rng=Stream(self._seed).child(self._split),
             device=self._device,
         )
 
@@ -364,17 +314,17 @@ def _validate_lengths(
     return length, min_length
 
 
-def _get_rank() -> int:
-    r"""Get the rank of the process.
+def _get_rank() -> tuple[int, int]:
+    r"""Get the rank of the process and the number of processes.
 
     Returns:
-        The rank of ``torch.distributed`` if it is initialized, otherwise
-            the environment variable ``RANK``, which the workers of a
-            ``DataLoader`` inherit, otherwise 0.
+        The ones of ``torch.distributed`` if it is initialized, otherwise
+            the environment variables ``RANK`` and ``WORLD_SIZE``, which
+            the workers of a ``DataLoader`` inherit, otherwise 0 and 1.
     """
     if torch.distributed.is_available() and torch.distributed.is_initialized():
-        return torch.distributed.get_rank()
-    return int(os.environ.get("RANK", "0"))
+        return torch.distributed.get_rank(), torch.distributed.get_world_size()
+    return int(os.environ.get("RANK", "0")), int(os.environ.get("WORLD_SIZE", "1"))
 
 
 def _get_example(block: dict[str, torch.Tensor], offset: int) -> dict[str, torch.Tensor]:
