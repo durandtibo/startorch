@@ -1,14 +1,13 @@
 from __future__ import annotations
 
+import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.core import Var
+from startorch.core import Op, Var
 from startorch.datasets.graphs.ops import (
     AttachmentEdges,
     BlockEdges,
-    NodeMask,
-    PadNodes,
     _symmetrize,
 )
 
@@ -71,40 +70,10 @@ def test_attachment_edges_infer() -> None:
     assert AttachmentEdges(num_edges=1).infer_var(Var("float", (3, 3))) == Var("bool", (3, 3))
 
 
-##############################
-#     Tests for NodeMask     #
-##############################
+@pytest.mark.parametrize("op", [BlockEdges(p_in=0.5, p_out=0.5), AttachmentEdges(num_edges=1)])
+def test_edges_axis(op: Op) -> None:
+    assert op.axis == ("node", "node")
 
 
-def test_node_mask_apply() -> None:
-    assert objects_are_equal(
-        NodeMask(num_nodes=2).apply(torch.tensor([1, 2])),
-        torch.tensor([[True, False], [True, True]]),
-    )
-
-
-def test_node_mask_infer() -> None:
-    assert NodeMask(num_nodes=2).infer_var(Var("int")) == Var("bool", (2,))
-
-
-##############################
-#     Tests for PadNodes     #
-##############################
-
-
-def test_pad_nodes_features() -> None:
-    assert objects_are_equal(
-        PadNodes().apply(torch.ones(1, 2, 2), torch.tensor([[True, False]])),
-        torch.tensor([[[1.0, 1.0], [0.0, 0.0]]]),
-    )
-
-
-def test_pad_nodes_edges() -> None:
-    assert objects_are_equal(
-        PadNodes(edges=True).apply(torch.ones(1, 2, 2), torch.tensor([[True, False]])),
-        torch.tensor([[[1.0, 0.0], [0.0, 0.0]]]),
-    )
-
-
-def test_pad_nodes_infer() -> None:
-    assert PadNodes().infer_var(Var("float", (2,)), Var("bool", (2,))) == Var("float", (2,))
+def test_attachment_edges_no_node() -> None:
+    assert AttachmentEdges(num_edges=1).apply(torch.zeros(2, 0, 0)).shape == (2, 0, 0)

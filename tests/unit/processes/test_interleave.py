@@ -111,3 +111,7 @@ def test_interleave_missing_by() -> None:
 def test_interleave_vector_by() -> None:
     with pytest.raises(ValueError, match=r"one value for each step"):
         Interleave([make_model()], by="value")
+
+
+def test_interleave_axes() -> None:
+    assert Interleave([make_model()]).axes == ("time",)

@@ -12,6 +12,7 @@ from startorch.core.plan import (
     _child,
     _compute_over_axes,
     _find_sizes,
+    _intersect_axes,
     _keep_axis,
     assign_paths,
     compute_node,
@@ -269,3 +270,33 @@ def test_compute_over_axes_two_axes() -> None:
         node, {}, {}, context=context(sizes={"node": 3, "time": 4}), stream=Stream(1)
     )
     assert torch.equal(value, torch.full((2, 3, 4), 2.0))
+
+
+#####################################
+#     Tests for _intersect_axes     #
+#####################################
+
+
+@pytest.mark.parametrize(
+    ("axes", "axis", "expected"),
+    [
+        (("node", "time"), None, ()),
+        (("node", "time"), "time", ("time",)),
+        (("node", "node"), "node", ("node",)),
+        (("node", "time", "node"), ("node", "node"), ("node", "node")),
+        (("node",), ("node", "node"), ("node",)),
+    ],
+)
+def test_intersect_axes(axes: tuple, axis: object, expected: tuple) -> None:
+    assert _intersect_axes(axes, axis) == expected
+
+
+def test_flatten_inputs_keeps_two_axes() -> None:
+    flat = flatten_inputs(
+        {"a": torch.zeros(1, 3, 2, 3)},
+        {"a": Var("float", axes=("node", "time", "node"))},
+        axes=("node", "time", "node"),
+        axis=("node", "node"),
+        context=context(num_examples=1, sizes={"node": 3, "time": 2}),
+    )
+    assert flat.values["a"].shape == (2, 3, 3)

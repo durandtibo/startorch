@@ -2,7 +2,7 @@ r"""Contain the operations that make the random graphs."""
 
 from __future__ import annotations
 
-__all__ = ["AttachmentEdges", "BlockEdges", "NodeMask", "PadNodes"]
+__all__ = ["AttachmentEdges", "BlockEdges"]
 
 from typing import ClassVar
 
@@ -11,7 +11,6 @@ from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.core.var import Var
-from startorch.utils.mask import make_mask
 
 
 def _symmetrize(edges: torch.Tensor) -> torch.Tensor:
@@ -65,6 +64,11 @@ class BlockEdges(Op):
         self._p_in = p_in
         self._p_out = p_out
 
+    @property
+    @override
+    def axis(self) -> tuple[str, str]:
+        return ("node", "node")
+
     @override
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         uniform = inputs[0]
@@ -108,12 +112,19 @@ class AttachmentEdges(Op):
         super().__init__()
         self._num_edges = num_edges
 
+    @property
+    @override
+    def axis(self) -> tuple[str, str]:
+        return ("node", "node")
+
     @override
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (uniform,) = inputs
         batch_size, num_nodes = uniform.shape[:2]
         num_edges = self._num_edges
         edges = uniform.new_zeros(uniform.shape, dtype=torch.bool)
+        if num_nodes == 0:
+            return edges
         edges[:, 0, 1 : num_edges + 1] = True
         degree = uniform.new_zeros(batch_size, num_nodes)
         degree[:, 0] = num_edges
@@ -131,79 +142,3 @@ class AttachmentEdges(Op):
     @override
     def infer(self, *variables: Var) -> Var:
         return Var("bool", variables[0].shape)
-
-
-class NodeMask(Op):
-    r"""Implement the operation that makes the mask of the nodes from the
-    number of nodes of each graph.
-
-    Args:
-        num_nodes: The largest number of nodes.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.datasets.graphs.ops import NodeMask
-    >>> NodeMask(num_nodes=3).apply(torch.tensor([2]))
-    tensor([[ True,  True, False]])
-
-    ```
-    """
-
-    def __init__(self, *, num_nodes: int) -> None:
-        super().__init__()
-        self._num_nodes = num_nodes
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        (sizes,) = inputs
-        return make_mask(sizes, self._num_nodes)
-
-    @override
-    def infer(self, *variables: Var) -> Var:
-        return Var("bool", (self._num_nodes,))
-
-
-class PadNodes(Op):
-    r"""Implement the operation that sets the values of the padded nodes
-    to zero.
-
-    The inputs are the values and the mask of the nodes, of shape
-    ``(num_examples, num_nodes)``.
-
-    Args:
-        edges: ``True`` if the values are adjacency matrices, whose two
-            dimensions are nodes. Otherwise only the second dimension of
-            the values is the nodes.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.datasets.graphs.ops import PadNodes
-    >>> PadNodes().apply(torch.tensor([[3, 4]]), torch.tensor([[True, False]]))
-    tensor([[3, 0]])
-
-    ```
-    """
-
-    num_inputs: ClassVar[int | None] = 2
-
-    def __init__(self, *, edges: bool = False) -> None:
-        super().__init__()
-        self._edges = edges
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        values, mask = inputs
-        if self._edges:
-            mask = mask.unsqueeze(2) & mask.unsqueeze(1)
-        mask = mask.view(*mask.shape, *[1] * (values.ndim - mask.ndim))
-        return values.masked_fill(~mask, 0)
-
-    @override
-    def infer(self, *variables: Var) -> Var:
-        return variables[0]

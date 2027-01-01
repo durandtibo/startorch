@@ -135,9 +135,9 @@ class Expr(Component, ABC):
     ``inputs`` if it reads other expressions.
 
     An expression that combines the steps of an axis, such as a
-    cumulative sum, gives the name of the axis with ``axis``. It then
-    sees this axis as the second dimension of its values. Any other axis
-    is handled by the executor, so no expression has to.
+    cumulative sum, gives the names of the axes with ``axis``. It then
+    sees these axes as the dimensions that follow the examples. Any other
+    axis is handled by the executor, so no expression has to.
 
     Each expression of a graph has its own random stream, named by the
     names of the arguments from the root. An expression object that is
@@ -227,9 +227,10 @@ class Expr(Component, ABC):
         raise TypeError(msg)
 
     @property
-    def axis(self) -> str | None:
-        r"""The axis whose steps the expression combines, or ``None``
-        if each value only depends on the values of the same steps."""
+    def axis(self) -> str | tuple[str, ...] | None:
+        r"""The axes whose steps the expression combines, or ``None``
+        if each value only depends on the values of the same steps. A
+        tuple gives several axes, such as ``('node', 'node')``."""
         return None
 
     @property
