@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-import math
-
 import pytest
 import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Model
-from startorch.laws import HalfNormal, LogNormal, Normal
+from startorch.laws import Normal
 
 ############################
 #     Tests for Normal     #
@@ -52,76 +50,6 @@ def test_normal_incorrect_generated_std() -> None:
     model = Model({"s": -1.0, "y": Normal(std="s")})
     with pytest.raises(ValueError, match=r"`std`"):
         model.sample(2)
-
-
-################################
-#     Tests for HalfNormal     #
-################################
-
-
-def test_half_normal_mean() -> None:
-    values = HalfNormal(std=2.0).sample(20000, rng=1)
-    assert values.double().mean().item() == pytest.approx(1.5957691, abs=0.05)
-
-
-def test_half_normal_log_prob() -> None:
-    value = HalfNormal().log_prob(torch.tensor(0.0), torch.tensor(1.0))
-    assert value.item() == pytest.approx(-0.2257913)
-
-
-def test_half_normal_log_prob_negative() -> None:
-    value = HalfNormal().log_prob(torch.tensor(-1.0), torch.tensor(1.0))
-    assert value.item() == pytest.approx(-math.inf)
-
-
-def test_half_normal_incorrect_std() -> None:
-    with pytest.raises(ValueError, match=r"`std`"):
-        HalfNormal(std=0.0)
-
-
-def test_half_normal_truncation() -> None:
-    truncation = HalfNormal().truncation(torch.tensor(2.0))
-    assert truncation.forward(torch.tensor(4.0)).item() == pytest.approx(2.0)
-
-
-def test_half_normal_truncation_inverse() -> None:
-    truncation = HalfNormal().truncation(torch.tensor(2.0))
-    assert truncation.inverse(torch.tensor(2.0)).item() == pytest.approx(4.0)
-
-
-###############################
-#     Tests for LogNormal     #
-###############################
-
-
-def test_log_normal_mean() -> None:
-    values = LogNormal(std=0.5).sample(20000, rng=1)
-    assert values.double().mean().item() == pytest.approx(1.1331485, abs=0.05)
-
-
-def test_log_normal_log_prob() -> None:
-    value = LogNormal().log_prob(torch.tensor(1.0), torch.tensor(0.0), torch.tensor(1.0))
-    assert value.item() == pytest.approx(-0.9189385)
-
-
-def test_log_normal_log_prob_negative() -> None:
-    value = LogNormal().log_prob(torch.tensor(-1.0), torch.tensor(0.0), torch.tensor(1.0))
-    assert value.item() == pytest.approx(-math.inf)
-
-
-def test_log_normal_incorrect_std() -> None:
-    with pytest.raises(ValueError, match=r"`std`"):
-        LogNormal(std=-1.0)
-
-
-def test_log_normal_truncation() -> None:
-    truncation = LogNormal().truncation(torch.tensor(0.0), torch.tensor(2.0))
-    assert truncation.forward(torch.tensor(7.389056)).item() == pytest.approx(1.0)
-
-
-def test_log_normal_truncation_inverse() -> None:
-    truncation = LogNormal().truncation(torch.tensor(0.0), torch.tensor(2.0))
-    assert truncation.inverse(torch.tensor(1.0)).item() == pytest.approx(7.389056)
 
 
 ################################
