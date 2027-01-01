@@ -448,6 +448,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "MissingValues": {"rate": 0.5},
     "Outliers": {"rate": 0.5, "scale": 2.0},
     "Quantize": {"step": 0.5},
+    "ModularTokens": {"modulus": 5, "operation": "add"},
     "BiasedClassification": {"seed": 1},
     "TreatmentEffect": {"seed": 1},
     "Hierarchical": {"seed": 1},
