@@ -264,7 +264,7 @@ class Plan:
         Returns:
             A function that takes the value of each input, by index, and
                 returns the value of each node. The values must not be
-                modified.
+                modified. A node whose value is given is not computed.
 
         Raises:
             TypeError: at the call, if an expression gives values of
@@ -318,6 +318,8 @@ class Plan:
             for i, value in given.items():
                 values[i] = value
             for i, compute, inputs, variables, own_context, own_stream in steps:
+                if i in given:
+                    continue
                 values[i] = compute(
                     {name: values[j] for name, j in inputs},
                     variables,

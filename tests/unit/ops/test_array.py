@@ -255,3 +255,10 @@ def test_full_like_incorrect_event_dims() -> None:
 def test_full_like_incorrect_event_dims_type() -> None:
     with pytest.raises(TypeError, match=r"event_dims"):
         FullLike(1.0, event_dims=1.5)
+
+
+def test_concat_split() -> None:
+    assert objects_are_equal(
+        Concat().split(torch.tensor([[1, 2, 3]]), [(2,), (1,)]),
+        [torch.tensor([[1, 2]]), torch.tensor([[3]])],
+    )

@@ -257,6 +257,36 @@ class Op(Component, ABC):
         del output, inputs  # not a bijection by default
         return None
 
+    def split(
+        self, output: torch.Tensor, shapes: Sequence[tuple[int, ...]]
+    ) -> list[torch.Tensor] | None:
+        r"""Find all the inputs from the output, to compute densities.
+
+        An operation that only rearranges its inputs, such as a
+        concatenation, overrides this method.
+
+        Args:
+            output: The output of the operation.
+            shapes: The event shape of each input.
+
+        Returns:
+            The value of each input, or ``None`` if they cannot be found
+                from the output.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch.ops import Concat
+        >>> Concat().split(torch.tensor([[1, 2, 3]]), [(2,), (1,)])
+        [tensor([[1, 2]]), tensor([[3]])]
+
+        ```
+        """
+        del output, shapes  # not a rearrangement by default
+        return None
+
     @abstractmethod
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         r"""Compute the value of a checked number of inputs.

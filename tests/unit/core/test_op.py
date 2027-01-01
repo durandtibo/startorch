@@ -155,3 +155,7 @@ def test_op_invert_default() -> None:
 def test_apply_op() -> None:
     op = Abs()
     assert Apply(op, ["x"]).op is op
+
+
+def test_op_split_default() -> None:
+    assert Abs().split(torch.tensor([1.0]), [()]) is None

@@ -2,12 +2,13 @@ r"""Contain the model, a graph of named random variables."""
 
 from __future__ import annotations
 
-__all__ = ["Model", "mask_name", "split_sizes"]
+__all__ = ["Model", "Particles", "mask_name", "split_sizes"]
 
+import itertools
 import math
 import numbers
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import torch
@@ -51,7 +52,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
     from startorch.core.expr import Context
-    from startorch.core.var import Schema, Var
+    from startorch.core.var import Kind, Schema, Var
 
 
 # the method ``_NoDraw.torch`` hides the module in its annotations
@@ -60,6 +61,42 @@ if TYPE_CHECKING:
 SEPARATOR = "@"
 # separates the name of a nested model and the one of its variable
 NAMESPACE = "/"
+
+
+# the largest number of values of the target that ``posterior`` enumerates
+_MAX_VALUES = 4096
+
+
+@dataclass(frozen=True)
+class Particles:
+    r"""Implement the weighted samples of a model given observed values,
+    see ``Model.condition``.
+
+    Args:
+        values: The values of all the variables, by name, with one example
+            per particle. The observed ones are repeated.
+        weights: The weight of each particle, of shape
+            ``(num_particles,)``, that sum to 1.
+        effective_sample_size: The number of particles of equal weight
+            that would give an estimate as precise.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch import Model
+    >>> from startorch.laws import Normal
+    >>> model = Model({"x": Normal(), "y": Normal(mean="x")})
+    >>> particles = model.condition({"y": 2.0}, num_particles=100, rng=1)
+    >>> particles.weights.shape
+    torch.Size([100])
+
+    ```
+    """
+
+    values: dict[str, torch.Tensor]
+    weights: torch.Tensor
+    effective_sample_size: float
 
 
 class Model(Component):
@@ -159,7 +196,6 @@ class Model(Component):
         self._groups = flat.groups
         self._outputs = None if outputs is None else _validate_outputs(outputs, self._names)
         self._defined = graph.defined
-        self._updated = any(flat.updates)
         self._order = graph.order
         self._full_schema = {
             name: self._plan.nodes[index].var for name, index in self._current.items()
@@ -424,9 +460,9 @@ class Model(Component):
                 value of a random variable is missing, a value has not
                 the shape of its variable, a mask has not the shape
                 ``(num_examples, size)``, or a parameter is not valid.
-            NotImplementedError: if the model has updates, a variable is
-                random but has no density, such as a process, or a law or
-                one of its parameters has no density.
+            NotImplementedError: if a variable is random but has no
+                density, such as a process, or a law or one of its
+                parameters has no density.
 
         Example usage:
 
@@ -440,9 +476,26 @@ class Model(Component):
 
         ```
         """
-        if self._updated:
-            msg = "A model with updates has no density"
-            raise NotImplementedError(msg)
+        return self._log_joint(*self._read_values(values))
+
+    def _read_values(
+        self, values: Mapping[str, torch.Tensor]
+    ) -> tuple[dict[str, torch.Tensor], Context]:
+        r"""Check the values of variables, as given to ``log_prob``.
+
+        Args:
+            values: The values and the padding masks, by name.
+
+        Returns:
+            The values without the masks, and the context to compute
+                their densities.
+
+        Raises:
+            TypeError: if ``values`` is not a mapping, a value is not a
+                tensor or a mask is not boolean.
+            ValueError: if there is no value, a name is unknown, or a
+                value or a mask has not the right shape.
+        """
         validate_isinstance(values, Mapping, name="values")
         given = dict(values)
         # a model can have a variable of this name, which is then not a padding mask
@@ -474,7 +527,37 @@ class Model(Component):
         context = make_context(first.shape[0], sizes=sizes, rng=0, device=first.device)
         for axis, mask in masks.items():
             _check_mask(mask, axis, context)
-        context = replace(context, stream=_NoDraw(), masks=masks)
+        return given, replace(context, stream=_NoDraw(), masks=masks)
+
+    def _log_joint(
+        self,
+        given: Mapping[str, torch.Tensor],
+        context: Context,
+        *,
+        needed: frozenset[int] | None = None,
+        verify: bool = False,
+    ) -> torch.Tensor:
+        r"""Compute the log density of checked values.
+
+        Args:
+            given: The values of variables, by name.
+            context: The context, whose stream cannot draw.
+            needed: The indices of the nodes that cannot be ignored if
+                their variable has no value. ``None`` means all of them.
+            verify: If ``True``, an example whose value of a
+                deterministic variable is not the computed one has a
+                density of 0.
+
+        Returns:
+            The log density of each example.
+
+        Raises:
+            TypeError: if a value has not the kind of its variable.
+            ValueError: if a needed value is missing or a parameter is
+                not valid.
+            NotImplementedError: if there is no density.
+        """
+        given = self._split_values(given)
         total = torch.zeros(context.num_examples, device=context.device)
         known: dict[int, torch.Tensor] = {}
         for name in self._order:
@@ -483,6 +566,8 @@ class Model(Component):
             # a variable that only reads another one has no node of its own
             own = self._defined[name]
             if name not in given:
+                if needed is not None and index not in needed:
+                    continue
                 self._compute_deterministic(name, index, known, context)
                 continue
             value = given[name]
@@ -492,13 +577,291 @@ class Model(Component):
             )
             if not own or deterministic or not _has_density(node.expr):
                 # raises if the variable is random, so it has no density
-                self._compute_deterministic(name, index, dict(known), context)
+                computed = self._compute_deterministic(name, index, dict(known), context)
+                if verify:
+                    total = total.masked_fill(
+                        _differs(computed, value, var.axes, context), -torch.inf
+                    )
                 known[index] = value if own else known.get(index, value)
                 continue
             known[index] = value
             density = self._log_density(name, index, value=value, known=known, context=context)
             total = total + density.reshape(len(total), math.prod(density.shape[1:])).sum(dim=1)
         return total
+
+    def _split_values(self, given: Mapping[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+        r"""Add the values of the variables that are a part of a given
+        value, such as the inputs of a concatenation.
+
+        Args:
+            given: The values of variables, by name.
+
+        Returns:
+            The given values and the ones found from them.
+        """
+        values = dict(given)
+        names = {index: name for name, index in self._current.items() if self._defined[name]}
+        # backwards, so a value that was found can be split too
+        for name in reversed(self._order):
+            node = self._plan.nodes[self._current[name]]
+            if name not in values or not isinstance(node.expr, Apply):
+                continue
+            inputs = list(node.inputs.values())
+            if not all(i in names for i in inputs):
+                continue
+            shapes = [self._plan.nodes[i].var.shape for i in inputs]
+            parts = node.expr.op.split(values[name], shapes)
+            if parts is None:
+                continue
+            for i, part in zip(inputs, parts, strict=True):
+                values.setdefault(names[i], _as_kind(part, self._plan.nodes[i].var.kind))
+        return values
+
+    def posterior(self, target: str, values: Mapping[str, torch.Tensor]) -> torch.Tensor:
+        r"""Compute the exact probabilities of the values of a variable
+        with categories, given the values of other variables.
+
+        It computes the density of the values for each category of the
+        target, and normalizes them. For a target with several
+        components, it enumerates all their combinations and gives the
+        probabilities of each component. The variables that are not
+        given, and that neither the target nor a given variable reads,
+        are ignored.
+
+        Args:
+            target: The name of the variable, without axes.
+            values: The values of the observed variables, by name, as for
+                ``log_prob``. A value of ``target`` is ignored.
+
+        Returns:
+            The probabilities, of shape
+                ``(num_examples, *event, num_categories)``.
+
+        Raises:
+            TypeError: if a value is not a tensor or has not the kind of
+                its variable.
+            ValueError: if the target is unknown, has no categories, axes
+                or too many values, the value of a latent variable that
+                is needed is missing, or an example has a density of 0
+                for all the categories.
+            NotImplementedError: if there is no density.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch import Model
+        >>> from startorch.laws import Categorical, Normal
+        >>> from startorch.ops import Cast
+        >>> model = Model({"y": Categorical(torch.ones(2)), "x": 10.0 * Cast("float")("y") + Normal()})
+        >>> model.posterior("y", {"x": torch.tensor([0.0, 10.0])})
+        tensor([[1.0000e+00, ...],
+                [..., 1.0000e+00]])
+
+        ```
+        """
+        self._check_names([target])
+        var = self._full_schema[target]
+        if var.categories is None or var.axes:
+            msg = f"The target has to have categories and no axes (received {var} for {target!r})"
+            raise ValueError(msg)
+        size = math.prod(var.shape)
+        if var.categories**size > _MAX_VALUES:
+            msg = (
+                f"{target!r} has too many values to enumerate: {var.categories}**{size} "
+                f"(at most {_MAX_VALUES})"
+            )
+            raise ValueError(msg)
+        validate_isinstance(values, Mapping, name="values")
+        observed = {name: value for name, value in values.items() if name != target}
+        given, context = self._read_values(observed)
+        needed = self._find_ancestors([target, *given])
+        candidates = list(itertools.product(range(var.categories), repeat=size))
+        scores = []
+        for candidate in candidates:
+            value = torch.tensor(candidate, device=context.device).reshape(var.shape)
+            value = value.expand(context.num_examples, *var.shape)
+            scores.append(
+                self._log_joint({**given, target: value}, context, needed=needed, verify=True)
+            )
+        joint = torch.stack(scores, dim=1)
+        if (joint == -torch.inf).all(dim=1).any():
+            msg = f"The values are impossible for every category of {target!r}"
+            raise ValueError(msg)
+        probabilities = torch.softmax(joint, dim=1)
+        # the marginal of each component
+        choices = torch.tensor(candidates, device=context.device).reshape(len(candidates), size)
+        one_hot = torch.nn.functional.one_hot(choices, var.categories).to(probabilities.dtype)
+        marginals = torch.einsum("nc,cik->nik", probabilities, one_hot)
+        return marginals.reshape(context.num_examples, *var.shape, var.categories)
+
+    def condition(
+        self,
+        observed: Mapping[str, object],
+        *,
+        num_particles: int = 10000,
+        sizes: Mapping[str, int] | None = None,
+        rng: torch.Generator | Stream | int | None = None,
+        device: torch.device | str | None = None,
+    ) -> Particles:
+        r"""Sample the variables given observed values, by likelihood
+        weighting.
+
+        The observed variables are set to their values, and each sample
+        is weighted by their density given the other variables. This is
+        an estimate: check its effective sample size.
+
+        Args:
+            observed: The value of each observed variable, by name, of
+                shape ``(*axes, *event)``, or broadcastable to it. They
+                are the values of one example.
+            num_particles: The number of samples, at least 1.
+            sizes: The number of steps of each axis, see ``sample``. The
+                ones of the axes of the observed variables can be
+                omitted.
+            rng: The source of randomness, see ``sample``.
+            device: The device of the values, see ``sample``.
+
+        Returns:
+            The samples and their weights.
+
+        Raises:
+            TypeError: if ``observed`` is not a mapping, a value has not
+                the kind of its variable or ``num_particles`` is not an
+                integer.
+            ValueError: if there is no value, a variable is unknown or is
+                deterministic, a value does not fit in its variable,
+                ``num_particles`` is lower than 1, or the values are
+                impossible for all the samples.
+            NotImplementedError: if an observed variable has no density.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch import Model
+        >>> from startorch.laws import Normal
+        >>> model = Model({"x": Normal(), "y": Normal(mean="x")})
+        >>> particles = model.condition({"y": 2.0}, rng=1)
+        >>> mean = (particles.weights * particles.values["x"]).sum()
+        >>> bool(abs(mean - 1.0) < 0.1)
+        True
+
+        ```
+        """
+        validate_isinstance(observed, Mapping, name="observed")
+        validate_not_empty(observed, name="observed")
+        self._check_names(observed)
+        validate_int(num_particles, name="num_particles")
+        validate_ge(num_particles, 1, name="num_particles")
+        context, given = self._read_observed(
+            observed,
+            num_particles=num_particles,
+            sizes=sizes,
+            rng=rng,
+            device=device,
+        )
+        results = self._plan.bind(context, context.stream)(given)
+        values = {name: results[index].clone() for name, index in self._current.items()}
+        context = replace(context, stream=_NoDraw())
+        log_weights = torch.zeros(num_particles, device=context.device)
+        for name in observed:
+            index = self._current[name]
+            # the values of the other named variables are known
+            known = {i: results[i] for i in self._current.values()}
+            if isinstance(self._plan.nodes[index].expr, Apply) and not self._is_random(
+                index, {i: v for i, v in known.items() if i != index}, context
+            ):
+                msg = f"Cannot condition on {name!r}: it is deterministic"
+                raise ValueError(msg)
+            density = self._log_density(
+                name, index, value=results[index], known=known, context=context
+            )
+            log_weights = log_weights + density.reshape(
+                num_particles, math.prod(density.shape[1:])
+            ).sum(dim=1)
+        if (log_weights == -torch.inf).all():
+            msg = "The observed values are impossible for all the particles"
+            raise ValueError(msg)
+        weights = torch.softmax(log_weights, dim=0)
+        return Particles(values, weights, (1 / weights.square().sum()).item())
+
+    def _read_observed(
+        self,
+        observed: Mapping[str, object],
+        *,
+        num_particles: int,
+        sizes: Mapping[str, int] | None,
+        rng: torch.Generator | Stream | int | None,
+        device: torch.device | str | None,
+    ) -> tuple[Context, dict[int, torch.Tensor]]:
+        r"""Check the observed values of ``condition``, and repeat them
+        for each particle.
+
+        Args:
+            observed: The value of each observed variable, by name.
+            num_particles: The number of particles.
+            sizes: The number of steps of the axes, see ``condition``.
+            rng: The source of randomness.
+            device: The device of the values.
+
+        Returns:
+            The context of the particles, and the observed values, by
+                index of their node.
+
+        Raises:
+            TypeError: if a value has not the kind of its variable.
+            ValueError: if a value does not fit in its variable or a size
+                is not valid.
+            NotImplementedError: if an observed variable has no density.
+        """
+        tensors = {name: to_data_tensor(value) for name, value in observed.items()}
+        found = dict(sizes or {})
+        for name, tensor in tensors.items():
+            var = self._full_schema[name]
+            if tensor.ndim == len(var.axes) + len(var.shape):
+                for axis, size in zip(var.axes, tensor.shape, strict=False):
+                    found.setdefault(axis, size)
+        lengths, minima = split_sizes(found, self._axes, self.variable_names)
+        if minima:
+            msg = f"`sizes` of `condition` cannot be ranges (received {sizes})"
+            raise ValueError(msg)
+        context = make_context(num_particles, sizes=lengths, rng=rng, device=device)
+        given = {}
+        for name, tensor in tensors.items():
+            index, var = self._current[name], self._full_schema[name]
+            expr = self._plan.nodes[index].expr
+            if not self._defined[name] or not _has_density(expr):
+                msg = f"Cannot condition on {name!r}: it is not a law or a transformed law"
+                raise NotImplementedError(msg)
+            shape = (num_particles, *(context.sizes[axis] for axis in var.axes), *var.shape)
+            try:
+                repeated = tensor.to(context.device).expand(shape).clone()
+            except RuntimeError as exc:
+                msg = f"The value of {name!r} does not fit in the shape {shape[1:]}"
+                raise ValueError(msg) from exc
+            check_value(repeated, var, context, expr)
+            given[index] = repeated
+        return context, given
+
+    def _find_ancestors(self, names: Iterable[str]) -> frozenset[int]:
+        r"""Find the nodes that variables read, directly or not.
+
+        Args:
+            names: The names of the variables.
+
+        Returns:
+            The indices of their nodes and of the ones that they read.
+        """
+        found: set[int] = set()
+        stack = [self._current[name] for name in names]
+        while stack:
+            index = stack.pop()
+            if index not in found:
+                found.add(index)
+                stack.extend(self._plan.nodes[index].inputs.values())
+        return frozenset(found)
 
     def _check_names(self, names: Iterable[str]) -> None:
         r"""Check that names are variables of the model.
@@ -1015,6 +1378,45 @@ class _NoDraw(Stream):
     def key(self) -> tuple[int, int]:
         msg = "The value is random"
         raise _DrawError(msg)
+
+
+def _as_kind(value: torch.Tensor, kind: Kind) -> torch.Tensor:
+    r"""Convert a value to the data type of a kind, if it has another one.
+
+    Args:
+        value: The value.
+        kind: The kind.
+
+    Returns:
+        The value, as ``float``, ``long`` or ``bool`` values.
+    """
+    if kind_of(value.dtype) == kind:
+        return value
+    dtypes = {"float": torch.get_default_dtype(), "int": torch.long, "bool": torch.bool}
+    return value.to(dtypes[kind])
+
+
+def _differs(
+    computed: torch.Tensor, value: torch.Tensor, axes: tuple[str, ...], context: Context
+) -> torch.Tensor:
+    r"""Indicate the examples whose value is not the computed one.
+
+    Args:
+        computed: The computed values.
+        value: The given values, of the same shape.
+        axes: The axes of the values.
+        context: The context, with the padding masks.
+
+    Returns:
+        A boolean tensor of shape ``(num_examples,)``. The padded steps
+            are ignored.
+    """
+    if value.is_floating_point():
+        different = ~torch.isclose(computed, value, rtol=1e-5, atol=1e-5, equal_nan=True)
+    else:
+        different = computed != value
+    count = _apply_masks(different.long(), axes, context.masks)
+    return count.reshape(len(count), math.prod(count.shape[1:])).sum(dim=1) > 0
 
 
 def _has_density(expr: Expr) -> bool:
