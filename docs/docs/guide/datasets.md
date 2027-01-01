@@ -19,6 +19,21 @@ random weights requires a `seed`.
 
 ```
 
+## Tabular data
+
+`MixedTable` has numerical and categorical features. Many categories with a positive `exponent`
+give high-cardinality features with a long tail of rare categories:
+
+```pycon
+>>> from startorch.datasets.tabular import MixedTable
+>>> table = MixedTable(num_categories=10000, exponent=1.0, seed=1)
+>>> table.schema["categorical"].categories
+10000
+>>> table.sample(8, rng=1)["categorical"].shape
+torch.Size([8, 3])
+
+```
+
 ## Reading examples by index
 
 `Dataset` samples blocks of examples on demand. An example only depends on the model, the lengths,
