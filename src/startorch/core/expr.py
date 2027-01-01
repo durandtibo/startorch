@@ -19,7 +19,7 @@ import numbers
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
+from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, Self
 
 import torch
 from coola.validation import validate_ge, validate_int, validate_isinstance
@@ -516,7 +516,10 @@ class Ref(Expr):
 class Constant(Expr):
     r"""Implement an expression with the same value for all the examples.
 
-    It draws no random number.
+    It draws no random number. A gradient flows from the samples and the
+    densities to a tensor that requires a gradient. The value is the one
+    that the tensor has when the expression is built: build the model
+    again after an optimizer step.
 
     Args:
         value: A number, a ``bool`` or a tensor. The shape of a tensor
@@ -561,7 +564,8 @@ class Constant(Expr):
         self._axes = normalize_axes(axes)
         validate_isinstance(value, (numbers.Real, torch.Tensor), name="value")
         if isinstance(value, torch.Tensor):
-            self._value = value.detach().clone()
+            # the copy keeps the graph of a tensor that requires a gradient
+            self._value = value.clone()
         elif isinstance(value, bool):
             self._value = value
         else:
@@ -572,6 +576,10 @@ class Constant(Expr):
             # ``Var`` checks the number of categories and the kind
             Var(kind_of(tensor.dtype), categories=categories)
             check_in_categories(tensor, categories)
+
+    def __deepcopy__(self, memo: dict) -> Self:
+        # the value never changes, and `torch` cannot copy a tensor with a graph
+        return self
 
     @property
     def tensor(self) -> torch.Tensor:
