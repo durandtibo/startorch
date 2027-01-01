@@ -41,3 +41,5 @@
 ::: startorch.datasets.timeseries.population
 
 ::: startorch.datasets.timeseries.mackey_glass
+
+::: startorch.datasets.timeseries.pendulum
