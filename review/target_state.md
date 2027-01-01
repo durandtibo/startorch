@@ -376,11 +376,13 @@ One branch and one pull request per step, stacked. `main` works after each step.
 | 9    | `perf/compile-scan-step`        | Dropped after the measurement: `torch.compile` does not pay (see 3.6).                 | F13    | 1262 |
 | 10   | `refactor/simplify-datasets`    | Replace the custom operations that axes and operators make useless.                    | F12    | 1263 |
 | 11   | `docs/update-user-guide`        | Properties of section 1, guides, references, README, notebooks.                        |        | 1264 |
-| 12+  | `feat/add-<item>`               | The items of section 5, by priority.                                                   |        | 1265 to 1281, 1284 |
+| 12+  | `feat/add-<item>`               | The items of section 5, by priority.                                                   |        | 1265 to 1281, 1284 to 1293 |
 
 Priority 1 of section 5 is in 1265 to 1281 and 1284 (compositional train/test splits). Addition with
-carry was already covered by `Arithmetic`. Of priority 2, the relational
-tables are in 1285. Recommender logs with exposure bias are in 1286. Click-stream sessions and marked event logs are recipes, in 1287. Epidemics, diffusion and message-passing causal models on graphs are in 1289. The decision datasets are in 1290. The staggered adoption, mediation and selection bias are in 1291. The priors are in 1292. The evaluation items are in 1293. Priority 3 is not started.
+carry was already covered by `Arithmetic`. Priority 2 is in 1285 (relational tables), 1286
+(recommender logs with exposure bias), 1287 (click-stream sessions and marked event logs, as
+recipes), 1289 (graphs), 1290 (decision), 1291 (causal), 1292 (priors) and 1293
+(evaluation). Priority 3 is not started.
 
 Steps 1 and 2 are worth doing even if the rest is rejected. A density for `Mixture` (part of 8a) is
 also independent. Step 11 is not a reason to leave the docs wrong before it: each step updates the
