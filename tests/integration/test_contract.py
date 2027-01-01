@@ -39,6 +39,7 @@ LENGTH = 9
 # The cases that draw float64 values, which MPS does not support.
 MPS_UNSUPPORTED = {
     "Arithmetic",
+    "TimeSeriesAnomalies",
     "BlobsClassification",
     "Copy",
     "GaussianProcess",
@@ -170,6 +171,7 @@ SERIES: dict[str, Callable[[], Model]] = {
     "Parentheses": sequence.Parentheses,
     "Reverse": sequence.Reverse,
     "SortTask": sequence.SortTask,
+    "TimeSeriesAnomalies": timeseries.TimeSeriesAnomalies,
     "ChangePoints": timeseries.ChangePoints,
     "Lorenz": timeseries.Lorenz,
     "VectorAutoRegressive": partial(timeseries.VectorAutoRegressive, [[0.5]]),

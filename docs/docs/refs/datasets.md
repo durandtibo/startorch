@@ -28,6 +28,8 @@
 
 ::: startorch.datasets.timeseries
 
+::: startorch.datasets.timeseries.anomalies
+
 ::: startorch.datasets.timeseries.change_points
 
 ::: startorch.datasets.timeseries.lorenz
