@@ -39,7 +39,7 @@ def test_causal_graph_prior_different_seeds() -> None:
 
 def test_causal_graph_prior_latent_nodes() -> None:
     batch = make_task().sample(2, rng=1, keep="all")
-    assert sorted(batch) == ["feature", "node0", "node1", "node2", "node3", "target"]
+    assert {"feature", "node0", "node1", "node2", "node3", "target"} <= set(batch)
 
 
 def test_causal_graph_prior_log_prob() -> None:
@@ -104,5 +104,10 @@ def test_causal_graph_prior_incorrect_seed() -> None:
 
 
 def test_make_node_first_node_is_a_root() -> None:
-    node = CausalGraphPrior()._make_node(0, torch.Generator().manual_seed(1))
-    assert repr(node) == repr(CausalGraphPrior()._make_node(0, torch.Generator().manual_seed(2)))
+    weights, _ = CausalGraphPrior()._make_node(0, torch.Generator().manual_seed(1))
+    assert weights == {}
+
+
+def test_causal_graph_prior_weights_are_shared() -> None:
+    schema = make_task().graph.schema
+    assert all(var.shared for name, var in schema.items() if name.endswith(("_weights", "_bias")))

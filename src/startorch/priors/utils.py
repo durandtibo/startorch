@@ -9,8 +9,14 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_finite, validate_ge, validate_int, validate_isinstance
 
+from startorch.core.expr import Ref, shared
+from startorch.laws import Normal
+from startorch.ops import Tanh
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from startorch.core.expr import Expr
 
 
 def validate_bounds(bounds: Sequence[float], *, low: float, name: str) -> tuple[float, float]:
@@ -134,3 +140,46 @@ def validate_int_bounds(bounds: Sequence[int], *, low: int, name: str) -> tuple[
     for value in (first, second):
         validate_int(value, name=name)
     return int(first), int(second)
+
+
+def make_network(
+    name: str, inputs: Expr, *, in_size: int, hidden_size: int
+) -> tuple[dict[str, Expr], Expr]:
+    r"""Make a perceptron with one hidden layer whose weights are shared
+    variables: ``tanh(inputs @ weights1 + bias1) @ weights2 + bias2``.
+
+    The weights of a layer are Normal values of variance
+    ``1 / num_inputs`` of the layer and the biases standard Normal
+    values.
+
+    Args:
+        name: The prefix of the names of the weights.
+        inputs: The expression of the inputs, of event shape
+            ``(in_size,)``.
+        in_size: The number of input features.
+        hidden_size: The number of hidden features.
+
+    Returns:
+        The variables of the weights and the expression of the output,
+            of event shape ``(1,)``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch import Model
+    >>> from startorch.laws import Normal
+    >>> from startorch.priors.utils import make_network
+    >>> weights, output = make_network("f", Normal(shape=(3,)), in_size=3, hidden_size=4)
+    >>> Model({**weights, "y": output}).sample(2, rng=1)["y"].shape
+    torch.Size([2, 1])
+
+    ```
+    """
+    sizes = {"hidden": (in_size, hidden_size), "out": (hidden_size, 1)}
+    variables: dict[str, Expr] = {}
+    for layer, (size, out) in sizes.items():
+        variables[f"{name}_{layer}_weights"] = shared(Normal(std=size**-0.5, shape=(size, out)))
+        variables[f"{name}_{layer}_bias"] = shared(Normal(shape=(out,)))
+    hidden = Tanh()(inputs @ Ref(f"{name}_hidden_weights") + Ref(f"{name}_hidden_bias"))
+    return variables, hidden @ Ref(f"{name}_out_weights") + Ref(f"{name}_out_bias")
