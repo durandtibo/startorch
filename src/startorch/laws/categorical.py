@@ -92,7 +92,10 @@ class Categorical(Law):
     def log_prob(self, value: torch.Tensor, weights: torch.Tensor) -> torch.Tensor:
         weights = rescale_weights(weights)
         probabilities = weights / weights.sum(dim=-1, keepdim=True)
-        return probabilities.gather(-1, value.unsqueeze(-1)).squeeze(-1).log()
+        categories = probabilities.shape[-1]
+        inside = (value >= 0) & (value < categories)
+        index = value.clamp(0, categories - 1).unsqueeze(-1)
+        return probabilities.gather(-1, index).squeeze(-1).log().where(inside, -torch.inf)
 
     @override
     def relations(self, weights: torch.Tensor) -> list[tuple[torch.Tensor, str]]:

@@ -74,4 +74,5 @@ class Bernoulli(Law):
     @override
     def log_prob(self, value: torch.Tensor, prob: torch.Tensor) -> torch.Tensor:
         law = torch.distributions.Bernoulli(probs=prob, validate_args=False)
-        return law.log_prob(value.to(prob.dtype))
+        density = law.log_prob(value.to(prob.dtype))
+        return density.where((value == 0) | (value == 1), -torch.inf)

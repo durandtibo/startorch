@@ -77,4 +77,8 @@ class Dirichlet(RejectionLaw):
 
     @override
     def log_prob(self, value: torch.Tensor, concentration: torch.Tensor) -> torch.Tensor:
-        return torch.distributions.Dirichlet(concentration, validate_args=False).log_prob(value)
+        density = torch.distributions.Dirichlet(concentration, validate_args=False).log_prob(value)
+        # the sum of a sample is 1 up to the rounding errors
+        tolerance = torch.finfo(value.dtype).eps ** 0.5
+        inside = (value >= 0).all(dim=-1) & ((value.sum(dim=-1) - 1).abs() <= tolerance)
+        return density.where(inside, -torch.inf)

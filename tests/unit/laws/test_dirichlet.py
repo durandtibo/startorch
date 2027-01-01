@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
+from coola.equality import objects_are_equal
 
 from startorch.core import Var
 from startorch.laws import Dirichlet
@@ -32,3 +33,15 @@ def test_dirichlet_log_prob() -> None:
 def test_dirichlet_incorrect_concentration() -> None:
     with pytest.raises(ValueError, match=r"`concentration`"):
         Dirichlet([0.0, 1.0])
+
+
+@pytest.mark.parametrize("value", [[-1.0, 2.0], [0.5, 0.6], [0.2, 0.2]])
+def test_dirichlet_log_prob_outside_support(value: list) -> None:
+    out = Dirichlet([1.0, 1.0]).log_prob(torch.tensor([value]), torch.ones(1, 2))
+    assert objects_are_equal(out, torch.tensor([-torch.inf]))
+
+
+def test_dirichlet_log_prob_of_samples_with_small_concentration() -> None:
+    samples = Dirichlet([2.0] * 100).sample(8, rng=1)
+    out = Dirichlet([2.0] * 100).log_prob(samples, torch.full((8, 100), 2.0))
+    assert torch.isfinite(out).all()

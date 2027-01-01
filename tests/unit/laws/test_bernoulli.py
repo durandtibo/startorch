@@ -40,3 +40,8 @@ def test_bernoulli_log_prob() -> None:
 def test_bernoulli_incorrect_prob() -> None:
     with pytest.raises(ValueError, match=r"`prob`"):
         Bernoulli(prob=2.0)
+
+
+def test_bernoulli_log_prob_outside_support() -> None:
+    out = Bernoulli().log_prob(torch.tensor([-1, 2]), torch.tensor(0.3))
+    assert objects_are_equal(out, torch.tensor([-torch.inf, -torch.inf]))
