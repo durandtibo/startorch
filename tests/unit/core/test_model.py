@@ -17,11 +17,9 @@ from startorch.core.model import (
     _check_mask,
     _describe,
     _DrawError,
-    _find_references,
     _make_intervention,
     _Node,
     _NoDraw,
-    _sort_variables,
     _validate_outputs,
     check_min_length,
 )
@@ -206,19 +204,6 @@ def test_validate_outputs_unknown() -> None:
 def test_validate_outputs_repeated() -> None:
     with pytest.raises(ValueError, match=r"have to be different"):
         _validate_outputs(["a", "a"], {"a": Uniform()})
-
-
-def test_find_references() -> None:
-    assert _find_references(Normal(mean="x", std=Uniform(low="y", high="x"))) == ["x", "y", "x"]
-
-
-def test_sort_variables() -> None:
-    assert _sort_variables({"y": ["x", "s"], "x": [], "s": []}) == ["x", "s", "y"]
-
-
-def test_sort_variables_cycle() -> None:
-    with pytest.raises(ValueError, match=r"cycle"):
-        _sort_variables({"a": ["b"], "b": ["a"]})
 
 
 def make_series_model() -> Model:

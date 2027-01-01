@@ -4,12 +4,12 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.core import Constant, Model, Ref, Stream, Var
+from startorch.core import Model, Ref, Stream, Var
 from startorch.core.expr import Context, unwrap
 from startorch.laws import Normal, Poisson, Uniform
 from startorch.ops import Argmax, Outliers
 from startorch.temporal import Lags, Prev, Scan, lags, prev
-from startorch.temporal.scan import _broadcasts_to, _find_step_references
+from startorch.temporal.scan import _broadcasts_to
 
 CPU = torch.device("cpu")
 
@@ -271,11 +271,6 @@ def test_scan_warmup_with_temporal_external_variable() -> None:
     scan = Scan(init={}, step={"x": Ref("u")}, output="x", warmup=1)
     with pytest.raises(ValueError, match=r"`warmup` needs values"):
         Model({"u": Normal(time=True), "x": scan})
-
-
-def test_find_step_references() -> None:
-    expr = prev("x") + Ref("y") * Constant(2.0)
-    assert [ref.key for ref in _find_step_references(expr)] == ["prev:x", "y"]
 
 
 @pytest.mark.parametrize(

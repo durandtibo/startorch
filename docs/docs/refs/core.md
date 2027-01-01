@@ -6,6 +6,8 @@
 
 ::: startorch.core.expr
 
+::: startorch.core.graph
+
 ::: startorch.core.law
 
 ::: startorch.core.model

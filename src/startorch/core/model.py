@@ -4,7 +4,6 @@ from __future__ import annotations
 
 __all__ = ["MASK", "Model", "check_min_length"]
 
-import heapq
 import math
 import numbers
 from collections.abc import Mapping
@@ -34,6 +33,7 @@ from startorch.core.expr import (
     make_context,
     unwrap,
 )
+from startorch.core.graph import find_references, sort_variables
 from startorch.core.law import Law
 from startorch.core.stream import Stream
 from startorch.core.var import kind_of
@@ -131,7 +131,7 @@ class Model(Component):
         )
         self._nodes, self._current = _build_nodes(self._variables, self._updates)
         self._outputs = None if outputs is None else _validate_outputs(outputs, self._current)
-        self._order = _sort_variables(
+        self._order = sort_variables(
             {key: list(node.reads.values()) for key, node in self._nodes.items()}
         )
         self._descriptions, described = _describe(self._nodes, self._order)
@@ -664,7 +664,7 @@ def _build_nodes(
     def read(name: str, expr: Expr, current: Mapping[str, str]) -> _Node:
         r"""Make the node of an expression."""
         reads = {}
-        for reference in _find_references(expr):
+        for reference in [ref.name for ref in find_references(expr) if type(ref) is Ref]:
             if reference not in current:
                 msg = f"{name!r} reads {reference!r}, which is not a variable of the model"
                 raise ValueError(msg)
@@ -798,57 +798,3 @@ def _validate_outputs(outputs: Sequence[str], variables: Mapping[str, object]) -
         msg = f"The `outputs` have to be different (received {list(outputs)})"
         raise ValueError(msg)
     return tuple(outputs)
-
-
-def _find_references(expr: Expr) -> list[str]:
-    r"""Find the variables that a tree of expressions reads.
-
-    Args:
-        expr: The root of the tree.
-
-    Returns:
-        The names, which can be repeated.
-    """
-    if type(expr) is Ref:
-        return [expr.name]
-    return [name for child in expr.inputs.values() for name in _find_references(child)]
-
-
-def _sort_variables(references: Mapping[str, Sequence[str]]) -> list[str]:
-    r"""Sort the variables so that a variable comes after the ones that
-    it reads.
-
-    Among the variables that can be sampled, the one that comes first in
-    ``references`` comes first.
-
-    Args:
-        references: For each variable, the variables that it reads.
-
-    Returns:
-        The sorted names.
-
-    Raises:
-        ValueError: if the variables have a cycle.
-    """
-    names = list(references)
-    positions = {name: i for i, name in enumerate(names)}
-    waiting = {name: set(read) for name, read in references.items()}
-    readers: dict[str, list[str]] = {name: [] for name in names}
-    for name, read in waiting.items():
-        for reference in read:
-            readers[reference].append(name)
-    ready = [positions[name] for name, references in waiting.items() if not references]
-    heapq.heapify(ready)
-    order = []
-    while ready:
-        name = names[heapq.heappop(ready)]
-        order.append(name)
-        for reader in readers[name]:
-            waiting[reader].discard(name)
-            if not waiting[reader]:
-                heapq.heappush(ready, positions[reader])
-    if len(order) != len(references):
-        cycle = sorted(set(references) - set(order))
-        msg = f"The variables have a cycle. The ones that cannot be sorted are {cycle}"
-        raise ValueError(msg)
-    return order
