@@ -19,8 +19,9 @@ from coola.validation import (
 )
 from typing_extensions import override
 
-from startorch.core.expr import Expr, Ref, as_expr, unwrap
+from startorch.core.expr import Constant, Expr, Ref, as_expr, unwrap
 from startorch.core.graph import find_reads, find_references, is_random, sort_variables
+from startorch.core.law import Law
 from startorch.core.plan import NamePath, Plan, assign_paths
 from startorch.utils.mask import apply_masks
 
@@ -362,7 +363,8 @@ class Scan(Expr):
                 (context.num_examples, 0, *var.shape), dtype=dtype[var.kind], device=context.device
             )
         output = torch.stack(outputs, dim=1)
-        if output.is_floating_point() and not torch.isfinite(output).all():
+        # the values of the meta device cannot be read
+        if output.is_floating_point() and not output.is_meta and not torch.isfinite(output).all():
             msg = f"The recurrence diverges: the values of {self._output!r} are not finite"
             raise ValueError(msg)
         return output
@@ -486,11 +488,14 @@ class Scan(Expr):
         Yields:
             The output of each step, including the ones of the warmup.
         """
-        step_context = replace(context, length=None, mask=None, loop={})
+        step_context = replace(context, length=None, mask=None, loop={}, noise=None)
         history = self._start_history(values, graph, context.num_examples)
         function = graph.plan.bind(step_context, stream, check=False)
+        hoisted = _draw_hoisted(graph.plan, num_steps, context=step_context, stream=stream)
         for t in range(num_steps):
-            step = function(self._step_inputs(t, values, variables, graph, history))
+            given = self._step_inputs(t, values, variables, graph, history)
+            given.update((index, value[:, t]) for index, value in hoisted.items())
+            step = function(given)
             for name, past in history.items():
                 past.appendleft(step[graph.outputs[name]])
             yield step[graph.outputs[self._output]]
@@ -707,6 +712,49 @@ class Scan(Expr):
                     raise NotImplementedError(msg)
                 past.appendleft(item)
         return torch.stack(densities, dim=1)
+
+
+def _draw_hoisted(
+    plan: Plan, num_steps: int, *, context: Context, stream: Stream
+) -> dict[int, torch.Tensor]:
+    r"""Draw before the loop the values of all the steps of the laws that
+    do not depend on the step, because their parameters are constant.
+
+    Args:
+        plan: The plan of a step.
+        num_steps: The number of steps.
+        context: The context of a step.
+        stream: The random stream of the plan.
+
+    Returns:
+        The values of all the steps, by index of the node.
+    """
+    if not num_steps:
+        return {}
+    output = {}
+    for index, node in enumerate(plan.nodes):
+        parameters = {name: plan.nodes[i] for name, i in node.inputs.items()}
+        if not (
+            isinstance(node.expr, Law)
+            and "noise_kind" in type(node.expr).__dict__
+            and not node.var.axes
+            and all(isinstance(item.expr, Constant) for item in parameters.values())
+        ):
+            continue
+        own = stream
+        for name in () if node.path is None else node.path.names():
+            own = own.child(name)
+        output[index] = node.expr.draw_steps(
+            {
+                name: item.expr.compute({}, {}, context=context, stream=own)
+                for name, item in parameters.items()
+            },
+            {name: item.var for name, item in parameters.items()},
+            num_steps,
+            context=context,
+            stream=own,
+        )
+    return output
 
 
 def _broadcasts_to(shape: tuple[int, ...], target: tuple[int, ...]) -> bool:

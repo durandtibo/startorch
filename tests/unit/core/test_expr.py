@@ -14,6 +14,7 @@ from startorch.core.arithmetic import Pow
 from startorch.core.expr import (
     Aligned,
     Context,
+    _all_hold,
     _make_indices,
     _operate,
     as_expr,
@@ -22,13 +23,14 @@ from startorch.core.expr import (
     check_value,
     make_context,
     repeat_over_axis,
+    run_checked,
     unwrap,
 )
-from startorch.core.keys import Keys
+from startorch.core.keys import Keys, NoiseRequest
 from startorch.laws import Normal, Uniform
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
 CPU = torch.device("cpu")
 
@@ -659,3 +661,81 @@ def test_constant_of_a_tensor_with_gradient_is_a_copy() -> None:
 def test_constant_with_gradient_can_be_deepcopied() -> None:
     constant = Constant(torch.ones(2, requires_grad=True))
     assert copy.deepcopy(constant) is constant
+
+
+#################################
+#     Tests for run_checked     #
+#################################
+
+
+def checked_context() -> Context:
+    return Context(1, torch.device("cpu"), Stream(1))
+
+
+def check(holds: bool) -> Callable[[Context], str]:
+    def function(context: Context) -> str:
+        if context.checks is None:
+            msg = "read at once"
+            raise ValueError(msg)
+        context.checks.append(torch.tensor(holds))
+        return "deferred"
+
+    return function
+
+
+def test_run_checked_valid() -> None:
+    assert run_checked(check(True), checked_context()) == "deferred"
+
+
+def test_run_checked_invalid() -> None:
+    with pytest.raises(ValueError, match=r"read at once"):
+        run_checked(check(False), checked_context())
+
+
+def fail(context: Context) -> None:
+    if context.checks is None:
+        msg = "read at once"
+        raise ValueError(msg)
+    context.checks.append(torch.tensor(False))
+    msg = "later failure"
+    raise RuntimeError(msg)
+
+
+def test_run_checked_invalid_before_a_failure() -> None:
+    with pytest.raises(ValueError, match=r"read at once"):
+        run_checked(fail, checked_context())
+
+
+def test_run_checked_failure_with_valid_checks() -> None:
+    def function(context: Context) -> None:
+        msg = f"failure with {context.checks}"
+        raise RuntimeError(msg)
+
+    with pytest.raises(RuntimeError, match=r"failure with \[\]"):
+        run_checked(function, checked_context())
+
+
+@pytest.mark.parametrize(
+    ("checks", "device", "expected"),
+    [
+        (None, "cpu", True),
+        ([], "cpu", True),
+        ([torch.tensor(True), torch.tensor(False)], "cpu", False),
+        ([torch.tensor(False)], "meta", True),
+    ],
+)
+def test_all_hold(checks: list | None, device: str, expected: bool) -> None:
+    context = Context(1, torch.device(device), Stream(1), checks=checks)
+    assert _all_hold(context) is expected
+
+
+def test_context_keys_gets_prefetched_noise() -> None:
+    request = NoiseRequest(Stream(1).key(), torch.arange(2), "uniform", 1, torch.float32)
+    context = Context(
+        2, torch.device("cpu"), Stream(1), noise={Stream(1): (request, torch.zeros(2, 1))}
+    )
+    assert context.keys(Stream(1)).uniform((2,)).tolist() == [0.0, 0.0]
+
+
+def test_expr_noise_request() -> None:
+    assert Ref("x").noise_request(Var("float"), context=checked_context(), stream=Stream(1)) is None

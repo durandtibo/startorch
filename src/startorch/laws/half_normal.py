@@ -49,6 +49,8 @@ class HalfNormal(Law):
 
     domains: ClassVar[dict[str, Domain]] = {"std": POSITIVE}
 
+    noise_kind = "normal"
+
     def __init__(
         self,
         std: Parameter = 1.0,

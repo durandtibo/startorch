@@ -6,11 +6,14 @@ from coola.equality import objects_are_equal
 
 from startorch.core.keys import (
     Keys,
+    NoiseRequest,
     Site,
     _box_muller,
+    _fill_group,
     _num_bits,
     _signed,
     _to_uniform,
+    fill_noise,
     sampling_dtype,
     threefry,
 )
@@ -254,3 +257,61 @@ def test_box_muller_zero(dtype: torch.dtype) -> None:
 @pytest.mark.parametrize(("device", "dtype"), [("cpu", torch.float64), ("mps", torch.float32)])
 def test_sampling_dtype(device: str, dtype: torch.dtype) -> None:
     assert sampling_dtype(torch.device(device)) == dtype
+
+
+################################
+#     Tests for fill_noise     #
+################################
+
+
+def test_threefry_key_of_each_counter() -> None:
+    counters = torch.arange(2)
+    keys = torch.tensor([[1, -3], [2, 4]])
+    first = threefry(counters, counters, keys)[0]
+    expected = [
+        threefry(counters[i : i + 1], counters[i : i + 1], (key, other))[0].item()
+        for i, (key, other) in enumerate([(1, 2), (-3, 4)])
+    ]
+    assert first.tolist() == expected
+
+
+@pytest.mark.parametrize("kind", ["uniform", "normal"])
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+@pytest.mark.parametrize("count", [0, 1, 5])
+def test_fill_noise(kind: str, dtype: torch.dtype, count: int) -> None:
+    indices = torch.tensor([3, 0])
+    other = NoiseRequest((5, 6), indices, "uniform", 3, dtype)
+    values = fill_noise([NoiseRequest((1, 2), indices, kind, count, dtype), other])[0]
+    expected = getattr(Keys((1, 2), indices), kind)((2, count), dtype=dtype)
+    assert objects_are_equal(values, expected)
+
+
+def test_fill_noise_empty() -> None:
+    assert fill_noise([]) == []
+
+
+def test_fill_group() -> None:
+    indices = torch.arange(2)
+    (values,) = _fill_group(
+        [NoiseRequest((1, 2), indices, "normal", 3, torch.float32)],
+        torch.float32,
+        torch.device("cpu"),
+    )
+    assert objects_are_equal(values, Keys((1, 2), indices).normal((2, 3)))
+
+
+def test_keys_prefetch_is_used_once() -> None:
+    keys = Keys((1, 2), torch.arange(2))
+    keys.prefetch(
+        NoiseRequest((1, 2), torch.arange(2), "uniform", 1, torch.float32), torch.zeros(2, 1)
+    )
+    keys.uniform((2,))
+    assert objects_are_equal(keys.uniform((2,)), Keys((1, 2), torch.arange(2)).uniform((2,)))
+
+
+def test_keys_prefetch_of_other_shape() -> None:
+    keys = Keys((1, 2), torch.arange(2))
+    keys.prefetch(
+        NoiseRequest((1, 2), torch.arange(2), "uniform", 1, torch.float32), torch.zeros(2, 1)
+    )
+    assert objects_are_equal(keys.uniform((2, 2)), Keys((1, 2), torch.arange(2)).uniform((2, 2)))

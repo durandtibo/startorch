@@ -48,6 +48,8 @@ class AsinhUniform(Law):
 
     domains: ClassVar[dict[str, Domain]] = {"low": REAL, "high": REAL}
 
+    noise_kind = "uniform"
+
     def __init__(
         self,
         low: Expr | str | float | torch.Tensor | list | dict,

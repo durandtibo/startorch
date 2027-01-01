@@ -50,6 +50,8 @@ class HalfCauchy(Law):
 
     domains: ClassVar[dict[str, Domain]] = {"scale": POSITIVE}
 
+    noise_kind = "uniform"
+
     def __init__(
         self,
         scale: Parameter = 1.0,

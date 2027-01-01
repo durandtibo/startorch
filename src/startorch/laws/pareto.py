@@ -49,6 +49,8 @@ class Pareto(Law):
 
     domains: ClassVar[dict[str, Domain]] = {"concentration": POSITIVE, "scale": POSITIVE}
 
+    noise_kind = "uniform"
+
     def __init__(
         self,
         concentration: Parameter = 1.0,

@@ -33,12 +33,14 @@ from startorch.core.axes import (
     union_axes,
 )
 from startorch.core.expr import Constant, Ref, check_value
+from startorch.core.keys import fill_noise
 from startorch.utils.recursion import run_recursion
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
     from startorch.core.expr import Context, Expr
+    from startorch.core.keys import NoiseRequest
     from startorch.core.stream import Stream
     from startorch.core.var import Var
     from startorch.utils.recursion import Call
@@ -381,6 +383,8 @@ class Plan:
 
         ```
         """
+        # a loop computes the noise of its following steps itself
+        context = replace(context, noise={} if context.loop is None else None)
         found: dict[int, Stream] = {}
         streams = [_child(stream, node.path, found) for node in self._nodes]
         contexts = [node_context(context, node) for node in self._nodes]
@@ -404,8 +408,12 @@ class Plan:
                 (i, compute, tuple(node.inputs.items()), variables, contexts[i], streams[i])
             )
 
+        fused = _find_fused(self._nodes, streams, contexts)
+
         def function(given: Mapping[int, torch.Tensor]) -> list[torch.Tensor]:
             r"""Compute the value of each node."""
+            if context.noise is not None and len(fused) > 1:
+                _prefetch_noise([item for item in fused if item[0] not in given], context.noise)
             values: list = [None] * len(self._nodes)
             for i, value in constants.items():
                 values[i] = value
@@ -423,6 +431,45 @@ class Plan:
             return values
 
         return function
+
+
+def _find_fused(
+    nodes: Sequence[Node], streams: Sequence[Stream], contexts: Sequence[Context]
+) -> list[tuple[int, Stream, Context, Node]]:
+    r"""Find the nodes whose noise may be computed together.
+
+    Args:
+        nodes: The nodes of a plan.
+        streams: Their streams.
+        contexts: Their contexts.
+
+    Returns:
+        The index, stream, context and node of the ones that draw.
+    """
+    return [(i, streams[i], contexts[i], node) for i, node in enumerate(nodes) if node.expr.draws]
+
+
+def _prefetch_noise(
+    laws: Sequence[tuple[int, Stream, Context, Node]],
+    noise: dict[Stream, tuple[NoiseRequest, torch.Tensor]],
+) -> None:
+    r"""Compute together the noise of laws.
+
+    Args:
+        laws: The index, stream, context and node of each law.
+        noise: The values are added to it, by stream.
+    """
+    found = [
+        (stream, node.expr.noise_request(node.var, context=context, stream=stream))
+        for _, stream, context, node in laws
+    ]
+    found = [(stream, request) for stream, request in found if request is not None]
+    if len(found) > 1:
+        values = fill_noise([request for _, request in found])
+        noise.update(
+            (stream, (request, value))
+            for (stream, request), value in zip(found, values, strict=True)
+        )
 
 
 def compute_node(

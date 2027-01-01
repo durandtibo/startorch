@@ -53,6 +53,8 @@ class GeneralizedExtremeValue(Law):
 
     domains: ClassVar[dict[str, Domain]] = {"loc": REAL, "scale": POSITIVE, "concentration": REAL}
 
+    noise_kind = "uniform"
+
     def __init__(
         self,
         loc: Parameter = 0.0,

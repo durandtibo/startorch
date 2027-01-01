@@ -48,6 +48,8 @@ class Exponential(Law):
 
     domains: ClassVar[dict[str, Domain]] = {"rate": POSITIVE}
 
+    noise_kind = "uniform"
+
     def __init__(
         self,
         rate: Parameter = 1.0,
