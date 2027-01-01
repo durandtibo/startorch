@@ -18,6 +18,8 @@
 
 ::: startorch.datasets.sequence.copy
 
+::: startorch.datasets.sequence.composition
+
 ::: startorch.datasets.sequence.key_value
 
 ::: startorch.datasets.sequence.state_tracking
