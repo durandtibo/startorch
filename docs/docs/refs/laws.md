@@ -67,3 +67,5 @@
 ::: startorch.laws.kernels
 
 ::: startorch.laws.logistic
+
+::: startorch.laws.gumbel
