@@ -4,20 +4,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Var
-from startorch.datasets.events.utils import AsCategory, FirstIndex, FirstTime
-
-################################
-#     Tests for AsCategory     #
-################################
-
-
-def test_as_category_apply() -> None:
-    assert objects_are_equal(AsCategory(3).apply(torch.tensor([2.0, 0.0])), torch.tensor([2, 0]))
-
-
-def test_as_category_infer() -> None:
-    assert AsCategory(3).infer(Var("float", (2,))) == Var("int", (2,), categories=3)
-
+from startorch.datasets.events.utils import FirstIndex, FirstTime
 
 ###############################
 #     Tests for FirstTime     #

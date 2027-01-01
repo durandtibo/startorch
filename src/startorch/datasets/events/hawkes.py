@@ -15,9 +15,9 @@ from startorch.core.expr import Ref
 from startorch.core.op import Op
 from startorch.core.var import Var
 from startorch.datasets.base import DatasetModel
-from startorch.datasets.events.utils import AsCategory, FirstIndex, FirstTime
+from startorch.datasets.events.utils import FirstIndex, FirstTime
 from startorch.laws import Uniform
-from startorch.ops import Exp, Lookup, Select, Stack
+from startorch.ops import Cast, Exp, Lookup, Select, Stack
 from startorch.processes import Scan, prev
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim, validate_stationary
@@ -163,6 +163,6 @@ class MarkedHawkes(DatasetModel):
                 output="record",
             ),
             ct.TIME: Select(0)("record"),
-            "mark": AsCategory(num_types)(Select(1)("record")),
+            "mark": Cast("long", num_categories=num_types)(Select(1)("record")),
         }
         return variables, [ct.TIME, "mark"]

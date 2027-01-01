@@ -15,9 +15,9 @@ from typing_extensions import override
 from startorch import constants as ct
 from startorch.core.expr import Constant, Ref
 from startorch.datasets.base import DatasetModel
-from startorch.datasets.events.utils import AsCategory, FirstIndex, FirstTime
+from startorch.datasets.events.utils import FirstIndex, FirstTime
 from startorch.laws import Exponential, Normal
-from startorch.ops import Exp, LessEqual, Where
+from startorch.ops import Cast, Exp, LessEqual, Where
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -98,10 +98,12 @@ class CompetingRisks(DatasetModel):
         observed = Ref("cause") + 1
         if self._args["censoring_scale"] is None:
             variables[ct.TIME] = Ref("first_time")
-            variables[ct.EVENT] = AsCategory(num_causes + 1)(observed)
+            variables[ct.EVENT] = Cast("long", num_categories=num_causes + 1)(observed)
         else:
             variables["censoring"] = self._args["censoring_scale"] * Exponential()
             not_censored = LessEqual()("first_time", "censoring")
             variables[ct.TIME] = Where()(not_censored, "first_time", "censoring")
-            variables[ct.EVENT] = AsCategory(num_causes + 1)(Where()(not_censored, observed, 0))
+            variables[ct.EVENT] = Cast("long", num_categories=num_causes + 1)(
+                Where()(not_censored, observed, 0)
+            )
         return variables, [ct.FEATURE, ct.TIME, ct.EVENT]
