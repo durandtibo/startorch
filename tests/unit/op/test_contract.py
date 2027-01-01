@@ -41,6 +41,7 @@ CASES: list[tuple[Op, list[Expr]]] = [
     (op.Floor(), [X]),
     (op.Fmod(), [X, POSITIVE]),
     (op.Frac(), [X]),
+    (op.IrregularSampling(), [SERIES]),
     (op.LabelNoise(num_classes=4, rate=0.5), [LABELS]),
     (op.Linear(), [X, X, laws.Normal()]),
     (op.LessEqual(), [X, X]),

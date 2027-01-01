@@ -334,7 +334,7 @@ Status of the items:
 | Events | renewal processes | #1202 |
 | Events | marked multivariate Hawkes process | #1203 |
 | Events | competing risks | #1204 |
-| Events | irregular sampling of a series | <!-- irregular-sampling --> |
+| Events | irregular sampling of a series | #1205 |
 | Tabular | mixed numerical and categorical tables | <!-- mixed-table --> |
 | Tabular | high-cardinality features | <!-- high-cardinality --> |
 | Tabular | imbalanced data | <!-- imbalanced --> |
