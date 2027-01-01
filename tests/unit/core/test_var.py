@@ -104,3 +104,11 @@ def test_kind_of(dtype: torch.dtype, kind: str) -> None:
 )
 def test_combine_kinds(kinds: list, kind: str) -> None:
     assert combine_kinds([Var(value) for value in kinds]) == kind
+
+
+def test_var_random_default() -> None:
+    assert not Var("float").random
+
+
+def test_var_random_is_not_compared() -> None:
+    assert Var("float", random=True) == Var("float")
