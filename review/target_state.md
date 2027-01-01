@@ -242,6 +242,16 @@ can apply `torch.compile` to the step. This was **not measured**, so step 9 star
 measurement and is dropped if the gain is small. No closed-form special case is added for linear
 recurrences.
 
+**Measured for step 9** (CPU, macOS, torch 2.16.0, 256 examples of 500 steps, seconds per call of
+`sample`; GPUs were not measured):
+
+| Recurrence            | Eager | `inductor`, warm | `inductor`, first call | `aot_eager`, warm |
+|-----------------------|-------|------------------|------------------------|-------------------|
+| AR(1)                 | 0.013 | 0.019            | 20.0                   | 0.035             |
+| AR(1), more operators | 0.019 | 0.028            | 10.5                   | 0.050             |
+
+The compiled step is slower, so `Model` has no `compile` method.
+
 ### 3.7 Data
 
 ```python
@@ -363,7 +373,7 @@ One branch and one pull request per step, stacked. `main` works after each step.
 | 7    | `feat/add-named-axes`           | `Var.axes`, `sizes`, masks; graphs and in-context datasets on axes; rename `temporal`. | F11    | 1255, 1257, 1258 |
 | 8a   | `feat/add-densities`            | Invertible operations, mixtures and observed recurrences.                              | F3, F4 | 1256 (mixtures), 1260 (transformations) |
 | 8b   | `feat/add-posterior`            | `posterior`, `condition`, generic `bayes_accuracy`.                                    | F5     | 1261   |
-| 9    | `perf/compile-scan-step`        | Measure, then `torch.compile` of the step if it pays.                                  | F13    |    |
+| 9    | `perf/compile-scan-step`        | Dropped after the measurement: `torch.compile` does not pay (see 3.6).                 | F13    | 1262 |
 | 10   | `refactor/simplify-datasets`    | Replace the custom operations that axes and operators make useless.                    | F12    |    |
 | 11   | `docs/update-user-guide`        | Properties of section 1, guides, references, README, notebooks.                        |        |    |
 | 12+  | `feat/add-<item>`               | The items of section 5, by priority.                                                   |        |    |
