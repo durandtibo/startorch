@@ -5,6 +5,7 @@ from __future__ import annotations
 __all__ = [
     "add_gaussian_noise",
     "compute_cholesky",
+    "insert_dims",
     "linear",
     "make_tensor",
     "shuffle_batch",
@@ -98,6 +99,34 @@ def compute_cholesky(covariance: torch.Tensor, name: str = "covariance") -> torc
         msg = f"`{name}` has to be positive definite"
         raise ValueError(msg)
     return factor
+
+
+def insert_dims(value: torch.Tensor, ndim: int) -> torch.Tensor:
+    r"""Insert dimensions of length 1 after the first dimension.
+
+    It aligns values of shape ``(num_examples, *event)`` on the
+    dimension of the examples before they are broadcast.
+
+    Args:
+        value: The values, with at least 1 dimension.
+        ndim: The number of dimensions of the result, at least
+            ``value.ndim``.
+
+    Returns:
+        A view of the values with ``ndim`` dimensions.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.tensor import insert_dims
+    >>> insert_dims(torch.ones(2, 3), ndim=4).shape
+    torch.Size([2, 1, 1, 3])
+
+    ```
+    """
+    return value.reshape(value.shape[0], *[1] * (ndim - value.ndim), *value.shape[1:])
 
 
 def linear(value: torch.Tensor, slope: torch.Tensor, intercept: torch.Tensor) -> torch.Tensor:

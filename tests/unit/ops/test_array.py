@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import pytest
 import torch
+from coola.equality import objects_are_equal
 
-from startorch.core import Op, Var
+from startorch.core import Constant, Expr, Model, Op, Var
 from startorch.ops import Atan, Concat, LessEqual, Ndtr, Select, Stack, Sum, Where
 
 ##########################
@@ -48,7 +49,7 @@ def test_less_equal() -> None:
 
 
 def test_less_equal_infer() -> None:
-    assert LessEqual().infer(Var("float", (2, 1)), Var("float", (3,))) == Var(
+    assert LessEqual().infer_var(Var("float", (2, 1)), Var("float", (3,))) == Var(
         "int", (2, 3), categories=2
     )
 
@@ -166,3 +167,39 @@ def test_where_infer_incorrect_condition() -> None:
 )
 def test_combined_kind_infer(operation: Op, inputs: list[Var], output: Var) -> None:
     assert operation.infer(*inputs) == output
+
+
+######################################
+#     Tests for the event shapes     #
+######################################
+
+
+@pytest.mark.parametrize("num_examples", [0, 4])
+@pytest.mark.parametrize(
+    ("expr", "shape"),
+    [
+        (LessEqual()(Constant(torch.ones(3)), 0.5), (3,)),
+        (LessEqual()(0.5, Constant(torch.ones(3))), (3,)),
+        (LessEqual()(Constant(torch.ones(2, 3)), Constant(torch.ones(3))), (2, 3)),
+        (Where()(1, Constant(torch.ones(3)), 0.0), (3,)),
+        (Where()(1, 0.0, Constant(torch.ones(2, 3))), (2, 3)),
+        (Where()(Constant(torch.ones(2)), Constant(torch.ones(2, 3)), Constant(0.0)), (2, 3)),
+    ],
+)
+def test_event_shapes_of_expression(expr: Expr, shape: tuple, num_examples: int) -> None:
+    assert expr.sample(num_examples).shape == (num_examples, *shape)
+
+
+def test_less_equal_aligns_the_examples() -> None:
+    model = Model({"x": Constant(torch.tensor([0.0, 1.0])), "y": LessEqual()("x", Constant(0.5))})
+    assert objects_are_equal(model.sample(2)["y"], torch.tensor([[1, 0], [1, 0]]))
+
+
+def test_where_compute_batch_aligns_the_examples() -> None:
+    out = Where().compute_batch([torch.tensor([1, 0]), torch.tensor([1.0, 2.0]), torch.zeros(2, 2)])
+    assert objects_are_equal(out, torch.tensor([[1.0, 1.0], [0.0, 0.0]]))
+
+
+def test_concat_infer_scalar() -> None:
+    with pytest.raises(ValueError, match=r"at least 1 event dimension"):
+        Concat().infer(Var("float", (2,)), Var("float"))

@@ -10,10 +10,14 @@ import torch
 from coola.validation import validate_int
 from typing_extensions import override
 
+from startorch.core.arithmetic import BroadcastOp
 from startorch.core.op import Op
 from startorch.core.var import Var, combine_kinds
+from startorch.utils.tensor import insert_dims
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from startorch.core.stream import Stream
 
 
@@ -68,6 +72,9 @@ class Concat(Op):
     @override
     def infer(self, *variables: Var) -> Var:
         shapes = [var.shape for var in variables]
+        if not all(shapes):
+            msg = f"The inputs have to have at least 1 event dimension (received {shapes})"
+            raise ValueError(msg)
         if len({shape[:-1] for shape in shapes}) > 1:
             msg = f"The inputs can only differ in their last dimension (received {shapes})"
             raise ValueError(msg)
@@ -75,9 +82,12 @@ class Concat(Op):
         return Var(combine_kinds(variables), shape)
 
 
-class LessEqual(Op):
+class LessEqual(BroadcastOp):
     r"""Implement the comparison ``first <= second``, with the values 0
     and 1.
+
+    In an expression, the event shapes of the inputs broadcast, see
+    ``BroadcastOp``.
 
     Example usage:
 
@@ -100,9 +110,7 @@ class LessEqual(Op):
 
     @override
     def infer(self, *variables: Var) -> Var:
-        first, second = variables
-        shape = tuple(torch.broadcast_shapes(first.shape, second.shape))
-        return Var("int", shape, categories=2)
+        return Var("int", variables[0].shape, categories=2)
 
 
 class Ndtr(Op):
@@ -239,6 +247,8 @@ class Where(Op):
     else ``second``.
 
     The shape of ``condition`` is the start of the shape of the values.
+    In an expression, the event shapes of ``first`` and ``second``
+    broadcast.
 
     Example usage:
 
@@ -261,6 +271,14 @@ class Where(Op):
         ndim = max(first.ndim, second.ndim)
         condition = condition.view(*condition.shape, *[1] * (ndim - condition.ndim))
         return torch.where(condition != 0, first, second)
+
+    @override
+    def compute_batch(
+        self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
+    ) -> torch.Tensor:
+        condition, first, second = values
+        ndim = max(first.ndim, second.ndim)
+        return self.apply(condition, insert_dims(first, ndim), insert_dims(second, ndim), rng=rng)
 
     @override
     def infer(self, *variables: Var) -> Var:

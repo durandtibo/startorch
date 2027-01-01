@@ -11,6 +11,7 @@ from startorch.utils.tensor import (
     _decode_floats,
     add_gaussian_noise,
     compute_cholesky,
+    insert_dims,
     linear,
     make_tensor,
     shuffle_batch,
@@ -212,3 +213,20 @@ def test_to_data_tensor_meta_default_device() -> None:
     with torch.device("meta"):
         value = to_data_tensor([1.0])
     assert value.device == torch.device("cpu")
+
+
+#################################
+#     Tests for insert_dims     #
+#################################
+
+
+def test_insert_dims() -> None:
+    assert insert_dims(torch.ones(2, 3), 4).shape == (2, 1, 1, 3)
+
+
+def test_insert_dims_same_ndim() -> None:
+    assert insert_dims(torch.ones(2, 3), 2).shape == (2, 3)
+
+
+def test_insert_dims_empty_batch() -> None:
+    assert insert_dims(torch.ones(0, 3), 3).shape == (0, 1, 3)
