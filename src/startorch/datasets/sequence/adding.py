@@ -15,7 +15,7 @@ from startorch.core.var import Var
 from startorch.datasets.base import DatasetModel
 from startorch.datasets.sequence.utils import check_length
 from startorch.laws import Uniform
-from startorch.op import Sum
+from startorch.ops import Sum
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

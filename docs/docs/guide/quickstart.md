@@ -39,7 +39,7 @@ A `Model` names the variables of a batch. A variable reads another one by its na
 
 ```pycon
 >>> from startorch import Model
->>> from startorch.op import Affine
+>>> from startorch.ops import Affine
 >>> model = Model(
 ...     {
 ...         "z": Normal(shape=(4,)),

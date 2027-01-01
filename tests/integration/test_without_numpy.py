@@ -11,7 +11,7 @@ import sys
 sys.modules["numpy"] = None
 
 import startorch.data
-import startorch.op
+import startorch.ops
 import startorch.plot
 from startorch.datasets.tabular import make_uniform_blobs
 from startorch.laws import Categorical

@@ -22,7 +22,7 @@ the variable to return.
 
 ```pycon
 >>> from startorch.laws import Normal
->>> from startorch.op import Sqrt
+>>> from startorch.ops import Sqrt
 >>> from startorch.temporal import Scan, prev
 >>> garch = Scan(
 ...     init={"var": 1.0, "value": 0.0},
@@ -58,7 +58,7 @@ The usual models are recipes. A geometric Brownian motion, and a Cox-Ingersoll-R
 square root ignores the negative values that the scheme can give:
 
 ```pycon
->>> from startorch.op import Clamp, Sqrt
+>>> from startorch.ops import Clamp, Sqrt
 >>> from startorch.temporal import SDE, prev
 >>> gbm = SDE(drift=0.05 * prev("x"), diffusion=0.2 * prev("x"), init=1.0, dt=1 / 252)
 >>> gbm.sample(4, length=252, rng=1).shape
@@ -111,7 +111,7 @@ log price:
 
 ```pycon
 >>> from startorch.laws import Poisson
->>> from startorch.op import Cast, Exp
+>>> from startorch.ops import Cast, Exp
 >>> number = Cast("float")(Poisson(rate=5.0 * dt))
 >>> jump = Exp()(-0.05 * number + 0.1 * Sqrt()(number) * Normal())
 >>> jumps = Scan(
@@ -132,7 +132,7 @@ gives a process that is not a Poisson process:
 
 ```pycon
 >>> from startorch.laws import Gamma, Weibull
->>> from startorch.op import Cumsum
+>>> from startorch.ops import Cumsum
 >>> regular = Cumsum()(Gamma(concentration=5.0, rate=5.0, time=True))
 >>> bursty = Cumsum()(Weibull(concentration=0.5, time=True))
 >>> times = bursty.sample(4, length=10, rng=1)

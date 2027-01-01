@@ -21,7 +21,7 @@ PACKAGES = [
     "startorch.datasets.tabular",
     "startorch.datasets.sequence",
     "startorch.datasets.timeseries",
-    "startorch.op",
+    "startorch.ops",
     "startorch.data",
     "startorch.priors",
 ]

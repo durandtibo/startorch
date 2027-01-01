@@ -26,7 +26,7 @@ class Atan(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Atan
+    >>> from startorch.ops import Atan
     >>> Atan().apply(torch.tensor([0.0]))
     tensor([0.])
 
@@ -52,7 +52,7 @@ class Concat(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Concat
+    >>> from startorch.ops import Concat
     >>> Concat().apply(torch.tensor([[1, 2]]), torch.tensor([[3]]))
     tensor([[1, 2, 3]])
 
@@ -85,7 +85,7 @@ class LessEqual(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import LessEqual
+    >>> from startorch.ops import LessEqual
     >>> LessEqual().apply(torch.tensor([1.0, 3.0]), torch.tensor([2.0, 2.0]))
     tensor([1, 0])
 
@@ -115,7 +115,7 @@ class Ndtr(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Ndtr
+    >>> from startorch.ops import Ndtr
     >>> Ndtr().apply(torch.tensor([0.0]))
     tensor([0.5000])
 
@@ -147,7 +147,7 @@ class Select(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Select
+    >>> from startorch.ops import Select
     >>> Select(1).apply(torch.tensor([[1, 2], [3, 4]]))
     tensor([2, 4])
 
@@ -184,7 +184,7 @@ class Stack(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Stack
+    >>> from startorch.ops import Stack
     >>> Stack().apply(torch.tensor([1, 2]), torch.tensor([3, 4]))
     tensor([[1, 3],
             [2, 4]])
@@ -215,7 +215,7 @@ class Sum(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Sum
+    >>> from startorch.ops import Sum
     >>> Sum().apply(torch.tensor([[1, 2], [3, 4]]))
     tensor([3, 7])
 
@@ -246,7 +246,7 @@ class Where(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Where
+    >>> from startorch.ops import Where
     >>> Where().apply(torch.tensor([1, 0]), torch.zeros(2, 2), torch.ones(2, 2))
     tensor([[0., 0.],
             [1., 1.]])

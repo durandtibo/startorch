@@ -9,8 +9,8 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.core import Stream, Var
-from startorch.op import BlockMissing, LabelNoise, MissingValues, Outliers, Quantize
-from startorch.op.corruption import (
+from startorch.ops import BlockMissing, LabelNoise, MissingValues, Outliers, Quantize
+from startorch.ops.corruption import (
     _sample_uniform,
     _validate_floating,
     _validate_floating_var,

@@ -3,33 +3,33 @@ from __future__ import annotations
 import pytest
 import torch
 
-from startorch import op
+from startorch import ops
 from startorch.core import Op, Var
-from startorch.op import Abs, Exp
+from startorch.ops import Abs, Exp
 
 PAIRS = [
-    (op.Abs, torch.abs),
-    (op.Acosh, torch.acosh),
-    (op.Asinh, torch.asinh),
-    (op.Atanh, torch.atanh),
-    (op.Ceil, torch.ceil),
-    (op.Cos, torch.cos),
-    (op.Cosh, torch.cosh),
-    (op.Exp, torch.exp),
-    (op.Expm1, torch.expm1),
-    (op.Floor, torch.floor),
-    (op.Frac, torch.frac),
-    (op.Log, torch.log),
-    (op.Log1p, torch.log1p),
-    (op.Neg, torch.neg),
-    (op.Rsqrt, torch.rsqrt),
-    (op.Sigmoid, torch.sigmoid),
-    (op.Sin, torch.sin),
-    (op.Sinc, torch.sinc),
-    (op.Sinh, torch.sinh),
-    (op.Sqrt, torch.sqrt),
-    (op.Tan, torch.tan),
-    (op.Tanh, torch.tanh),
+    (ops.Abs, torch.abs),
+    (ops.Acosh, torch.acosh),
+    (ops.Asinh, torch.asinh),
+    (ops.Atanh, torch.atanh),
+    (ops.Ceil, torch.ceil),
+    (ops.Cos, torch.cos),
+    (ops.Cosh, torch.cosh),
+    (ops.Exp, torch.exp),
+    (ops.Expm1, torch.expm1),
+    (ops.Floor, torch.floor),
+    (ops.Frac, torch.frac),
+    (ops.Log, torch.log),
+    (ops.Log1p, torch.log1p),
+    (ops.Neg, torch.neg),
+    (ops.Rsqrt, torch.rsqrt),
+    (ops.Sigmoid, torch.sigmoid),
+    (ops.Sin, torch.sin),
+    (ops.Sinc, torch.sinc),
+    (ops.Sinh, torch.sinh),
+    (ops.Sqrt, torch.sqrt),
+    (ops.Tan, torch.tan),
+    (ops.Tanh, torch.tanh),
 ]
 
 ############################################
@@ -51,12 +51,12 @@ def test_elementwise_apply_does_not_change_input(cls: type) -> None:
 
 
 def test_elementwise_repr() -> None:
-    assert repr(op.Abs()) == "Abs()"
+    assert repr(ops.Abs()) == "Abs()"
 
 
 def test_elementwise_apply_two_inputs() -> None:
     with pytest.raises(ValueError, match=r"Abs takes 1 input"):
-        op.Abs().apply(torch.ones(1), torch.ones(1))
+        ops.Abs().apply(torch.ones(1), torch.ones(1))
 
 
 @pytest.mark.parametrize(

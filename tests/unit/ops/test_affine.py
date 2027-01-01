@@ -6,8 +6,8 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.core import Op, Var
-from startorch.op import MLP, Affine
-from startorch.op.affine import _prepare_inputs, _sample_weights, _validate_dimension
+from startorch.ops import MLP, Affine
+from startorch.ops.affine import _prepare_inputs, _sample_weights, _validate_dimension
 
 #########################################
 #     Tests for _validate_dimension     #

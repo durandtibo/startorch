@@ -23,7 +23,7 @@ from startorch.core.expr import Ref
 from startorch.datasets.base import DatasetModel
 from startorch.datasets.graphs.ops import AttachmentEdges, BlockEdges, NodeMask, PadNodes
 from startorch.laws import Integer, Normal, Uniform
-from startorch.op import Lut
+from startorch.ops import Lut
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

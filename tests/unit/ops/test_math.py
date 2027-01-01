@@ -7,7 +7,7 @@ import pytest
 import torch
 
 from startorch.core import Op, Var
-from startorch.op import Cast, Clamp, Logit, Round
+from startorch.ops import Cast, Clamp, Logit, Round
 
 if TYPE_CHECKING:
     from startorch.core import Op

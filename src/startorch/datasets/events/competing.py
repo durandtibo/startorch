@@ -17,7 +17,7 @@ from startorch.core.expr import Constant, Ref
 from startorch.datasets.base import DatasetModel
 from startorch.datasets.events.utils import AsCategory, FirstEvent
 from startorch.laws import Exponential, Normal
-from startorch.op import Exp, LessEqual, Where
+from startorch.ops import Exp, LessEqual, Where
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

@@ -2,12 +2,12 @@
 
 ## Operations
 
-An operation of `startorch.op` changes values. Calling it on expressions gives an expression, and
+An operation of `startorch.ops` changes values. Calling it on expressions gives an expression, and
 `apply` computes it on tensors.
 
 ```pycon
 >>> import torch
->>> from startorch.op import Abs
+>>> from startorch.ops import Abs
 >>> Abs().apply(torch.tensor([-1.0, 2.0]))
 tensor([1., 2.])
 
@@ -23,7 +23,7 @@ the changed values, gives a tuple of expressions.
 ```pycon
 >>> from startorch import Model
 >>> from startorch.laws import Normal
->>> from startorch.op import MissingValues
+>>> from startorch.ops import MissingValues
 >>> values, flags = MissingValues(rate=0.2)("clean")
 >>> model = Model({"clean": Normal(shape=(8,)), "x": values, "missing": flags})
 >>> batch = model.sample(16, rng=1)
@@ -85,7 +85,7 @@ values, the index of their step and the mask of the observations, all padded at 
 
 ```pycon
 >>> from startorch import Model
->>> from startorch.op import IrregularSampling
+>>> from startorch.ops import IrregularSampling
 >>> from startorch.temporal import Wiener
 >>> values, steps, observed = IrregularSampling(prob=0.3)("series")
 >>> model = Model({"series": Wiener(), "values": values, "steps": steps, "observed": observed})

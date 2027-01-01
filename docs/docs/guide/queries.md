@@ -31,7 +31,7 @@ the new expressions, a name reads the value before the update. The variables tha
 variable see its new value.
 
 ```pycon
->>> from startorch.op import Quantize
+>>> from startorch.ops import Quantize
 >>> noisy = model.update(x=Quantize(step=0.5)("x")).sample(256, rng=7)
 >>> bool((noisy["x"] % 0.5 == 0).all())
 True

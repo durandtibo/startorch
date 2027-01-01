@@ -45,7 +45,7 @@ class Op(Component, ABC):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Abs
+    >>> from startorch.ops import Abs
     >>> op = Abs()
     >>> op
     Abs()
@@ -91,7 +91,7 @@ class Op(Component, ABC):
 
         ```pycon
 
-        >>> from startorch.op import Abs
+        >>> from startorch.ops import Abs
         >>> Abs()(-2.0).sample(2)
         tensor([2., 2.])
 
@@ -126,7 +126,7 @@ class Op(Component, ABC):
         ```pycon
 
         >>> import torch
-        >>> from startorch.op import Sub
+        >>> from startorch.ops import Sub
         >>> Sub().apply(torch.tensor([3.0]), torch.tensor([1.0]))
         tensor([2.])
 
@@ -156,7 +156,7 @@ class Op(Component, ABC):
         ```pycon
 
         >>> from startorch.core import Var
-        >>> from startorch.op import Argmax
+        >>> from startorch.ops import Argmax
         >>> Argmax().infer_var(Var("float", (5,)))
         Var(kind='int', shape=(1,), time=False, categories=5)
 
@@ -191,7 +191,7 @@ class Op(Component, ABC):
         ```pycon
 
         >>> import torch
-        >>> from startorch.op import Abs
+        >>> from startorch.ops import Abs
         >>> Abs().compute_batch([-torch.ones(2)])
         tensor([1., 1.])
 
@@ -213,7 +213,7 @@ class Op(Component, ABC):
 
         ```pycon
 
-        >>> from startorch.op import Sub
+        >>> from startorch.ops import Sub
         >>> Sub().check_num_inputs(2)
 
         ```
@@ -294,7 +294,7 @@ class Apply(Expr):
     ```pycon
 
     >>> from startorch.laws import Normal
-    >>> from startorch.op import Abs
+    >>> from startorch.ops import Abs
     >>> expr = Abs()(Normal())
     >>> expr
     Apply(

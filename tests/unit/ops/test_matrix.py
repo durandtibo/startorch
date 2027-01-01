@@ -8,8 +8,8 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.core import Op, Var
-from startorch.op import MaskSquare, Normalize
-from startorch.op.matrix import _mask_square_matrices
+from startorch.ops import MaskSquare, Normalize
+from startorch.ops.matrix import _mask_square_matrices
 
 ###############################
 #     Tests for Normalize     #

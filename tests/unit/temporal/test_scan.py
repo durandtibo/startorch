@@ -7,7 +7,7 @@ from coola.equality import objects_are_equal
 from startorch.core import Constant, Model, Ref, Stream, Var
 from startorch.core.expr import Context, unwrap
 from startorch.laws import Normal, Poisson, Uniform
-from startorch.op import Argmax, Outliers
+from startorch.ops import Argmax, Outliers
 from startorch.temporal import Lags, Prev, Scan, lags, prev
 from startorch.temporal.scan import _broadcasts_to, _find_step_references
 

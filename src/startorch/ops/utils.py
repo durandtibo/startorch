@@ -32,7 +32,7 @@ def validate_has_dimension(inputs: torch.Tensor) -> None:
     ```pycon
 
     >>> import torch
-    >>> from startorch.op.utils import validate_has_dimension
+    >>> from startorch.ops.utils import validate_has_dimension
     >>> validate_has_dimension(torch.ones(2))
 
     ```
@@ -60,7 +60,7 @@ def check_categories(var: Var, num_categories: int) -> None:
     ```pycon
 
     >>> from startorch.core import Var
-    >>> from startorch.op.utils import check_categories
+    >>> from startorch.ops.utils import check_categories
     >>> check_categories(Var("int", categories=3), 4)
 
     ```
@@ -85,7 +85,7 @@ def check_feature_size(var: Var, size: int) -> None:
     ```pycon
 
     >>> from startorch.core import Var
-    >>> from startorch.op.utils import check_feature_size
+    >>> from startorch.ops.utils import check_feature_size
     >>> check_feature_size(Var("float", (3,)), 3)
 
     ```
@@ -110,8 +110,8 @@ def check_value_and_mask(op: Op, num_inputs: int) -> None:
 
     ```pycon
 
-    >>> from startorch.op import Sort
-    >>> from startorch.op.utils import check_value_and_mask
+    >>> from startorch.ops import Sort
+    >>> from startorch.ops.utils import check_value_and_mask
     >>> check_value_and_mask(Sort(), 2)
 
     ```

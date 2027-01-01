@@ -18,7 +18,7 @@ from startorch.core.op import Op
 from startorch.core.var import Var
 from startorch.datasets.base import DatasetModel
 from startorch.laws import Categorical, Normal
-from startorch.op import Exp
+from startorch.ops import Exp
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

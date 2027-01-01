@@ -21,7 +21,7 @@ from startorch import constants as ct
 from startorch.core.expr import Constant, Ref
 from startorch.datasets.base import DatasetModel
 from startorch.laws import Bernoulli, Normal
-from startorch.op import Sigmoid, Stack
+from startorch.ops import Sigmoid, Stack
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

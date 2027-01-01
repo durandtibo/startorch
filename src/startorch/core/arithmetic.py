@@ -39,7 +39,7 @@ class BroadcastOp(Op, ABC):
 
     >>> import torch
     >>> from startorch.core import Constant
-    >>> from startorch.op import Add
+    >>> from startorch.ops import Add
     >>> Add()(Constant(1.0), Constant(torch.tensor([1.0, 2.0]))).sample(2)
     tensor([[2., 3.],
             [2., 3.]])
@@ -91,7 +91,7 @@ class Add(BroadcastOp):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Add
+    >>> from startorch.ops import Add
     >>> Add().apply(torch.tensor([6.0]), torch.tensor([4.0]))
     tensor([10.])
 
@@ -119,7 +119,7 @@ class Mul(BroadcastOp):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Mul
+    >>> from startorch.ops import Mul
     >>> Mul().apply(torch.tensor([6.0]), torch.tensor([4.0]))
     tensor([24.])
 
@@ -145,7 +145,7 @@ class Sub(BroadcastOp):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Sub
+    >>> from startorch.ops import Sub
     >>> Sub().apply(torch.tensor([6.0]), torch.tensor([4.0]))
     tensor([2.])
 
@@ -178,7 +178,7 @@ class Div(BroadcastOp):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Div
+    >>> from startorch.ops import Div
     >>> Div().apply(torch.tensor([6.0]), torch.tensor([4.0]))
     tensor([1.5000])
 
@@ -217,7 +217,7 @@ class Pow(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Pow
+    >>> from startorch.ops import Pow
     >>> op = Pow(2)
     >>> op.apply(torch.tensor([1.0, 3.0]))
     tensor([1., 9.])
@@ -250,7 +250,7 @@ class Neg(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Neg
+    >>> from startorch.ops import Neg
     >>> Neg().apply(torch.tensor([-2.0, 1.0]))
     tensor([ 2., -1.])
 
@@ -287,7 +287,7 @@ class MatMul(Op):
 
     >>> import torch
     >>> from startorch.core import Constant
-    >>> from startorch.op import MatMul
+    >>> from startorch.ops import MatMul
     >>> MatMul()(Constant(torch.tensor([1.0, 2.0])), torch.eye(2)).sample(1)
     tensor([[1., 2.]])
 

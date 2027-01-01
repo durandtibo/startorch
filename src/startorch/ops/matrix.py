@@ -48,7 +48,7 @@ class Normalize(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Normalize
+    >>> from startorch.ops import Normalize
     >>> op = Normalize()
     >>> op.apply(torch.tensor([[1.0, 3.0], [2.0, 2.0]]))
     tensor([[0.2500, 0.7500],
@@ -110,7 +110,7 @@ class MaskSquare(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import MaskSquare
+    >>> from startorch.ops import MaskSquare
     >>> op = MaskSquare(num_mask=3)
     >>> op
     MaskSquare(num_mask=3)

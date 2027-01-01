@@ -23,7 +23,7 @@ from startorch.core.model import (
     _validate_outputs,
 )
 from startorch.laws import Bernoulli, Categorical, Normal, Permutation, Uniform
-from startorch.op import MissingValues, Quantize, Sort
+from startorch.ops import MissingValues, Quantize, Sort
 
 ###########################
 #     Tests for Model     #

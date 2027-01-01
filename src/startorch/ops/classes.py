@@ -11,7 +11,7 @@ from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.core.var import Var
-from startorch.op.utils import validate_has_dimension
+from startorch.ops.utils import validate_has_dimension
 
 if TYPE_CHECKING:
     import torch
@@ -36,7 +36,7 @@ class Argmax(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Argmax
+    >>> from startorch.ops import Argmax
     >>> Argmax().apply(torch.tensor([[0.1, 0.7, 0.2], [2.0, 0.0, 1.0]]))
     tensor([[1],
             [0]])
@@ -80,7 +80,7 @@ class Threshold(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Threshold
+    >>> from startorch.ops import Threshold
     >>> Threshold(0.5).apply(torch.tensor([[0.2], [0.5], [0.9]]))
     tensor([[0],
             [0],

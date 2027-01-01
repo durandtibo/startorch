@@ -5,8 +5,8 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Var
-from startorch.op import Cumsum, IrregularSampling, Sort
-from startorch.op.time import _validate_time_axis
+from startorch.ops import Cumsum, IrregularSampling, Sort
+from startorch.ops.time import _validate_time_axis
 
 MASK = torch.tensor([[True, True, True, False], [True, True, False, False]])
 

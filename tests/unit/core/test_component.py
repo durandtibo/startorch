@@ -14,7 +14,7 @@ from coola.equality import objects_are_equal
 from coola.factory import OBJECT_TARGET
 
 import startorch
-from startorch import datasets, laws, op, temporal
+from startorch import datasets, laws, ops, temporal
 from startorch.core import Component, Constant, Expr
 from startorch.core.component import (
     _decode_arguments,
@@ -339,7 +339,7 @@ def _make_child(annotation: str) -> Component:
     r"""Make a minimal object of the first base class of an
     annotation."""
     factories = {
-        "Op": op.Round,
+        "Op": ops.Round,
         "Expr": laws.Uniform,
     }
     name = next(part.strip() for part in annotation.split("|") if part.strip() in factories)
@@ -389,7 +389,7 @@ def _make_children(annotation: str) -> Any:
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "BlockMissing": {"num_blocks": 1, "length": 2},
     "Clamp": {"min_value": 0.0},
-    "op.sequential.Sequential": {"ops": [op.Round()]},
+    "ops.sequential.Sequential": {"ops": [ops.Round()]},
     "Affine": {"in_size": 2, "out_size": 2, "seed": 1},
     "LabelNoise": {"num_classes": 3, "rate": 0.5},
     "MLP": {"in_size": 2, "hidden_size": 2, "out_size": 2, "seed": 1},
@@ -440,7 +440,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "Select": {"index": 0},
     "Segments": {"components": [1.0, 2.0], "changepoints": [1]},
     "Scan": {"init": {}, "step": {"x": 1.0}, "output": "x"},
-    "Apply": {"op": op.Abs(), "inputs": [1.0]},
+    "Apply": {"op": ops.Abs(), "inputs": [1.0]},
     "Mixture": {"components": [1.0]},
     "Truncated": {"law": laws.Normal()},
     "ZeroInflated": {"law": laws.Normal()},
@@ -533,8 +533,8 @@ def test_build_under_meta_default_device(cls: type[Component]) -> None:
         partial(datasets.timeseries.VectorAutoRegressive, [[0.5]]),
         partial(temporal.Arma, ar=[0.5]),
         partial(temporal.Markov, [[1.0, 1.0], [1.0, 1.0]], init=[1.0, 1.0]),
-        partial(op.Lut, [1.0, 2.0]),
-        partial(op.Lookup, [[1.0]]),
+        partial(ops.Lut, [1.0, 2.0]),
+        partial(ops.Lookup, [[1.0]]),
     ],
 )
 def test_build_from_data_under_meta_default_device(
@@ -551,7 +551,7 @@ def test_build_from_data_under_meta_default_device(
     [
         Constant(torch.tensor([math.nan, math.inf, -math.inf, 1.0])),
         Constant(math.nan),
-        op.Clamp(min_value=-math.inf),
+        ops.Clamp(min_value=-math.inf),
     ],
     ids=lambda obj: type(obj).__name__,
 )

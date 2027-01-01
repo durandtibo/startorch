@@ -12,7 +12,7 @@ from typing_extensions import override
 from startorch import constants as ct
 from startorch.datasets.base import DatasetModel
 from startorch.laws import Normal
-from startorch.op import Lut
+from startorch.ops import Lut
 from startorch.temporal import Markov, Scan, prev
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim

@@ -2,7 +2,7 @@ r"""Contract tests of every public law, temporal expression and dataset.
 
 A new class without a case fails ``test_every_class_has_a_case``. The
 operations have their own contract tests in
-``tests/unit/op/test_contract.py``.
+``tests/unit/ops/test_contract.py``.
 """
 
 from __future__ import annotations

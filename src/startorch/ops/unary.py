@@ -72,7 +72,7 @@ class Abs(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Abs
+    >>> from startorch.ops import Abs
     >>> Abs().apply(torch.tensor([-2.0, 1.0]))
     tensor([2., 1.])
 
@@ -93,7 +93,7 @@ class Acosh(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Acosh
+    >>> from startorch.ops import Acosh
     >>> Acosh().apply(torch.tensor([1.0]))
     tensor([0.])
 
@@ -112,7 +112,7 @@ class Asinh(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Asinh
+    >>> from startorch.ops import Asinh
     >>> Asinh().apply(torch.tensor([0.0]))
     tensor([0.])
 
@@ -131,7 +131,7 @@ class Atanh(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Atanh
+    >>> from startorch.ops import Atanh
     >>> Atanh().apply(torch.tensor([0.0]))
     tensor([0.])
 
@@ -149,7 +149,7 @@ class Ceil(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Ceil
+    >>> from startorch.ops import Ceil
     >>> Ceil().apply(torch.tensor([0.5, -1.5]))
     tensor([ 1., -1.])
 
@@ -169,7 +169,7 @@ class Cos(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Cos
+    >>> from startorch.ops import Cos
     >>> Cos().apply(torch.tensor([0.0]))
     tensor([1.])
 
@@ -188,7 +188,7 @@ class Cosh(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Cosh
+    >>> from startorch.ops import Cosh
     >>> Cosh().apply(torch.tensor([0.0]))
     tensor([1.])
 
@@ -207,7 +207,7 @@ class Exp(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Exp
+    >>> from startorch.ops import Exp
     >>> Exp().apply(torch.tensor([0.0]))
     tensor([1.])
 
@@ -225,7 +225,7 @@ class Expm1(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Expm1
+    >>> from startorch.ops import Expm1
     >>> Expm1().apply(torch.tensor([0.0]))
     tensor([0.])
 
@@ -243,7 +243,7 @@ class Floor(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Floor
+    >>> from startorch.ops import Floor
     >>> Floor().apply(torch.tensor([0.5, -1.5]))
     tensor([ 0., -2.])
 
@@ -264,7 +264,7 @@ class Frac(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Frac
+    >>> from startorch.ops import Frac
     >>> Frac().apply(torch.tensor([2.5, -1.25]))
     tensor([ 0.5000, -0.2500])
 
@@ -285,7 +285,7 @@ class Log(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Log
+    >>> from startorch.ops import Log
     >>> Log().apply(torch.tensor([1.0]))
     tensor([0.])
 
@@ -304,7 +304,7 @@ class Log1p(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Log1p
+    >>> from startorch.ops import Log1p
     >>> Log1p().apply(torch.tensor([0.0]))
     tensor([0.])
 
@@ -323,7 +323,7 @@ class Rsqrt(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Rsqrt
+    >>> from startorch.ops import Rsqrt
     >>> Rsqrt().apply(torch.tensor([4.0]))
     tensor([0.5000])
 
@@ -341,7 +341,7 @@ class Sigmoid(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Sigmoid
+    >>> from startorch.ops import Sigmoid
     >>> Sigmoid().apply(torch.tensor([0.0]))
     tensor([0.5000])
 
@@ -359,7 +359,7 @@ class Sin(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Sin
+    >>> from startorch.ops import Sin
     >>> Sin().apply(torch.tensor([0.0]))
     tensor([0.])
 
@@ -378,7 +378,7 @@ class Sinc(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Sinc
+    >>> from startorch.ops import Sinc
     >>> Sinc().apply(torch.tensor([0.0]))
     tensor([1.])
 
@@ -397,7 +397,7 @@ class Sinh(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Sinh
+    >>> from startorch.ops import Sinh
     >>> Sinh().apply(torch.tensor([0.0]))
     tensor([0.])
 
@@ -416,7 +416,7 @@ class Sqrt(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Sqrt
+    >>> from startorch.ops import Sqrt
     >>> Sqrt().apply(torch.tensor([4.0, 9.0]))
     tensor([2., 3.])
 
@@ -434,7 +434,7 @@ class Tan(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Tan
+    >>> from startorch.ops import Tan
     >>> Tan().apply(torch.tensor([0.0]))
     tensor([0.])
 
@@ -453,7 +453,7 @@ class Tanh(_Elementwise):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Tanh
+    >>> from startorch.ops import Tanh
     >>> Tanh().apply(torch.tensor([0.0]))
     tensor([0.])
 
