@@ -16,10 +16,13 @@ from startorch.core import Constant, Expr, Ref, Stream, Var
 from startorch.core.expr import make_context
 from startorch.core.keys import Keys
 from startorch.core.model import (
+    Particles,
     _apply_masks,
+    _as_kind,
     _as_variable,
     _check_mask,
     _check_name,
+    _differs,
     _DrawError,
     _expand,
     _flatten,
@@ -31,8 +34,17 @@ from startorch.core.model import (
     split_sizes,
 )
 from startorch.corruptions import missing_values
-from startorch.laws import Bernoulli, Categorical, Mixture, Normal, Permutation, Poisson, Uniform
-from startorch.ops import Cumsum, Exp, Log, Quantize, Sort
+from startorch.laws import (
+    Bernoulli,
+    Categorical,
+    Integer,
+    Mixture,
+    Normal,
+    Permutation,
+    Poisson,
+    Uniform,
+)
+from startorch.ops import Cast, Concat, Cumsum, Exp, Log, Quantize, Sort
 from startorch.processes import Periodic, Scan, prev
 
 ###########################
@@ -560,8 +572,14 @@ def test_model_log_prob_no_density(variables: dict) -> None:
 
 
 def test_model_log_prob_with_updates() -> None:
-    model = Model({"x": Bernoulli()}).update(x=Ref("x"))
-    with pytest.raises(NotImplementedError, match=r"updates"):
+    model = Model({"x": Normal()}).update(x=Ref("x") + 2.0)
+    value = torch.tensor([1.0])
+    assert objects_are_allclose(model.log_prob({"x": value}), standard(value, 2.0))
+
+
+def test_model_log_prob_with_update_without_density() -> None:
+    model = Model({"x": Normal()}).update(x=abs(Ref("x")))
+    with pytest.raises(NotImplementedError, match=r"is not a law"):
         model.log_prob({"x": torch.zeros(1)})
 
 
@@ -1357,3 +1375,274 @@ def test_is_random() -> None:
 @pytest.mark.parametrize(("expr", "expected"), [(2.0 * Normal(), True), (abs(Normal()), False)])
 def test_has_density_operation(expr: Expr, expected: bool) -> None:
     assert _has_density(expr) is expected
+
+
+###############################
+#     Tests for posterior     #
+###############################
+
+
+def label_model() -> Model:
+    return Model({"y": Categorical(torch.ones(2)), "x": 2.0 * Cast("float")("y") + Normal()})
+
+
+def test_posterior() -> None:
+    # the log ratio of the densities of 0.0 under the means 0 and 2 is 2
+    assert objects_are_allclose(
+        label_model().posterior("y", {"x": torch.tensor([1.0, 0.0])}),
+        torch.tensor([[0.5, 0.5], [0.8807970779778825, 0.11920292202211755]]),
+    )
+
+
+def test_posterior_ignores_the_value_of_the_target() -> None:
+    values = {"x": torch.tensor([1.0]), "y": torch.tensor([1])}
+    assert objects_are_allclose(label_model().posterior("y", values), torch.tensor([[0.5, 0.5]]))
+
+
+def test_posterior_uses_the_prior() -> None:
+    model = Model({"y": Categorical(torch.tensor([1.0, 3.0])), "x": Normal()})
+    assert objects_are_allclose(
+        model.posterior("y", {"x": torch.zeros(1)}), torch.tensor([[0.25, 0.75]])
+    )
+
+
+def test_posterior_marginal_of_each_component() -> None:
+    model = Model({"y": Bernoulli(0.25, shape=(2,)), "x": Normal()})
+    assert objects_are_allclose(
+        model.posterior("y", {"x": torch.zeros(1)}),
+        torch.tensor([[[0.75, 0.25], [0.75, 0.25]]]),
+    )
+
+
+def test_posterior_does_not_change_the_values() -> None:
+    values = {"x": torch.tensor([1.0])}
+    label_model().posterior("y", values)
+    assert objects_are_equal(values, {"x": torch.tensor([1.0])})
+
+
+def test_posterior_deterministic_observation() -> None:
+    model = Model({"y": Categorical(torch.ones(3)), "x": Ref("y") * 2})
+    assert objects_are_equal(
+        model.posterior("y", {"x": torch.tensor([4])}), torch.tensor([[0.0, 0.0, 1.0]])
+    )
+
+
+def test_posterior_impossible_values() -> None:
+    model = Model({"y": Categorical(torch.ones(3)), "x": Ref("y") * 2})
+    with pytest.raises(ValueError, match=r"impossible for every category"):
+        model.posterior("y", {"x": torch.tensor([3])})
+
+
+def test_posterior_ignores_variables_that_are_not_needed() -> None:
+    model = Model({"y": Categorical(torch.ones(2)), "x": Normal(), "z": Normal(mean="x")})
+    assert objects_are_allclose(
+        model.posterior("y", {"x": torch.zeros(1)}), torch.tensor([[0.5, 0.5]])
+    )
+
+
+def test_posterior_missing_latent_variable() -> None:
+    model = Model({"y": Categorical(torch.ones(2)), "z": Normal(), "x": Normal(mean="z")})
+    with pytest.raises(ValueError, match=r"cannot compute 'z'"):
+        model.posterior("y", {"x": torch.zeros(1)})
+
+
+@pytest.mark.parametrize(
+    ("variables", "message"),
+    [
+        ({"y": Normal()}, r"has to have categories"),
+        ({"y": Categorical(torch.ones(2), axes="time")}, r"has to have categories and no axes"),
+        ({"y": Bernoulli(shape=(13,))}, r"too many values"),
+    ],
+    ids=["float", "axes", "large"],
+)
+def test_posterior_incorrect_target(variables: dict, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        Model(variables).posterior("y", {"y": torch.zeros(1)})
+
+
+def test_posterior_unknown_target() -> None:
+    with pytest.raises(ValueError, match=r"Unknown variables"):
+        label_model().posterior("z", {"x": torch.zeros(1)})
+
+
+def test_posterior_values_not_mapping() -> None:
+    with pytest.raises(TypeError, match=r"values"):
+        label_model().posterior("y", 1.0)
+
+
+###############################
+#     Tests for condition     #
+###############################
+
+
+def pair_model() -> Model:
+    return Model({"x": Normal(), "y": Normal(mean="x")})
+
+
+def test_condition_mean_of_the_posterior() -> None:
+    particles = pair_model().condition({"y": 2.0}, num_particles=10000, rng=1)
+    assert (particles.weights * particles.values["x"]).sum().item() == pytest.approx(1.0, abs=0.05)
+
+
+def test_condition_weights() -> None:
+    particles = pair_model().condition({"y": 2.0}, num_particles=5, rng=1)
+    assert objects_are_allclose(
+        particles.weights, torch.softmax(standard(torch.full((5,), 2.0) - particles.values["x"]), 0)
+    )
+
+
+def test_condition_observed_values_are_repeated() -> None:
+    particles = pair_model().condition({"y": 2.0}, num_particles=3, rng=1)
+    assert particles.values["y"].tolist() == [2.0, 2.0, 2.0]
+
+
+def test_condition_effective_sample_size_of_a_root() -> None:
+    particles = pair_model().condition({"x": 1.0}, num_particles=8, rng=1)
+    assert particles.effective_sample_size == pytest.approx(8.0)
+
+
+def test_condition_keeps_the_other_noise() -> None:
+    model = pair_model()
+    particles = model.condition({"y": 2.0}, num_particles=3, rng=1)
+    assert objects_are_equal(particles.values["x"], model.sample(3, rng=1, keep="all")["x"])
+
+
+def test_condition_children_read_the_observed_value() -> None:
+    model = Model({"x": Normal(), "z": Ref("x") * 2.0})
+    assert model.condition({"x": 3.0}, num_particles=2, rng=1).values["z"].tolist() == [6.0, 6.0]
+
+
+def test_condition_transformed_law() -> None:
+    model = Model({"x": Normal(), "y": Ref("x") + Normal()})
+    particles = model.condition({"y": 2.0}, num_particles=10000, rng=1)
+    assert (particles.weights * particles.values["x"]).sum().item() == pytest.approx(1.0, abs=0.05)
+
+
+def test_condition_axis() -> None:
+    model = Model({"x": Normal(axes="time")})
+    particles = model.condition({"x": [1.0, 2.0, 3.0]}, num_particles=2, rng=1)
+    assert particles.values["x"].tolist() == [[1.0, 2.0, 3.0], [1.0, 2.0, 3.0]]
+
+
+@pytest.mark.parametrize(
+    ("variables", "observed", "error", "message"),
+    [
+        ({"x": Normal()}, {}, ValueError, r"observed"),
+        ({"x": Normal()}, {"z": 1.0}, ValueError, r"Unknown variables"),
+        ({"x": abs(Normal())}, {"x": 1.0}, NotImplementedError, r"not a law"),
+        ({"x": Normal(), "y": Ref("x")}, {"y": 1.0}, NotImplementedError, r"not a law"),
+        ({"x": Normal(), "y": Ref("x") * 2.0}, {"y": 1.0}, ValueError, r"it is deterministic"),
+        ({"x": Normal(shape=(2,))}, {"x": [1.0, 2.0, 3.0]}, ValueError, r"does not fit"),
+        ({"x": Uniform()}, {"x": 2.0}, ValueError, r"impossible for all the particles"),
+    ],
+    ids=["empty", "unknown", "no-density", "alias", "deterministic", "shape", "impossible"],
+)
+def test_condition_incorrect(
+    variables: dict, observed: dict, error: type[Exception], message: str
+) -> None:
+    with pytest.raises(error, match=message):
+        Model(variables).condition(observed, num_particles=4, rng=1)
+
+
+def test_condition_incorrect_num_particles() -> None:
+    with pytest.raises(ValueError, match=r"num_particles"):
+        pair_model().condition({"y": 1.0}, num_particles=0)
+
+
+def test_condition_range_of_sizes() -> None:
+    model = Model({"x": Normal(axes="time")})
+    with pytest.raises(ValueError, match=r"cannot be ranges"):
+        model.condition({"x": 1.0}, sizes={"time": (1, 2)})
+
+
+def test_particles() -> None:
+    particles = Particles({}, torch.ones(1), 1.0)
+    assert (particles.values, particles.effective_sample_size) == ({}, 1.0)
+
+
+def test_read_observed() -> None:
+    model = pair_model()
+    context, given = model._read_observed(
+        {"y": 2.0}, num_particles=2, sizes=None, rng=1, device=None
+    )
+    assert context.num_examples == 2
+    assert objects_are_equal(given, {model._current["y"]: torch.tensor([2.0, 2.0])})
+
+
+def test_read_values() -> None:
+    mask = torch.tensor([[True, False]])
+    given, context = Model({"x": Normal(axes="time")})._read_values(
+        {"x": torch.zeros(1, 2), "time_mask": mask}
+    )
+    assert list(given) == ["x"]
+    assert objects_are_equal(context.masks, {"time": mask})
+
+
+def test_log_joint_verify() -> None:
+    model = Model({"x": Normal(), "y": Ref("x") * 2.0})
+    given, context = model._read_values({"x": torch.zeros(2), "y": torch.tensor([0.0, 1.0])})
+    assert model._log_joint(given, context, verify=True)[1].item() == -torch.inf
+
+
+def test_find_ancestors() -> None:
+    model = Model({"x": Normal(), "y": Normal(mean="x"), "z": Normal()})
+    ancestors = model._find_ancestors(["y"])
+    assert (model._current["x"] in ancestors, model._current["z"] in ancestors) == (True, False)
+
+
+def test_split_values() -> None:
+    model = Model(
+        {"a": Normal(shape=(2,)), "b": Integer(0, 3, shape=(1,)), "c": Concat()("a", "b")}
+    )
+    values = model._split_values({"c": torch.tensor([[1.0, 2.0, 1.0]])})
+    assert objects_are_equal(
+        values,
+        {
+            "c": torch.tensor([[1.0, 2.0, 1.0]]),
+            "a": torch.tensor([[1.0, 2.0]]),
+            "b": torch.tensor([[1]]),
+        },
+    )
+
+
+def test_split_values_keeps_given_values() -> None:
+    model = Model({"a": Normal(shape=(1,)), "c": Concat()("a", "a")})
+    values = model._split_values({"a": torch.zeros(1, 1), "c": torch.ones(1, 2)})
+    assert values["a"].tolist() == [[0.0]]
+
+
+def test_split_values_unnamed_input() -> None:
+    model = Model({"c": Concat()(Normal(shape=(1,)), Normal(shape=(1,)))})
+    assert list(model._split_values({"c": torch.ones(1, 2)})) == ["c"]
+
+
+@pytest.mark.parametrize(
+    ("value", "kind", "expected"),
+    [
+        (torch.tensor([1.0]), "int", torch.tensor([1])),
+        (torch.tensor([1]), "float", torch.tensor([1.0])),
+        (torch.tensor([1.0]), "bool", torch.tensor([True])),
+        (
+            torch.tensor([1.0], dtype=torch.float64),
+            "float",
+            torch.tensor([1.0], dtype=torch.float64),
+        ),
+    ],
+)
+def test_as_kind(value: torch.Tensor, kind: str, expected: torch.Tensor) -> None:
+    assert objects_are_equal(_as_kind(value, kind), expected)
+
+
+def test_differs() -> None:
+    context = make_context(2, rng=0, device="cpu")
+    computed = torch.tensor([[1.0, 2.0], [1.0, 2.0]])
+    value = torch.tensor([[1.0, 2.0], [1.0, 3.0]])
+    assert _differs(computed, value, (), context).tolist() == [False, True]
+
+
+def test_differs_ignores_padded_steps() -> None:
+    mask = torch.tensor([[True, False]])
+    context = replace(make_context(1, sizes={"time": 2}, rng=0, device="cpu"), masks={"time": mask})
+    assert _differs(
+        torch.tensor([[1, 2]]), torch.tensor([[1, 3]]), ("time",), context
+    ).tolist() == [False]

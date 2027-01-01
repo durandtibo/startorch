@@ -68,6 +68,12 @@ class Concat(Op):
         return torch.cat(inputs, dim=-1)
 
     @override
+    def split(
+        self, output: torch.Tensor, shapes: Sequence[tuple[int, ...]]
+    ) -> list[torch.Tensor] | None:
+        return list(output.split([shape[-1] for shape in shapes], dim=-1))
+
+    @override
     def infer(self, *variables: Var) -> Var:
         shapes = [var.shape for var in variables]
         if not all(shapes):
