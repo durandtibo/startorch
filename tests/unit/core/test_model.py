@@ -13,15 +13,17 @@ from coola.random import make_torch_generator
 
 from startorch import Model
 from startorch.core import Constant, Expr, Ref, Stream, Var
-from startorch.core.expr import make_context
+from startorch.core.expr import Context, make_context
 from startorch.core.keys import Keys
 from startorch.core.model import (
     Particles,
     _apply_masks,
     _as_kind,
     _as_variable,
+    _assign_model_paths,
     _check_mask,
     _check_name,
+    _compile,
     _differs,
     _DrawError,
     _expand,
@@ -29,6 +31,7 @@ from startorch.core.model import (
     _has_density,
     _make_intervention,
     _NoDraw,
+    _read_versions,
     _validate_outputs,
     mask_name,
     split_sizes,
@@ -1646,3 +1649,209 @@ def test_differs_ignores_padded_steps() -> None:
     assert _differs(
         torch.tensor([[1, 2]]), torch.tensor([[1, 3]]), ("time",), context
     ).tolist() == [False]
+
+
+##################################################
+#     Tests for the private methods of Model     #
+##################################################
+
+
+def no_draw_context(**sizes: int) -> Context:
+    return replace(make_context(2, sizes=sizes, rng=0, device="cpu"), stream=_NoDraw())
+
+
+def walk() -> Scan:
+    return Scan({"x": 0.0}, {"x": prev("x") + Normal()}, output="x")
+
+
+def test_names_include_nested_models() -> None:
+    model = Model({"user": Model({"age": Normal()}), "z": Normal()})
+    assert sorted(model._names) == ["user", "user/age", "z"]
+
+
+def test_check_names_known() -> None:
+    assert Model({"x": Normal()})._check_names(["x"]) is None
+
+
+def test_check_names_unknown() -> None:
+    with pytest.raises(ValueError, match=r"Unknown variables: \['b'\]"):
+        Model({"x": Normal()})._check_names(["x", "b"])
+
+
+def test_evaluate_computes_the_inputs() -> None:
+    model = Model({"x": 2.0, "y": Ref("x") * 3.0})
+    known = {}
+    model._evaluate(model._current["y"], known, no_draw_context())
+    assert known[model._current["y"]].tolist() == [6.0, 6.0]
+
+
+def test_evaluate_keeps_a_known_value() -> None:
+    model = Model({"x": Normal()})
+    value = torch.tensor([1.0, 2.0])
+    index = model._current["x"]
+    assert model._evaluate(index, {index: value}, no_draw_context()) is value
+
+
+def test_compute_deterministic() -> None:
+    model = Model({"y": Constant(1.5) * 2.0})
+    value = model._compute_deterministic("y", model._current["y"], {}, no_draw_context())
+    assert value.tolist() == [3.0, 3.0]
+
+
+def test_compute_deterministic_missing_law() -> None:
+    model = Model({"x": Normal()})
+    with pytest.raises(ValueError, match=r"cannot compute 'x': give its value"):
+        model._compute_deterministic("x", model._current["x"], {}, no_draw_context())
+
+
+def test_compute_deterministic_random_without_density() -> None:
+    model = Model({"x": walk()})
+    with pytest.raises(NotImplementedError, match=r"'x' has no density: it is random"):
+        model._compute_deterministic("x", model._current["x"], {}, no_draw_context(time=3))
+
+
+def test_log_density_law() -> None:
+    model = Model({"x": Normal()})
+    density = model._log_density(
+        "x", model._current["x"], value=torch.zeros(2), known={}, context=no_draw_context()
+    )
+    assert objects_are_allclose(density, torch.tensor([-0.9189385, -0.9189385]))
+
+
+def test_log_density_not_a_law() -> None:
+    model = Model({"x": walk()})
+    with pytest.raises(NotImplementedError, match=r"a part of it is not a law"):
+        model._log_density(
+            "x",
+            model._current["x"],
+            value=torch.zeros(2, 3),
+            known={},
+            context=no_draw_context(time=3),
+        )
+
+
+def test_transformed_density() -> None:
+    model = Model({"y": Normal() * 2.0})
+    index = model._current["y"]
+    expr = model._plan.nodes[index].expr
+    density = model._transformed_density(
+        "y", expr.op, index, value=torch.zeros(2), known={}, context=no_draw_context()
+    )
+    # log N(0; 0, 1) - log(2)
+    assert objects_are_allclose(density, torch.tensor([-1.6120857, -1.6120857]))
+
+
+def test_transformed_density_two_random_inputs() -> None:
+    model = Model({"y": Normal() + Normal()})
+    index = model._current["y"]
+    expr = model._plan.nodes[index].expr
+    with pytest.raises(NotImplementedError, match=r"an operation has 2 random inputs"):
+        model._transformed_density(
+            "y", expr.op, index, value=torch.zeros(2), known={}, context=no_draw_context()
+        )
+
+
+def test_selection_density_given_selector() -> None:
+    model = Model({"k": Integer(0, 2), "x": Mixture([Normal(0.0), Normal(2.0)], index="k")})
+    index = model._current["x"]
+    density = model._selection_density(
+        "x",
+        index,
+        model._plan.nodes[index].expr.selection,
+        value=torch.zeros(2),
+        known={model._current["k"]: torch.tensor([0, 1])},
+        context=no_draw_context(),
+    )
+    assert objects_are_allclose(density, torch.tensor([-0.9189385, -2.9189386]))
+
+
+def test_selection_density_incorrect_selector() -> None:
+    model = Model({"k": Integer(0, 2), "x": Mixture([Normal(0.0), Normal(2.0)], index="k")})
+    index = model._current["x"]
+    with pytest.raises(ValueError, match=r"The selector of 'x' has to be in \[0, 2\)"):
+        model._selection_density(
+            "x",
+            index,
+            model._plan.nodes[index].expr.selection,
+            value=torch.zeros(2),
+            known={model._current["k"]: torch.tensor([0, 2])},
+            context=no_draw_context(),
+        )
+
+
+def test_summed_density() -> None:
+    model = Model({"x": Mixture([Normal(0.0), Normal(2.0)], weights=[1.0, 3.0])})
+    node = model._plan.nodes[model._current["x"]]
+    selector, _ = node.expr.selection
+    density = model._summed_density(
+        "x",
+        node.inputs[selector],
+        densities=torch.tensor([[1.0, 2.0], [1.0, 2.0]]).log(),
+        axes=(),
+        known={},
+        context=no_draw_context(),
+    )
+    # the two components have the same densities, so the weights sum to 1
+    assert objects_are_allclose(density, torch.tensor([0.0, 0.6931472]), atol=1e-6)
+
+
+def test_check_summed_out_anonymous_node() -> None:
+    model = Model({"y": Normal() * 2.0})
+    child = next(iter(model._plan.nodes[model._current["y"]].inputs.values()))
+    assert model._check_summed_out("y", child) is None
+
+
+def test_check_summed_out_variable() -> None:
+    model = Model({"x": Normal(), "y": Ref("x") * 2.0})
+    with pytest.raises(NotImplementedError, match=r"a part of it is used elsewhere"):
+        model._check_summed_out("y", model._current["x"])
+
+
+################################################
+#     Tests for the compilation of a model     #
+################################################
+
+
+def test_read_versions_update() -> None:
+    flat = _flatten(Model({"x": Normal()}).update(x=Ref("x") * 2.0))
+    current, nodes = _read_versions(flat, dict(flat.variables), {})
+    assert (current, {key: reads for key, (_, reads) in nodes.items()}) == (
+        {"x": "x@1"},
+        {"x@1": {"x": "x"}, "x": {}},
+    )
+
+
+def test_read_versions_unknown_name() -> None:
+    flat = _flatten(Model({"x": Normal()}))
+    flat.variables["y"] = flat.variables["x"]._replace(expr=Ref("z"))
+    with pytest.raises(ValueError, match=r"'y' reads 'z', which is not a variable"):
+        _read_versions(flat, dict(flat.variables), {})
+
+
+def test_compile() -> None:
+    graph = _compile(_flatten(Model({"y": Ref("x") * 2.0, "x": Normal()})))
+    assert (graph.order, sorted(graph.current), graph.defined) == (
+        ["x", "y"],
+        ["x", "y"],
+        {"x": True, "y": True},
+    )
+
+
+def test_compile_alias_of_a_variable() -> None:
+    graph = _compile(_flatten(Model({"x": Normal(), "y": Ref("x")})))
+    assert (graph.current["y"] == graph.current["x"], graph.defined["y"]) == (True, False)
+
+
+def test_compile_cycle() -> None:
+    flat = _flatten(Model({"x": Normal()}))
+    flat.variables["x"] = flat.variables["x"]._replace(expr=Ref("x") * 2.0)
+    with pytest.raises(ValueError, match=r"cycle"):
+        _compile(flat)
+
+
+def test_assign_model_paths_nested_names() -> None:
+    law = Normal()
+    flat = _flatten(Model({"user": Model({"age": law})}))
+    nodes = {key: (item, {}) for key, item in flat.variables.items()}
+    paths = _assign_model_paths(flat, ["user/age"], nodes)
+    assert paths["user/"][id(law)] == ("user", "age")

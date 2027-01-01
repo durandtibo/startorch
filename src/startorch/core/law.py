@@ -50,7 +50,7 @@ class Truncation(NamedTuple):
     r"""Describe how to truncate a law: the standardized law of which it
     is an increasing transformation.
 
-    Args:
+    Attributes:
         law: The standardized law.
         forward: The function from the values of the law to the values
             of the standardized law.
@@ -144,7 +144,8 @@ class Law(Expr, ABC):
     r"""The kind of the values."""
 
     domains: ClassVar[dict[str, Domain]]
-    r"""The domain of each parameter of the class, see ``parameter_domains``."""
+    r"""The domain of each parameter of the class, see
+    ``parameter_domains``."""
 
     reparameterized: ClassVar[bool] = True
     r"""``True`` if the law is written as noise then transform."""
@@ -169,8 +170,8 @@ class Law(Expr, ABC):
 
     @property
     def parameter_domains(self) -> dict[str, Domain]:
-        r"""The domain of each parameter, in the order of the arguments of
-        ``transform``."""
+        r"""The domain of each parameter, in the order of the arguments
+        of ``transform``."""
         return self.domains
 
     @property
@@ -326,8 +327,8 @@ class Law(Expr, ABC):
         return self.log_prob(value, *parameters)
 
     def cast(self, value: torch.Tensor) -> torch.Tensor:
-        r"""Convert the value of a parameter to the data type that the law
-        uses.
+        r"""Convert the value of a parameter to the data type that the
+        law uses.
 
         Args:
             value: The value.

@@ -189,8 +189,9 @@ class SpiralsClassification(_TwoCurvesClassification):
 
 
 class SCurve(DatasetModel):
-    r"""Implement the S-curve surface, with 3 features. The target is the
-    position along the curve.
+    r"""Implement the S-curve surface, with 3 features.
+
+    The target is the position along the curve.
 
     Args:
         noise_std: The standard deviation of the noise of the features.
@@ -227,8 +228,9 @@ class SCurve(DatasetModel):
 
 
 class SwissRoll(DatasetModel):
-    r"""Implement the swiss roll surface, with 3 features. The target is
-    the position along the roll.
+    r"""Implement the swiss roll surface, with 3 features.
+
+    The target is the position along the roll.
 
     Args:
         noise_std: The standard deviation of the noise of the features.

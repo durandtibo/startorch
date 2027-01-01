@@ -242,6 +242,7 @@ def make_uniform_blobs(
         The dataset.
 
     Raises:
+        TypeError: if a size or the seed is not an integer.
         ValueError: if a size is not valid.
 
     Example usage:
@@ -419,8 +420,8 @@ class MultiLabel(DatasetModel):
 
 
 class SparseParity(DatasetModel):
-    r"""Implement the sparse parity task: the class is the parity of a few
-    of many random bits.
+    r"""Implement the sparse parity task: the class is the parity of a
+    few of many random bits.
 
     ``feature`` holds the bits, as integers 0 and 1. The relevant bits
     are drawn once from ``seed``. No bit is informative alone.

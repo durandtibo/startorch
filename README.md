@@ -88,8 +88,9 @@ A model also answers questions about its variables: `do` and `update` change it,
 density, `posterior` the exact probabilities of a variable with categories, and `condition` weighted
 samples given observed values.
 
-Ready-made datasets are in `startorch.datasets.tabular`, `startorch.datasets.sequence` and
-`startorch.datasets.timeseries`.
+Ready-made datasets are in `startorch.datasets.tabular`, `startorch.datasets.sequence`,
+`startorch.datasets.timeseries`, `startorch.datasets.causal`, `startorch.datasets.events` and
+`startorch.datasets.graphs`.
 
 The [quickstart](https://durandtibo.github.io/startorch/guide/quickstart/) shows the main features.
 The guides explain [models](https://durandtibo.github.io/startorch/guide/models/),
@@ -104,7 +105,7 @@ The changes of each release are in the
 
 | `startorch` | `batchtensor`  | `coola`      | `numpy`                  | `torch`       | `matplotlib`<sup>*</sup> | `typing-extensions` | `python`      |
 | ----------- | -------------- | ------------ | ------------------------ | ------------- | ------------------------ | ------------------- | ------------- |
-| `main`      | `>=0.2,<1.0`   | `>=2.0,<3.0` | `>=2.0,<3.0`<sup>*</sup> | `>=2.10,<3.0` | `>=3.7,<4.0`             | `>=4.5,<5.0`        | `>=3.11`      |
+| `main`      | `>=0.2,<1.0`   | `>=2.0,<3.0` | `>=2.0,<3.0`<sup>*</sup> | `>=2.10,<3.0` | `>=3.7,<4.0`             | `>=4.10,<5.0`       | `>=3.11`      |
 | `0.2.0`     | `>=0.0.1,<0.1` | `>=0.2,<1.0` | `>=1.23,<2.0`            | `>=2.0,<3.0`  | `>=3.6,<4.0`             | not required        | `>=3.9,<3.13` |
 | `0.1.0`     | `>=0.0.1,<0.1` | `>=0.2,<1.0` | `>=1.22,<2.0`            | `>=2.0,<3.0`  | `>=3.6,<4.0`             | not required        | `>=3.9,<3.13` |
 

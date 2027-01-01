@@ -228,9 +228,11 @@ class Expr(Component, ABC):
 
     @property
     def axis(self) -> str | tuple[str, ...] | None:
-        r"""The axes whose steps the expression combines, or ``None``
-        if each value only depends on the values of the same steps. A
-        tuple gives several axes, such as ``('node', 'node')``."""
+        r"""The axes whose steps the expression combines, or ``None`` if
+        each value only depends on the values of the same steps.
+
+        A tuple gives several axes, such as ``('node', 'node')``.
+        """
         return None
 
     @property
@@ -330,9 +332,12 @@ class Expr(Component, ABC):
             A new tensor of shape ``(num_examples, *axes, *event)``.
 
         Raises:
-            TypeError: if ``num_examples`` or a size is not an integer
-                or ``rng`` is not a source of randomness.
-            ValueError: if ``num_examples`` or a size is negative,
+            TypeError: if ``num_examples`` or a size is not an integer,
+                ``sizes`` is not a mapping, ``index`` is not a sequence of
+                integers or ``rng`` is not a source of randomness.
+            ValueError: if both or none of ``num_examples`` and
+                ``index`` are given, ``index`` is not 1-dimensional,
+                ``num_examples``, an index or a size is negative,
                 ``sizes`` are not the ones of the axes, or the
                 expression refers to a variable of a model.
 
@@ -780,7 +785,7 @@ class Aligned(NamedTuple):
     r"""Describe the values of inputs aligned on the axis of an
     expression.
 
-    Args:
+    Attributes:
         values: The value of each input, of shape
             ``(num_examples, length, *event)``.
         length: The number of steps.

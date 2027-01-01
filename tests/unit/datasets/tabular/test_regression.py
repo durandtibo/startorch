@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import math
+from typing import TYPE_CHECKING
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 
+from startorch.core import Model
 from startorch.datasets.tabular import (
     Friedman1Regression,
     Friedman2Regression,
@@ -15,6 +17,10 @@ from startorch.datasets.tabular import (
     make_uniform_linear_regression,
 )
 from startorch.datasets.tabular.regression import _friedman_features
+
+if TYPE_CHECKING:
+    from startorch.datasets.base import DatasetModel
+
 
 #########################################
 #     Tests for regression datasets     #
@@ -292,3 +298,32 @@ def test_friedman_features_ranges() -> None:
     low = torch.tensor([0.0, 40 * math.pi, 0.0, 1.0, 0.0])
     high = torch.tensor([100.0, 560 * math.pi, 1.0, 11.0, 1.0])
     assert bool(((values >= low) & (values < high)).all())
+
+
+#####################################
+#     Tests for _make_variables     #
+#####################################
+
+
+@pytest.mark.parametrize(
+    ("dataset", "feature", "target"),
+    [
+        (Friedman1Regression(), [0.5, 1.0, 0.5, 0.1, 0.2], 12.0),
+        (Friedman2Regression(), [3.0, 4.0, 1.0, 1.0], 4.802343),
+        (Friedman3Regression(), [1.0, 2.0, 1.0, 1.0], 0.9827937),
+        (SparseUncorrelated(), [1.0, 1.0, 1.0, 1.0, 9.0], -0.5),
+    ],
+)
+def test_make_variables_target(dataset: DatasetModel, feature: list, target: float) -> None:
+    _, expr = dataset._make_variables(len(feature))
+    value = Model({"feature": torch.tensor(feature), "target": expr}).sample(1, rng=1)
+    assert objects_are_allclose(value["target"], torch.tensor([target]))
+
+
+@pytest.mark.parametrize(
+    "dataset",
+    [Friedman1Regression(), Friedman2Regression(), Friedman3Regression(), SparseUncorrelated()],
+)
+def test_make_variables_feature_shape(dataset: DatasetModel) -> None:
+    feature, _ = dataset._make_variables(7)
+    assert feature.sample(2, rng=1).shape == (2, 7)

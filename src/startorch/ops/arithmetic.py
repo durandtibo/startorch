@@ -19,6 +19,9 @@ class Fmod(BroadcastOp):
     r"""Implement the operation that computes the remainder of ``left /
     right``, with the sign of ``left``.
 
+    Raises:
+        TypeError: when a model is built, if an input is boolean.
+
     Example usage:
 
     ```pycon
