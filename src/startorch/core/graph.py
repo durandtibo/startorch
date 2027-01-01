@@ -119,28 +119,53 @@ def is_random(expr: Expr) -> bool:
     ```
     """
     found: dict[int, bool] = {}
-    run_recursion(_mark_random(expr, found))
+    _mark_random(expr, found)
     return found[id(expr)]
 
 
-def _mark_random(expr: Expr, found: dict[int, bool]) -> Call:
+def _mark_random(expr: Expr, found: dict[int, bool]) -> None:
     r"""Find the random expressions of a tree.
 
     Args:
         expr: The root of the tree.
         found: For each expression already seen, by ``id``, ``True`` if
             it is random. The new ones are added.
+    """
+    # a plain loop: this runs for each node of each model that is built
+    stack = [expr]
+    while stack:
+        node = stack[-1]
+        if id(node) in found:
+            stack.pop()
+            continue
+        children = node.inputs.values()
+        missing = [child for child in children if id(child) not in found]
+        if missing:
+            stack.extend(missing)
+            continue
+        found[id(node)] = node.draws or any(found[id(child)] for child in children)
+        stack.pop()
+
+
+def _has_step(roots: Iterable[Expr]) -> bool:
+    r"""Indicate if an expression of some trees computes expressions
+    itself, see ``Expr.step``.
+
+    Args:
+        roots: The roots of the trees.
 
     Returns:
-        The recursive call, which gives ``True`` if the root is random.
+        ``True`` if one does.
     """
-    if id(expr) not in found:
-        random = expr.draws
-        for child in expr.inputs.values():
-            # every input is visited, so no ``any``
-            random = (yield _mark_random(child, found)) or random
-        found[id(expr)] = random
-    return found[id(expr)]
+    stack, seen = list(roots), set()
+    while stack:
+        expr = stack.pop()
+        if id(expr) not in seen:
+            seen.add(id(expr))
+            if expr.step:
+                return True
+            stack.extend(expr.inputs.values())
+    return False
 
 
 def check_one_value(roots: Iterable[tuple[str, Expr]]) -> None:
@@ -174,33 +199,40 @@ def check_one_value(roots: Iterable[tuple[str, Expr]]) -> None:
     ```
     """
     roots = list(roots)
+    # with one place, there is nothing to check, which is the usual case
+    if len({name for name, _ in roots}) <= 1 and not _has_step(root for _, root in roots):
+        return
     random: dict[int, bool] = {}
     places: dict[int, tuple[object, str]] = {}
 
-    def visit(expr: Expr, place: tuple[object, str]) -> Call:
-        r"""Record the place of the random expressions of a tree."""
-        if not (yield _mark_random(expr, random)):
-            return
-        known = places.get(id(expr))
-        if known is not None:
-            if known[0] != place[0]:
-                msg = (
-                    f"The same random {type(expr).__qualname__} object is used in {known[1]} "
-                    f"and in {place[1]}, so it cannot be one value. To use one value, make it "
-                    "a variable of the model and read it by its name. For independent values, "
-                    "create one object for each use"
-                )
-                raise ValueError(msg)
-            return
-        places[id(expr)] = place
-        for child in expr.inputs.values():
-            yield visit(child, place)
-        inner = ((place[0], id(expr)), f"the step of a {type(expr).__qualname__}")
-        for child in expr.step.values():
-            yield visit(child, inner)
-
     for name, root in roots:
-        run_recursion(visit(root, (name, name)))
+        _mark_random(root, random)
+        # a place is a key, which tells two places apart, and a description
+        stack: list[tuple[Expr, tuple[object, str]]] = [(root, (name, name))]
+        while stack:
+            expr, place = stack.pop()
+            # an expression that is not random has no random object
+            if not random[id(expr)]:
+                continue
+            known = places.get(id(expr))
+            if known is not None:
+                if known[0] != place[0]:
+                    msg = (
+                        f"The same random {type(expr).__qualname__} object is used in "
+                        f"{known[1]} and in {place[1]}, so it cannot be one value. To use one "
+                        "value, make it a variable of the model and read it by its name. For "
+                        "independent values, create one object for each use"
+                    )
+                    raise ValueError(msg)
+                continue
+            places[id(expr)] = place
+            inner = ((place[0], id(expr)), f"the step of a {type(expr).__qualname__}")
+            children = [(child, place) for child in expr.inputs.values()]
+            for child in expr.step.values():
+                _mark_random(child, random)
+                children.append((child, inner))
+            # reversed, so the children are checked from left to right
+            stack.extend(reversed(children))
 
 
 def sort_variables(references: Mapping[str, Sequence[str]]) -> list[str]:
