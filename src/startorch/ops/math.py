@@ -18,6 +18,7 @@ from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.core.var import Var, kind_of
+from startorch.ops.utils import check_kind
 from startorch.utils.number import to_python_number
 from startorch.utils.validation import resolve_dtype
 
@@ -75,6 +76,7 @@ class Clamp(Op):
     @override
     def infer(self, *variables: Var) -> Var:
         (var,) = variables
+        check_kind(self, var, ("float", "int"))
         floating = isinstance(self._min_value, float) or isinstance(self._max_value, float)
         return Var("float" if floating else var.kind, var.shape)
 
@@ -114,6 +116,7 @@ class Round(Op):
     @override
     def infer(self, *variables: Var) -> Var:
         (var,) = variables
+        check_kind(self, var, ("float",))
         return Var(var.kind, var.shape)
 
 

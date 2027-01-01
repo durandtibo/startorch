@@ -87,3 +87,8 @@ def test_argmax_infer_categories() -> None:
 
 def test_threshold_infer_categories() -> None:
     assert Threshold().infer(Var("float")).categories == 2
+
+
+def test_argmax_infer_bool() -> None:
+    with pytest.raises(TypeError, match=r"Argmax does not support values of kind 'bool'"):
+        Argmax().infer(Var("bool", (2,)))

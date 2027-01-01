@@ -9,7 +9,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch import laws, ops
-from startorch.core import Apply, Expr, Model, Op
+from startorch.core import Apply, Expr, Model, Op, Var
 
 X = laws.Normal(shape=(3, 3))
 SERIES = laws.Normal(shape=(3,), time=True)
@@ -81,6 +81,18 @@ CASES: list[tuple[Op, list[Expr]]] = [
 ]
 
 
+def make_input(kind: str, var: Var) -> Expr:
+    # the integers are not 0, which is a data-dependent error of a divisor
+    weights = torch.ones(2) if kind == "bool" else torch.tensor([0.0, 1.0, 1.0, 1.0])
+    if kind == "float":
+        return laws.Uniform(0.1, 0.9, shape=var.shape, time=var.time)
+    labels = laws.Categorical(weights, shape=var.shape, time=var.time)
+    return ops.Cast("bool")(labels) if kind == "bool" else labels
+
+
+DTYPES = {"float": torch.float32, "int": torch.int64, "bool": torch.bool}
+
+
 def ids(case: tuple[Op, list[Expr]]) -> str:
     return type(case[0]).__name__
 
@@ -134,3 +146,24 @@ def test_operation_configuration(case: tuple[Op, list[Expr]]) -> None:
         model.sample(3, length=length_of(model), rng=1),
         equal_nan=True,
     )
+
+
+@pytest.mark.parametrize("kinds", ["float", "int", "bool", "float-int", "int-bool", "bool-float"])
+@pytest.mark.parametrize("case", CASES, ids=ids)
+def test_operation_kinds(case: tuple[Op, list[Expr]], kinds: str) -> None:
+    operation, inputs = case
+    names = kinds.split("-")
+    model = Model({f"x{i}": expr for i, expr in enumerate(inputs)})
+    variables = [
+        make_input(names[i % len(names)], var) for i, var in enumerate(model.schema.values())
+    ]
+    # an operation either rejects the kinds when the model is built or
+    # gives the data types that the schema describes
+    try:
+        built = make_model(operation, variables)
+    except (TypeError, ValueError):
+        return
+    batch = built.sample(3, length=length_of(built), rng=2)
+    assert [value.dtype for value in batch.values()] == [
+        DTYPES[var.kind] for var in built.schema.values()
+    ]

@@ -5,7 +5,7 @@ import torch
 
 from startorch import ops
 from startorch.core import Op, Var
-from startorch.ops import Abs, Exp
+from startorch.ops import Abs, Ceil, Exp, Floor, Frac
 
 PAIRS = [
     (ops.Abs, torch.abs),
@@ -68,3 +68,12 @@ def test_elementwise_apply_two_inputs() -> None:
 )
 def test_unary_infer(operation: Op, inputs: list[Var], output: Var) -> None:
     assert operation.infer(*inputs) == output
+
+
+@pytest.mark.parametrize(
+    ("operation", "kind"),
+    [(Abs(), "bool"), (Ceil(), "bool"), (Floor(), "bool"), (Frac(), "bool"), (Frac(), "int")],
+)
+def test_unary_infer_unsupported_kind(operation: Op, kind: str) -> None:
+    with pytest.raises(TypeError, match=rf"does not support values of kind '{kind}'"):
+        operation.infer(Var(kind))

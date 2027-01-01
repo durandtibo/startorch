@@ -5,7 +5,17 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Constant, Model, Op, Var
-from startorch.core.arithmetic import Add, Div, MatMul, Mul, Neg, Pow, Sub, _insert_dims
+from startorch.core.arithmetic import (
+    Add,
+    Div,
+    MatMul,
+    Mul,
+    Neg,
+    Pow,
+    Sub,
+    _check_not_bool,
+    _insert_dims,
+)
 from startorch.core.expr import OPERATORS
 
 #################################
@@ -186,7 +196,7 @@ def test_mat_mul_compute_batch_vector_matrix() -> None:
 
 @pytest.mark.parametrize(
     ("kinds", "kind"),
-    [(("int", "float"), "float"), (("int", "bool"), "int"), (("bool", "bool"), "bool")],
+    [(("int", "float"), "float"), (("int", "bool"), "int")],
 )
 def test_mat_mul_infer_var_kind(kinds: tuple, kind: str) -> None:
     assert MatMul().infer_var(*(Var(item, (2,)) for item in kinds)) == Var(kind)
@@ -221,3 +231,50 @@ def test_operators_are_registered() -> None:
         "pow": Pow,
         "neg": Neg,
     } == OPERATORS
+
+
+@pytest.mark.parametrize(
+    ("operation", "num_inputs"),
+    [(Sub(), 2), (Div(rounding_mode="floor"), 2), (Pow(2), 1), (Neg(), 1)],
+)
+def test_arithmetic_infer_bool(operation: Op, num_inputs: int) -> None:
+    with pytest.raises(TypeError, match=r"does not support values of kind 'bool'"):
+        operation.infer(*[Var("bool")] * num_inputs)
+
+
+def test_sub_infer_one_bool_input() -> None:
+    with pytest.raises(TypeError, match=r"Sub does not support values of kind 'bool'"):
+        Sub().infer(Var("float"), Var("bool"))
+
+
+def test_matmul_infer_bool() -> None:
+    with pytest.raises(TypeError, match=r"MatMul does not support values of kind 'bool'"):
+        MatMul().infer(Var("bool", (2,)), Var("bool", (2,)))
+
+
+def test_pow_infer_negative_integer_exponent() -> None:
+    with pytest.raises(ValueError, match=r"negative integer power \(-1\)"):
+        Pow(-1).infer(Var("int"))
+
+
+def test_pow_infer_negative_integer_exponent_of_floats() -> None:
+    assert Pow(-1).infer(Var("float")) == Var("float")
+
+
+def test_matmul_compute_batch_promotes_the_dtypes() -> None:
+    out = MatMul().compute_batch([torch.tensor([[1, 2]]), torch.tensor([[0.5, 1.0]])])
+    assert objects_are_equal(out, torch.tensor([2.5]))
+
+
+#####################################
+#     Tests for _check_not_bool     #
+#####################################
+
+
+def test_check_not_bool_valid() -> None:
+    _check_not_bool(Add(), "int")
+
+
+def test_check_not_bool_incorrect() -> None:
+    with pytest.raises(TypeError, match=r"Add does not support values of kind 'bool'"):
+        _check_not_bool(Add(), "bool")

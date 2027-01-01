@@ -5,6 +5,7 @@ from __future__ import annotations
 __all__ = [
     "check_categories",
     "check_feature_size",
+    "check_kind",
     "check_value_and_mask",
     "validate_has_dimension",
 ]
@@ -12,10 +13,12 @@ __all__ = [
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     import torch
 
     from startorch.core.op import Op
-    from startorch.core.var import Var
+    from startorch.core.var import Kind, Var
 
 
 def validate_has_dimension(inputs: torch.Tensor) -> None:
@@ -68,6 +71,36 @@ def check_categories(var: Var, num_categories: int) -> None:
     if var.categories is not None and var.categories > num_categories:
         msg = f"`inputs` can have at most {num_categories} categories (received {var.categories})"
         raise ValueError(msg)
+
+
+def check_kind(op: Op, var: Var, supported: Sequence[Kind]) -> None:
+    r"""Check that an operation supports the kind of an input.
+
+    Args:
+        op: The operation.
+        var: The description of the input.
+        supported: The supported kinds.
+
+    Raises:
+        TypeError: if the kind is not supported.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core import Var
+    >>> from startorch.ops import Abs
+    >>> from startorch.ops.utils import check_kind
+    >>> check_kind(Abs(), Var("int"), ("float", "int"))
+
+    ```
+    """
+    if var.kind not in supported:
+        msg = (
+            f"{type(op).__qualname__} does not support values of kind {var.kind!r} "
+            f"(supported: {', '.join(map(repr, supported))})"
+        )
+        raise TypeError(msg)
 
 
 def check_feature_size(var: Var, size: int) -> None:

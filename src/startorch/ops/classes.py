@@ -11,7 +11,7 @@ from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.core.var import Var
-from startorch.ops.utils import validate_has_dimension
+from startorch.ops.utils import check_kind, validate_has_dimension
 
 if TYPE_CHECKING:
     import torch
@@ -58,6 +58,7 @@ class Argmax(Op):
     @override
     def infer(self, *variables: Var) -> Var:
         (var,) = variables
+        check_kind(self, var, ("float", "int"))
         return Var("int", (*var.shape[:-1], 1), categories=var.shape[-1])
 
 

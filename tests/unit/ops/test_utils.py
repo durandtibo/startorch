@@ -8,6 +8,7 @@ from startorch.ops import Sort
 from startorch.ops.utils import (
     check_categories,
     check_feature_size,
+    check_kind,
     check_value_and_mask,
     validate_has_dimension,
 )
@@ -79,3 +80,19 @@ def test_check_value_and_mask(num_inputs: int) -> None:
 def test_check_value_and_mask_incorrect(num_inputs: int) -> None:
     with pytest.raises(ValueError, match=r"optionally the padding mask"):
         check_value_and_mask(Sort(), num_inputs)
+
+
+################################
+#     Tests for check_kind     #
+################################
+
+
+def test_check_kind_valid() -> None:
+    check_kind(Sort(), Var("int"), ("float", "int"))
+
+
+def test_check_kind_incorrect() -> None:
+    with pytest.raises(
+        TypeError, match=r"Sort does not support values of kind 'bool' \(supported: 'float'\)"
+    ):
+        check_kind(Sort(), Var("bool"), ("float",))
