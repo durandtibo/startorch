@@ -342,7 +342,7 @@ Status of the items:
 | Causal | treatment effect, uplift, confounders | #1210 |
 | Causal | instruments | #1211 |
 | Causal | sensitive attributes | #1212 |
-| Shift | shift and drift, as pairs of models | <!-- shift --> |
+| Shift | shift and drift, as pairs of models | #1213 |
 | Sequence tasks | modular arithmetic | <!-- modular --> |
 | Sequence tasks | induction heads | <!-- induction --> |
 | Sequence tasks | palindromes | <!-- palindromes --> |
