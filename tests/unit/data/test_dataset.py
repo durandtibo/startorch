@@ -4,7 +4,7 @@ import itertools
 import pickle
 from functools import partial
 from typing import TYPE_CHECKING
-from unittest.mock import Mock, call, patch
+from unittest.mock import Mock, patch
 
 import pytest
 import torch
@@ -24,10 +24,8 @@ if TYPE_CHECKING:
 ##################################
 
 
-def make_dataset(num_examples: int = 10, block_size: int = 4, seed: int = 1) -> Dataset:
-    return Dataset(
-        Model({"x": Normal()}), num_examples=num_examples, block_size=block_size, seed=seed
-    )
+def make_dataset(num_examples: int = 10, seed: int = 1) -> Dataset:
+    return Dataset(Model({"x": Normal()}), num_examples=num_examples, seed=seed)
 
 
 def test_dataset_repr() -> None:
@@ -41,7 +39,7 @@ def test_dataset_len(num_examples: int) -> None:
 
 def test_dataset_getitem() -> None:
     dataset = make_dataset()
-    assert objects_are_equal(dataset[6], {"x": dataset.generate_block(1)["x"][2]})
+    assert objects_are_equal(dataset[6], {"x": dataset.generate([6])["x"][0]})
 
 
 def test_dataset_getitem_negative() -> None:
@@ -86,54 +84,49 @@ def test_dataset_getitem_incorrect_type() -> None:
         make_dataset()[1.5]
 
 
-def test_dataset_pickle_without_cache() -> None:
-    dataset = make_dataset()
-    size = len(pickle.dumps(dataset))
-    dataset[0]
-    assert len(pickle.dumps(dataset)) == size
-
-
 def test_dataset_pickle_keeps_data() -> None:
     dataset = make_dataset()
     assert objects_are_equal(pickle.loads(pickle.dumps(dataset))[3], dataset[3])  # noqa: S301
 
 
 def test_dataset_to_config() -> None:
-    dataset = Dataset(SwissRoll(), num_examples=5, block_size=2, seed=1)
+    dataset = Dataset(SwissRoll(), num_examples=5, seed=1)
     assert objects_are_equal(Component.resolve(dataset.to_config())[4], dataset[4])
 
 
-def test_dataset_generate_block_size() -> None:
-    assert make_dataset().generate_block(2)["x"].shape == (4,)
+def test_dataset_generate() -> None:
+    dataset = make_dataset()
+    assert objects_are_equal(
+        dataset.generate(range(2, 5))["x"], dataset.generate(range(5))["x"][2:]
+    )
 
 
-def test_dataset_generate_block_does_not_use_global_rng() -> None:
+def test_dataset_generate_after_the_end() -> None:
+    assert make_dataset().generate([100])["x"].shape == (1,)
+
+
+def test_dataset_generate_does_not_use_global_rng() -> None:
     dataset = make_dataset()
     torch.manual_seed(1)
-    first = dataset.generate_block(0)
+    first = dataset.generate(range(4))
     torch.manual_seed(2)
-    assert objects_are_equal(dataset.generate_block(0), first)
+    assert objects_are_equal(dataset.generate(range(4)), first)
 
 
-def test_dataset_generate_block_negative() -> None:
-    with pytest.raises(ValueError, match=r"block_index"):
-        make_dataset().generate_block(-1)
+def test_dataset_generate_negative() -> None:
+    with pytest.raises(ValueError, match=r"non-negative"):
+        make_dataset().generate([-1])
 
 
-@pytest.mark.parametrize(("name", "value"), [("num_examples", -1), ("block_size", 0)])
-def test_dataset_incorrect_value(name: str, value: int) -> None:
-    with pytest.raises(ValueError, match=name):
-        Dataset(SwissRoll(), **{"seed": 1, "num_examples": 1, name: value})
+def test_dataset_incorrect_value() -> None:
+    with pytest.raises(ValueError, match=r"num_examples"):
+        Dataset(SwissRoll(), num_examples=-1, seed=1)
 
 
-@pytest.mark.parametrize("name", ["num_examples", "block_size", "seed"])
+@pytest.mark.parametrize("name", ["num_examples", "seed"])
 def test_dataset_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
         Dataset(SwissRoll(), **{"seed": 1, "num_examples": 1, name: 1.5})
-
-
-def test_dataset_block_size() -> None:
-    assert make_dataset(block_size=3).block_size == 3
 
 
 def test_dataset_getitems() -> None:
@@ -151,19 +144,11 @@ def test_dataset_getitems_duplicate_indices_are_copies() -> None:
     assert not first["x"].equal(second["x"])
 
 
-def test_dataset_getitems_generates_each_block_once() -> None:
+def test_dataset_getitems_samples_once() -> None:
     dataset = make_dataset()
-    with patch.object(dataset, "generate_block", wraps=dataset.generate_block) as mock:
-        dataset.__getitems__([0, 4, 1, 5, 2])
-    assert mock.call_args_list == [call(0), call(1)]
-
-
-def test_dataset_getitems_reads_the_cached_block_first() -> None:
-    dataset = make_dataset()
-    dataset[4]
-    with patch.object(dataset, "generate_block", wraps=dataset.generate_block) as mock:
-        dataset.__getitems__([0, 4])
-    assert mock.call_args_list == [call(0)]
+    with patch.object(dataset, "generate", wraps=dataset.generate) as mock:
+        dataset.__getitems__([0, 4, -1])
+    mock.assert_called_once_with([0, 4, 9])
 
 
 def test_dataset_getitems_out_of_range() -> None:
@@ -179,11 +164,6 @@ def test_dataset_find_position(index: int, expected: int) -> None:
 def test_dataset_find_position_out_of_range() -> None:
     with pytest.raises(IndexError, match=r"Index 10 is out of range"):
         make_dataset()._find_position(10)
-
-
-def test_dataset_load_block_cached() -> None:
-    dataset = make_dataset()
-    assert dataset._load_block(1) is dataset._load_block(1)
 
 
 def make_series(**kwargs: int) -> Dataset:
@@ -241,8 +221,8 @@ def test_get_example_is_a_copy() -> None:
 
 
 def test_dataset_splits_are_independent() -> None:
-    test = Dataset(Model({"x": Normal()}), num_examples=10, block_size=4, seed=1, split="test")
-    assert not make_dataset().generate_block(0)["x"].equal(test.generate_block(0)["x"])
+    test = Dataset(Model({"x": Normal()}), num_examples=10, seed=1, split="test")
+    assert not make_dataset().generate(range(4))["x"].equal(test.generate(range(4))["x"])
 
 
 def test_dataset_incorrect_split() -> None:
@@ -282,7 +262,7 @@ def test_iterable_dataset_iterations_are_equal() -> None:
 
 
 def test_iterable_dataset_start() -> None:
-    assert objects_are_equal(take(make_iterable(start=2), 2), take(make_iterable(), 4)[2:])
+    assert objects_are_equal(take(make_iterable(start=6), 2), take(make_iterable(), 4)[2:])
 
 
 @pytest.mark.parametrize("kwargs", [{"seed": 2}, {"split": "test"}])
@@ -291,24 +271,26 @@ def test_iterable_dataset_other_stream(kwargs: dict) -> None:
     assert not dataset.generate_batch(0)["x"].equal(make_iterable().generate_batch(0)["x"])
 
 
-@pytest.mark.parametrize("name", ["rank", "worker"])
-def test_iterable_dataset_rank_and_worker(name: str) -> None:
-    dataset = make_iterable()
-    other = dataset.generate_batch(0, **{name: 1})
-    assert not other["x"].equal(dataset.generate_batch(0)["x"])
+def test_iterable_dataset_is_the_dataset_without_end() -> None:
+    batches = take(make_iterable(), 3)
+    values = torch.cat([batch["x"] for batch in batches])
+    assert objects_are_equal(values, make_dataset().generate(range(9))["x"])
 
 
 def test_iterable_dataset_uses_the_rank(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RANK", "2")
+    monkeypatch.setenv("WORLD_SIZE", "3")
     dataset = make_iterable()
-    assert objects_are_equal(take(dataset, 1)[0], dataset.generate_batch(0, rank=2))
+    assert objects_are_equal(
+        take(dataset, 2), [dataset.generate_batch(2), dataset.generate_batch(5)]
+    )
 
 
 def test_iterable_dataset_uses_the_worker() -> None:
     dataset = make_iterable()
-    with patch("torch.utils.data.get_worker_info", return_value=Mock(id=3)):
-        batch = take(dataset, 1)[0]
-    assert objects_are_equal(batch, dataset.generate_batch(0, worker=3))
+    with patch("torch.utils.data.get_worker_info", return_value=Mock(id=3, num_workers=4)):
+        batches = take(dataset, 2)
+    assert objects_are_equal(batches, [dataset.generate_batch(3), dataset.generate_batch(7)])
 
 
 def test_iterable_dataset_length() -> None:
@@ -351,10 +333,14 @@ def test_iterable_dataset_incorrect_type(name: str) -> None:
         IterableDataset(SwissRoll(), **{"seed": 1, "batch_size": 1, name: 1.5})
 
 
-@pytest.mark.parametrize("name", ["index", "rank", "worker"])
-def test_iterable_dataset_generate_batch_negative(name: str) -> None:
-    with pytest.raises(ValueError, match=name):
-        make_iterable().generate_batch(**{"index": 0, name: -1})
+def test_iterable_dataset_generate_batch_negative() -> None:
+    with pytest.raises(ValueError, match=r"index"):
+        make_iterable().generate_batch(-1)
+
+
+def test_iterable_dataset_generate_batch_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"index"):
+        make_iterable().generate_batch(1.5)
 
 
 #######################################
@@ -378,20 +364,23 @@ def test_validate_lengths_missing() -> None:
 
 def test_get_rank_default(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("RANK", raising=False)
-    assert _get_rank() == 0
+    monkeypatch.delenv("WORLD_SIZE", raising=False)
+    assert _get_rank() == (0, 1)
 
 
 def test_get_rank_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RANK", "3")
-    assert _get_rank() == 3
+    monkeypatch.setenv("WORLD_SIZE", "4")
+    assert _get_rank() == (3, 4)
 
 
 def test_get_rank_distributed() -> None:
     with (
         patch("torch.distributed.is_initialized", return_value=True),
         patch("torch.distributed.get_rank", return_value=5),
+        patch("torch.distributed.get_world_size", return_value=8),
     ):
-        assert _get_rank() == 5
+        assert _get_rank() == (5, 8)
 
 
 @pytest.mark.parametrize(

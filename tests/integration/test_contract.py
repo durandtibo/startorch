@@ -521,7 +521,7 @@ def test_prior_built_on_meta_device(name: str) -> None:
 
 def first_batch(dataset: data.Dataset | data.IterableDataset) -> dict[str, torch.Tensor]:
     if isinstance(dataset, data.Dataset):
-        return dataset.generate_block(0)
+        return dataset.generate(range(4))
     return dataset.generate_batch(0)
 
 
