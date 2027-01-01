@@ -35,3 +35,5 @@
 ::: startorch.datasets.timeseries.var
 
 ::: startorch.datasets.timeseries.regime
+
+::: startorch.datasets.timeseries.state_space

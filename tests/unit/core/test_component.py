@@ -448,6 +448,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "MissingValues": {"rate": 0.5},
     "Outliers": {"rate": 0.5, "scale": 2.0},
     "Quantize": {"step": 0.5},
+    "LinearGaussianStateSpace": {"transition": [[0.5]], "observation": [[1.0]]},
     "RegimeSwitching": {"transition": [[1.0]], "means": [0.0], "stds": [1.0]},
     "Shaped": {"feature_size": 2},
 }
