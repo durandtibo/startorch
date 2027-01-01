@@ -346,7 +346,7 @@ Status of the items:
 | Sequence tasks | modular arithmetic | #1214 |
 | Sequence tasks | induction heads | #1215 |
 | Sequence tasks | palindromes | #1216 |
-| Sequence tasks | regular grammars | <!-- regular-grammar --> |
+| Sequence tasks | regular grammars | #1217 |
 | Sequence tasks | context-free grammars | <!-- context-free-grammar --> |
 | Sequence tasks | stack operations | <!-- stack --> |
 | Sequence tasks | multi-hop recall | <!-- multi-hop --> |
