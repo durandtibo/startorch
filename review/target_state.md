@@ -350,7 +350,7 @@ Status of the items:
 | Sequence tasks | context-free grammars | #1218 |
 | Sequence tasks | stack operations | #1219 |
 | Sequence tasks | multi-hop recall | #1220 |
-| Sequence tasks | in-context regression | <!-- in-context --> |
+| Sequence tasks | in-context regression | #1221 |
 | Graphs | Erdős-Rényi, stochastic block, preferential attachment | <!-- graphs --> |
 | Evaluation | Bayes-optimal accuracy | <!-- bayes-accuracy --> |
 | Evaluation | dataset cards | <!-- dataset-cards --> |

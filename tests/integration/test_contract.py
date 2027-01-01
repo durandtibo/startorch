@@ -168,6 +168,7 @@ SERIES: dict[str, Callable[[], Model]] = {
     "ContextFreeGrammar": sequence.ContextFreeGrammar,
     "StackOperations": sequence.StackOperations,
     "MultiHopRecall": sequence.MultiHopRecall,
+    "InContextRegression": sequence.InContextRegression,
 }
 
 
