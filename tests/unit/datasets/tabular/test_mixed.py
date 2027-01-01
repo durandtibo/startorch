@@ -14,15 +14,22 @@ from startorch.datasets.tabular.mixed import CategoryEffects
 
 
 def test_category_effects_apply() -> None:
-    op = CategoryEffects(torch.tensor([[[1.0, 2.0], [3.0, 4.0]], [[10.0, 20.0], [30.0, 40.0]]]))
+    effects = torch.tensor([[[1.0, 2.0], [3.0, 4.0]], [[10.0, 20.0], [30.0, 40.0]]])
     assert objects_are_equal(
-        op.apply(torch.tensor([[0, 1], [1, 0]])), torch.tensor([[31.0, 42.0], [13.0, 24.0]])
+        CategoryEffects().apply(torch.tensor([[0, 1], [1, 0]]), effects.expand(2, 2, 2, 2)),
+        torch.tensor([[31.0, 42.0], [13.0, 24.0]]),
     )
 
 
 def test_category_effects_infer() -> None:
-    op = CategoryEffects(torch.zeros(3, 4, 2))
-    assert op.infer(Var("int", (3,))) == Var("float", (2,))
+    inferred = CategoryEffects().infer(Var("int", (3,)), Var("float", (3, 4, 2)))
+    assert inferred == Var("float", (2,))
+
+
+@pytest.mark.parametrize("shape", [(3, 4), (2, 4, 2)])
+def test_category_effects_infer_incorrect_effects(shape: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"The effects have to have the shape"):
+        CategoryEffects().infer(Var("int", (3,)), Var("float", shape))
 
 
 ################################

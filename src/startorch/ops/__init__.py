@@ -3,12 +3,10 @@ r"""Contain the operations on tensors."""
 from __future__ import annotations
 
 __all__ = [
-    "MLP",
     "Abs",
     "Acosh",
     "Add",
     "AddOutliers",
-    "Affine",
     "Argmax",
     "Asinh",
     "Atan",
@@ -88,7 +86,6 @@ from startorch.core.arithmetic import (
     Pow,
     Sub,
 )
-from startorch.ops.affine import MLP, Affine
 from startorch.ops.arithmetic import Fmod, Linear, SineWave
 from startorch.ops.array import Atan, Concat, FullLike, Ndtr, Select, Stack, Sum, Where
 from startorch.ops.classes import Argmax, Threshold

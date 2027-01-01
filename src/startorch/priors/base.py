@@ -17,7 +17,9 @@ class Prior(Component, ABC):
     r"""Define the base class of the distributions over models.
 
     A child class implements ``sample``, which only depends on the
-    arguments of the prior and on the seed.
+    arguments of the prior and on the seed. The prior draws the structure
+    of the model. The weights of a model are shared variables, drawn by
+    ``Model.sample`` from its ``rng`` and ``tasks``.
 
     Example usage:
 

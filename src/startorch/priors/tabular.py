@@ -7,20 +7,21 @@ __all__ = ["TabularPrior"]
 
 from typing import TYPE_CHECKING, Any
 
-import torch
 from coola.validation import validate_ge, validate_gt, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
+from startorch.core.expr import Ref, shared
 from startorch.core.model import Model
 from startorch.core.stream import Stream
 from startorch.datasets.tabular.mixed import CategoryEffects
 from startorch.laws import Bernoulli, Integer, Normal
-from startorch.ops import MLP, Select, SetMissing
+from startorch.ops import Select, SetMissing
 from startorch.priors.base import Prior
 from startorch.priors.utils import (
     draw_int,
     draw_uniform,
+    make_network,
     validate_bounds,
     validate_int_bounds,
 )
@@ -113,12 +114,14 @@ class TabularPrior(Prior):
         numerical = draw_int(*self._num_numerical, generator)
         categorical = draw_int(*self._num_categorical, generator)
         categories = draw_int(*self._num_categories, generator)
-        effects = torch.randn(categorical, categories, 1, generator=generator, device="cpu")
-        network = MLP(numerical, self._hidden_size, 1, seed=draw_int(0, 2**31, generator))
-        mean = Select(0)(network("clean_numerical")) + Select(0)(
-            CategoryEffects(effects / categorical**0.5)("categorical")
+        weights, output = make_network(
+            "network", Ref("clean_numerical"), in_size=numerical, hidden_size=self._hidden_size
         )
+        effects = Normal(std=categorical**-0.5, shape=(categorical, categories, 1))
+        mean = Select(0)(output) + Select(0)(CategoryEffects()("categorical", "effects"))
         variables = {
+            **weights,
+            "effects": shared(effects),
             "clean_numerical": Normal(shape=(numerical,)),
             "categorical": Integer(0, categories, shape=(categorical,)),
             ct.TARGET: Normal(mean=mean, std=draw_uniform(*self._noise_std, generator)),
