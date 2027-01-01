@@ -390,7 +390,7 @@ after each step, and each step updates the guide pages it changes.
 | 5    | `feat/add-recurrence-density`   | Densities of observed recurrences; `Cumsum.invert`.                                                               | F1, F2     | no       | #1307|
 | 6    | `feat/keep-gradients`           | `Constant` keeps the graph.                                                                                       | F8         | yes      | #1308|
 | 7    | `perf/fuse-noise`               | One Threefry call per plan; one read of the checks; hoisting in `Scan`. Bit-identical values.                     | F9, F12    | no       | #1309|
-| 8    | `feat/add-shared-values`        | `st.shared`, `tasks`, `split`, addresses.                                                                         | F5         | yes      |       |
+| 8    | `feat/add-shared-values`        | `st.shared`, `tasks`, `split`, addresses.                                                                         | F5         | yes      | #1310|
 | 9    | `refactor/draw-weights-in-graph` | `Affine`, `MLP`, datasets and priors use shared variables; remove `torch.Generator` from `src`.                  | F5, F6     | yes      |       |
 | 10   | `feat/add-roles`                | `roles`; generic `bayes_accuracy` and scores.                                                                     | F13        | yes      |       |
 | 11   | `refactor/add-recipes`          | `recipe` and `op`; one pull request per dataset domain, stacked.                                                  | F14        | yes      |       |
