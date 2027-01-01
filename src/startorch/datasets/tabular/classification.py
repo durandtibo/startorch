@@ -8,6 +8,7 @@ __all__ = [
     "Classification",
     "HypercubeClassification",
     "MultiLabel",
+    "SparseParity",
     "make_uniform_blobs",
 ]
 
@@ -18,7 +19,13 @@ from typing import TYPE_CHECKING
 
 import torch
 from coola.random import make_torch_generator
-from coola.validation import validate_finite, validate_ge, validate_int, validate_isinstance
+from coola.validation import (
+    validate_finite,
+    validate_ge,
+    validate_int,
+    validate_isinstance,
+    validate_range,
+)
 from typing_extensions import override
 
 from startorch import constants as ct
@@ -409,3 +416,67 @@ class MultiLabel(DatasetModel):
             self._args["scale"] / math.sqrt(feature_size)
         )
         return weights, torch.randn(num_labels, generator=generator, device="cpu")
+
+
+class SparseParity(DatasetModel):
+    r"""Implement the sparse parity task: the class is the parity of a few
+    of many random bits.
+
+    ``feature`` holds the bits, as integers 0 and 1. The relevant bits
+    are drawn once from ``seed``. No bit is informative alone.
+
+    Args:
+        feature_size: The number of bits, at least 1.
+        num_relevant: The number of bits whose parity is the class, in
+            ``[1, feature_size]``.
+        seed: The seed of the choice of the relevant bits.
+
+    Raises:
+        TypeError: if a parameter is not an integer.
+        ValueError: if a parameter is not in its range.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.datasets.tabular import SparseParity
+    >>> SparseParity(seed=1).sample(4, rng=1)["target"].shape
+    torch.Size([4])
+
+    ```
+    """
+
+    def __init__(self, *, feature_size: int = 20, num_relevant: int = 3, seed: int) -> None:
+        validate_int(feature_size, name="feature_size")
+        validate_ge(feature_size, 1, name="feature_size")
+        validate_int(num_relevant, name="num_relevant")
+        validate_range(num_relevant, 1, feature_size, name="num_relevant")
+        validate_int(seed, name="seed")
+        super().__init__(
+            feature_size=int(feature_size), num_relevant=int(num_relevant), seed=int(seed)
+        )
+
+    @override
+    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
+        feature_size = self._args["feature_size"]
+        mask = self._draw_mask()
+        variables = {
+            ct.FEATURE: Bernoulli(0.5, shape=(feature_size,)),
+            ct.TARGET: Cast("long", num_categories=2)(
+                Fmod()(Ref(ct.FEATURE) @ Constant(mask), 2.0)
+            ),
+        }
+        return variables, [ct.TARGET, ct.FEATURE]
+
+    def _draw_mask(self) -> torch.Tensor:
+        r"""Draw the relevant bits.
+
+        Returns:
+            A tensor of shape ``(feature_size,)``, 1 on the relevant bits
+                and 0 elsewhere.
+        """
+        generator = make_torch_generator(self._args["seed"])
+        indices = torch.randperm(self._args["feature_size"], generator=generator, device="cpu")
+        mask = torch.zeros(self._args["feature_size"], device="cpu", dtype=torch.float32)
+        mask[indices[: self._args["num_relevant"]]] = 1.0
+        return mask

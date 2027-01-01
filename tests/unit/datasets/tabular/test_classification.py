@@ -10,6 +10,7 @@ from startorch.datasets.tabular import (
     Classification,
     HypercubeClassification,
     MultiLabel,
+    SparseParity,
     make_uniform_blobs,
 )
 
@@ -343,3 +344,39 @@ def test_multi_label_posterior_without_scale() -> None:
 def test_classification_weights_not_iterable() -> None:
     with pytest.raises(TypeError, match=r"weights must be an instance of .*Iterable"):
         Classification(weights=1.0, seed=1)
+
+
+##################################
+#     Tests for SparseParity     #
+##################################
+
+
+def test_sparse_parity_target_is_the_parity_of_the_relevant_bits() -> None:
+    dataset = SparseParity(feature_size=8, num_relevant=3, seed=1)
+    batch = dataset.sample(100, rng=1)
+    relevant = dataset._draw_mask().bool()
+    expected = batch["feature"][:, relevant].sum(dim=1).long() % 2
+    assert objects_are_equal(batch["target"], expected)
+
+
+def test_sparse_parity_balanced_classes() -> None:
+    batch = SparseParity(seed=1).sample(10000, rng=1)
+    assert batch["target"].float().mean().item() == pytest.approx(0.5, abs=0.03)
+
+
+def test_sparse_parity_draw_mask() -> None:
+    mask = SparseParity(feature_size=8, num_relevant=3, seed=1)._draw_mask()
+    assert (mask.shape, mask.sum().item()) == ((8,), 3.0)
+
+
+def test_sparse_parity_posterior() -> None:
+    dataset = SparseParity(feature_size=2, num_relevant=2, seed=1)
+    assert dataset.posterior("target", {"feature": torch.tensor([[1, 0]])}).tolist() == [[0.0, 1.0]]
+
+
+@pytest.mark.parametrize(
+    ("name", "value"), [("feature_size", 0), ("num_relevant", 0), ("num_relevant", 21)]
+)
+def test_sparse_parity_incorrect_argument(name: str, value: int) -> None:
+    with pytest.raises(ValueError, match=name):
+        SparseParity(**{name: value}, seed=1)

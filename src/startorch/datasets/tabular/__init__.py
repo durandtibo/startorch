@@ -20,6 +20,7 @@ __all__ = [
     "MultiLabel",
     "Ranking",
     "SCurve",
+    "SparseParity",
     "SparseUncorrelated",
     "SpiralsClassification",
     "Survival",
@@ -34,6 +35,7 @@ from startorch.datasets.tabular.classification import (
     Classification,
     HypercubeClassification,
     MultiLabel,
+    SparseParity,
     make_uniform_blobs,
 )
 from startorch.datasets.tabular.geometry import (

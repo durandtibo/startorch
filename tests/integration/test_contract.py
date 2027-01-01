@@ -147,6 +147,7 @@ TABULAR: dict[str, Callable[[], Model]] = {
     "MoonsClassification": tabular.MoonsClassification,
     "MultiLabel": partial(tabular.MultiLabel, seed=1),
     "Ranking": partial(tabular.Ranking, seed=1),
+    "SparseParity": partial(tabular.SparseParity, seed=1),
     "SCurve": tabular.SCurve,
     "SparseUncorrelated": tabular.SparseUncorrelated,
     "SpiralsClassification": tabular.SpiralsClassification,
