@@ -158,6 +158,7 @@ SERIES: dict[str, Callable[[], Model]] = {
     "Queue": timeseries.Queue,
     "Inventory": timeseries.Inventory,
     "ModularArithmetic": sequence.ModularArithmetic,
+    "InductionHeads": sequence.InductionHeads,
 }
 
 

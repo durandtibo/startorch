@@ -7,6 +7,7 @@ __all__ = [
     "Adding",
     "Arithmetic",
     "Copy",
+    "InductionHeads",
     "KeyValueRecall",
     "ModularArithmetic",
     "NGram",
@@ -18,6 +19,7 @@ __all__ = [
 from startorch.datasets.sequence.adding import Adding
 from startorch.datasets.sequence.arithmetic import Arithmetic
 from startorch.datasets.sequence.copy import Copy, Reverse, SortTask
+from startorch.datasets.sequence.induction import InductionHeads
 from startorch.datasets.sequence.key_value import KeyValueRecall
 from startorch.datasets.sequence.modular import ModularArithmetic
 from startorch.datasets.sequence.ngram import NGram

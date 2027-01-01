@@ -344,7 +344,7 @@ Status of the items:
 | Causal | sensitive attributes | #1212 |
 | Shift | shift and drift, as pairs of models | #1213 |
 | Sequence tasks | modular arithmetic | #1214 |
-| Sequence tasks | induction heads | <!-- induction --> |
+| Sequence tasks | induction heads | #1215 |
 | Sequence tasks | palindromes | <!-- palindromes --> |
 | Sequence tasks | regular grammars | <!-- regular-grammar --> |
 | Sequence tasks | context-free grammars | <!-- context-free-grammar --> |
