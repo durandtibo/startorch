@@ -43,6 +43,30 @@ Var(kind='int', shape=(1,), time=False, categories=2)
 
 ```
 
+## Shared expressions and nested models
+
+An expression object that is used twice is one value, and two objects are two independent values.
+
+```pycon
+>>> from startorch.laws import Uniform
+>>> u = Uniform()
+>>> Model({"difference": u - u}).sample(3, rng=1)["difference"]
+tensor([0., 0., 0.])
+
+```
+
+A variable can be a model. Its variables are named `name/variable`: its own expressions read them
+by their short name, and the other expressions by their full name.
+
+```pycon
+>>> from startorch.core import Ref
+>>> user = Model({"age": Uniform(18.0, 80.0)})
+>>> model = Model({"user": user, "adult": Ref("user/age") > 30})
+>>> list(model.sample(3, rng=1))
+['user/age', 'adult']
+
+```
+
 ## Time and variable lengths
 
 A variable with a time axis needs a `length`. With `min_length`, each example has its own length:

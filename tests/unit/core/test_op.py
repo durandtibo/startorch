@@ -198,27 +198,20 @@ def test_op_takes_mask() -> None:
     assert not Op.takes_mask
 
 
-def test_apply_compute_over_time_keeps_the_time_axis() -> None:
+def test_apply_over_time_needs_time() -> None:
+    expr = Apply(Cumsum(), ["x"])
+    with pytest.raises(ValueError, match=r"Cumsum needs a time axis"):
+        expr.infer({"0": Var("float", (3,))})
+
+
+def test_apply_compute_over_time_op_keeps_the_time_axis() -> None:
     context = Context(1, torch.device("cpu"), Stream(1), length=3)
-    value = Apply(Cumsum(), ["x"]).compute_over_time(
+    value = Apply(Cumsum(), ["x"]).compute(
         {"0": torch.ones(1, 3)}, {"0": Var("float", time=True)}, context=context, stream=Stream(1)
     )
     assert objects_are_equal(value, torch.tensor([[1.0, 2.0, 3.0]]))
 
 
-@pytest.mark.parametrize(
-    "expr", [Apply(Abs(), ["x"]), Apply(MissingValues(0.0), ["x"], output=1)], ids=["one", "two"]
-)
-def test_apply_prepare(expr: Apply) -> None:
-    context = Context(2, torch.device("cpu"), Stream(1))
-    function = expr.prepare({"0": Var("float")}, context=context, stream=Stream(1))
-    assert objects_are_equal(
-        function({"0": torch.zeros(2)}),
-        expr.compute({"0": torch.zeros(2)}, {}, context=context, stream=Stream(1)),
-    )
-
-
-def test_apply_over_time_needs_time() -> None:
-    expr = Apply(Cumsum(), ["x"])
-    with pytest.raises(ValueError, match=r"Cumsum needs a time axis"):
-        expr.infer({"0": Var("float", (3,))})
+@pytest.mark.parametrize(("op", "expected"), [(Cumsum(), True), (Abs(), False)])
+def test_apply_over_time(op: Op, expected: bool) -> None:
+    assert Apply(op, ["x"]).over_time is expected

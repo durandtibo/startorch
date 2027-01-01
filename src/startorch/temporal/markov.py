@@ -96,6 +96,11 @@ class Markov(Expr):
         args.setdefault("init", None)
         return args | {"num_states": self._num_states, "shape": self._shape}
 
+    @property
+    @override
+    def over_time(self) -> bool:
+        return True
+
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         n = self._num_states
@@ -108,18 +113,6 @@ class Markov(Expr):
 
     @override
     def compute(
-        self,
-        values: Mapping[str, torch.Tensor],
-        variables: Mapping[str, Var],
-        *,
-        context: Context,
-        stream: Stream,
-    ) -> torch.Tensor:
-        msg = "Markov has a time axis: it is computed with compute_over_time"
-        raise ValueError(msg)
-
-    @override
-    def compute_over_time(
         self,
         values: Mapping[str, torch.Tensor],
         variables: Mapping[str, Var],

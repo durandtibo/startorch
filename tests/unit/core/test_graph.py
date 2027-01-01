@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from startorch.core import Constant, Ref
-from startorch.core.graph import find_references, sort_variables
+from startorch.core.graph import find_reads, find_references, sort_variables
 from startorch.laws import Normal, Uniform
 from startorch.temporal import lags, prev
 
@@ -29,6 +29,25 @@ def test_find_references_child_classes() -> None:
 
 def test_find_references_none() -> None:
     assert find_references(Uniform()) == []
+
+
+################################
+#     Tests for find_reads     #
+################################
+
+
+def test_find_reads_references() -> None:
+    assert find_reads(Ref("x") + Ref("y") + prev("z"), {}, name="a") == ["x", "y"]
+
+
+def test_find_reads_object_of_a_variable() -> None:
+    u = Uniform()
+    assert find_reads(u - u, {id(u): "x"}, name="y") == ["x", "x"]
+
+
+def test_find_reads_own_object() -> None:
+    u = Uniform()
+    assert find_reads(u + 1, {id(u): "x"}, name="x") == []
 
 
 ####################################

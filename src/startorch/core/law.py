@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __all__ = ["Law", "RejectionLaw", "Truncation"]
 
+import functools
 import math
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
@@ -12,17 +13,37 @@ import torch
 from coola.validation import validate_isinstance
 from typing_extensions import override
 
-from startorch.core.expr import Constant, Context, Expr, as_expr, repeat_over_time
+from startorch.core.expr import Constant, Expr, as_expr, repeat_over_time
 from startorch.core.var import Var, kind_of
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
+    from startorch.core.expr import Context
     from startorch.core.stream import Stream
     from startorch.core.var import Kind
     from startorch.utils import standard
     from startorch.utils.domain import Domain
+
+
+@functools.lru_cache(maxsize=1024)
+def _broadcast_shapes(*shapes: tuple[int, ...]) -> tuple[int, ...]:
+    r"""Broadcast shapes, as ``torch.broadcast_shapes``, which is slow.
+
+    The results are kept, because a law asks for the same shapes at each
+    step of a recurrence.
+
+    Args:
+        *shapes: The shapes.
+
+    Returns:
+        The broadcast shape.
+
+    Raises:
+        RuntimeError: if the shapes cannot be broadcast.
+    """
+    return tuple(torch.broadcast_shapes(*shapes))
 
 
 class Truncation(NamedTuple):
@@ -218,7 +239,7 @@ class Law(Expr, ABC):
             shapes.append(var.shape[: len(var.shape) - core])
         declared = [] if self._shape is None else [self._shape]
         try:
-            shape = tuple(torch.broadcast_shapes(*shapes, *declared))
+            shape = _broadcast_shapes(*shapes, *declared)
         except RuntimeError as exc:
             msg = f"The event shapes of the parameters {shapes} cannot be broadcast together"
             raise ValueError(msg) from exc
@@ -247,28 +268,6 @@ class Law(Expr, ABC):
             generator=context.generator(stream),
             device=context.device,
         )
-
-    @override
-    def prepare(
-        self, variables: Mapping[str, Var], *, context: Context, stream: Stream
-    ) -> Callable[[Mapping[str, torch.Tensor]], torch.Tensor]:
-        if not all(isinstance(expr, Constant) for expr in self.inputs.values()):
-            return super().prepare(variables, context=context, stream=stream)
-        # the constant parameters were checked at construction
-        event = self.event_shape(variables)
-        shape = (context.num_examples, *event, *self.core_shape(variables))
-        parameters = [
-            self.cast(
-                self._align(
-                    name,
-                    expr.compute({}, {}, context=context, stream=stream.child(name)),
-                    event,
-                )
-            )
-            for name, expr in self.inputs.items()
-        ]
-        generator = context.generator(stream)
-        return lambda _: self.draw(shape, parameters, generator=generator, device=context.device)
 
     def log_density(
         self,
@@ -530,6 +529,8 @@ class Law(Expr, ABC):
         """
         core = self.core_ndim.get(name, 0)
         split = value.ndim - core
+        if value.shape[1:split] == event:
+            return value
         missing = len(event) - (split - 1)
         shape = (value.shape[0], *[1] * missing, *value.shape[1:])
         return value.reshape(shape).expand(value.shape[0], *event, *value.shape[split:])

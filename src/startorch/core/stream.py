@@ -59,6 +59,8 @@ class Stream:
             validate_isinstance(name, str, name="path")
         self._source = _Seed(int(seed))
         self._path = tuple(path)
+        self._children: dict[str, Stream] = {}
+        self._hash: int | None = None
 
     def __repr__(self) -> str:
         return f"{type(self).__qualname__}(seed={self.seed}, path={self._path})"
@@ -69,7 +71,10 @@ class Stream:
         return (self.seed, self._path) == (other.seed, other._path)
 
     def __hash__(self) -> int:
-        return hash((self.seed, self._path))
+        if self._hash is None:
+            # made once: the generators of a recurrence are found by their stream
+            self._hash = hash((self.seed, self._path))
+        return self._hash
 
     @property
     def seed(self) -> int:
@@ -141,8 +146,13 @@ class Stream:
 
         ```
         """
-        validate_isinstance(name, str, name="name")
-        return _make_stream(self._source, (*self._path, name))
+        child = self._children.get(name)
+        if child is None:
+            # made once: a recurrence asks for the same child at each step
+            validate_isinstance(name, str, name="name")
+            child = _make_stream(self._source, (*self._path, name))
+            self._children[name] = child
+        return child
 
     def torch(self, device: _Device | str) -> _Generator:
         r"""Make the random number generator of the stream.
@@ -213,6 +223,8 @@ def _make_stream(source: _Seed, path: tuple[str, ...]) -> Stream:
     stream = Stream.__new__(Stream)
     stream._source = source
     stream._path = path
+    stream._children = {}
+    stream._hash = None
     return stream
 
 
