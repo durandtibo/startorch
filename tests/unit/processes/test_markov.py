@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import pytest
 import torch
+from coola.equality import objects_are_allclose, objects_are_equal
 
+from startorch import Model
 from startorch.core import Var
 from startorch.core.expr import Constant, make_context
 from startorch.laws import Uniform
 from startorch.processes import Markov
-from startorch.processes.markov import _make_cdf, _validate_weights
+from startorch.processes.markov import _make_cdf, _make_probabilities, _validate_weights
 
 CYCLE = [[0.0, 1.0], [1.0, 0.0]]
 
@@ -167,3 +169,33 @@ def test_make_cdf_zero_row() -> None:
 
 def test_markov_draws() -> None:
     assert Markov(torch.ones(2, 2)).draws
+
+
+def test_markov_log_density() -> None:
+    model = Model({"x": Markov([[0.9, 0.1], [0.2, 0.8]])})
+    density = model.log_prob({"x": torch.tensor([[0, 0, 1]])})
+    # log(0.5 * 0.9 * 0.1)
+    assert objects_are_allclose(density, torch.tensor([-3.1010928]))
+
+
+def test_markov_log_density_state_out_of_range() -> None:
+    model = Model({"x": Markov([[0.9, 0.1], [0.2, 0.8]])})
+    with pytest.raises(ValueError, match=r"categories in \[0, 2\)"):
+        model.log_prob({"x": torch.tensor([[0, 2]])})
+
+
+def test_markov_log_density_random_transition() -> None:
+    model = Model({"x": Markov(Uniform(shape=(2, 2)), num_states=2)})
+    with pytest.raises(NotImplementedError, match=r"its parameter 'transition' is random"):
+        model.log_prob({"x": torch.zeros(1, 3, dtype=torch.long)})
+
+
+def test_make_probabilities() -> None:
+    assert objects_are_equal(
+        _make_probabilities(torch.tensor([[1.0, 3.0]]), "w"), torch.tensor([[0.25, 0.75]])
+    )
+
+
+def test_markov_log_density_no_step() -> None:
+    model = Model({"x": Markov([[0.9, 0.1], [0.2, 0.8]])})
+    assert model.log_prob({"x": torch.zeros(2, 0, dtype=torch.long)}).tolist() == [0.0, 0.0]

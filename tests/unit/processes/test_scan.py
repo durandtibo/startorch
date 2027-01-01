@@ -1,16 +1,19 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 
 from startorch.core import Model, Ref, Stream, Var
-from startorch.core.expr import Context, unwrap
+from startorch.core.expr import Context, make_context, unwrap
 from startorch.corruptions import outliers
 from startorch.laws import Normal, Poisson, Uniform
 from startorch.ops import Argmax
 from startorch.processes import Lags, Prev, Scan, lags, prev
 from startorch.processes.scan import _broadcasts_to
+from startorch.queries.inputs import NodeInputs
 
 CPU = torch.device("cpu")
 
@@ -326,3 +329,96 @@ def test_scan_draws_with_a_deterministic_step() -> None:
 def test_scan_step() -> None:
     step = prev("x") + 1.0
     assert Scan(init={"x": 0.0}, step={"x": step}, output="x").step == {"x": step}
+
+
+#######################################
+#     Tests for the density of Scan   #
+#######################################
+
+
+def walk_scan(**kwargs: object) -> Scan:
+    return Scan(init={"x": 0.0}, step={"x": prev("x") + Normal()}, output="x", **kwargs)
+
+
+def density_inputs(scan: Scan) -> tuple[NodeInputs, Context]:
+    graph = Model({"x": scan}).graph
+    context = make_context(2, sizes={"time": 3}, rng=0, device="cpu")
+    inputs = NodeInputs(graph, "x", graph.current["x"], {}, context)
+    return inputs, replace(context, sizes={})
+
+
+def test_scan_start_history() -> None:
+    scan = walk_scan()
+    inputs, _ = density_inputs(scan)
+    graph = scan._describe(inputs.variables)
+    history = scan._start_history({"init.x": torch.zeros(2)}, graph, 2)
+    assert objects_are_equal({k: list(v) for k, v in history.items()}, {"x": [torch.zeros(2)]})
+
+
+def test_scan_step_inputs() -> None:
+    scan = walk_scan()
+    inputs, _ = density_inputs(scan)
+    graph = scan._describe(inputs.variables)
+    values = {"init.x": torch.ones(2)}
+    history = scan._start_history(values, graph, 2)
+    env = scan._step_inputs(0, values, inputs.variables, graph, history)
+    assert objects_are_equal(env, {graph.inputs["prev:x"]: torch.ones(2)})
+
+
+def test_scan_log_density() -> None:
+    scan = walk_scan()
+    inputs, _ = density_inputs(scan)
+    # three increments of 0: 3 log N(0; 0, 1)
+    assert objects_are_allclose(
+        scan.log_density(torch.zeros(2, 3), inputs), torch.full((2,), -2.7568155)
+    )
+
+
+def test_scan_log_density_no_step() -> None:
+    scan = walk_scan()
+    inputs, _ = density_inputs(scan)
+    assert scan.log_density(torch.zeros(2, 0), inputs).tolist() == [0.0, 0.0]
+
+
+def test_scan_log_density_warmup() -> None:
+    scan = walk_scan(warmup=1)
+    inputs, _ = density_inputs(scan)
+    with pytest.raises(NotImplementedError, match=r"steps of the warmup are not observed"):
+        scan.log_density(torch.zeros(2, 3), inputs)
+
+
+def test_scan_log_density_random_init() -> None:
+    scan = Scan(init={"x": Normal()}, step={"x": prev("x") + Normal()}, output="x")
+    inputs, _ = density_inputs(scan)
+    with pytest.raises(NotImplementedError, match=r"its input 'init.x' is random"):
+        scan.log_density(torch.zeros(2, 3), inputs)
+
+
+@pytest.mark.parametrize("method", ["_all_steps_density", "_each_step_density"])
+def test_scan_density_of_each_step(method: str) -> None:
+    scan = walk_scan()
+    inputs, context = density_inputs(scan)
+    graph = scan._describe(inputs.variables)
+    density = getattr(scan, method)(
+        torch.zeros(2, 3), {"init.x": torch.zeros(2)}, graph, inputs=inputs, context=context
+    )
+    assert objects_are_allclose(density, torch.full((2, 3), -0.9189385))
+
+
+def test_scan_log_density_past_not_found() -> None:
+    scan = Scan(
+        init={"x": 0.0, "hidden": 0.0},
+        step={"hidden": prev("hidden") + Normal(), "x": prev("x") + prev("hidden") + Normal()},
+        output="x",
+    )
+    inputs, _ = density_inputs(scan)
+    with pytest.raises(NotImplementedError, match=r"the past of 'hidden' cannot be found"):
+        scan.log_density(torch.zeros(2, 3), inputs)
+
+
+def test_scan_log_density_external_without_time() -> None:
+    scan = Scan(init={"x": 0.0}, step={"x": prev("x") + Normal(mean="drift")}, output="x")
+    model = Model({"drift": 1.0, "x": scan})
+    # three increments equal to the drift: 3 log N(0; 0, 1)
+    density = model.log_prob({"x": torch.tensor([[1.0, 2.0, 3.0]])})
+    assert objects_are_allclose(density, torch.tensor([-2.7568155]))

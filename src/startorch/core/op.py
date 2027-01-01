@@ -422,12 +422,14 @@ class Apply(Expr):
             )
             raise NotImplementedError(msg)
         source, log_abs_det = inverted
-        density = inputs.log_density(random[0], source)
+        density = inputs.log_density(random[0], source, recovered=True)
         log_abs_det = log_abs_det.broadcast_to(value.shape)
+        # before the sum, so the padded steps are ignored
+        log_abs_det = apply_masks(log_abs_det, var.axes, context.masks)
         dims = tuple(range(density.ndim, log_abs_det.ndim))
         if dims:
             log_abs_det = log_abs_det.sum(dim=dims)
-        return density - apply_masks(log_abs_det, var.axes[: density.ndim - 1], context.masks)
+        return density - log_abs_det
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:

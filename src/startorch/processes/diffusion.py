@@ -8,6 +8,7 @@ __all__ = ["OrnsteinUhlenbeck", "Wiener"]
 
 import math
 
+import torch
 from coola.validation import validate_finite, validate_ge, validate_gt
 from typing_extensions import override
 
@@ -15,11 +16,11 @@ from startorch.core.expr import Ref, unwrap
 from startorch.laws import Normal
 from startorch.processes.process import Process, Signal
 from startorch.processes.scan import prev
+from startorch.utils.mask import apply_masks
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
-    import torch
-
+    from startorch.core.density import DensityInputs
     from startorch.core.keys import Keys
 
 
@@ -70,6 +71,8 @@ class OrnsteinUhlenbeck(Process):
         scale = stationary * math.sqrt(-math.expm1(-2.0 * theta * dt))
         noise = Normal(shape=shape)
         start = Normal(shape=shape)
+        # the constants of the density
+        self._law = (float(mean), decay, stationary, scale)
         args = {"mean": mean, "theta": theta, "sigma": sigma, "dt": dt, "shape": shape}
         self._args = args
         super().__init__(
@@ -81,6 +84,21 @@ class OrnsteinUhlenbeck(Process):
     @override
     def _get_repr_args(self) -> dict[str, Any]:
         return unwrap(self._args)
+
+    @override
+    def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
+        # the first step has the stationary law, which the generic density of a
+        # recurrence cannot find: it would have to integrate the value before it
+        mean, decay, stationary, scale = self._law
+        if scale == 0:
+            msg = f"{inputs.name!r} has no density: it has no noise"
+            raise NotImplementedError(msg)
+        centered = value - mean
+        loc = decay * torch.cat([torch.zeros_like(centered[:, :1]), centered[:, :-1]], dim=1)
+        std = torch.full_like(centered, scale)
+        std[:, :1] = stationary
+        density = torch.distributions.Normal(loc, std, validate_args=False).log_prob(centered)
+        return _sum_steps(density, inputs)
 
 
 class Wiener(Signal):
@@ -113,7 +131,36 @@ class Wiener(Signal):
         self._std = float(std)
 
     @override
+    def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
+        # the increments are independent, and the first value is 0
+        if self._std == 0:
+            msg = f"{inputs.name!r} has no density: it has no noise"
+            raise NotImplementedError(msg)
+        increments = value.diff(dim=1, prepend=torch.zeros_like(value[:, :1]))
+        law = torch.distributions.Normal(0.0, self._std, validate_args=False)
+        density = law.log_prob(increments)
+        density[:, :1] = torch.where(value[:, :1] == 0, 0.0, -torch.inf)
+        return _sum_steps(density, inputs)
+
+    @override
     def generate(self, size: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
         increments = keys.normal(size).mul(self._std)
         increments[:, :1] = 0
         return increments.cumsum(dim=1)
+
+
+def _sum_steps(density: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
+    r"""Sum the log densities of the steps of each example.
+
+    Args:
+        density: The log densities, of shape
+            ``(num_examples, length, *event)``.
+        inputs: The values and densities of the inputs, which give the
+            padding mask.
+
+    Returns:
+        The sum over the event dimensions and the real steps, of shape
+            ``(num_examples,)``.
+    """
+    density = apply_masks(density, ("time",), inputs.context.masks)
+    return density.reshape(len(density), math.prod(density.shape[1:])).sum(dim=1)

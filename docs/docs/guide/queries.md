@@ -80,6 +80,31 @@ torch.Size([3])
 
 An operation declares its inverse with `Op.invert`.
 
+## Density of a recurrence
+
+A recurrence (`Scan`, and the processes built with it) has a density when the random values of each
+step can be found from its output and the earlier steps, by inverting operations. So do `Markov`,
+`Wiener`, `OrnsteinUhlenbeck`, `PoissonProcess` and `Cumsum` of a law:
+
+```pycon
+>>> from startorch.processes import Arma
+>>> model = Model({"x": Arma(ar=[0.5], ma=[0.3], warmup=0)})
+>>> batch = model.sample(3, sizes={"time": 10}, rng=1)
+>>> model.log_prob(batch).shape
+torch.Size([3])
+
+```
+
+There is no exact density, and `log_prob` raises with the reason, when:
+
+- the recurrence has a `warmup`, which is not observed (`AutoRegressive`, `Arma` and `Garch` have
+  one by default);
+- the past before the first step is random, as the one of `Garch`, of the state of
+  `LinearGaussianStateSpace` and of `Lorenz`;
+- a random value of a step cannot be found from the output: an operation cannot be inverted, such as
+  the clamp of `max_abs_value`, or a part of the past is hidden;
+- the series has another law, such as `ColoredNoise`, `HawkesProcess` or `NetworkSIR`.
+
 ## Posterior of a variable with categories
 
 `posterior` gives the exact probabilities of the categories of a variable, given observed values. It

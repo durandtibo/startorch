@@ -72,6 +72,15 @@ class Cumsum(Op):
         return value.cumsum(dim=1)
 
     @override
+    def invert(
+        self, output: torch.Tensor, inputs: Sequence[torch.Tensor | None]
+    ) -> tuple[torch.Tensor, torch.Tensor] | None:
+        # the increments: the Jacobian is triangular with a unit diagonal
+        source = output.clone()
+        source[:, 1:] -= output[:, :-1]
+        return source, output.new_zeros(())
+
+    @override
     def infer(self, *variables: Var) -> Var:
         (var,) = variables
         # the sum of booleans counts them

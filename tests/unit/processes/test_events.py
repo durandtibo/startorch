@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 
+from startorch import Model
 from startorch.processes import HawkesProcess, PoissonProcess
 
 ####################################
@@ -139,3 +140,14 @@ def test_hawkes_process_built_on_meta_device() -> None:
         process.sample(2, sizes={"time": 4}, rng=1, device="cpu"),
         HawkesProcess(shape=(3,)).sample(2, sizes={"time": 4}, rng=1, device="cpu"),
     )
+
+
+def test_poisson_process_log_density() -> None:
+    density = Model({"x": PoissonProcess()}).log_prob({"x": torch.tensor([[1.0, 3.0]])})
+    # the gaps 1 and 2 of the rate 1: -1 - 2
+    assert objects_are_allclose(density, torch.tensor([-3.0]))
+
+
+def test_poisson_process_log_density_decreasing_times() -> None:
+    density = Model({"x": PoissonProcess()}).log_prob({"x": torch.tensor([[2.0, 1.0]])})
+    assert density.item() == -torch.inf

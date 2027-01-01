@@ -19,7 +19,7 @@ def query_context(**sizes: int) -> Context:
 
 
 def walk() -> processes.Wiener:
-    return processes.Wiener()
+    return processes.ColoredNoise()
 
 
 ################################

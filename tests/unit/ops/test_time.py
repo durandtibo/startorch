@@ -315,3 +315,14 @@ def test_order_ignores_padded_steps() -> None:
         [torch.tensor([[True, True, True]]), torch.tensor([[True, True, False]])]
     )
     assert observed.tolist() == [[True, True, False]]
+
+
+def test_cumsum_invert() -> None:
+    source, log_abs_det = Cumsum().invert(torch.tensor([[1.0, 3.0, 6.0]]), [None])
+    assert (source.tolist(), log_abs_det.item()) == ([[1.0, 2.0, 3.0]], 0.0)
+
+
+def test_cumsum_invert_does_not_modify_the_output() -> None:
+    output = torch.tensor([[1.0, 3.0]])
+    Cumsum().invert(output, [None])
+    assert output.tolist() == [[1.0, 3.0]]

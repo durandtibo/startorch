@@ -7,6 +7,7 @@ __all__ = ["NodeInputs", "node_log_density"]
 
 from typing import TYPE_CHECKING
 
+from startorch.core.model import ModelGraph
 from startorch.core.plan import node_context
 from startorch.queries.evaluate import evaluate, needs_draw
 
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
     import torch
 
     from startorch.core.expr import Context
-    from startorch.core.model import ModelGraph
+    from startorch.core.plan import Plan
     from startorch.core.var import Var
 
 
@@ -121,13 +122,16 @@ class NodeInputs:
         """
         return evaluate(self._graph, self._node.inputs[key], self._known, self.context)
 
-    def log_density(self, key: str, value: torch.Tensor) -> torch.Tensor:
+    def log_density(
+        self, key: str, value: torch.Tensor, *, recovered: bool = False
+    ) -> torch.Tensor:
         r"""Compute the log density of a value of an input, see
         ``DensityInputs.log_density``.
 
         Args:
             key: The argument name of the input.
             value: The value.
+            recovered: ``True`` if it is the value that the input had.
 
         Returns:
             The log density.
@@ -153,6 +157,8 @@ class NodeInputs:
 
         ```
         """
+        if recovered:
+            self._known[self._node.inputs[key]] = value
         return node_log_density(
             self._graph,
             self.name,
@@ -160,6 +166,97 @@ class NodeInputs:
             value=value,
             known=self._known,
             context=self.context,
+        )
+
+    def plan_value(
+        self,
+        plan: Plan,
+        index: int,
+        *,
+        known: dict[int, torch.Tensor],
+        context: Context,
+    ) -> torch.Tensor | None:
+        r"""Compute the value of a node of another plan, see
+        ``DensityInputs.plan_value``.
+
+        Args:
+            plan: The plan.
+            index: The index of the node.
+            known: The values of nodes of this plan, by index.
+            context: The context of the plan.
+
+        Returns:
+            The value, or ``None`` if the node needs a draw.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch import Model
+        >>> from startorch.core.expr import make_context
+        >>> from startorch.core.plan import Plan, assign_paths
+        >>> from startorch.laws import Normal
+        >>> from startorch.queries.inputs import NodeInputs
+        >>> graph = Model({"x": Normal()}).graph
+        >>> context = make_context(1, rng=0, device="cpu")
+        >>> inputs = NodeInputs(graph, "x", graph.current["x"], {}, context)
+        >>> inputs.plan_value(graph.plan, graph.current["x"], known={}, context=context) is None
+        True
+
+        ```
+        """
+        graph = _plan_graph(plan)
+        if needs_draw(graph, index, known):
+            return None
+        return evaluate(graph, index, known, context)
+
+    def plan_log_density(
+        self,
+        plan: Plan,
+        index: int,
+        *,
+        value: torch.Tensor,
+        known: dict[int, torch.Tensor],
+        context: Context,
+    ) -> torch.Tensor:
+        r"""Compute the log density of a node of another plan, see
+        ``DensityInputs.plan_log_density``.
+
+        Args:
+            plan: The plan.
+            index: The index of the node.
+            value: Its value.
+            known: The values of nodes of this plan, by index.
+            context: The context of the plan.
+
+        Returns:
+            The log density.
+
+        Raises:
+            NotImplementedError: if there is no density.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch import Model
+        >>> from startorch.core.expr import make_context
+        >>> from startorch.laws import Normal
+        >>> from startorch.queries.inputs import NodeInputs
+        >>> graph = Model({"x": Normal()}).graph
+        >>> context = make_context(1, rng=0, device="cpu")
+        >>> inputs = NodeInputs(graph, "x", graph.current["x"], {}, context)
+        >>> inputs.plan_log_density(
+        ...     graph.plan, graph.current["x"], value=torch.zeros(1), known={}, context=context
+        ... )
+        tensor([-0.9189])
+
+        ```
+        """
+        known[index] = value
+        return node_log_density(
+            _plan_graph(plan), self.name, index, value=value, known=known, context=context
         )
 
     def check_summed_out(self, key: str) -> None:
@@ -192,6 +289,18 @@ class NodeInputs:
         if index in self._graph.current.values() or readers > 1:
             msg = f"{self.name!r} has no density: a part of it is used elsewhere in the model"
             raise NotImplementedError(msg)
+
+
+def _plan_graph(plan: Plan) -> ModelGraph:
+    r"""Describe a plan that has no variable as the graph of a model.
+
+    Args:
+        plan: The plan.
+
+    Returns:
+        The graph.
+    """
+    return ModelGraph(plan, {}, {}, [], {}, ())
 
 
 def node_log_density(
