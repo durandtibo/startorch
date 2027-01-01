@@ -54,21 +54,8 @@ torch.Size([4])
 
 ## Gradients
 
-A gradient flows from a tensor that requires a gradient to the samples of the reparameterized laws
-and to the log densities, so a model can be fitted to data. The model reads the value that the
-tensor has when the model is built: build it again after an optimizer step.
-
-```pycon
->>> import torch
->>> from startorch import Model
->>> from startorch.laws import Normal
->>> mean = torch.zeros((), requires_grad=True)
->>> model = Model({"x": Normal(mean=mean)})
->>> model.log_prob({"x": torch.ones(8)}).sum().backward()
->>> mean.grad
-tensor(8.)
-
-```
+The log densities and the samples of the reparameterized laws are differentiable, so a model can be
+fitted to data, see [Gradients](gradients.md).
 
 ## Density of a mixture
 
