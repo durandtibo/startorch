@@ -3,6 +3,8 @@
 
 ::: startorch.utils.domain
 ::: startorch.utils.mask
+
+::: startorch.utils.scores
 ::: startorch.utils.mixture
 ::: startorch.utils.number
 ::: startorch.utils.periodic
