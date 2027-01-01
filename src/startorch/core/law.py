@@ -13,7 +13,7 @@ from coola.validation import validate_isinstance
 from typing_extensions import override
 
 from startorch.core.expr import Constant, Context, Expr, as_expr, repeat_over_time
-from startorch.core.var import Var
+from startorch.core.var import Var, kind_of
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
@@ -85,11 +85,12 @@ class Law(Expr, ABC):
         **parameters: The parameters of the law.
 
     Raises:
-        TypeError: if a parameter does not give an expression or
-            ``shape`` is not a tuple of integers.
-        ValueError: if a constant parameter is not in its domain, the
-            constant parameters are not consistent or ``shape`` has a
-            negative dimension.
+        TypeError: if a parameter does not give an expression, a
+            constant parameter is boolean or ``shape`` is not a tuple of
+            integers.
+        ValueError: if a constant parameter has not enough dimensions
+            or is not in its domain, the constant parameters are not
+            consistent or ``shape`` has a negative dimension.
 
     Example usage:
 
@@ -153,9 +154,7 @@ class Law(Expr, ABC):
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         for name, var in variables.items():
-            if var.kind == "bool":
-                msg = f"The parameter `{name}` of {type(self).__qualname__} cannot be boolean"
-                raise TypeError(msg)
+            self._check_kind(name, var.kind)
         shape = (*self.event_shape(variables), *self.core_shape(variables))
         return Var(self.kind, shape, time=self._time)
 
@@ -215,12 +214,7 @@ class Law(Expr, ABC):
         shapes = []
         for name, var in variables.items():
             core = self.core_ndim.get(name, 0)
-            if len(var.shape) < core:
-                msg = (
-                    f"The parameter `{name}` of {type(self).__qualname__} needs at least {core} "
-                    f"dimension(s) (received the event shape {var.shape})"
-                )
-                raise ValueError(msg)
+            self._check_ndim(name, var.shape)
             shapes.append(var.shape[: len(var.shape) - core])
         declared = [] if self._shape is None else [self._shape]
         try:
@@ -540,6 +534,39 @@ class Law(Expr, ABC):
         shape = (value.shape[0], *[1] * missing, *value.shape[1:])
         return value.reshape(shape).expand(value.shape[0], *event, *value.shape[split:])
 
+    def _check_kind(self, name: str, kind: Kind) -> None:
+        r"""Check the kind of a parameter.
+
+        Args:
+            name: The name of the parameter.
+            kind: The kind of its values.
+
+        Raises:
+            TypeError: if the values are boolean.
+        """
+        if kind == "bool":
+            msg = f"The parameter `{name}` of {type(self).__qualname__} cannot be boolean"
+            raise TypeError(msg)
+
+    def _check_ndim(self, name: str, shape: tuple[int, ...]) -> None:
+        r"""Check the number of dimensions of a parameter.
+
+        Args:
+            name: The name of the parameter.
+            shape: The event shape of its values.
+
+        Raises:
+            ValueError: if the shape has less than ``core_ndim``
+                dimensions.
+        """
+        core = self.core_ndim.get(name, 0)
+        if len(shape) < core:
+            msg = (
+                f"The parameter `{name}` of {type(self).__qualname__} needs at least {core} "
+                f"dimension(s) (received the event shape {shape})"
+            )
+            raise ValueError(msg)
+
     def _check_values(self, parameters: list[torch.Tensor]) -> None:
         r"""Check the values of the parameters that are not constant.
 
@@ -573,13 +600,18 @@ class Law(Expr, ABC):
         r"""Check the constant parameters.
 
         Raises:
-            ValueError: if a constant parameter is not in its domain, or
-                all the parameters are constant and not consistent.
+            TypeError: if a constant parameter is boolean.
+            ValueError: if a constant parameter has not enough
+                dimensions or is not in its domain, or all the parameters
+                are constant and not consistent.
         """
         values: list[Any] = []
         for name, expr in self.inputs.items():
             if isinstance(expr, Constant):
-                value = self.cast(expr.tensor)
+                tensor = expr.tensor
+                self._check_kind(name, kind_of(tensor.dtype))
+                self._check_ndim(name, tuple(tensor.shape))
+                value = self.cast(tensor)
                 self.parameter_domains[name].check(value, name)
                 values.append(value)
         if len(values) == len(self.parameter_domains):
