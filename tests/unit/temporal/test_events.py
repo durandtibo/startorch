@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
+from coola.equality import objects_are_equal
 
 from startorch.temporal import HawkesProcess, PoissonProcess
 
