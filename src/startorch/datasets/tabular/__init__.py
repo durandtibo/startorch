@@ -11,6 +11,7 @@ __all__ = [
     "Friedman1Regression",
     "Friedman2Regression",
     "Friedman3Regression",
+    "Hierarchical",
     "HypercubeClassification",
     "Interactions",
     "LinearRegression",
@@ -42,6 +43,7 @@ from startorch.datasets.tabular.geometry import (
     SpiralsClassification,
     SwissRoll,
 )
+from startorch.datasets.tabular.hierarchical import Hierarchical
 from startorch.datasets.tabular.mixed import MixedTable
 from startorch.datasets.tabular.other import Anomaly, Interactions, Ranking, Survival
 from startorch.datasets.tabular.regression import (

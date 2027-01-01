@@ -448,6 +448,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "MissingValues": {"rate": 0.5},
     "Outliers": {"rate": 0.5, "scale": 2.0},
     "Quantize": {"step": 0.5},
+    "Hierarchical": {"seed": 1},
     "CategoryEffects": {"effects": torch.zeros(1, 2, 2)},
     "MixedTable": {"seed": 1},
     "CompetingRisks": {"seed": 1},

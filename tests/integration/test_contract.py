@@ -38,6 +38,7 @@ MPS_UNSUPPORTED = {
     "BlobsClassification",
     "Copy",
     "GaussianProcess",
+    "Hierarchical",
     "HypercubeClassification",
     "Integer",
     "Interactions",
@@ -128,6 +129,7 @@ TABULAR: dict[str, Callable[[], Model]] = {
     "Survival": partial(tabular.Survival, seed=1),
     "SwissRoll": tabular.SwissRoll,
     "MixedTable": partial(tabular.MixedTable, seed=1),
+    "Hierarchical": partial(tabular.Hierarchical, seed=1),
 }
 
 SERIES: dict[str, Callable[[], Model]] = {

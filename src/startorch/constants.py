@@ -5,6 +5,7 @@ from __future__ import annotations
 __all__ = [
     "EVENT",
     "FEATURE",
+    "GROUP",
     "INPUT",
     "ITEM",
     "MASK",
@@ -17,6 +18,7 @@ __all__ = [
 
 EVENT = "event"
 FEATURE = "feature"
+GROUP = "group"
 INPUT = "input"
 ITEM = "item"
 MASK = "mask"
