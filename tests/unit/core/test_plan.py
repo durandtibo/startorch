@@ -8,7 +8,7 @@ from startorch.core import Constant, Ref, Stream, Var
 from startorch.core.expr import Context
 from startorch.core.plan import Node, Plan, _child, assign_paths, compute_node
 from startorch.laws import Normal, Uniform
-from startorch.temporal import Arange, Periodic
+from startorch.processes import Arange, Periodic
 
 CPU = torch.device("cpu")
 

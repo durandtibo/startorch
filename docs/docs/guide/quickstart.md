@@ -27,7 +27,7 @@ torch.Size([3])
 An expression with a time axis also needs a `length`.
 
 ```pycon
->>> from startorch.temporal import Wiener
+>>> from startorch.processes import Wiener
 >>> Wiener(std=0.1).sample(4, length=16, rng=1).shape
 torch.Size([4, 16])
 

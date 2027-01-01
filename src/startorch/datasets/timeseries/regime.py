@@ -13,7 +13,7 @@ from startorch import constants as ct
 from startorch.datasets.base import DatasetModel
 from startorch.laws import Normal
 from startorch.ops import Lut
-from startorch.temporal import Markov, Scan, prev
+from startorch.processes import Markov, Scan, prev
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim
 
@@ -34,7 +34,7 @@ class RegimeSwitching(DatasetModel):
 
     Args:
         transition: The weights of the transitions, of shape
-            ``(num_regimes, num_regimes)``, see ``temporal.Markov``.
+            ``(num_regimes, num_regimes)``, see ``processes.Markov``.
         means: The constant of each regime, of shape ``(num_regimes,)``.
         stds: The standard deviation of the noise of each regime,
             non-negative.

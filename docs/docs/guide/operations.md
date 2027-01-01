@@ -107,7 +107,7 @@ values, the index of their step and the mask of the observations, all padded at 
 ```pycon
 >>> from startorch import Model
 >>> from startorch.corruptions import irregular_sampling
->>> from startorch.temporal import Wiener
+>>> from startorch.processes import Wiener
 >>> values, steps, observed = irregular_sampling("series", prob=0.3)
 >>> model = Model({"series": Wiener(), "values": values, "steps": steps, "observed": observed})
 >>> batch = model.sample(4, length=20, rng=1)

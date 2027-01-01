@@ -18,7 +18,7 @@ from startorch.plot.sequence import (
     _scale_batch,
     _validate_sizes,
 )
-from startorch.temporal import Constant
+from startorch.processes import Constant
 from startorch.testing import matplotlib_available
 
 if module_available("matplotlib"):

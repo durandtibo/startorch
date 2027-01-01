@@ -11,7 +11,7 @@ from typing_extensions import override
 
 from startorch.core.expr import Expr
 from startorch.core.var import Var
-from startorch.temporal.scan import Scan
+from startorch.processes.scan import Scan
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
@@ -46,7 +46,7 @@ class Process(Scan, ABC):
 
     ```pycon
 
-    >>> from startorch.temporal import Garch
+    >>> from startorch.processes import Garch
     >>> Garch(warmup=10)
     Garch(omega=0.1, alpha=0.1, beta=0.8, shape=(), warmup=10)
 
@@ -80,7 +80,7 @@ class Signal(Expr, ABC):
 
     ```pycon
 
-    >>> from startorch.temporal import Arange
+    >>> from startorch.processes import Arange
     >>> Arange().sample(2, length=3)
     tensor([[0, 1, 2],
             [0, 1, 2]])

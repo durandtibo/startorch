@@ -14,8 +14,8 @@ from typing_extensions import override
 from startorch.core.expr import unwrap
 from startorch.laws import Normal
 from startorch.ops import Sqrt
-from startorch.temporal.process import Process
-from startorch.temporal.scan import prev
+from startorch.processes.process import Process
+from startorch.processes.scan import prev
 from startorch.utils.validation import validate_size
 
 
@@ -40,7 +40,7 @@ class Garch(Process):
 
     ```pycon
 
-    >>> from startorch.temporal import Garch
+    >>> from startorch.processes import Garch
     >>> Garch().sample(4, length=10, rng=1).shape
     torch.Size([4, 10])
 

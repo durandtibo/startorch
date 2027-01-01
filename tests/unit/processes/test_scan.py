@@ -9,8 +9,8 @@ from startorch.core.expr import Context, unwrap
 from startorch.corruptions import outliers
 from startorch.laws import Normal, Poisson, Uniform
 from startorch.ops import Argmax
-from startorch.temporal import Lags, Prev, Scan, lags, prev
-from startorch.temporal.scan import _broadcasts_to
+from startorch.processes import Lags, Prev, Scan, lags, prev
+from startorch.processes.scan import _broadcasts_to
 
 CPU = torch.device("cpu")
 

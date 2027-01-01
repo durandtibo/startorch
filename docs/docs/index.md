@@ -96,7 +96,7 @@ The example below sums three sine waves with random frequencies.
 ```python
 from startorch.laws import LogUniform, Uniform
 from startorch.ops import SineWave
-from startorch.temporal import Arange, Constant
+from startorch.processes import Arange, Constant
 
 
 def sine_wave():

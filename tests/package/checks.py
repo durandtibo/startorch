@@ -38,7 +38,7 @@ import startorch
 from startorch import constants as ct
 from startorch.datasets.tabular import CirclesClassification
 from startorch.laws import Uniform
-from startorch.temporal import Arange
+from startorch.processes import Arange
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -193,7 +193,7 @@ def check_imports() -> None:
         "startorch.datasets.tabular.CirclesClassification",
         "startorch.laws.Uniform",
         "startorch.ops.Add",
-        "startorch.temporal.Arange",
+        "startorch.processes.Arange",
     ]
     for a in objects_to_import:
         module_path, name = a.rsplit(".", maxsplit=1)
@@ -226,8 +226,8 @@ def check_law() -> None:
     assert values.shape == (4, 12)
 
 
-def check_temporal() -> None:
-    logger.info("Checking startorch.temporal package...")
+def check_processes() -> None:
+    logger.info("Checking startorch.processes package...")
     values = Arange().sample(4, length=12)
     assert isinstance(values, torch.Tensor)
     assert values.shape == (4, 12)
@@ -252,7 +252,7 @@ CHECKS: tuple[FunctionType, ...] = (
     check_imports,
     check_dataset,
     check_law,
-    check_temporal,
+    check_processes,
     check_plot_matplotlib,
 )
 

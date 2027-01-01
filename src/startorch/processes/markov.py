@@ -49,7 +49,7 @@ class Markov(Expr):
 
     ```pycon
 
-    >>> from startorch.temporal import Markov
+    >>> from startorch.processes import Markov
     >>> Markov([[0.0, 1.0], [1.0, 0.0]], init=[1.0, 0.0]).sample(1, length=4)
     tensor([[0, 1, 0, 1]])
 

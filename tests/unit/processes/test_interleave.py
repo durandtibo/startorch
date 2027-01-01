@@ -6,7 +6,7 @@ import torch
 from startorch import Model
 from startorch.core.model import MASK
 from startorch.laws import Normal
-from startorch.temporal import Arange, Interleave, PoissonProcess
+from startorch.processes import Arange, Interleave, PoissonProcess
 
 
 def make_model() -> Model:

@@ -7,7 +7,7 @@ from startorch import Model
 from startorch.core import Expr, Var
 from startorch.core.expr import make_context
 from startorch.laws import Integer, Normal
-from startorch.temporal import Arange, Periodic, SegmentIndex, Segments
+from startorch.processes import Arange, Periodic, SegmentIndex, Segments
 
 ##############################
 #     Tests for Periodic     #

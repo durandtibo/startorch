@@ -13,7 +13,7 @@ from coola.validation import validate_finite
 from typing_extensions import override
 
 from startorch.core.expr import Expr, as_expr
-from startorch.temporal.process import Signal
+from startorch.processes.process import Signal
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -34,7 +34,7 @@ class Arange(Signal):
 
     ```pycon
 
-    >>> from startorch.temporal import Arange
+    >>> from startorch.processes import Arange
     >>> Arange().sample(1, length=4)
     tensor([[0, 1, 2, 3]])
 
@@ -66,7 +66,7 @@ class ColoredNoise(Signal):
 
     ```pycon
 
-    >>> from startorch.temporal import ColoredNoise
+    >>> from startorch.processes import ColoredNoise
     >>> ColoredNoise().sample(4, length=10, rng=1).shape
     torch.Size([4, 10])
 
@@ -104,7 +104,7 @@ class Constant(Expr):
     ```pycon
 
     >>> from startorch.laws import Uniform
-    >>> from startorch.temporal import Constant
+    >>> from startorch.processes import Constant
     >>> Constant(Uniform(2.0, 2.0)).sample(1, length=3)
     tensor([[2., 2., 2.]])
 

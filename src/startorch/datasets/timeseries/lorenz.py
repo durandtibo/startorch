@@ -14,7 +14,7 @@ from startorch import constants as ct
 from startorch.datasets.base import DatasetModel
 from startorch.datasets.timeseries.ode import ODEStep
 from startorch.laws import Normal
-from startorch.temporal import Scan, prev
+from startorch.processes import Scan, prev
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

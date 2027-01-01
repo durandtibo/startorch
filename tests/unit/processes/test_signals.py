@@ -6,8 +6,8 @@ import torch
 from startorch.core import Var
 from startorch.core.expr import make_context
 from startorch.laws import Normal, Uniform
-from startorch.temporal import Arange, ColoredNoise, Constant
-from startorch.temporal.signals import _make_gain
+from startorch.processes import Arange, ColoredNoise, Constant
+from startorch.processes.signals import _make_gain
 
 ############################
 #     Tests for Arange     #

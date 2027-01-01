@@ -15,7 +15,7 @@ from startorch.datasets.base import DatasetModel
 from startorch.datasets.sequence.utils import TokenOp
 from startorch.laws import Uniform
 from startorch.ops import Select
-from startorch.temporal import Arange
+from startorch.processes import Arange
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

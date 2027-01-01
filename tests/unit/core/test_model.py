@@ -28,7 +28,7 @@ from startorch.core.model import (
 from startorch.corruptions import missing_values
 from startorch.laws import Bernoulli, Categorical, Normal, Permutation, Poisson, Uniform
 from startorch.ops import Quantize, Sort
-from startorch.temporal import Periodic
+from startorch.processes import Periodic
 
 ###########################
 #     Tests for Model     #

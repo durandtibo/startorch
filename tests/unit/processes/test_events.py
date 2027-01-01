@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.temporal import HawkesProcess, PoissonProcess
+from startorch.processes import HawkesProcess, PoissonProcess
 
 ####################################
 #     Tests for PoissonProcess     #

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import torch
 from coola.random import make_torch_generator
 
-from startorch import temporal
+from startorch import processes
 from startorch.datasets import sequence, timeseries
 
 if TYPE_CHECKING:
@@ -30,15 +30,15 @@ def make_samplers() -> dict[str, Callable[..., object]]:
             size, a sequence length and a random number generator.
     """
     expressions = {
-        "Wiener": temporal.Wiener(),
-        "Arma": temporal.Arma(ar=[0.5]),
-        "AutoRegressive": temporal.AutoRegressive([0.5, -0.2], max_abs_value=10.0),
-        "Garch": temporal.Garch(),
-        "HawkesProcess": temporal.HawkesProcess(),
-        "LogisticMap": temporal.LogisticMap(),
-        "Markov (2 states)": temporal.Markov(torch.ones(2, 2)),
-        "Markov (100 states)": temporal.Markov(torch.ones(100, 100)),
-        "OrnsteinUhlenbeck": temporal.OrnsteinUhlenbeck(),
+        "Wiener": processes.Wiener(),
+        "Arma": processes.Arma(ar=[0.5]),
+        "AutoRegressive": processes.AutoRegressive([0.5, -0.2], max_abs_value=10.0),
+        "Garch": processes.Garch(),
+        "HawkesProcess": processes.HawkesProcess(),
+        "LogisticMap": processes.LogisticMap(),
+        "Markov (2 states)": processes.Markov(torch.ones(2, 2)),
+        "Markov (100 states)": processes.Markov(torch.ones(100, 100)),
+        "OrnsteinUhlenbeck": processes.OrnsteinUhlenbeck(),
         "Lorenz": timeseries.Lorenz(),
         "NGram": sequence.NGram(seed=1),
         "VectorAutoRegressive": timeseries.VectorAutoRegressive([[0.5, 0.1], [0.0, 0.5]]),

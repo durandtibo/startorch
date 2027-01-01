@@ -12,8 +12,8 @@ from typing_extensions import override
 
 from startorch.core.expr import as_expr, unwrap
 from startorch.laws import Normal
-from startorch.temporal.process import Process
-from startorch.temporal.scan import prev
+from startorch.processes.process import Process
+from startorch.processes.scan import prev
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
@@ -56,7 +56,7 @@ class SDE(Process):
 
     ```pycon
 
-    >>> from startorch.temporal import SDE, prev
+    >>> from startorch.processes import SDE, prev
     >>> process = SDE(drift=-prev("x"), diffusion=0.5, init=1.0, dt=0.1)
     >>> process.sample(4, length=10, rng=1).shape
     torch.Size([4, 10])

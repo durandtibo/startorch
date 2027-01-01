@@ -14,7 +14,7 @@ from startorch import constants as ct
 from startorch.core.expr import Constant
 from startorch.datasets.base import DatasetModel
 from startorch.laws import Normal
-from startorch.temporal import Scan, prev
+from startorch.processes import Scan, prev
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import (
     validate_all_finite,

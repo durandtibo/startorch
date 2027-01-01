@@ -45,7 +45,7 @@ class Prev(Ref):
 
     ```pycon
 
-    >>> from startorch.temporal import Scan, prev
+    >>> from startorch.processes import Scan, prev
     >>> Scan(init={"x": 0.0}, step={"x": prev("x") + 1}, output="x").sample(1, length=3)
     tensor([[1., 2., 3.]])
 
@@ -84,7 +84,7 @@ class Lags(Ref):
     ```pycon
 
     >>> import torch
-    >>> from startorch.temporal import Scan, lags
+    >>> from startorch.processes import Scan, lags
     >>> fibonacci = lags("x", 2) @ torch.ones(2)
     >>> Scan(init={"x": 1.0}, step={"x": fibonacci}, output="x").sample(1, length=5)
     tensor([[ 2.,  3.,  5.,  8., 13.]])
@@ -134,7 +134,7 @@ def prev(name: str) -> Prev:
 
     ```pycon
 
-    >>> from startorch.temporal import prev
+    >>> from startorch.processes import prev
     >>> prev("x")
     Prev(name='x')
 
@@ -162,7 +162,7 @@ def lags(name: str, num: int) -> Lags:
 
     ```pycon
 
-    >>> from startorch.temporal import lags
+    >>> from startorch.processes import lags
     >>> lags("x", 2).num
     2
 
@@ -226,7 +226,7 @@ class Scan(Expr):
     ```pycon
 
     >>> from startorch.laws import Normal
-    >>> from startorch.temporal import Scan, prev
+    >>> from startorch.processes import Scan, prev
     >>> walk = Scan(init={"x": 0.0}, step={"x": prev("x") + Normal()}, output="x")
     >>> walk.sample(4, length=10, rng=1).shape
     torch.Size([4, 10])

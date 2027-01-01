@@ -14,7 +14,7 @@ from pathlib import Path
 PACKAGES = [
     "startorch.core",
     "startorch.laws",
-    "startorch.temporal",
+    "startorch.processes",
     "startorch.corruptions",
     "startorch.datasets.causal",
     "startorch.datasets.events",

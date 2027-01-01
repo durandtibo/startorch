@@ -4,8 +4,8 @@ import pytest
 
 from startorch.core import Var
 from startorch.core.expr import make_context
-from startorch.temporal import Arange, Process, Signal
-from startorch.temporal.scan import prev
+from startorch.processes import Arange, Process, Signal
+from startorch.processes.scan import prev
 
 #############################
 #     Tests for Process     #
