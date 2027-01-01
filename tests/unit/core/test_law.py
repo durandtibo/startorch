@@ -9,7 +9,7 @@ from typing_extensions import override
 
 from startorch.core import Law, Model, RejectionLaw, Stream, Truncation, Var
 from startorch.core.expr import Context
-from startorch.laws import Uniform
+from startorch.laws import Categorical, Uniform
 from startorch.utils.domain import REAL, Domain
 from startorch.utils.standard import NORMAL
 
@@ -53,6 +53,34 @@ def test_law_infer() -> None:
 def test_law_infer_boolean_parameter() -> None:
     with pytest.raises(TypeError, match=r"`loc` of Shift cannot be boolean"):
         Shift().infer({"loc": Var("bool")})
+
+
+def test_law_constant_boolean_parameter() -> None:
+    with pytest.raises(TypeError, match=r"`loc` of Shift cannot be boolean"):
+        Shift(True)
+
+
+def test_law_constant_parameter_without_enough_dimensions() -> None:
+    with pytest.raises(ValueError, match=r"`weights` of Categorical needs at least 1"):
+        Categorical(1.0)
+
+
+def test_law_check_kind_valid() -> None:
+    Shift()._check_kind("loc", "int")
+
+
+def test_law_check_kind_boolean() -> None:
+    with pytest.raises(TypeError, match=r"`loc` of Shift cannot be boolean"):
+        Shift()._check_kind("loc", "bool")
+
+
+def test_law_check_ndim_valid() -> None:
+    Categorical([1.0, 1.0])._check_ndim("weights", (2,))
+
+
+def test_law_check_ndim_too_few() -> None:
+    with pytest.raises(ValueError, match=r"needs at least 1 dimension\(s\)"):
+        Categorical([1.0, 1.0])._check_ndim("weights", ())
 
 
 @pytest.mark.parametrize(

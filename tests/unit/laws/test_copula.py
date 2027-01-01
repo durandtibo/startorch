@@ -77,3 +77,8 @@ def test_gaussian_copula_shares_noise_of_multivariate_normal() -> None:
     copula = GaussianCopula(CORRELATION).sample(5, rng=1)
     normal = MultivariateNormal(torch.zeros(2), CORRELATION).sample(5, rng=1)
     assert torch.allclose(copula, torch.special.ndtr(normal))
+
+
+def test_gaussian_copula_scalar_correlation() -> None:
+    with pytest.raises(ValueError, match=r"`correlation` of GaussianCopula needs at least 2"):
+        GaussianCopula(1.0)

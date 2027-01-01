@@ -53,3 +53,8 @@ def test_multivariate_normal_log_prob() -> None:
         torch.tensor([0.0]), torch.tensor([0.0]), torch.tensor([[1.0]])
     )
     assert value.item() == pytest.approx(-0.9189385)
+
+
+def test_multivariate_normal_scalar_covariance() -> None:
+    with pytest.raises(ValueError, match=r"`covariance` of MultivariateNormal needs at least 2"):
+        MultivariateNormal([0.0], 1.0)
