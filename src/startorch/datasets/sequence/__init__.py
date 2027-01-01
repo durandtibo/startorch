@@ -13,6 +13,7 @@ __all__ = [
     "NGram",
     "Palindromes",
     "Parentheses",
+    "RegularGrammar",
     "Reverse",
     "SortTask",
 ]
@@ -26,3 +27,4 @@ from startorch.datasets.sequence.modular import ModularArithmetic
 from startorch.datasets.sequence.ngram import NGram
 from startorch.datasets.sequence.palindrome import Palindromes
 from startorch.datasets.sequence.parentheses import Parentheses
+from startorch.datasets.sequence.regular import RegularGrammar

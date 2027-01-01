@@ -53,6 +53,7 @@ MPS_UNSUPPORTED = {
     "Zipf",
     "ModularArithmetic",
     "Palindromes",
+    "RegularGrammar",
 }
 
 LAWS: dict[str, Callable[[], Expr]] = {
@@ -161,6 +162,7 @@ SERIES: dict[str, Callable[[], Model]] = {
     "ModularArithmetic": sequence.ModularArithmetic,
     "InductionHeads": sequence.InductionHeads,
     "Palindromes": sequence.Palindromes,
+    "RegularGrammar": partial(sequence.RegularGrammar, [[0, 1], [1, 0]], accepting=[0]),
 }
 
 

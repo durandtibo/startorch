@@ -448,6 +448,11 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "MissingValues": {"rate": 0.5},
     "Outliers": {"rate": 0.5, "scale": 2.0},
     "Quantize": {"step": 0.5},
+    "AutomatonTokens": {
+        "transitions": torch.zeros(1, 2, dtype=torch.long),
+        "accepting": torch.zeros(1, dtype=torch.bool),
+    },
+    "RegularGrammar": {"transitions": [[0]], "accepting": [0]},
     "PalindromeTokens": {"num_symbols": 3, "prob": 0.5},
     "InductionTokens": {"num_symbols": 3, "period": 2},
     "ModularTokens": {"modulus": 5, "operation": "add"},
