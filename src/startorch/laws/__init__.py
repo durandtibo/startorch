@@ -31,6 +31,7 @@ __all__ = [
     "Pareto",
     "Permutation",
     "Poisson",
+    "SkewNormal",
     "StudentT",
     "Truncated",
     "Uniform",
@@ -68,6 +69,7 @@ from startorch.laws.normal import Normal
 from startorch.laws.pareto import Pareto
 from startorch.laws.permutation import Permutation
 from startorch.laws.poisson import Poisson
+from startorch.laws.skew_normal import SkewNormal
 from startorch.laws.student_t import StudentT
 from startorch.laws.truncated import Truncated
 from startorch.laws.uniform import Uniform

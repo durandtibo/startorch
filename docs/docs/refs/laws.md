@@ -71,3 +71,5 @@
 ::: startorch.laws.gumbel
 
 ::: startorch.laws.generalized_extreme_value
+
+::: startorch.laws.skew_normal

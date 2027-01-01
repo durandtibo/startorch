@@ -50,6 +50,7 @@ LAWS: list[Expr] = [
     laws.Logistic(),
     laws.Gumbel(),
     laws.GeneralizedExtremeValue(concentration=0.2),
+    laws.SkewNormal(skewness=2.0),
 ]
 
 
