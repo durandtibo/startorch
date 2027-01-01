@@ -323,7 +323,7 @@ Status of the items:
 | Laws | `Zipf` | #1190 |
 | Laws | `InverseGamma` | #1192 |
 | Laws | `GaussianCopula` | #1193 |
-| Laws | `GaussianProcess` and its kernels | <!-- gaussian-process --> |
+| Laws | `GaussianProcess` and its kernels | #1194 |
 | Processes | SDE, GBM, CIR, Heston, jump-diffusion | <!-- sde --> |
 | Processes | regime switching | <!-- regime-switching --> |
 | Processes | linear Gaussian state space | <!-- state-space --> |
