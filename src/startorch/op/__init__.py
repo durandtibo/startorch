@@ -27,6 +27,7 @@ __all__ = [
     "Floor",
     "Fmod",
     "Frac",
+    "IrregularSampling",
     "LabelNoise",
     "LessEqual",
     "Linear",
@@ -81,7 +82,7 @@ from startorch.op.lookup import Lookup, Lut
 from startorch.op.math import Cast, Clamp, Logit, Round
 from startorch.op.matrix import MaskSquare, Normalize
 from startorch.op.sequential import Sequential
-from startorch.op.time import Cumsum, Sort
+from startorch.op.time import Cumsum, IrregularSampling, Sort
 from startorch.op.unary import (
     Abs,
     Acosh,
