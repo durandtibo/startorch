@@ -144,6 +144,9 @@ SERIES: dict[str, Callable[[], Model]] = {
     "RegimeSwitching": partial(
         timeseries.RegimeSwitching, [[9.0, 1.0], [1.0, 9.0]], means=[0.0, 1.0], stds=[1.0, 2.0]
     ),
+    "LinearGaussianStateSpace": partial(
+        timeseries.LinearGaussianStateSpace, [[0.5]], [[1.0], [2.0]]
+    ),
 }
 
 
