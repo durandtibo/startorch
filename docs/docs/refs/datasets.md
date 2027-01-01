@@ -75,3 +75,5 @@
 ::: startorch.datasets.sequence.grammar
 
 ::: startorch.datasets.sequence.stack
+
+::: startorch.datasets.sequence.multi_hop

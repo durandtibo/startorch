@@ -11,6 +11,7 @@ __all__ = [
     "InductionHeads",
     "KeyValueRecall",
     "ModularArithmetic",
+    "MultiHopRecall",
     "NGram",
     "Palindromes",
     "Parentheses",
@@ -27,6 +28,7 @@ from startorch.datasets.sequence.grammar import ContextFreeGrammar
 from startorch.datasets.sequence.induction import InductionHeads
 from startorch.datasets.sequence.key_value import KeyValueRecall
 from startorch.datasets.sequence.modular import ModularArithmetic
+from startorch.datasets.sequence.multi_hop import MultiHopRecall
 from startorch.datasets.sequence.ngram import NGram
 from startorch.datasets.sequence.palindrome import Palindromes
 from startorch.datasets.sequence.parentheses import Parentheses
