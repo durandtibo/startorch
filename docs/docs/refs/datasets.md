@@ -90,6 +90,10 @@
 
 ::: startorch.datasets.relational
 
+::: startorch.datasets.decision.models
+
+::: startorch.datasets.decision.ops
+
 ::: startorch.datasets.graphs.models
 
 ::: startorch.datasets.graphs.dynamics

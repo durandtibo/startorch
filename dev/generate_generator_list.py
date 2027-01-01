@@ -18,6 +18,7 @@ PACKAGES = [
     "startorch.corruptions",
     "startorch.datasets.causal",
     "startorch.datasets.events",
+    "startorch.datasets.decision",
     "startorch.datasets.graphs",
     "startorch.datasets.relational",
     "startorch.datasets.tabular",

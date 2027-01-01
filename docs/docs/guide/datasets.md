@@ -75,6 +75,20 @@ acyclic graph, which takes interventions with `do(intervened=..., setting=...)`:
 
 ```
 
+## Decision problems
+
+`Bandit`, `RandomMDP` and `GridWorld` give one task per example, as a trajectory of actions and
+rewards with the optimal action at each step, for in-context reinforcement learning. `epsilon` goes
+from the optimal policy (0) to a uniform one (1):
+
+```pycon
+>>> from startorch.datasets.decision import GridWorld
+>>> episodes = GridWorld(size=4, epsilon=0.5).sample(8, sizes={"time": 30}, rng=1)
+>>> episodes["state"].shape, episodes["optimal_action"].shape
+(torch.Size([8, 30]), torch.Size([8, 30]))
+
+```
+
 ## Reading examples by index
 
 `Dataset` samples examples on demand. An example only depends on the model, the sizes, the
