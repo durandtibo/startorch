@@ -124,6 +124,23 @@ torch.Size([4, 252])
 
 ```
 
+## Renewal processes
+
+A renewal process has independent and identically distributed times between its events, so the
+times of the events are the running sum of a law with a time axis. A law that is not exponential
+gives a process that is not a Poisson process:
+
+```pycon
+>>> from startorch.laws import Gamma, Weibull
+>>> from startorch.op import Cumsum
+>>> regular = Cumsum()(Gamma(concentration=5.0, rate=5.0, time=True))
+>>> bursty = Cumsum()(Weibull(concentration=0.5, time=True))
+>>> times = bursty.sample(4, length=10, rng=1)
+>>> bool((times[:, 1:] >= times[:, :-1]).all())
+True
+
+```
+
 ## Combining series
 
 `Periodic` repeats a series, `Segments` changes the component at change points, and `Interleave`
