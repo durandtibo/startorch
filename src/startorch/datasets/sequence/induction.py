@@ -65,6 +65,9 @@ class InductionTokens(TokenOp):
     @override
     def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         steps, keys = inputs
+        if not steps.shape[1]:
+            # there is no key to read
+            return steps.new_empty((*steps.shape, 2))
         # distinct symbols: the first ones of a random order
         block = keys[:, 0].argsort(dim=1)[:, : self._period] + 1
         tokens = block.gather(1, steps % self._period)
