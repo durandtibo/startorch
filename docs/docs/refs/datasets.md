@@ -79,3 +79,7 @@
 ::: startorch.datasets.sequence.multi_hop
 
 ::: startorch.datasets.sequence.in_context
+
+::: startorch.datasets.graphs.models
+
+::: startorch.datasets.graphs.ops

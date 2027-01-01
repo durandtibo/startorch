@@ -448,6 +448,10 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "MissingValues": {"rate": 0.5},
     "Outliers": {"rate": 0.5, "scale": 2.0},
     "Quantize": {"step": 0.5},
+    "AttachmentEdges": {"num_edges": 1},
+    "BlockEdges": {"p_in": 0.5, "p_out": 0.5},
+    "NodeMask": {"num_nodes": 2},
+    "StochasticBlockModel": {"seed": 1},
     "HopTokens": {"num_pairs": 2, "num_keys": 3, "num_hops": 1},
     "StackTokens": {"num_symbols": 2, "push_prob": 0.5},
     "GrammarTokens": {
