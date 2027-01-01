@@ -335,6 +335,13 @@ class Add(BroadcastOp):
         return functools.reduce(torch.add, inputs[1:], inputs[0].clone())
 
     @override
+    def invert(
+        self, output: torch.Tensor, inputs: Sequence[torch.Tensor | None]
+    ) -> tuple[torch.Tensor, torch.Tensor] | None:
+        value = functools.reduce(torch.sub, [x for x in inputs if x is not None], output.clone())
+        return value, torch.zeros_like(output)
+
+    @override
     def infer(self, *variables: Var) -> Var:
         return Var(combine_kinds(variables), variables[0].shape)
 
@@ -363,6 +370,16 @@ class Mul(BroadcastOp):
         return functools.reduce(torch.mul, inputs[1:], inputs[0].clone())
 
     @override
+    def invert(
+        self, output: torch.Tensor, inputs: Sequence[torch.Tensor | None]
+    ) -> tuple[torch.Tensor, torch.Tensor] | None:
+        others = [x for x in inputs if x is not None]
+        factor = functools.reduce(torch.mul, others[1:], others[0].clone()) if others else None
+        if factor is None or (factor == 0).any():
+            return None
+        return output / factor, factor.abs().to(output.dtype).log().broadcast_to(output.shape)
+
+    @override
     def infer(self, *variables: Var) -> Var:
         return Var(combine_kinds(variables), variables[0].shape)
 
@@ -387,6 +404,18 @@ class Sub(BroadcastOp):
     @override
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return torch.sub(*inputs)
+
+    @override
+    def invert(
+        self, output: torch.Tensor, inputs: Sequence[torch.Tensor | None]
+    ) -> tuple[torch.Tensor, torch.Tensor] | None:
+        first, second = inputs
+        if first is None:
+            (second,) = [x for x in inputs if x is not None]
+            value = output + second
+        else:
+            value = first - output
+        return value, torch.zeros_like(output)
 
     @override
     def infer(self, *variables: Var) -> Var:
@@ -427,6 +456,18 @@ class Div(BroadcastOp):
     @override
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return torch.div(*inputs, rounding_mode=self._rounding_mode)
+
+    @override
+    def invert(
+        self, output: torch.Tensor, inputs: Sequence[torch.Tensor | None]
+    ) -> tuple[torch.Tensor, torch.Tensor] | None:
+        # only the numerator, with a true division
+        divisors = [x for x in inputs[1:] if x is not None]
+        if inputs[0] is not None or self._rounding_mode is not None or (divisors[0] == 0).any():
+            return None
+        second = divisors[0]
+        ldj = -second.abs().to(output.dtype).log()
+        return output * second, ldj.broadcast_to(output.shape)
 
     @override
     def infer(self, *variables: Var) -> Var:
@@ -500,6 +541,13 @@ class Neg(Op):
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (value,) = inputs
         return value.neg()
+
+    @override
+    def invert(
+        self, output: torch.Tensor, inputs: Sequence[torch.Tensor | None]
+    ) -> tuple[torch.Tensor, torch.Tensor] | None:
+        del inputs  # the only input is the one to find
+        return output.neg(), torch.zeros_like(output)
 
     @override
     def infer(self, *variables: Var) -> Var:

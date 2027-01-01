@@ -146,3 +146,12 @@ def test_apply_compute_over_time_op_keeps_the_time_axis() -> None:
 @pytest.mark.parametrize(("op", "expected"), [(Cumsum(), True), (Abs(), False)])
 def test_apply_over_time(op: Op, expected: bool) -> None:
     assert Apply(op, ["x"]).axis == ("time" if expected else None)
+
+
+def test_op_invert_default() -> None:
+    assert Abs().invert(torch.tensor([1.0]), [None]) is None
+
+
+def test_apply_op() -> None:
+    op = Abs()
+    assert Apply(op, ["x"]).op is op

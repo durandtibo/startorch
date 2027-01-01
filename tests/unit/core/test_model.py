@@ -4,6 +4,7 @@ import copy
 import json
 import math
 import pickle
+from dataclasses import replace
 
 import pytest
 import torch
@@ -31,7 +32,7 @@ from startorch.core.model import (
 )
 from startorch.corruptions import missing_values
 from startorch.laws import Bernoulli, Categorical, Mixture, Normal, Permutation, Poisson, Uniform
-from startorch.ops import Cumsum, Quantize, Sort
+from startorch.ops import Cumsum, Exp, Log, Quantize, Sort
 from startorch.processes import Periodic, Scan, prev
 
 ###########################
@@ -505,7 +506,7 @@ def test_model_log_prob_deterministic_value_adds_nothing() -> None:
 
 @pytest.mark.parametrize("values", [{"x": torch.zeros(2)}, {"y": torch.zeros(2)}])
 def test_model_log_prob_random_variable_not_a_law(values: dict) -> None:
-    model = Model({"x": Normal() * 2.0, "y": Normal(mean="x")})
+    model = Model({"x": abs(Normal()), "y": Normal(mean="x")})
     with pytest.raises(NotImplementedError, match=r"'x' has no density: it is random"):
         model.log_prob(values)
 
@@ -549,7 +550,7 @@ def test_model_log_prob_incorrect_shape() -> None:
 
 @pytest.mark.parametrize(
     "variables",
-    [{"x": Permutation(3)}, {"x": Normal(mean=Uniform())}, {"x": Normal() * 2}],
+    [{"x": Permutation(3)}, {"x": Normal(mean=Uniform())}, {"x": abs(Normal())}],
 )
 def test_model_log_prob_no_density(variables: dict) -> None:
     model = Model(variables)
@@ -1244,3 +1245,115 @@ def test_log_prob_mixture_with_one_choice_for_each_node() -> None:
     log_prob = model.log_prob({"x": torch.full((1, 1, 2), 0.5)})
     # log(0.5 * 1 + 0.5 * 0.25)
     assert log_prob.tolist() == pytest.approx([-0.4700036292457356])
+
+
+###########################################
+#     Tests for transformed densities     #
+###########################################
+
+
+def standard(value: torch.Tensor, loc: float = 0.0, scale: float = 1.0) -> torch.Tensor:
+    return torch.distributions.Normal(loc, scale).log_prob(value)
+
+
+@pytest.mark.parametrize(
+    ("expr", "loc", "scale"),
+    [
+        (Normal() + 2.0, 2.0, 1.0),
+        (2.0 + Normal(), 2.0, 1.0),
+        (Normal() - 2.0, -2.0, 1.0),
+        (2.0 - Normal(), 2.0, 1.0),
+        (-Normal(), 0.0, 1.0),
+        (3.0 * Normal(), 0.0, 3.0),
+        (Normal() * -3.0, 0.0, 3.0),
+        (Normal() / 4.0, 0.0, 0.25),
+        (1.0 + 2.0 * Normal(), 1.0, 2.0),
+    ],
+    ids=["add", "radd", "sub", "rsub", "neg", "mul", "negative-mul", "div", "affine"],
+)
+def test_log_prob_transformed_law(expr: Expr, loc: float, scale: float) -> None:
+    value = torch.tensor([-1.0, 0.5, 2.0])
+    assert objects_are_allclose(
+        Model({"x": expr}).log_prob({"x": value}), standard(value, loc, scale)
+    )
+
+
+def test_log_prob_exp_of_law() -> None:
+    model = Model({"x": Exp()(Normal())})
+    value = torch.tensor([0.5, 2.0])
+    assert objects_are_allclose(model.log_prob({"x": value}), standard(value.log()) - value.log())
+
+
+def test_log_prob_exp_outside_the_support() -> None:
+    model = Model({"x": Exp()(Normal())})
+    assert model.log_prob({"x": torch.tensor([-1.0, 0.0])}).tolist() == [-torch.inf, -torch.inf]
+
+
+def test_log_prob_log_of_law() -> None:
+    model = Model({"x": Log()(Uniform(1.0, 2.0))})
+    value = torch.tensor([0.5])
+    assert objects_are_allclose(model.log_prob({"x": value}), value)
+
+
+def test_log_prob_transformation_of_a_variable() -> None:
+    model = Model({"mean": Normal(), "y": Ref("mean") + Normal()})
+    values = {"mean": torch.tensor([1.0]), "y": torch.tensor([3.0])}
+    expected = standard(values["mean"]) + standard(values["y"], 1.0)
+    assert objects_are_allclose(model.log_prob(values), expected)
+
+
+def test_log_prob_transformation_sums_the_event_dimensions() -> None:
+    model = Model({"x": 2.0 * Normal(shape=(3,))})
+    assert objects_are_allclose(
+        model.log_prob({"x": torch.zeros(2, 3)}), 3 * standard(torch.zeros(2), 0.0, 2.0)
+    )
+
+
+def test_log_prob_transformation_over_time_ignores_padded_steps() -> None:
+    model = Model({"x": 2.0 * Normal(axes="time")})
+    values = {"x": torch.zeros(1, 3), "time_mask": torch.tensor([[True, False, False]])}
+    assert objects_are_allclose(model.log_prob(values), standard(torch.zeros(1), 0.0, 2.0))
+
+
+def test_log_prob_transformation_of_a_mixture() -> None:
+    model = Model({"x": 2.0 * Mixture([Normal(), Normal()])})
+    value = torch.tensor([1.0])
+    assert objects_are_allclose(model.log_prob({"x": value}), standard(value, 0.0, 2.0))
+
+
+@pytest.mark.parametrize(
+    ("expr", "message"),
+    [
+        (Normal() + Normal(), r"has 2 random inputs"),
+        (Normal() * 0.0, r"Mul cannot be inverted"),
+        (Normal() / Constant(0.0), r"Div cannot be inverted"),
+        (2.0 / (1.0 + Uniform()), r"Div cannot be inverted"),
+        (Normal() + torch.zeros(3), r"changes the shape or the kind"),
+    ],
+    ids=["two-random", "zero-mul", "zero-div", "denominator", "broadcast"],
+)
+def test_log_prob_transformation_without_density(expr: Expr, message: str) -> None:
+    model = Model({"x": expr})
+    value = model.sample(2, rng=1)["x"]
+    with pytest.raises(NotImplementedError, match=message):
+        model.log_prob({"x": value})
+
+
+def test_log_prob_transformation_used_elsewhere() -> None:
+    noise = Normal()
+    model = Model({"x": noise + 1.0, "y": noise + 2.0})
+    with pytest.raises(NotImplementedError, match=r"is used elsewhere"):
+        model.log_prob({"x": torch.zeros(1), "y": torch.zeros(1)})
+
+
+def test_is_random() -> None:
+    model = Model({"x": Normal() + 1.0})
+    context = replace(make_context(1, rng=0, device="cpu"), stream=_NoDraw())
+    known: dict = {}
+    assert model._is_random(model._current["x"], known, context)
+    assert not known
+
+
+@pytest.mark.parametrize(("expr", "expected"), [(2.0 * Normal(), True), (abs(Normal()), False)])
+def test_has_density_operation(expr: Expr, expected: bool) -> None:
+    assert _has_density(expr) is expected
