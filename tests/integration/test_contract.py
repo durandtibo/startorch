@@ -47,6 +47,8 @@ DEVICES = [
 LENGTH = 9
 # The cases that draw float64 values, which MPS does not support.
 MPS_UNSUPPORTED = {
+    "Mediation",
+    "StaggeredAdoption",
     "Bandit",
     "GridWorld",
     "RandomMDP",
@@ -274,6 +276,8 @@ EVENTS: dict[str, Callable[[], Model]] = {
 
 CAUSAL: dict[str, Callable[[], Model]] = {
     "TreatmentEffect": partial(causal.TreatmentEffect, seed=1),
+    "Mediation": partial(causal.Mediation, seed=1),
+    "StaggeredAdoption": causal.StaggeredAdoption,
     "InstrumentalVariable": causal.InstrumentalVariable,
     "BiasedClassification": partial(causal.BiasedClassification, seed=1),
 }
