@@ -79,7 +79,7 @@ class Concat(Op):
             msg = f"The inputs can only differ in their last dimension (received {shapes})"
             raise ValueError(msg)
         shape = (*shapes[0][:-1], sum(shape[-1] for shape in shapes))
-        return Var(combine_kinds(variables), shape)
+        return Var(combine_kinds(variables), shape, categories=_common_categories(variables))
 
 
 class LessEqual(BroadcastOp):
@@ -211,7 +211,11 @@ class Stack(Op):
         if len(set(shapes)) > 1:
             msg = f"The inputs have to have the same shape (received {shapes})"
             raise ValueError(msg)
-        return Var(combine_kinds(variables), (*shapes[0], len(variables)))
+        return Var(
+            combine_kinds(variables),
+            (*shapes[0], len(variables)),
+            categories=_common_categories(variables),
+        )
 
 
 class Sum(Op):
@@ -290,4 +294,19 @@ class Where(Op):
                 f"of the values {shape}"
             )
             raise ValueError(msg)
-        return Var(combine_kinds((first, second)), shape)
+        return Var(
+            combine_kinds((first, second)), shape, categories=_common_categories((first, second))
+        )
+
+
+def _common_categories(variables: tuple[Var, ...]) -> int | None:
+    r"""Get the number of categories of values that combine several ones.
+
+    Args:
+        variables: The descriptions, at least one.
+
+    Returns:
+        The largest number of categories, or ``None`` if one has none.
+    """
+    categories = [var.categories for var in variables if var.categories is not None]
+    return max(categories) if len(categories) == len(variables) else None

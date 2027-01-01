@@ -423,6 +423,7 @@ which are removed once nothing uses them, so `main` works after each step.
 | 22   | `bugfix/align-event-shapes`               | Event shapes of `LessEqual` and `Where` aligned.                         |        | #1235 |
 | 23   | `bugfix/keep-categories-of-interventions` | Categories and time axis kept by `do`.                                   |        | #1237 |
 | 24   | `bugfix/log-prob-outside-support`         | `log_prob` outside the support, and its checks.                          |        | #1238 |
+| 25   | `feat/add-target-categories`              | Categories of the labels, groups and identifiers.                        |        | #1239 |
 
 Steps 1 and 13 are worth doing even if the redesign is rejected. Steps 3, 8 and 11 are large and are split
 by family. The items of section 5 follow step 11. F10 has no step: speed is measured, not promised.

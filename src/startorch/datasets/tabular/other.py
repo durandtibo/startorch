@@ -254,7 +254,7 @@ class Ranking(DatasetModel):
         level = Clamp(max_value=num_levels - 1)(Floor()(rank * float(num_levels)))
         variables = {
             ct.FEATURE: Normal(shape=(num_items, feature_size)),
-            ct.TARGET: Cast("long")(level),
+            ct.TARGET: Cast("long", num_categories=num_levels)(level),
         }
         return variables, [ct.TARGET, ct.FEATURE]
 
