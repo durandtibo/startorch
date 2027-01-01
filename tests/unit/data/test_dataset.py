@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import itertools
 import pickle
+from functools import partial
+from typing import TYPE_CHECKING
 from unittest.mock import Mock, call, patch
 
 import pytest
@@ -13,6 +15,9 @@ from startorch.data import Dataset, IterableDataset
 from startorch.data.dataset import _get_example, _get_rank, _validate_lengths
 from startorch.datasets.tabular import SwissRoll
 from startorch.laws import Normal
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 ##################################
 #     Tests for Dataset     #
@@ -387,3 +392,27 @@ def test_get_rank_distributed() -> None:
         patch("torch.distributed.get_rank", return_value=5),
     ):
         assert _get_rank() == 5
+
+
+@pytest.mark.parametrize(
+    "factory",
+    [
+        partial(Dataset, num_examples=4, seed=1),
+        partial(IterableDataset, batch_size=4, seed=1),
+    ],
+)
+def test_min_length_too_large(factory: Callable) -> None:
+    with pytest.raises(ValueError, match=r"min_length"):
+        factory(Model({"x": Normal(time=True)}), length=3, min_length=4)
+
+
+@pytest.mark.parametrize(
+    "factory",
+    [
+        partial(Dataset, num_examples=4, seed=1),
+        partial(IterableDataset, batch_size=4, seed=1),
+    ],
+)
+def test_min_length_without_time_axis(factory: Callable) -> None:
+    with pytest.raises(ValueError, match=r"no variable has a time axis"):
+        factory(Model({"x": Normal()}), min_length=1)
