@@ -331,7 +331,7 @@ Status of the items:
 | Dynamics | Mackey-Glass | #1199 |
 | Dynamics | double pendulum | #1200 |
 | Dynamics | queues and inventory | #1201 |
-| Events | renewal processes | <!-- renewal --> |
+| Events | renewal processes | #1202 |
 | Events | marked multivariate Hawkes process | <!-- marked-hawkes --> |
 | Events | competing risks | <!-- competing-risks --> |
 | Events | irregular sampling of a series | <!-- irregular-sampling --> |
