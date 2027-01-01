@@ -392,6 +392,7 @@ def _make_children(annotation: str) -> Any:
 
 # The arguments that cannot be guessed from the annotations.
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
+    "FractionalIntegration": {"d": 0.4},
     "AlphaStable": {"alpha": 1.5},
     "LKJCorrelation": {"size": 2},
     "AddOutliers": {"scale": 2.0},

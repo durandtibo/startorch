@@ -2,10 +2,17 @@ from __future__ import annotations
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 
 from startorch.core import Var
-from startorch.ops import Cumsum, ObservedMask, ObservedSteps, ObservedValues, Sort
+from startorch.ops import (
+    Cumsum,
+    FractionalIntegration,
+    ObservedMask,
+    ObservedSteps,
+    ObservedValues,
+    Sort,
+)
 from startorch.ops.time import _validate_time_axis
 
 MASK = torch.tensor([[True, True, True, False], [True, True, False, False]])
@@ -228,3 +235,62 @@ def test_observed_mask_apply_full_padding_mask() -> None:
 
 def test_observed_mask_infer() -> None:
     assert ObservedMask().infer(Var("bool")) == Var("bool")
+
+
+###########################################
+#     Tests for FractionalIntegration     #
+###########################################
+
+
+@pytest.mark.parametrize(
+    ("d", "expected"),
+    [
+        (0.0, [[1.0, 2.0, 3.0]]),
+        (1.0, [[1.0, 3.0, 6.0]]),
+        (-1.0, [[1.0, 1.0, 1.0]]),
+        # weights 1, 0.5, 0.375
+        (0.5, [[1.0, 2.5, 4.375]]),
+    ],
+)
+def test_fractional_integration_apply(d: float, expected: list) -> None:
+    series = torch.tensor([[1.0, 2.0, 3.0]])
+    assert objects_are_allclose(FractionalIntegration(d).apply(series), torch.tensor(expected))
+
+
+def test_fractional_integration_features() -> None:
+    series = torch.tensor([[[1.0, 10.0], [1.0, 10.0]], [[2.0, 20.0], [2.0, 20.0]]])
+    assert objects_are_equal(FractionalIntegration(1.0).apply(series), series.cumsum(dim=1))
+
+
+def test_fractional_integration_int_values() -> None:
+    output = FractionalIntegration(1.0).apply(torch.tensor([[1, 2]]))
+    assert objects_are_equal(output, torch.tensor([[1.0, 3.0]]))
+
+
+def test_fractional_integration_reads_only_the_past() -> None:
+    series = torch.randn(3, 20, generator=torch.Generator().manual_seed(1))
+    op = FractionalIntegration(0.4)
+    assert objects_are_allclose(op.apply(series)[:, :10], op.apply(series[:, :10]))
+
+
+@pytest.mark.parametrize("shape", [(0, 4), (2, 0)])
+def test_fractional_integration_empty(shape: tuple) -> None:
+    assert FractionalIntegration(0.4).apply(torch.zeros(shape)).shape == shape
+
+
+def test_fractional_integration_infer() -> None:
+    assert FractionalIntegration(0.4).infer(Var("int", (2,))) == Var("float", (2,))
+
+
+def test_fractional_integration_incorrect_kind() -> None:
+    with pytest.raises(TypeError, match=r"bool"):
+        FractionalIntegration(0.4).infer(Var("bool"))
+
+
+def test_fractional_integration_axis() -> None:
+    assert FractionalIntegration(0.4, axis="row").axis == "row"
+
+
+def test_fractional_integration_incorrect_d() -> None:
+    with pytest.raises(ValueError, match=r"d"):
+        FractionalIntegration(1.5)

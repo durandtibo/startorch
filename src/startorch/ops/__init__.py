@@ -29,6 +29,7 @@ __all__ = [
     "Floor",
     "Fmod",
     "Frac",
+    "FractionalIntegration",
     "FullLike",
     "Index",
     "Less",
@@ -102,7 +103,14 @@ from startorch.ops.lookup import Lookup, Lut
 from startorch.ops.math import Cast, Clamp, Logit, Round
 from startorch.ops.matrix import MaskSquare, Normalize
 from startorch.ops.sequential import Sequential
-from startorch.ops.time import Cumsum, ObservedMask, ObservedSteps, ObservedValues, Sort
+from startorch.ops.time import (
+    Cumsum,
+    FractionalIntegration,
+    ObservedMask,
+    ObservedSteps,
+    ObservedValues,
+    Sort,
+)
 from startorch.ops.unary import (
     Acosh,
     Asinh,
