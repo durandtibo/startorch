@@ -53,3 +53,5 @@
 ::: startorch.datasets.events.hawkes
 
 ::: startorch.datasets.events.competing
+
+::: startorch.datasets.tabular.mixed

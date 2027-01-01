@@ -127,6 +127,7 @@ TABULAR: dict[str, Callable[[], Model]] = {
     "SpiralsClassification": tabular.SpiralsClassification,
     "Survival": partial(tabular.Survival, seed=1),
     "SwissRoll": tabular.SwissRoll,
+    "MixedTable": partial(tabular.MixedTable, seed=1),
 }
 
 SERIES: dict[str, Callable[[], Model]] = {
