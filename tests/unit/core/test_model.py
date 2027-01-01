@@ -14,6 +14,7 @@ from startorch.core import Constant, Expr, Ref, Var
 from startorch.core.expr import make_context
 from startorch.core.model import (
     _build_nodes,
+    _check_mask,
     _describe,
     _DrawError,
     _find_references,
@@ -642,3 +643,47 @@ def test_do_expression_with_other_categories(value: Expr) -> None:
 def test_do_configuration_keeps_the_schema(model: Model) -> None:
     config = json.loads(json.dumps(model.to_config()))
     assert Model.resolve(config).schema == model.schema
+
+
+def test_log_prob_of_value_without_enough_dimensions() -> None:
+    with pytest.raises(ValueError, match=r"'x' has to have 2 dimension"):
+        Model({"x": Normal(time=True)}).log_prob({"x": torch.zeros(3)})
+
+
+def test_log_prob_of_scalar() -> None:
+    with pytest.raises(ValueError, match=r"'x' has to have 1 dimension"):
+        Model({"x": Normal()}).log_prob({"x": torch.tensor(0.0)})
+
+
+def test_log_prob_incorrect_mask_shape() -> None:
+    values = {"x": torch.zeros(2, 3), "mask": torch.ones(2, 4, dtype=torch.bool)}
+    with pytest.raises(ValueError, match=r"has to have the shape \(2, 3\)"):
+        Model({"x": Normal(time=True)}).log_prob(values)
+
+
+#################################
+#     Tests for _check_mask     #
+#################################
+
+
+def test_check_mask_valid() -> None:
+    context = make_context(2, length=3, rng=1, device="cpu")
+    _check_mask(torch.ones(2, 3, dtype=torch.bool), context)
+
+
+def test_check_mask_not_boolean() -> None:
+    context = make_context(2, length=3, rng=1, device="cpu")
+    with pytest.raises(TypeError, match=r"has to be boolean"):
+        _check_mask(torch.ones(2, 3), context)
+
+
+def test_check_mask_without_time_axis() -> None:
+    context = make_context(2, rng=1, device="cpu")
+    with pytest.raises(ValueError, match=r"no value has a time axis"):
+        _check_mask(torch.ones(2, 3, dtype=torch.bool), context)
+
+
+def test_check_mask_incorrect_shape() -> None:
+    context = make_context(2, length=3, rng=1, device="cpu")
+    with pytest.raises(ValueError, match=r"has to have the shape"):
+        _check_mask(torch.ones(3, 2, dtype=torch.bool), context)

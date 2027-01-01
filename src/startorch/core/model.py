@@ -373,10 +373,13 @@ class Model(Component):
                 ``(num_examples,)``.
 
         Raises:
-            TypeError: if a value has not the kind of its variable.
+            TypeError: if a value has not the kind of its variable or the
+                mask is not boolean.
             ValueError: if there is no value, a name is unknown, the
                 value of a random variable is missing, a value has not
-                the shape of its variable or a parameter is not valid.
+                the shape of its variable, the mask has not the shape
+                ``(num_examples, length)`` or is given to a model without
+                time axis, or a parameter is not valid.
             NotImplementedError: if the model has updates, or a random
                 variable or one of its parameters has no density.
 
@@ -399,6 +402,14 @@ class Model(Component):
         mask = given.pop(MASK, None)
         validate_not_empty(given, name="values")
         self._check_names(given)
+        for name, value in given.items():
+            var = self._full_schema[name]
+            if value.ndim != 1 + var.time + len(var.shape):
+                msg = (
+                    f"The value of {name!r} has to have {1 + var.time + len(var.shape)} "
+                    f"dimension(s) (received the shape {tuple(value.shape)})"
+                )
+                raise ValueError(msg)
         first = next(iter(given.values()))
         lengths = [value.shape[1] for name, value in given.items() if self._full_schema[name].time]
         if self._time and not lengths:
@@ -407,6 +418,8 @@ class Model(Component):
         context = make_context(
             first.shape[0], length=lengths[0] if lengths else None, rng=0, device=first.device
         )
+        if mask is not None:
+            _check_mask(mask, context)
         context = replace(context, stream=_NoDraw(), mask=mask)
         total = torch.zeros(context.num_examples, device=context.device)
         known: dict[str, torch.Tensor] = {}
@@ -692,6 +705,30 @@ def _make_intervention(value: object, var: Var, name: str) -> object:
     if var.categories is not None:
         check_in_categories(tensor, var.categories)
     return Constant(tensor, time=var.time, categories=var.categories)
+
+
+def _check_mask(mask: torch.Tensor, context: Context) -> None:
+    r"""Check the padding mask of a batch.
+
+    Args:
+        mask: The mask.
+        context: The context of the call.
+
+    Raises:
+        TypeError: if the mask is not boolean.
+        ValueError: if there is no time axis or the mask has not the
+            shape ``(num_examples, length)``.
+    """
+    if mask.dtype != torch.bool:
+        msg = f"The {MASK!r} has to be boolean (received {mask.dtype})"
+        raise TypeError(msg)
+    if context.length is None:
+        msg = f"A {MASK!r} is given, but no value has a time axis"
+        raise ValueError(msg)
+    shape = (context.num_examples, context.length)
+    if mask.shape != shape:
+        msg = f"The {MASK!r} has to have the shape {shape} (received {tuple(mask.shape)})"
+        raise ValueError(msg)
 
 
 def _validate_outputs(outputs: Sequence[str], variables: Mapping[str, object]) -> tuple[str, ...]:

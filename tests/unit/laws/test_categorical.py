@@ -91,3 +91,8 @@ def test_categorical_log_prob() -> None:
 def test_categorical_configuration() -> None:
     law = Categorical([1.0, 1.0])
     assert repr(Categorical.resolve(law.to_config())) == repr(law)
+
+
+def test_categorical_log_prob_outside_support() -> None:
+    out = Categorical(torch.ones(2)).log_prob(torch.tensor([-1, 2]), torch.ones(2, 2))
+    assert objects_are_equal(out, torch.tensor([-torch.inf, -torch.inf]))

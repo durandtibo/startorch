@@ -537,3 +537,18 @@ def test_data_built_on_meta_device(name: str) -> None:
     with torch.device("meta"):
         dataset = DATA[name]()
     assert objects_are_equal(first_batch(dataset), first_batch(DATA[name]()))
+
+
+# values outside the support of each law
+OUTSIDE_SUPPORT = [
+    (name, value)
+    for name in ("Bernoulli", "Beta", "Binomial", "Categorical", "Dirichlet", "Integer", "Uniform")
+    for value in (-7, 1000)
+] + [("Exponential", -7), ("Poisson", -7)]
+
+
+@pytest.mark.parametrize(("name", "value"), OUTSIDE_SUPPORT)
+def test_log_prob_outside_support(name: str, value: int) -> None:
+    model = make_model(LAWS[name])
+    sampled = model.sample(2, rng=1)["x"]
+    assert torch.all(model.log_prob({"x": torch.full_like(sampled, value)}) == -torch.inf)
