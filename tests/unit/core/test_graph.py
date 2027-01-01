@@ -3,9 +3,17 @@ from __future__ import annotations
 import pytest
 
 from startorch.core import Constant, Ref
-from startorch.core.graph import find_reads, find_references, sort_variables
+from startorch.core.graph import (
+    _mark_random,
+    check_one_value,
+    find_reads,
+    find_references,
+    is_random,
+    sort_variables,
+)
 from startorch.laws import Normal, Uniform
-from startorch.processes import lags, prev
+from startorch.processes import Scan, lags, prev
+from startorch.utils.recursion import run_recursion
 
 #####################################
 #     Tests for find_references     #
@@ -90,3 +98,73 @@ def test_sort_variables_does_not_mutate() -> None:
 def test_sort_variables_cycle() -> None:
     with pytest.raises(ValueError, match=r"cycle.*\['a', 'b'\]"):
         sort_variables({"a": ["b"], "b": ["a"], "c": []})
+
+
+###############################
+#     Tests for is_random     #
+###############################
+
+
+@pytest.mark.parametrize(
+    "expr", [Uniform(), Uniform() + 1.0, Normal(mean=Uniform()), 1.0 - Normal()]
+)
+def test_is_random_true(expr: object) -> None:
+    assert is_random(expr)
+
+
+@pytest.mark.parametrize("expr", [Constant(1.0), Ref("x"), Ref("x") + 1.0])
+def test_is_random_false(expr: object) -> None:
+    assert not is_random(expr)
+
+
+##################################
+#     Tests for _mark_random     #
+##################################
+
+
+def test_mark_random() -> None:
+    constant, law = Constant(1.0), Uniform()
+    found: dict = {}
+    run_recursion(_mark_random(law + constant, found))
+    assert (found[id(constant)], found[id(law)]) == (False, True)
+
+
+def test_mark_random_keeps_the_known_expressions() -> None:
+    expr = Constant(1.0)
+    assert run_recursion(_mark_random(expr, {id(expr): True}))
+
+
+#####################################
+#     Tests for check_one_value     #
+#####################################
+
+
+def test_check_one_value_used_twice_in_one_place() -> None:
+    u = Uniform()
+    check_one_value([("a", u - u), ("a", u)])
+
+
+def test_check_one_value_deterministic_object_in_two_places() -> None:
+    expr = Constant(1.0) + 1.0
+    check_one_value([("a", expr), ("b", expr)])
+
+
+def test_check_one_value_random_object_in_two_places() -> None:
+    u = Uniform()
+    with pytest.raises(ValueError, match=r"random Uniform object is used in a and in b"):
+        check_one_value([("a", u), ("b", u + 1.0)])
+
+
+def test_check_one_value_random_input_of_a_step() -> None:
+    u = Uniform()
+    scan = Scan(init={"x": u}, step={"x": prev("x") + u}, output="x")
+    with pytest.raises(ValueError, match=r"used in a and in the step of a Scan"):
+        check_one_value([("a", scan)])
+
+
+def test_check_one_value_two_recurrences() -> None:
+    law = Normal()
+    first = Scan(init={"x": 0.0}, step={"x": prev("x") + law}, output="x")
+    second = Scan(init={"x": 0.0}, step={"x": prev("x") + law}, output="x")
+    with pytest.raises(ValueError, match=r"cannot be one value"):
+        check_one_value([("a", first + second)])
