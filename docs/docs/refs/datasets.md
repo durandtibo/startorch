@@ -86,6 +86,8 @@
 
 ::: startorch.datasets.sequence.in_context
 
+::: startorch.datasets.relational
+
 ::: startorch.datasets.graphs.models
 
 ::: startorch.datasets.graphs.ops

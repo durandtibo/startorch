@@ -25,7 +25,7 @@ from coola.utils.tensor import is_cuda_available, is_mps_available
 import startorch
 from startorch import data, laws, ops, priors, processes
 from startorch.core import Apply, Component, Constant, Expr, Model, Ref
-from startorch.datasets import causal, events, graphs, sequence, tabular, timeseries
+from startorch.datasets import causal, events, graphs, relational, sequence, tabular, timeseries
 from startorch.laws import kernels
 
 if TYPE_CHECKING:
@@ -38,6 +38,7 @@ DEVICES = [
 LENGTH = 9
 # The cases that draw float64 values, which MPS does not support.
 MPS_UNSUPPORTED = {
+    "UserItemEvents",
     "Arithmetic",
     "TimeSeriesAnomalies",
     "BlobsClassification",
@@ -165,6 +166,10 @@ GRAPHS: dict[str, Callable[[], Model]] = {
     "StochasticBlockModel": partial(graphs.StochasticBlockModel, seed=1),
 }
 
+RELATIONAL: dict[str, Callable[[], Model]] = {
+    "UserItemEvents": partial(relational.UserItemEvents, seed=1),
+}
+
 SERIES: dict[str, Callable[[], Model]] = {
     "Adding": sequence.Adding,
     "Arithmetic": sequence.Arithmetic,
@@ -258,6 +263,7 @@ CASES: dict[str, Callable[[], Model]] = (
     | EVENTS
     | CAUSAL
     | GRAPHS
+    | RELATIONAL
     | {name: partial(make_gaussian_process, name) for name in KERNELS}
     | {"Interleave": make_interleave}
 )
@@ -339,7 +345,9 @@ def float64_default() -> Iterator[None]:
 
 
 def test_every_class_has_a_case() -> None:
-    factories = LAWS | TEMPORAL | TABULAR | SERIES | EVENTS | CAUSAL | GRAPHS | PRIORS | DATA
+    factories = (
+        LAWS | TEMPORAL | TABULAR | SERIES | EVENTS | CAUSAL | GRAPHS | RELATIONAL | PRIORS | DATA
+    )
     covered = {type(factory()) for factory in [*factories.values(), *KERNELS.values()]}
     covered |= NESTED | {Component, Constant, Model, processes.Interleave}
     covered |= {getattr(ops, name) for name in ops.__all__}

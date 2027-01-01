@@ -2,11 +2,12 @@ r"""Contain the operations that read a table."""
 
 from __future__ import annotations
 
-__all__ = ["Lookup", "Lut"]
+__all__ = ["Lookup", "Lut", "TakeRows"]
 
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
+from coola.validation import validate_isinstance
 from typing_extensions import override
 
 from startorch.core.op import Op
@@ -144,3 +145,86 @@ class Lut(Op):
             raise TypeError(msg)
         check_categories(var, self._weights.shape[0])
         return Var(kind_of(self._weights.dtype), (*var.shape, *self._weights.shape[1:]))
+
+
+class TakeRows(Op):
+    r"""Implement the operation that reads the rows of the table of each
+    example, such as the rows that foreign keys point to.
+
+    The first input contains the keys, of shape
+    ``(num_examples, length)``, whose second dimension is the axis of
+    the operation. The second input is the table of each example, of
+    shape ``(num_examples, num_rows, *feature)``, which does not have
+    this axis. The values have the shape
+    ``(num_examples, length, *feature)``.
+
+    Args:
+        axis: The name of the axis of the keys, in a graph of variables.
+
+    Raises:
+        TypeError: if ``axis`` is not a string, if the keys of a model
+            are not integers, or at application if they are not.
+        ValueError: if the keys of a model are not scalars or have more
+            categories than the table has rows, or the table has no row
+            dimension. At application, if a key is not in
+            ``[0, num_rows)``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.ops import TakeRows
+    >>> table = torch.tensor([[[0.0], [1.0]], [[2.0], [3.0]]])
+    >>> TakeRows().apply(torch.tensor([[1, 0, 1], [0, 0, 1]]), table)
+    tensor([[[1.],
+             [0.],
+             [1.]],
+    <BLANKLINE>
+            [[2.],
+             [2.],
+             [3.]]])
+
+    ```
+    """
+
+    num_inputs: ClassVar[int | None] = 2
+    static_inputs: ClassVar[tuple[int, ...]] = (1,)
+
+    def __init__(self, *, axis: str = "time") -> None:
+        super().__init__()
+        validate_isinstance(axis, str, name="axis")
+        self._axis = axis
+
+    @property
+    @override
+    def axis(self) -> str | None:
+        return self._axis
+
+    @override
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        keys, table = inputs
+        if keys.dtype == torch.bool or keys.is_floating_point() or keys.is_complex():
+            msg = f"The keys have to be integers (received {keys.dtype})"
+            raise TypeError(msg)
+        num_rows = table.shape[1]
+        if torch.any((keys < 0) | (keys >= num_rows)):
+            msg = f"All the keys have to be in [0, {num_rows})"
+            raise ValueError(msg)
+        examples = torch.arange(len(keys), device=keys.device).unsqueeze(1)
+        return table.to(keys.device)[examples, keys.long()]
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        keys, table = variables
+        if keys.kind != "int":
+            msg = f"The keys have to be integers (received the kind {keys.kind!r})"
+            raise TypeError(msg)
+        if keys.shape:
+            msg = f"The keys have to be scalars (received the event shape {keys.shape})"
+            raise ValueError(msg)
+        if not table.shape:
+            msg = "The table has to have a dimension of rows (received a scalar)"
+            raise ValueError(msg)
+        check_categories(keys, table.shape[0])
+        return Var(table.kind, table.shape[1:], categories=table.categories)
