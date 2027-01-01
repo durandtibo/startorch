@@ -77,3 +77,20 @@ True
 
 To save an operation or a law as a configuration, define it in an importable module and keep each
 constructor argument in an attribute of the same name with a leading underscore.
+
+## Irregular sampling
+
+`IrregularSampling` observes a random subset of the steps of any series. It gives the observed
+values, the index of their step and the mask of the observations, all padded at the end:
+
+```pycon
+>>> from startorch import Model
+>>> from startorch.op import IrregularSampling
+>>> from startorch.temporal import Wiener
+>>> values, steps, observed = IrregularSampling(prob=0.3)("series")
+>>> model = Model({"series": Wiener(), "values": values, "steps": steps, "observed": observed})
+>>> batch = model.sample(4, length=20, rng=1)
+>>> batch["values"].shape, batch["observed"].dtype
+(torch.Size([4, 20]), torch.bool)
+
+```
