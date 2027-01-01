@@ -84,6 +84,10 @@ model = Model(
 batch = model.sample(128, rng=1)  # {"z": (128, 4), "x": (128, 8)}
 ```
 
+A model also answers questions about its variables: `do` and `update` change it, `log_prob` gives the
+density, `posterior` the exact probabilities of a variable with categories, and `condition` weighted
+samples given observed values.
+
 Ready-made datasets are in `startorch.datasets.tabular`, `startorch.datasets.sequence` and
 `startorch.datasets.timeseries`.
 

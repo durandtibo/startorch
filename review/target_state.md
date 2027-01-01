@@ -375,7 +375,7 @@ One branch and one pull request per step, stacked. `main` works after each step.
 | 8b   | `feat/add-posterior`            | `posterior`, `condition`, generic `bayes_accuracy`.                                    | F5     | 1261   |
 | 9    | `perf/compile-scan-step`        | Dropped after the measurement: `torch.compile` does not pay (see 3.6).                 | F13    | 1262 |
 | 10   | `refactor/simplify-datasets`    | Replace the custom operations that axes and operators make useless.                    | F12    | 1263 |
-| 11   | `docs/update-user-guide`        | Properties of section 1, guides, references, README, notebooks.                        |        |    |
+| 11   | `docs/update-user-guide`        | Properties of section 1, guides, references, README, notebooks.                        |        | 1264 |
 | 12+  | `feat/add-<item>`               | The items of section 5, by priority.                                                   |        |    |
 
 Steps 1 and 2 are worth doing even if the rest is rejected. A density for `Mixture` (part of 8a) is

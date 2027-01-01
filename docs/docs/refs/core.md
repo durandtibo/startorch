@@ -1,5 +1,7 @@
 ::: startorch.core
 
+::: startorch.core.axes
+
 ::: startorch.core.component
 
 ::: startorch.core.var
