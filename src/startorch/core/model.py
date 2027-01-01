@@ -44,7 +44,6 @@ from startorch.core.plan import (
     flatten_inputs,
     node_context,
 )
-from startorch.core.stream import Stream
 from startorch.core.var import kind_of
 from startorch.utils.mask import make_mask
 from startorch.utils.tensor import insert_dims, to_data_tensor
@@ -53,10 +52,9 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
     from startorch.core.expr import Context
+    from startorch.core.stream import Stream
     from startorch.core.var import Kind, Schema, Var
 
-
-# the method ``_NoDraw.torch`` hides the module in its annotations
 
 # separates the name of a variable and the number of an update in a stream name
 SEPARATOR = "@"
@@ -626,7 +624,7 @@ class Model(Component):
         context = make_context(first.shape[0], sizes=sizes, rng=0, device=first.device)
         for axis, mask in masks.items():
             _check_mask(mask, axis, context)
-        return given, replace(context, stream=_NoDraw(), masks=masks)
+        return given, replace(context, masks=masks)
 
     def _log_joint(
         self,
@@ -641,7 +639,7 @@ class Model(Component):
 
         Args:
             given: The values of variables, by name.
-            context: The context, whose stream cannot draw.
+            context: The context of the call.
             needed: The indices of the nodes that cannot be ignored if
                 their variable has no value. ``None`` means all of them.
             verify: If ``True``, an example whose value of a
@@ -674,9 +672,7 @@ class Model(Component):
                 continue
             value = given[name]
             check_value(value, var, context, node.expr)
-            deterministic = isinstance(node.expr, Apply) and not self._is_random(
-                index, known, context
-            )
+            deterministic = isinstance(node.expr, Apply) and not self._needs_draw(index, known)
             if not own or deterministic or not _has_density(node.expr):
                 # raises if the variable is random, so it has no density
                 computed = self._compute_deterministic(name, index, dict(known), context)
@@ -868,14 +864,13 @@ class Model(Component):
         )
         results = self._plan.bind(context, context.stream)(given)
         values = {name: results[index].clone() for name, index in self._current.items()}
-        context = replace(context, stream=_NoDraw())
         log_weights = torch.zeros(num_particles, device=context.device)
         for name in observed:
             index = self._current[name]
             # the values of the other named variables are known
             known = {i: results[i] for i in self._current.values()}
-            if isinstance(self._plan.nodes[index].expr, Apply) and not self._is_random(
-                index, {i: v for i, v in known.items() if i != index}, context
+            if isinstance(self._plan.nodes[index].expr, Apply) and not self._needs_draw(
+                index, {i: v for i, v in known.items() if i != index}
             ):
                 msg = f"Cannot condition on {name!r}: it is deterministic"
                 raise ValueError(msg)
@@ -981,21 +976,31 @@ class Model(Component):
             msg = f"Unknown variables: {unknown}. The variables are {list(self._current)}"
             raise ValueError(msg)
 
-    def _is_random(self, index: int, known: dict[int, torch.Tensor], context: Context) -> bool:
-        r"""Indicate if a node cannot be computed from the known values.
+    def _needs_draw(self, index: int, known: Mapping[int, torch.Tensor]) -> bool:
+        r"""Indicate if a node cannot be computed from the known values,
+        because it needs a draw.
 
         Args:
             index: The index of the node.
-            known: The values of nodes, by index. They are not changed.
-            context: The context, whose stream cannot draw.
+            known: The values of nodes, by index.
 
         Returns:
-            ``True`` if the node needs a draw.
+            ``True`` if the node or one that it reads, and whose value is
+                not known, draws.
         """
-        try:
-            self._evaluate(index, dict(known), context)
-        except _DrawError:
-            return True
+        stack, seen = [index], set()
+        while stack:
+            i = stack.pop()
+            if i in known or i in seen:
+                continue
+            seen.add(i)
+            node = self._plan.nodes[i]
+            # the nodes that are not random need no walk
+            if not node.var.random:
+                continue
+            if node.expr.draws:
+                return True
+            stack.extend(node.inputs.values())
         return False
 
     def _compute_deterministic(
@@ -1009,7 +1014,7 @@ class Model(Component):
             index: The index of the node.
             known: The values of nodes, by index. The computed ones are
                 added.
-            context: The context, whose stream cannot draw.
+            context: The context of the call.
 
         Returns:
             The value.
@@ -1019,14 +1024,13 @@ class Model(Component):
             NotImplementedError: if a node is random but is not a law, so
                 it has no density.
         """
-        try:
+        if not self._needs_draw(index, known):
             return self._evaluate(index, known, context)
-        except _DrawError as exc:
-            if not _has_density(self._plan.nodes[index].expr):
-                msg = f"{name!r} has no density: it is random and is not a law"
-                raise NotImplementedError(msg) from exc
-            msg = f"`log_prob` cannot compute {name!r}: give its value, see `sample(keep='all')`"
-            raise ValueError(msg) from exc
+        if not _has_density(self._plan.nodes[index].expr):
+            msg = f"{name!r} has no density: it is random and is not a law"
+            raise NotImplementedError(msg)
+        msg = f"`log_prob` cannot compute {name!r}: give its value, see `sample(keep='all')`"
+        raise ValueError(msg)
 
     def _evaluate(
         self, index: int, known: dict[int, torch.Tensor], context: Context
@@ -1071,7 +1075,7 @@ class Model(Component):
             index: The index of the node.
             value: Its value.
             known: The values of nodes, by index.
-            context: The context, whose stream cannot draw.
+            context: The context of the call.
 
         Returns:
             The log density of each example, of shape
@@ -1098,14 +1102,13 @@ class Model(Component):
             raise NotImplementedError(msg)
         parameters, variables = {}, {}
         for key, i in node.inputs.items():
-            try:
-                parameters[key] = self._evaluate(i, known, context)
-            except _DrawError as exc:
+            if self._needs_draw(i, known):
                 msg = (
                     f"{name!r} has no density: its parameter {key!r} is random and is not a "
                     "variable of the model"
                 )
-                raise NotImplementedError(msg) from exc
+                raise NotImplementedError(msg)
+            parameters[key] = self._evaluate(i, known, context)
             variables[key] = self._plan.nodes[i].var
         context = node_context(context, node)
         axes = node.var.axes
@@ -1151,7 +1154,7 @@ class Model(Component):
             index: The index of the node.
             value: Its value.
             known: The values of nodes, by index.
-            context: The context, whose stream cannot draw.
+            context: The context of the call.
 
         Returns:
             The log densities, see ``_log_density``.
@@ -1164,7 +1167,7 @@ class Model(Component):
         """
         node = self._plan.nodes[index]
         keys = list(node.inputs)
-        random = [key for key in keys if self._is_random(node.inputs[key], known, context)]
+        random = [key for key in keys if self._needs_draw(node.inputs[key], known)]
         if len(random) != 1:
             msg = f"{name!r} has no density: an operation has {len(random)} random inputs"
             raise NotImplementedError(msg)
@@ -1221,7 +1224,7 @@ class Model(Component):
             selection: Its selection, see ``Expr.selection``.
             value: Its value.
             known: The values of nodes, by index.
-            context: The context, whose stream cannot draw.
+            context: The context of the call.
 
         Returns:
             The log densities, see ``_log_density``.
@@ -1254,9 +1257,7 @@ class Model(Component):
         steps = densities.ndim - 2
         selected = node.inputs[selector]
         choice_axes = self._plan.nodes[selected].var.axes
-        try:
-            choice = self._evaluate(selected, known, context)
-        except _DrawError:
+        if self._needs_draw(selected, known):
             self._check_summed_out(name, selected)
             if choice_axes and not steps:
                 msg = f"{name!r} has no density: its components are not independent along its axes"
@@ -1264,6 +1265,7 @@ class Model(Component):
             return self._summed_density(
                 name, selected, densities=densities, axes=axes, known=known, context=context
             )
+        choice = self._evaluate(selected, known, context)
         if ((choice < 0) | (choice >= len(components))).any():
             msg = f"The selector of {name!r} has to be in [0, {len(components)})"
             raise ValueError(msg)
@@ -1294,7 +1296,7 @@ class Model(Component):
                 of ``axes`` if the components have independent steps.
             axes: The axes of the variable.
             known: The values of nodes, by index.
-            context: The context, whose stream cannot draw.
+            context: The context of the call.
 
         Returns:
             The log densities, see ``_log_density``.
@@ -1460,28 +1462,6 @@ def _apply_masks(
             shape[1 + i] = mask.shape[1]
             value = value.masked_fill(~mask.reshape(shape), 0)
     return value
-
-
-class _DrawError(Exception):
-    r"""Raised when a stream that cannot draw is asked for a
-    generator."""
-
-
-class _NoDraw(Stream):
-    r"""Implement a stream that cannot draw random numbers, to compute
-    the deterministic values."""
-
-    def __init__(self) -> None:
-        super().__init__(0)
-
-    @override
-    def child(self, name: str) -> Stream:
-        return self
-
-    @override
-    def key(self) -> tuple[int, int]:
-        msg = "The value is random"
-        raise _DrawError(msg)
 
 
 def _as_kind(value: torch.Tensor, kind: Kind) -> torch.Tensor:

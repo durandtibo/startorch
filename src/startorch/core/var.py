@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["Kind", "Schema", "Var", "combine_kinds", "kind_of"]
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
 from coola.validation import validate_ge, validate_in, validate_int, validate_isinstance
@@ -35,6 +35,10 @@ class Var:
             string.
         categories: The number of categories of integer values, such as
             class labels, states and tokens, or ``None``.
+        random: ``True`` if the values depend on a draw: the expression
+            draws or reads a random value. It is found when the graph is
+            compiled, and it is not compared: two descriptions of the
+            same values are equal.
 
     Raises:
         TypeError: if ``shape`` is not a tuple or a list of integers,
@@ -51,7 +55,7 @@ class Var:
 
     >>> from startorch.core import Var
     >>> Var("int", (), categories=3)
-    Var(kind='int', shape=(), axes=(), categories=3)
+    Var(kind='int', shape=(), axes=(), categories=3, random=False)
 
     ```
     """
@@ -60,6 +64,7 @@ class Var:
     shape: tuple[int, ...] = ()
     axes: tuple[str, ...] = ()
     categories: int | None = None
+    random: bool = field(default=False, compare=False)
 
     def __post_init__(self) -> None:
         validate_in(self.kind, ("float", "int", "bool"), name="kind")
