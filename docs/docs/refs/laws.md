@@ -69,3 +69,5 @@
 ::: startorch.laws.logistic
 
 ::: startorch.laws.gumbel
+
+::: startorch.laws.generalized_extreme_value

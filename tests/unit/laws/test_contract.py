@@ -49,6 +49,7 @@ LAWS: list[Expr] = [
     laws.GaussianProcess(),
     laws.Logistic(),
     laws.Gumbel(),
+    laws.GeneralizedExtremeValue(concentration=0.2),
 ]
 
 

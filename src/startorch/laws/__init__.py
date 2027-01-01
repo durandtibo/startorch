@@ -14,6 +14,7 @@ __all__ = [
     "Gamma",
     "GaussianCopula",
     "GaussianProcess",
+    "GeneralizedExtremeValue",
     "Gumbel",
     "HalfCauchy",
     "HalfNormal",
@@ -50,6 +51,7 @@ from startorch.laws.dirichlet import Dirichlet
 from startorch.laws.exponential import Exponential
 from startorch.laws.gamma import Gamma
 from startorch.laws.gaussian_process import GaussianProcess
+from startorch.laws.generalized_extreme_value import GeneralizedExtremeValue
 from startorch.laws.gumbel import Gumbel
 from startorch.laws.half_cauchy import HalfCauchy
 from startorch.laws.half_normal import HalfNormal
