@@ -394,6 +394,7 @@ def _make_children(annotation: str) -> Any:
 # The arguments that cannot be guessed from the annotations.
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "FunctionComposition": {"seed": 1},
+    "UserItemEvents": {"seed": 1},
     "SparseParity": {"seed": 1},
     "FractionalIntegration": {"d": 0.4},
     "AlphaStable": {"alpha": 1.5},

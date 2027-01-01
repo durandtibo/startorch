@@ -19,6 +19,7 @@ PACKAGES = [
     "startorch.datasets.causal",
     "startorch.datasets.events",
     "startorch.datasets.graphs",
+    "startorch.datasets.relational",
     "startorch.datasets.tabular",
     "startorch.datasets.sequence",
     "startorch.datasets.timeseries",

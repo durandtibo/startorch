@@ -45,6 +45,22 @@ True
 
 ```
 
+## Relational data
+
+`UserItemEvents` gives a database for each example: a table of users, a table of items and the
+events that link them by foreign keys, with the latent factors behind the ratings. The events are
+the axis `event`, and `ops.TakeRows` reads the rows that the keys point to:
+
+```pycon
+>>> from startorch.datasets.relational import UserItemEvents
+>>> database = UserItemEvents(num_users=20, num_items=10, seed=1).sample(
+...     2, sizes={"event": 50}, rng=1
+... )
+>>> database["user"].shape, database["item_feature"].shape
+(torch.Size([2, 50]), torch.Size([2, 10, 4]))
+
+```
+
 ## Reading examples by index
 
 `Dataset` samples examples on demand. An example only depends on the model, the sizes, the

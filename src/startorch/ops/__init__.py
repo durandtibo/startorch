@@ -67,6 +67,7 @@ __all__ = [
     "Stack",
     "Sub",
     "Sum",
+    "TakeRows",
     "Tan",
     "Tanh",
     "Threshold",
@@ -99,7 +100,7 @@ from startorch.ops.corruption import (
     SetMissing,
     ShiftLabels,
 )
-from startorch.ops.lookup import Lookup, Lut
+from startorch.ops.lookup import Lookup, Lut, TakeRows
 from startorch.ops.math import Cast, Clamp, Logit, Round
 from startorch.ops.matrix import MaskSquare, Normalize
 from startorch.ops.sequential import Sequential
