@@ -339,7 +339,7 @@ Status of the items:
 | Tabular | high-cardinality features | #1207 |
 | Tabular | imbalanced data | #1208 |
 | Tabular | hierarchical data | #1209 |
-| Causal | treatment effect, uplift, confounders | <!-- treatment-effect --> |
+| Causal | treatment effect, uplift, confounders | #1210 |
 | Causal | instruments | <!-- instruments --> |
 | Causal | sensitive attributes | <!-- fairness --> |
 | Shift | shift and drift, as pairs of models | <!-- shift --> |
