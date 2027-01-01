@@ -14,7 +14,7 @@ from startorch.datasets.timeseries.lorenz import LorenzStep
 
 def test_lorenz_step_derivative() -> None:
     step = LorenzStep(sigma=2.0, rho=1.0, beta=3.0, dt=0.01)
-    derivative = step._derivative(torch.tensor([[1.0, 2.0, 4.0]]))
+    derivative = step.derivative(torch.tensor([[1.0, 2.0, 4.0]]))
     assert objects_are_equal(derivative, torch.tensor([[2.0, -5.0, -10.0]]))
 
 

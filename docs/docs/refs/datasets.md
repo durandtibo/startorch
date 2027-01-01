@@ -37,3 +37,5 @@
 ::: startorch.datasets.timeseries.regime
 
 ::: startorch.datasets.timeseries.state_space
+
+::: startorch.datasets.timeseries.population

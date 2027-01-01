@@ -11,19 +11,16 @@ from coola.validation import validate_finite, validate_ge, validate_gt, validate
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.core.op import Op
-from startorch.core.var import Var
 from startorch.datasets.base import DatasetModel
+from startorch.datasets.timeseries.ode import ODEStep
 from startorch.laws import Normal
 from startorch.temporal import Scan, prev
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
 
-
-class LorenzStep(Op):
+class LorenzStep(ODEStep):
     r"""Implement a time step of the Lorenz system with the 4th order
     Runge-Kutta method.
 
@@ -50,22 +47,13 @@ class LorenzStep(Op):
     min_event_ndim = 1
 
     def __init__(self, *, sigma: float, rho: float, beta: float, dt: float) -> None:
-        super().__init__()
+        super().__init__(dt=dt)
         self._sigma = sigma
         self._rho = rho
         self._beta = beta
-        self._dt = dt
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
-        (state,) = inputs
-        k1 = self._derivative(state)
-        k2 = self._derivative(state + 0.5 * self._dt * k1)
-        k3 = self._derivative(state + 0.5 * self._dt * k2)
-        k4 = self._derivative(state + self._dt * k3)
-        return state + self._dt / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
-
-    def _derivative(self, state: torch.Tensor) -> torch.Tensor:
+    def derivative(self, state: torch.Tensor) -> torch.Tensor:
         r"""Compute the derivative of the Lorenz system.
 
         Args:
@@ -78,10 +66,6 @@ class LorenzStep(Op):
         return torch.stack(
             [self._sigma * (y - x), x * (self._rho - z) - y, x * y - self._beta * z], dim=-1
         )
-
-    @override
-    def infer(self, *variables: Var) -> Var:
-        return Var("float", variables[0].shape)
 
 
 class Lorenz(DatasetModel):
