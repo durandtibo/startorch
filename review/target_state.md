@@ -329,7 +329,7 @@ Status of the items:
 | Processes | linear Gaussian state space | #1197 |
 | Dynamics | Lotka-Volterra and SIR | #1198 |
 | Dynamics | Mackey-Glass | #1199 |
-| Dynamics | double pendulum | <!-- double-pendulum --> |
+| Dynamics | double pendulum | #1200 |
 | Dynamics | queues and inventory | <!-- queues --> |
 | Events | renewal processes | <!-- renewal --> |
 | Events | marked multivariate Hawkes process | <!-- marked-hawkes --> |
