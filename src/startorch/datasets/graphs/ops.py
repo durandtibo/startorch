@@ -2,7 +2,7 @@ r"""Contain the operations that make the random graphs."""
 
 from __future__ import annotations
 
-__all__ = ["AttachmentEdges", "BlockEdges"]
+__all__ = ["AttachmentEdges", "BlockEdges", "MessagePassing", "UndirectedEdges"]
 
 from typing import ClassVar
 
@@ -142,3 +142,83 @@ class AttachmentEdges(Op):
     @override
     def infer(self, *variables: Var) -> Var:
         return Var("bool", variables[0].shape)
+
+
+class UndirectedEdges(Op):
+    r"""Implement the operation that makes undirected graphs without
+    self-loops from the entries above the diagonal.
+
+    The input contains the boolean matrices, of shape
+    ``(num_examples, num_nodes, num_nodes)``, and the output the
+    symmetric matrices with a zero diagonal.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.datasets.graphs.ops import UndirectedEdges
+    >>> UndirectedEdges().apply(torch.ones(1, 2, 2, dtype=torch.bool))
+    tensor([[[False,  True],
+             [ True, False]]])
+
+    ```
+    """
+
+    @override
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        (edges,) = inputs
+        return _symmetrize(edges)
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        return Var("bool", var.shape)
+
+
+class MessagePassing(Op):
+    r"""Implement the mechanisms of a structural causal model on a
+    directed acyclic graph.
+
+    The inputs are the weights of the edges, of shape
+    ``(num_examples, num_nodes, num_nodes)``, whose entry ``(i, j)`` is
+    the one of the edge from ``i`` to ``j``, the noise of each node, a
+    boolean that says which nodes are intervened on, and the value that
+    an intervention sets, all three of shape
+    ``(num_examples, num_nodes)``. Only the weights above the diagonal
+    are read, so the order of the nodes is a topological order. The
+    value of a node is the one of its intervention, or
+    ``tanh(sum_i weights[i, j] * x_i) + noise[j]``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.datasets.graphs.ops import MessagePassing
+    >>> weights = torch.tensor([[[0.0, 1.0], [0.0, 0.0]]])
+    >>> MessagePassing().apply(
+    ...     weights, torch.zeros(1, 2), torch.tensor([[True, False]]), torch.ones(1, 2)
+    ... )
+    tensor([[1.0000, 0.7616]])
+
+    ```
+    """
+
+    num_inputs: ClassVar[int | None] = 4
+
+    @override
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        weights, noise, intervened, setting = inputs
+        values = torch.where(intervened, setting, noise)
+        # the parents of a node have a lower index, so they are final
+        for node in range(1, noise.shape[1]):
+            message = (weights[:, :node, node] * values[:, :node]).sum(dim=1)
+            values[:, node] = torch.where(
+                intervened[:, node], setting[:, node], message.tanh() + noise[:, node]
+            )
+        return values
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        return Var(variables[1].kind, variables[1].shape)

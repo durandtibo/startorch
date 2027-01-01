@@ -380,7 +380,7 @@ One branch and one pull request per step, stacked. `main` works after each step.
 
 Priority 1 of section 5 is in 1265 to 1281 and 1284 (compositional train/test splits). Addition with
 carry was already covered by `Arithmetic`. Of priority 2, the relational
-tables are in 1285. Recommender logs with exposure bias are in 1286. Click-stream sessions and marked event logs are recipes, in 1287. Priority 3 is not started.
+tables are in 1285. Recommender logs with exposure bias are in 1286. Click-stream sessions and marked event logs are recipes, in 1287. Epidemics, diffusion and message-passing causal models on graphs are in 1289. Priority 3 is not started.
 
 Steps 1 and 2 are worth doing even if the rest is rejected. A density for `Mixture` (part of 8a) is
 also independent. Step 11 is not a reason to leave the docs wrong before it: each step updates the
