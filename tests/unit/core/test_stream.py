@@ -73,6 +73,19 @@ def test_stream_torch_initial_seed() -> None:
     assert Stream(1).torch("cpu").initial_seed() == 289725068058742651
 
 
+@pytest.mark.parametrize(
+    ("stream", "seed"),
+    [
+        (Stream(1).child("x"), 1286838129737143908),
+        (Stream(1).child("x").child("y"), 7089539833737045074),
+        (Stream(2).child("x"), 139428618498901405),
+    ],
+)
+def test_stream_torch_initial_seed_of_a_path(stream: Stream, seed: int) -> None:
+    # golden values: changing them changes the values of every seed
+    assert stream.torch("cpu").initial_seed() == seed
+
+
 def test_stream_torch_same_values() -> None:
     assert objects_are_equal(draw(Stream(1).child("a")), draw(Stream(1).child("a")))
 
