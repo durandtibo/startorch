@@ -475,6 +475,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "CompetingRisks": {"seed": 1},
     "HawkesGaps": {"baseline": torch.ones(1), "decay": 1.0},
     "AsCategory": {"num_categories": 2},
+    "Index": {"index": 0},
     "MarkedHawkes": {"baseline": [1.0], "branching": [[0.5]]},
     "LinearGaussianStateSpace": {"transition": [[0.5]], "observation": [[1.0]]},
     "RegimeSwitching": {"transition": [[1.0]], "means": [0.0], "stds": [1.0]},

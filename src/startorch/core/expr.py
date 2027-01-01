@@ -148,8 +148,12 @@ class Expr(Component, ABC):
     is used twice gives two independent values: put it in a
     ``Model`` and refer to it by its name to share its values.
 
-    ``+``, ``-``, ``*``, ``/``, ``**`` (with a number), ``@`` and the
-    unary ``-`` apply the arithmetic operations of ``startorch.ops``.
+    ``+``, ``-``, ``*``, ``/``, ``**`` (with a number), ``@``, the
+    unary ``-``, ``abs``, ``<``, ``<=``, ``>``, ``>=`` and ``[...]`` apply
+    operations of ``startorch.ops``. A comparison gives the values 0 and
+    1, and ``[...]`` indexes the event dimensions, not the examples or
+    the time steps. ``==`` keeps its meaning for Python objects, and an
+    expression has no truth value and cannot be iterated.
 
     Example usage:
 
@@ -197,6 +201,32 @@ class Expr(Component, ABC):
 
     def __neg__(self) -> Expr:
         return _operate("neg", self)
+
+    def __abs__(self) -> Expr:
+        return _operate("abs", self)
+
+    def __lt__(self, other: object) -> Expr:
+        return _operate("lt", self, other)
+
+    def __le__(self, other: object) -> Expr:
+        return _operate("le", self, other)
+
+    def __gt__(self, other: object) -> Expr:
+        return _operate("lt", other, self)
+
+    def __ge__(self, other: object) -> Expr:
+        return _operate("le", other, self)
+
+    def __getitem__(self, index: object) -> Expr:
+        return _operate("getitem", self, index=index)
+
+    # ``__getitem__`` alone would make an expression iterable, without end
+    __iter__ = None
+
+    def __bool__(self) -> bool:
+        # ``0 < x < 1`` would otherwise be ``x < 1``
+        msg = "An expression has no truth value: it is not one value, and comparisons do not chain"
+        raise TypeError(msg)
 
     @property
     def stream_key(self) -> str | None:

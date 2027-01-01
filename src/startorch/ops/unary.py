@@ -3,7 +3,6 @@ r"""Contain the elementwise operations without argument."""
 from __future__ import annotations
 
 __all__ = [
-    "Abs",
     "Acosh",
     "Asinh",
     "Atanh",
@@ -67,28 +66,6 @@ class _Elementwise(Op):
         (var,) = variables
         check_kind(self, var, self._kinds)
         return Var(var.kind if self._keeps_kind else "float", var.shape)
-
-
-class Abs(_Elementwise):
-    r"""Implement the operation that computes the absolute value of each
-    value.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.ops import Abs
-    >>> Abs().apply(torch.tensor([-2.0, 1.0]))
-    tensor([2., 1.])
-
-    ```
-    """
-
-    _keeps_kind = True
-    _kinds = ("float", "int")
-
-    _function = staticmethod(torch.abs)
 
 
 class Acosh(_Elementwise):

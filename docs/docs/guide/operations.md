@@ -13,7 +13,21 @@ tensor([1., 2.])
 
 ```
 
-The operators `+`, `-`, `*`, `/`, `**` and `@` of the expressions are operations too.
+The operators of the expressions are operations too: `+`, `-`, `*`, `/`, `**`, `@`, `abs`, the
+comparisons `<`, `<=`, `>` and `>=`, which give 0 and 1, and `[...]`, which indexes the event
+dimensions. `==` keeps its meaning for Python objects. An expression has no truth value, so
+`0 < x < 1` raises; write `(0 < x) * (x < 1)`.
+
+```pycon
+>>> from startorch import Model
+>>> from startorch.core import Ref
+>>> from startorch.laws import Uniform
+>>> x = Ref("x")
+>>> model = Model({"x": Uniform(-1.0, 1.0, shape=(3,)), "y": abs(x[..., :2]) > 0.5})
+>>> model.sample(4, rng=1)["y"].shape
+torch.Size([4, 2])
+
+```
 
 ## Corruptions
 

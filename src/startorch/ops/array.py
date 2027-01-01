@@ -2,7 +2,7 @@ r"""Contain the operations that select, combine and compare tensors."""
 
 from __future__ import annotations
 
-__all__ = ["Atan", "Concat", "LessEqual", "Ndtr", "Select", "Stack", "Sum", "Where"]
+__all__ = ["Atan", "Concat", "Ndtr", "Select", "Stack", "Sum", "Where"]
 
 from typing import TYPE_CHECKING
 
@@ -10,7 +10,6 @@ import torch
 from coola.validation import validate_int
 from typing_extensions import override
 
-from startorch.core.arithmetic import BroadcastOp
 from startorch.core.op import Op
 from startorch.core.var import Var, combine_kinds
 from startorch.utils.tensor import insert_dims
@@ -80,37 +79,6 @@ class Concat(Op):
             raise ValueError(msg)
         shape = (*shapes[0][:-1], sum(shape[-1] for shape in shapes))
         return Var(combine_kinds(variables), shape, categories=_common_categories(variables))
-
-
-class LessEqual(BroadcastOp):
-    r"""Implement the comparison ``first <= second``, with the values 0
-    and 1.
-
-    In an expression, the event shapes of the inputs broadcast, see
-    ``BroadcastOp``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.ops import LessEqual
-    >>> LessEqual().apply(torch.tensor([1.0, 3.0]), torch.tensor([2.0, 2.0]))
-    tensor([1, 0])
-
-    ```
-    """
-
-    num_inputs = 2
-
-    @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
-        first, second = inputs
-        return (first <= second).long()
-
-    @override
-    def infer(self, *variables: Var) -> Var:
-        return Var("int", variables[0].shape, categories=2)
 
 
 class Ndtr(Op):

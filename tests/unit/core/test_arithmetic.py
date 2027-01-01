@@ -6,14 +6,20 @@ from coola.equality import objects_are_equal
 
 from startorch.core import Constant, Model, Op, Var
 from startorch.core.arithmetic import (
+    Abs,
     Add,
     Div,
+    Index,
+    Less,
+    LessEqual,
     MatMul,
     Mul,
     Neg,
     Pow,
     Sub,
     _check_not_bool,
+    _decode_index,
+    _encode_index,
 )
 from startorch.core.expr import OPERATORS
 
@@ -214,6 +220,10 @@ def test_mat_mul_constant_vectors() -> None:
 
 def test_operators_are_registered() -> None:
     assert {
+        "abs": Abs,
+        "getitem": Index,
+        "le": LessEqual,
+        "lt": Less,
         "add": Add,
         "sub": Sub,
         "mul": Mul,
@@ -255,6 +265,152 @@ def test_pow_infer_negative_integer_exponent_of_floats() -> None:
 def test_matmul_compute_batch_promotes_the_dtypes() -> None:
     out = MatMul().compute_batch([torch.tensor([[1, 2]]), torch.tensor([[0.5, 1.0]])])
     assert objects_are_equal(out, torch.tensor([2.5]))
+
+
+#########################
+#     Tests for Abs     #
+#########################
+
+
+def test_abs() -> None:
+    assert Abs().apply(torch.tensor([-2.0, 0.0, 1.0])).tolist() == [2.0, 0.0, 1.0]
+
+
+def test_abs_does_not_change_input() -> None:
+    values = torch.tensor([-1.0])
+    Abs().apply(values)
+    assert values.tolist() == [-1.0]
+
+
+def test_abs_infer_keeps_the_kind() -> None:
+    assert Abs().infer(Var("int", (3,))) == Var("int", (3,))
+
+
+def test_abs_infer_bool() -> None:
+    with pytest.raises(TypeError, match=r"Abs does not support values of kind 'bool'"):
+        Abs().infer(Var("bool"))
+
+
+##########################
+#     Tests for Less     #
+##########################
+
+
+def test_less() -> None:
+    assert Less().apply(torch.tensor([1, 2, 3]), torch.tensor([2, 2, 2])).tolist() == [1, 0, 0]
+
+
+def test_less_infer() -> None:
+    assert Less().infer_var(Var("float", (2, 1)), Var("float", (3,))) == Var(
+        "int", (2, 3), categories=2
+    )
+
+
+###############################
+#     Tests for LessEqual     #
+###############################
+
+
+def test_less_equal() -> None:
+    assert LessEqual().apply(torch.tensor([1, 2, 3]), torch.tensor([2, 2, 2])).tolist() == [1, 1, 0]
+
+
+def test_less_equal_infer() -> None:
+    assert LessEqual().infer_var(Var("float", (2, 1)), Var("float", (3,))) == Var(
+        "int", (2, 3), categories=2
+    )
+
+
+###########################
+#     Tests for Index     #
+###########################
+
+
+@pytest.mark.parametrize(
+    ("index", "expected"),
+    [
+        (1, [4, 5, 6]),
+        (-1, [4, 5, 6]),
+        (slice(0, 1), [[1, 2, 3]]),
+        ([..., 0], [1, 4]),
+        ([1, 2], 6),
+        ((0, slice(None, None, 2)), [1, 3]),
+        ("1:", [[4, 5, 6]]),
+        ([":", "1:3"], [[2, 3], [5, 6]]),
+    ],
+)
+def test_index(index: object, expected: object) -> None:
+    assert Index(index).apply(torch.tensor([[1, 2, 3], [4, 5, 6]])).tolist() == expected
+
+
+def test_index_returns_a_copy() -> None:
+    values = torch.tensor([1, 2])
+    Index(slice(None)).apply(values).add_(1)
+    assert values.tolist() == [1, 2]
+
+
+def test_index_compute_batch_keeps_the_examples() -> None:
+    out = Index(0).compute_batch([torch.tensor([[1, 2], [3, 4], [5, 6]])])
+    assert out.tolist() == [1, 3, 5]
+
+
+def test_index_infer_keeps_the_kind_and_the_categories() -> None:
+    var = Var("int", (3, 4), categories=5)
+    assert Index([1, "::2"]).infer(var) == Var("int", (2,), categories=5)
+
+
+@pytest.mark.parametrize("index", [3, -4, [0, 0]])
+def test_index_infer_does_not_fit(index: object) -> None:
+    with pytest.raises(ValueError, match=r"does not fit in the event shape \(3,\)"):
+        Index(index).infer(Var("float", (3,)))
+
+
+def test_index_two_ellipses() -> None:
+    with pytest.raises(ValueError, match=r"only one"):
+        Index([..., ...])
+
+
+def test_index_repr() -> None:
+    assert repr(Index([..., slice(1, None)])) == "Index(index=['...', '1:'])"
+
+
+def test_index_configuration() -> None:
+    op = Index([..., slice(1, None, 2), 0])
+    assert Op.resolve(op.to_config()).to_config() == op.to_config()
+
+
+@pytest.mark.parametrize(
+    ("item", "expected"),
+    [(..., "..."), (2, 2), (slice(None), ":"), (slice(1, -1), "1:-1"), (slice(0, 4, 2), "0:4:2")],
+)
+def test_encode_index(item: object, expected: object) -> None:
+    assert _encode_index(item) == expected
+
+
+@pytest.mark.parametrize("item", [1.5, None, slice(0.5, 2)])
+def test_encode_index_incorrect_type(item: object) -> None:
+    with pytest.raises(TypeError, match=r"index|Index|slice bound"):
+        _encode_index(item)
+
+
+@pytest.mark.parametrize(
+    ("item", "expected"),
+    [(2, 2), ("...", ...), (":", slice(None)), ("1:", slice(1, None)), (":4:2", slice(None, 4, 2))],
+)
+def test_decode_index(item: object, expected: object) -> None:
+    assert _decode_index(item) == expected
+
+
+@pytest.mark.parametrize("item", ["a", "1", "1:2:3:4"])
+def test_decode_index_not_a_slice(item: str) -> None:
+    with pytest.raises(ValueError, match=r"has to be an integer, a slice or"):
+        _decode_index(item)
+
+
+@pytest.mark.parametrize("item", ["::0", "::-1"])
+def test_decode_index_step_not_positive(item: str) -> None:
+    with pytest.raises(ValueError, match=r"step of a slice has to be positive"):
+        _decode_index(item)
 
 
 #####################################
