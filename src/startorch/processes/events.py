@@ -3,6 +3,7 @@ events."""
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Any
 
 __all__ = ["HawkesProcess", "PoissonProcess"]
@@ -16,9 +17,11 @@ from startorch.laws import Exponential
 from startorch.ops import Clamp, Exp, Log
 from startorch.processes.process import Process, Signal
 from startorch.processes.scan import prev
+from startorch.utils.mask import apply_masks
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
+    from startorch.core.density import DensityInputs
     from startorch.core.keys import Keys
 
 
@@ -50,6 +53,15 @@ class PoissonProcess(Signal):
         validate_finite(rate, name="rate")
         validate_gt(rate, 0, name="rate")
         self._rate = float(rate)
+
+    @override
+    def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
+        # the times between the events are independent and exponential
+        gaps = value.diff(dim=1, prepend=torch.zeros_like(value[:, :1]))
+        law = torch.distributions.Exponential(self._rate, validate_args=False)
+        density = law.log_prob(gaps).where(gaps >= 0, -torch.inf)
+        density = apply_masks(density, ("time",), inputs.context.masks)
+        return density.reshape(len(density), math.prod(density.shape[1:])).sum(dim=1)
 
     @override
     def generate(self, size: tuple[int, ...], *, keys: Keys) -> torch.Tensor:

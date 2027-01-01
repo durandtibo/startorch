@@ -22,10 +22,12 @@ from typing_extensions import override
 from startorch.core.expr import Expr, Ref, as_expr, unwrap
 from startorch.core.graph import find_reads, find_references, is_random, sort_variables
 from startorch.core.plan import NamePath, Plan, assign_paths
+from startorch.utils.mask import apply_masks
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from startorch.core.density import DensityInputs
     from startorch.core.expr import Context
     from startorch.core.stream import Stream
     from startorch.core.var import Var
@@ -197,6 +199,11 @@ class Scan(Expr):
     the last ``p`` ones. A name that is not a variable of the step is a
     variable of the model that contains the ``Scan``: a value with a
     time axis is read at the current step.
+
+    The recurrence has a density if its past before the first step is
+    not random, ``warmup`` is 0, and the random values of each step can
+    be found from its output and the earlier steps by inverting
+    operations.
 
     The laws of the step draw new values at each step, in order, so the
     values of a step depend only on the noise of this step and of the
@@ -479,8 +486,29 @@ class Scan(Expr):
         Yields:
             The output of each step, including the ones of the warmup.
         """
-        num_examples = context.num_examples
         step_context = replace(context, length=None, mask=None, loop={})
+        history = self._start_history(values, graph, context.num_examples)
+        function = graph.plan.bind(step_context, stream, check=False)
+        for t in range(num_steps):
+            step = function(self._step_inputs(t, values, variables, graph, history))
+            for name, past in history.items():
+                past.appendleft(step[graph.outputs[name]])
+            yield step[graph.outputs[self._output]]
+
+    def _start_history(
+        self, values: Mapping[str, torch.Tensor], graph: _Graph, num_examples: int
+    ) -> dict[str, deque[torch.Tensor]]:
+        r"""Make the past before the first step.
+
+        Args:
+            values: The value of each input.
+            graph: The description of the step.
+            num_examples: The number of examples.
+
+        Returns:
+            The last values of each variable that has a past, the most
+                recent first.
+        """
         history = {}
         for name, num in self._lags.items():
             value = values[f"init.{name}"]
@@ -488,26 +516,197 @@ class Scan(Expr):
             missing = len(shape) - (value.ndim - 1)
             value = value.reshape(num_examples, *[1] * missing, *value.shape[1:])
             history[name] = deque([value.expand(num_examples, *shape)] * num, maxlen=num)
-        function = graph.plan.bind(step_context, stream, check=False)
-        for t in range(num_steps):
-            env = {
-                graph.inputs[name]: (
-                    values[f"external.{name}"][:, t]
-                    if variables[f"external.{name}"].axes
-                    else values[f"external.{name}"]
+        return history
+
+    def _step_inputs(
+        self,
+        t: int,
+        values: Mapping[str, torch.Tensor],
+        variables: Mapping[str, Var],
+        graph: _Graph,
+        history: Mapping[str, deque[torch.Tensor]],
+    ) -> dict[int, torch.Tensor]:
+        r"""Get the values that a step reads.
+
+        Args:
+            t: The index of the step.
+            values: The value of each input.
+            variables: The description of each input.
+            graph: The description of the step.
+            history: The past of the variables.
+
+        Returns:
+            The values, by index of their node in the plan of the step.
+        """
+        env = {
+            graph.inputs[name]: (
+                values[f"external.{name}"][:, t]
+                if variables[f"external.{name}"].axes
+                else values[f"external.{name}"]
+            )
+            for name in self._external
+        }
+        for kind, key, name in self._reads:
+            if kind is Prev:
+                env[graph.inputs[key]] = history[name][0]
+            elif kind is Lags:
+                num = int(key.split(":")[1])
+                env[graph.inputs[key]] = torch.stack(list(history[name])[:num], dim=1)
+        return env
+
+    @override
+    def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
+        # the sum over the steps of the density of the output given the past
+        values = {}
+        for key in self._inputs:
+            if inputs.is_random(key):
+                msg = (
+                    f"{inputs.name!r} has no density: its input {key!r} is random and is not "
+                    "a variable of the model"
                 )
-                for name in self._external
-            }
-            for kind, key, name in self._reads:
-                if kind is Prev:
-                    env[graph.inputs[key]] = history[name][0]
-                elif kind is Lags:
-                    num = int(key.split(":")[1])
-                    env[graph.inputs[key]] = torch.stack(list(history[name])[:num], dim=1)
-            step = function(env)
+                raise NotImplementedError(msg)
+            values[key] = inputs.value(key)
+        if self._warmup:
+            msg = (
+                f"{inputs.name!r} has no density: the steps of the warmup are not observed, "
+                "see `warmup=0`"
+            )
+            raise NotImplementedError(msg)
+        graph = self._describe(inputs.variables)
+        length = value.shape[1]
+        context = replace(inputs.node_context, length=None, mask=None)
+        if length == 0:
+            return value.new_zeros(len(value))
+        # a variable that repeats its previous value is the one of `init`
+        constant = {
+            name for name, expr in self._step.items() if type(expr) is Prev and expr.name == name
+        }
+        if set(self._lags) <= constant | {self._output}:
+            density = self._all_steps_density(value, values, graph, inputs=inputs, context=context)
+        else:
+            density = self._each_step_density(value, values, graph, inputs=inputs, context=context)
+        return apply_masks(density, ("time",), inputs.context.masks).sum(dim=1)
+
+    def _all_steps_density(
+        self,
+        value: torch.Tensor,
+        values: Mapping[str, torch.Tensor],
+        graph: _Graph,
+        *,
+        inputs: DensityInputs,
+        context: Context,
+    ) -> torch.Tensor:
+        r"""Compute the density of all the steps at once, when the past
+        that the step reads is observed: the steps are then examples.
+
+        Args:
+            value: The observed values.
+            values: The value of each input.
+            graph: The description of the step.
+            inputs: The values and densities of the inputs.
+            context: The context of the recurrence.
+
+        Returns:
+            The log density of each step, of shape
+                ``(num_examples, length)``.
+
+        Raises:
+            NotImplementedError: if there is no density.
+        """
+        num_examples, length = value.shape[:2]
+        history = self._start_history(values, graph, num_examples)
+        # the observed values, and the ones before the first step
+        past = {}
+        for name in self._lags:
+            before = torch.stack(list(history[name]), dim=1)
+            after = (
+                value.to(before.dtype)
+                if name == self._output
+                else before[:, :1].expand(num_examples, length, *before.shape[2:])
+            )
+            past[name] = torch.cat([before.flip(1), after], dim=1)
+        env = {}
+        for name in self._external:
+            item = values[f"external.{name}"]
+            if not inputs.variables[f"external.{name}"].axes:
+                item = item.unsqueeze(1).expand(num_examples, length, *item.shape[1:])
+            env[graph.inputs[name]] = item.flatten(0, 1)
+        for kind, key, name in self._reads:
+            if kind is not Prev and kind is not Lags:
+                continue
+            num = 1 if kind is Prev else int(key.split(":")[1])
+            start = self._lags[name]
+            # the value ``lag`` steps before each step
+            lagged = [
+                past[name][:, start - lag : start - lag + length] for lag in range(1, num + 1)
+            ]
+            item = lagged[0] if kind is Prev else torch.stack(lagged, dim=2)
+            env[graph.inputs[key]] = item.flatten(0, 1)
+        context = replace(
+            context,
+            num_examples=num_examples * length,
+            indices=torch.arange(num_examples * length, device=context.device),
+        )
+        density = inputs.plan_log_density(
+            graph.plan,
+            graph.outputs[self._output],
+            value=value.flatten(0, 1),
+            known=env,
+            context=context,
+        )
+        return density.reshape(num_examples, length)
+
+    def _each_step_density(
+        self,
+        value: torch.Tensor,
+        values: Mapping[str, torch.Tensor],
+        graph: _Graph,
+        *,
+        inputs: DensityInputs,
+        context: Context,
+    ) -> torch.Tensor:
+        r"""Compute the density step by step, when a part of the past is
+        deduced from the observed values.
+
+        Args:
+            value: The observed values.
+            values: The value of each input.
+            graph: The description of the step.
+            inputs: The values and densities of the inputs.
+            context: The context of the recurrence.
+
+        Returns:
+            The log density of each step, of shape
+                ``(num_examples, length)``.
+
+        Raises:
+            NotImplementedError: if there is no density.
+        """
+        history = self._start_history(values, graph, len(value))
+        densities = []
+        for t in range(value.shape[1]):
+            known = self._step_inputs(t, values, inputs.variables, graph, history)
+            densities.append(
+                inputs.plan_log_density(
+                    graph.plan,
+                    graph.outputs[self._output],
+                    value=value[:, t],
+                    known=known,
+                    context=context,
+                )
+            )
             for name, past in history.items():
-                past.appendleft(step[graph.outputs[name]])
-            yield step[graph.outputs[self._output]]
+                item = inputs.plan_value(
+                    graph.plan, graph.outputs[name], known=known, context=context
+                )
+                if item is None:
+                    msg = (
+                        f"{inputs.name!r} has no density: the past of {name!r} cannot be "
+                        "found from the observed values"
+                    )
+                    raise NotImplementedError(msg)
+                past.appendleft(item)
+        return torch.stack(densities, dim=1)
 
 
 def _broadcasts_to(shape: tuple[int, ...], target: tuple[int, ...]) -> bool:

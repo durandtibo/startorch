@@ -11,14 +11,16 @@ import torch
 from coola.validation import validate_ge, validate_int
 from typing_extensions import override
 
-from startorch.core.expr import Constant, Expr, as_expr
+from startorch.core.expr import Constant, Expr, as_expr, check_in_categories
 from startorch.core.var import Var
+from startorch.utils.mask import apply_masks
 from startorch.utils.mixture import rescale_weights, to_probabilities
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from startorch.core.density import DensityInputs
     from startorch.core.expr import Context
     from startorch.core.stream import Stream
 
@@ -107,6 +109,37 @@ class Markov(Expr):
         return "time"
 
     @override
+    def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
+        for key in self.inputs:
+            if inputs.is_random(key):
+                msg = (
+                    f"{inputs.name!r} has no density: its parameter {key!r} is random and is "
+                    "not a variable of the model"
+                )
+                raise NotImplementedError(msg)
+        batch_size, length, n = len(value), value.shape[1], self._num_states
+        check_in_categories(value, n)
+        states = value.reshape(batch_size, length, math.prod(self._shape))
+        num_chains = states.shape[2]
+        transition = inputs.value("transition")
+        # the probabilities of the rows, from the same cumulative ones as the samples
+        transition = _make_probabilities(transition, "transition")
+        init = (
+            inputs.value("init")
+            if self._init is not None
+            else torch.ones(batch_size, n, device=value.device)
+        )
+        init = _make_probabilities(init, "init")
+        if not length:
+            return init.new_zeros(batch_size)
+        first = init.gather(1, states[:, 0])
+        rows = transition.reshape(batch_size, n * n).unsqueeze(1).expand(-1, length - 1, -1)
+        after = rows.gather(2, states[:, :-1] * n + states[:, 1:])
+        probabilities = torch.cat([first.reshape(batch_size, 1, num_chains), after], dim=1)
+        density = probabilities.log().sum(dim=2)
+        return apply_masks(density, ("time",), inputs.context.masks).sum(dim=1)
+
+    @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         n = self._num_states
         for name, var in variables.items():
@@ -167,6 +200,23 @@ def _validate_weights(weights: Expr, shape: tuple[int, ...], name: str) -> None:
         msg = f"`{name}` has to have the shape {shape} (received {tuple(value.shape)})"
         raise ValueError(msg)
     to_probabilities(value.to(torch.get_default_dtype()), name=name)
+
+
+def _make_probabilities(weights: torch.Tensor, name: str) -> torch.Tensor:
+    r"""Make the probabilities of each row of weights.
+
+    Args:
+        weights: The weights, along the last dimension.
+        name: The name of the weights.
+
+    Returns:
+        The probabilities.
+
+    Raises:
+        ValueError: if a weight is negative or not finite, or a row has
+            no positive weight.
+    """
+    return _make_cdf(weights, name).diff(dim=-1, prepend=weights.new_zeros(*weights.shape[:-1], 1))
 
 
 def _make_cdf(weights: torch.Tensor, name: str) -> torch.Tensor:
