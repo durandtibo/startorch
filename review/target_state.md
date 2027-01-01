@@ -330,7 +330,7 @@ Status of the items:
 | Dynamics | Lotka-Volterra and SIR | #1198 |
 | Dynamics | Mackey-Glass | #1199 |
 | Dynamics | double pendulum | #1200 |
-| Dynamics | queues and inventory | <!-- queues --> |
+| Dynamics | queues and inventory | #1201 |
 | Events | renewal processes | <!-- renewal --> |
 | Events | marked multivariate Hawkes process | <!-- marked-hawkes --> |
 | Events | competing risks | <!-- competing-risks --> |
