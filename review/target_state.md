@@ -379,7 +379,8 @@ One branch and one pull request per step, stacked. `main` works after each step.
 | 12+  | `feat/add-<item>`               | The items of section 5, by priority.                                                   |        | 1265 to 1281, 1284 |
 
 Priority 1 of section 5 is in 1265 to 1281 and 1284 (compositional train/test splits). Addition with
-carry was already covered by `Arithmetic`. Priorities 2 and 3 are not started.
+carry was already covered by `Arithmetic`. Of priority 2, the relational
+tables are in 1285. Priority 3 is not started.
 
 Steps 1 and 2 are worth doing even if the rest is rejected. A density for `Mixture` (part of 8a) is
 also independent. Step 11 is not a reason to leave the docs wrong before it: each step updates the
