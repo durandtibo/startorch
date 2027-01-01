@@ -515,6 +515,23 @@ def test_model_log_prob_deterministic_value_adds_nothing() -> None:
     assert model.log_prob({"x": torch.ones(2)}).tolist() == [0.0, 0.0]
 
 
+@pytest.mark.parametrize("values", [{"x": torch.zeros(2)}, {"y": torch.zeros(2)}])
+def test_model_log_prob_random_variable_not_a_law(values: dict) -> None:
+    model = Model({"x": Normal() * 2.0, "y": Normal(mean="x")})
+    with pytest.raises(NotImplementedError, match=r"'x' has no density: it is random"):
+        model.log_prob(values)
+
+
+def test_model_log_prob_value_not_tensor() -> None:
+    with pytest.raises(TypeError, match=r"x must be an instance of .*Tensor"):
+        Model({"x": Normal()}).log_prob({"x": [1.0]})
+
+
+def test_model_log_prob_values_not_mapping() -> None:
+    with pytest.raises(TypeError, match=r"values must be an instance of .*Mapping"):
+        Model({"x": Normal()}).log_prob(torch.zeros(2))
+
+
 def test_model_log_prob_missing_random_variable() -> None:
     model = Model({"x": Normal(), "y": Normal(mean="x")})
     with pytest.raises(ValueError, match=r"cannot compute 'x'"):

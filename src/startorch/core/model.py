@@ -379,15 +379,17 @@ class Model(Component):
                 ``(num_examples,)``.
 
         Raises:
-            TypeError: if a value has not the kind of its variable or the
-                mask is not boolean.
+            TypeError: if ``values`` is not a mapping, a value is not a
+                tensor or has not the kind of its variable, or the mask is
+                not boolean.
             ValueError: if there is no value, a name is unknown, the
                 value of a random variable is missing, a value has not
                 the shape of its variable, the mask has not the shape
                 ``(num_examples, length)`` or is given to a model without
                 time axis, or a parameter is not valid.
-            NotImplementedError: if the model has updates, or a random
-                variable or one of its parameters has no density.
+            NotImplementedError: if the model has updates, a variable is
+                random but is not a law, such as a process, or a law or one
+                of its parameters has no density.
 
         Example usage:
 
@@ -404,12 +406,14 @@ class Model(Component):
         if any(self._updates):
             msg = "A model with updates has no density"
             raise NotImplementedError(msg)
+        validate_isinstance(values, Mapping, name="values")
         given = dict(values)
         # a model can have a variable of this name, which is then not the padding mask
         mask = None if MASK in self._current else given.pop(MASK, None)
         validate_not_empty(given, name="values")
         self._check_names(given)
         for name, value in given.items():
+            validate_isinstance(value, torch.Tensor, name=name)
             var = self._full_schema[name]
             if value.ndim != 1 + var.time + len(var.shape):
                 msg = (
@@ -439,7 +443,7 @@ class Model(Component):
             value = known[name] = given[name]
             check_value(value, var, context, node.expr)
             if not isinstance(node.expr, Law):
-                # raises if the variable is random
+                # raises if the variable is random, so it has no density
                 self._compute_deterministic(name, node.expr, env, context)
                 continue
             total = total + self._log_density(node.expr, name, value, env, context)
@@ -474,17 +478,19 @@ class Model(Component):
             The value.
 
         Raises:
-            ValueError: if the variable is random.
+            ValueError: if the variable is a law, whose value is missing.
+            NotImplementedError: if the variable is random but is not a
+                law, so it has no density.
         """
         try:
             value, _ = evaluate(
                 expr, env, self._descriptions[name], context=context, stream=context.stream
             )
         except _DrawError as exc:
-            msg = (
-                f"`log_prob` cannot compute {name!r}: it is random. Give its value, see "
-                "`sample(keep='all')`, or use a law for this variable"
-            )
+            if not isinstance(expr, Law):
+                msg = f"{name!r} has no density: it is random and is not a law"
+                raise NotImplementedError(msg) from exc
+            msg = f"`log_prob` cannot compute {name!r}: give its value, see `sample(keep='all')`"
             raise ValueError(msg) from exc
         return value
 
