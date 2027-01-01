@@ -316,44 +316,44 @@ recipe, not a class.
 
 Status of the items:
 
-| Family | Item | PR |
-| --- | --- | --- |
-| Laws | `ZeroInflated` | #1188 |
-| Laws | `VonMises` | #1189 |
-| Laws | `Zipf` | #1190 |
-| Laws | `InverseGamma` | #1192 |
-| Laws | `GaussianCopula` | #1193 |
-| Laws | `GaussianProcess` and its kernels | #1194 |
-| Processes | SDE, GBM, CIR, Heston, jump-diffusion | #1195 |
-| Processes | regime switching | #1196 |
-| Processes | linear Gaussian state space | #1197 |
-| Dynamics | Lotka-Volterra and SIR | #1198 |
-| Dynamics | Mackey-Glass | #1199 |
-| Dynamics | double pendulum | #1200 |
-| Dynamics | queues and inventory | #1201 |
-| Events | renewal processes | #1202 |
-| Events | marked multivariate Hawkes process | #1203 |
-| Events | competing risks | #1204 |
-| Events | irregular sampling of a series | #1205 |
-| Tabular | mixed numerical and categorical tables | #1206 |
-| Tabular | high-cardinality features | #1207 |
-| Tabular | imbalanced data | #1208 |
-| Tabular | hierarchical data | #1209 |
-| Causal | treatment effect, uplift, confounders | #1210 |
-| Causal | instruments | #1211 |
-| Causal | sensitive attributes | #1212 |
-| Shift | shift and drift, as pairs of models | #1213 |
-| Sequence tasks | modular arithmetic | #1214 |
-| Sequence tasks | induction heads | #1215 |
-| Sequence tasks | palindromes | #1216 |
-| Sequence tasks | regular grammars | #1217 |
-| Sequence tasks | context-free grammars | #1218 |
-| Sequence tasks | stack operations | #1219 |
-| Sequence tasks | multi-hop recall | #1220 |
-| Sequence tasks | in-context regression | #1221 |
-| Graphs | Erdős-Rényi, stochastic block, preferential attachment | #1222 |
-| Evaluation | Bayes-optimal accuracy | #1223 |
-| Evaluation | dataset cards | #1224 |
+| Family         | Item                                                   | PR    |
+| -------------- | ------------------------------------------------------ | ----- |
+| Laws           | `ZeroInflated`                                         | #1188 |
+| Laws           | `VonMises`                                             | #1189 |
+| Laws           | `Zipf`                                                 | #1190 |
+| Laws           | `InverseGamma`                                         | #1192 |
+| Laws           | `GaussianCopula`                                       | #1193 |
+| Laws           | `GaussianProcess` and its kernels                      | #1194 |
+| Processes      | SDE, GBM, CIR, Heston, jump-diffusion                  | #1195 |
+| Processes      | regime switching                                       | #1196 |
+| Processes      | linear Gaussian state space                            | #1197 |
+| Dynamics       | Lotka-Volterra and SIR                                 | #1198 |
+| Dynamics       | Mackey-Glass                                           | #1199 |
+| Dynamics       | double pendulum                                        | #1200 |
+| Dynamics       | queues and inventory                                   | #1201 |
+| Events         | renewal processes                                      | #1202 |
+| Events         | marked multivariate Hawkes process                     | #1203 |
+| Events         | competing risks                                        | #1204 |
+| Events         | irregular sampling of a series                         | #1205 |
+| Tabular        | mixed numerical and categorical tables                 | #1206 |
+| Tabular        | high-cardinality features                              | #1207 |
+| Tabular        | imbalanced data                                        | #1208 |
+| Tabular        | hierarchical data                                      | #1209 |
+| Causal         | treatment effect, uplift, confounders                  | #1210 |
+| Causal         | instruments                                            | #1211 |
+| Causal         | sensitive attributes                                   | #1212 |
+| Shift          | shift and drift, as pairs of models                    | #1213 |
+| Sequence tasks | modular arithmetic                                     | #1214 |
+| Sequence tasks | induction heads                                        | #1215 |
+| Sequence tasks | palindromes                                            | #1216 |
+| Sequence tasks | regular grammars                                       | #1217 |
+| Sequence tasks | context-free grammars                                  | #1218 |
+| Sequence tasks | stack operations                                       | #1219 |
+| Sequence tasks | multi-hop recall                                       | #1220 |
+| Sequence tasks | in-context regression                                  | #1221 |
+| Graphs         | Erdős-Rényi, stochastic block, preferential attachment | #1222 |
+| Evaluation     | Bayes-optimal accuracy                                 | #1223 |
+| Evaluation     | dataset cards                                          | #1224 |
 
 ## 6. Maintainability
 
@@ -458,16 +458,16 @@ found by walking the packages, so a new class cannot miss it:
 
 The design assumes each recommendation.
 
-| #  | Decision                             | Recommendation                                                | Alternative and its cost                                                       |
-| -- | ------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| D1 | Replace `size` by expressions        | **Yes.** It removes F1 to F3 and several concepts.            | Keep generators: much smaller change, step 1 and a `Scan` only.                |
-| D2 | Order of the two breaking axes       | **All before `0.3.0`.** One break for the users.              | Release `0.3.0` first: users break twice.                                      |
-| D3 | Own expressions or a PPL (Pyro, ...) | **Own.** No dependency, only forward sampling and `log_prob`. | A PPL: inference for free, a large dependency and another model of randomness. |
-| D4 | Public functional `random` API       | **Remove.** `law.sample` covers it.                           | Keep: two layers per law.                                                      |
-| D5 | Batch type                           | **Keep `dict`.**                                              | `TensorDict`: a new dependency for little gain.                                |
-| D6 | Number of batch dimensions           | **One**, `num_examples`. Reshape for more.                    | A tuple: brings back the ambiguity of F1 in the alignment rule.                |
-| D7 | `sequence.Cache` (pull request 1043) | **Decline.** It is stateful and ignores `rng`.                | Exceptions to "Pure" and "Reproducible".                                       |
-| D8 | Faker integration (issue 721)        | **Decline** in the core: strings are not tensors.             | A separate package.                                                            |
+| #   | Decision                             | Recommendation                                                | Alternative and its cost                                                       |
+| --- | ------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| D1  | Replace `size` by expressions        | **Yes.** It removes F1 to F3 and several concepts.            | Keep generators: much smaller change, step 1 and a `Scan` only.                |
+| D2  | Order of the two breaking axes       | **All before `0.3.0`.** One break for the users.              | Release `0.3.0` first: users break twice.                                      |
+| D3  | Own expressions or a PPL (Pyro, ...) | **Own.** No dependency, only forward sampling and `log_prob`. | A PPL: inference for free, a large dependency and another model of randomness. |
+| D4  | Public functional `random` API       | **Remove.** `law.sample` covers it.                           | Keep: two layers per law.                                                      |
+| D5  | Batch type                           | **Keep `dict`.**                                              | `TensorDict`: a new dependency for little gain.                                |
+| D6  | Number of batch dimensions           | **One**, `num_examples`. Reshape for more.                    | A tuple: brings back the ambiguity of F1 in the alignment rule.                |
+| D7  | `sequence.Cache` (pull request 1043) | **Decline.** It is stateful and ignores `rng`.                | Exceptions to "Pure" and "Reproducible".                                       |
+| D8  | Faker integration (issue 721)        | **Decline** in the core: strings are not tensors.             | A separate package.                                                            |
 
 ## 11. Not covered
 

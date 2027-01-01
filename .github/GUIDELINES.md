@@ -49,7 +49,7 @@ The trigger of a reusable workflow is `workflow_call`: it runs when another work
 | `ci-test-deps.yaml`                  | called by `ci.yaml`                         | One job per optional dependency, to test it with its supported versions.                        |
 | `ci-test-code-dep.yaml`              | called by `ci-test-deps.yaml`               | Test the code with the supported versions of one optional dependency.                           |
 | `ci-type-checking.yaml`              | called by `ci.yaml`, manual                 | Type check the package with `ty`.                                                               |
-| `ci-benchmark.yaml`                  | nightly, manual                             | Run the sampling benchmarks and show their trend (not a merge gate).                           |
+| `ci-benchmark.yaml`                  | nightly, manual                             | Run the sampling benchmarks and show their trend (not a merge gate).                            |
 | `ci-benchmark-import.yaml`           | daily, manual                               | Track the import time of the package and its subpackages (not a merge gate).                    |
 | `ci-verify-workflows.yaml`           | pull request or push changing the workflows | Lint the files of `.github/workflows`.                                                          |
 | `lib-get-test-matrix.yaml`           | called by other workflows, manual           | Load the Python versions and the operating systems to test.                                     |
