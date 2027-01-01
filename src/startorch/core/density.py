@@ -1,0 +1,185 @@
+r"""Contain what an expression reads to compute the density of its
+values, and what a model asks to the queries."""
+
+from __future__ import annotations
+
+__all__ = ["DensityInputs", "Particles", "Queries"]
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    import torch
+
+    from startorch.core.expr import Context
+    from startorch.core.model import Model
+    from startorch.core.stream import Stream
+    from startorch.core.var import Var
+
+
+class DensityInputs(Protocol):
+    r"""Describe what ``Expr.log_density`` reads: the values and the
+    densities of the inputs of one node.
+
+    ``startorch.queries`` implements it.
+
+    Attributes:
+        name: The name of the variable whose density is computed, for
+            the error messages.
+        context: The context of the call.
+        node_context: The context of the node.
+        var: The description of the values of the node.
+        variables: The description of each input, by argument name.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.density import DensityInputs
+    >>> DensityInputs.__name__
+    'DensityInputs'
+
+    ```
+    """
+
+    name: str
+    context: Context
+    node_context: Context
+    var: Var
+    variables: Mapping[str, Var]
+
+    def is_random(self, key: str) -> bool:
+        r"""Indicate if an input cannot be computed from the known
+        values.
+
+        Args:
+            key: The argument name of the input.
+
+        Returns:
+            ``True`` if the input needs a draw.
+        """
+
+    def value(self, key: str) -> torch.Tensor:
+        r"""Compute the value of an input that is not random.
+
+        Args:
+            key: The argument name of the input.
+
+        Returns:
+            The value.
+        """
+
+    def log_density(self, key: str, value: torch.Tensor) -> torch.Tensor:
+        r"""Compute the log density of a value of an input.
+
+        Args:
+            key: The argument name of the input.
+            value: The value.
+
+        Returns:
+            The log density of each example, or of each step.
+
+        Raises:
+            NotImplementedError: if there is no density.
+        """
+
+    def check_summed_out(self, key: str) -> None:
+        r"""Check that the random values of an input can be summed out of
+        the density of one variable.
+
+        Args:
+            key: The argument name of the input.
+
+        Raises:
+            NotImplementedError: if the input is a variable of the model
+                or is read several times.
+        """
+
+
+@dataclass(frozen=True)
+class Particles:
+    r"""Implement the weighted samples of a model given observed values,
+    see ``Model.condition``.
+
+    Args:
+        values: The values of all the variables, by name, with one example
+            per particle. The observed ones are repeated.
+        weights: The weight of each particle, of shape
+            ``(num_particles,)``, that sum to 1.
+        effective_sample_size: The number of particles of equal weight
+            that would give an estimate as precise.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch import Model
+    >>> from startorch.laws import Normal
+    >>> model = Model({"x": Normal(), "y": Normal(mean="x")})
+    >>> particles = model.condition({"y": 2.0}, num_particles=100, rng=1)
+    >>> particles.weights.shape
+    torch.Size([100])
+
+    ```
+    """
+
+    values: dict[str, torch.Tensor]
+    weights: torch.Tensor
+    effective_sample_size: float
+
+
+class Queries(Protocol):
+    r"""Describe the passes that answer the queries of a model.
+
+    ``core`` is below ``startorch.queries``, so ``startorch`` gives the
+    implementation to ``Model`` when it is imported.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch import Model
+    >>> type(Model.queries).__name__
+    'ModelQueries'
+
+    ```
+    """
+
+    def log_prob(
+        self,
+        model: Model,
+        values: Mapping[str, torch.Tensor],
+        *,
+        names: Sequence[str] | None,
+    ) -> torch.Tensor:
+        r"""See ``Model.log_prob``."""
+
+    def resample(
+        self,
+        model: Model,
+        name: str,
+        values: Mapping[str, torch.Tensor],
+        *,
+        num_samples: int,
+        rng: torch.Generator | Stream | int | None,
+    ) -> torch.Tensor:
+        r"""See ``Model.resample``."""
+
+    def posterior(
+        self, model: Model, target: str, values: Mapping[str, torch.Tensor]
+    ) -> torch.Tensor:
+        r"""See ``Model.posterior``."""
+
+    def condition(
+        self,
+        model: Model,
+        observed: Mapping[str, object],
+        *,
+        num_particles: int,
+        sizes: Mapping[str, int] | None,
+        rng: torch.Generator | Stream | int | None,
+        device: torch.device | str | None,
+    ) -> Particles:
+        r"""See ``Model.condition``."""

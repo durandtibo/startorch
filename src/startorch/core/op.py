@@ -11,14 +11,18 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from coola.validation import validate_isinstance
 from typing_extensions import override
 
+from startorch.core.axes import align_axes
 from startorch.core.component import Component
 from startorch.core.expr import Expr, as_expr, repeat_over_axis, unwrap
+from startorch.utils.mask import apply_masks
+from startorch.utils.tensor import insert_dims
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     import torch
 
+    from startorch.core.density import DensityInputs
     from startorch.core.expr import Context
     from startorch.core.stream import Stream
     from startorch.core.var import Var
@@ -380,6 +384,50 @@ class Apply(Expr):
     @override
     def _get_repr_args(self) -> dict[str, Any]:
         return {"op": self._op, "inputs": unwrap(list(self._inputs))}
+
+    @property
+    @override
+    def has_density(self) -> bool:
+        return type(self._op).invert is not Op.invert
+
+    @override
+    def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
+        # the density of a bijection of its only random input
+        keys = list(self.inputs)
+        random = [key for key in keys if inputs.is_random(key)]
+        if len(random) != 1:
+            msg = f"{inputs.name!r} has no density: an operation has {len(random)} random inputs"
+            raise NotImplementedError(msg)
+        inputs.check_summed_out(random[0])
+        var, inner, context = inputs.var, inputs.variables[random[0]], inputs.context
+        if (inner.kind, inner.shape, inner.axes) != ("float", var.shape, var.axes):
+            msg = (
+                f"{inputs.name!r} has no density: an operation changes the shape or the kind of "
+                f"its random input (from {inner} to {var})"
+            )
+            raise NotImplementedError(msg)
+        values = []
+        for key in keys:
+            if key == random[0]:
+                values.append(None)
+                continue
+            item = inputs.value(key)
+            if var.axes:
+                item = align_axes(item, inputs.variables[key].axes, var.axes, context.sizes)
+            values.append(insert_dims(item, value.ndim))
+        inverted = self._op.invert(value, values)
+        if inverted is None:
+            msg = (
+                f"{inputs.name!r} has no density: {type(self._op).__qualname__} cannot be inverted"
+            )
+            raise NotImplementedError(msg)
+        source, log_abs_det = inverted
+        density = inputs.log_density(random[0], source)
+        log_abs_det = log_abs_det.broadcast_to(value.shape)
+        dims = tuple(range(density.ndim, log_abs_det.ndim))
+        if dims:
+            log_abs_det = log_abs_det.sum(dim=dims)
+        return density - apply_masks(log_abs_det, var.axes[: density.ndim - 1], context.masks)
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:

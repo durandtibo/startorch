@@ -231,14 +231,14 @@ def test_rejection_law_transform() -> None:
         Zeros().transform(torch.zeros(1))
 
 
-#################################
-#     Tests for log_density     #
-#################################
+####################################
+#     Tests for batch_log_prob     #
+####################################
 
 
-def test_law_log_density() -> None:
+def test_law_batch_log_prob() -> None:
     law = Uniform(0.0, 2.0, axes="time")
-    density = law.log_density(
+    density = law.batch_log_prob(
         torch.ones(1, 2),
         {"low": torch.zeros(1), "high": torch.full((1,), 2.0)},
         {"low": Var("float"), "high": Var("float")},
@@ -247,9 +247,9 @@ def test_law_log_density() -> None:
     assert density.shape == (1, 2)
 
 
-def test_law_log_density_no_density() -> None:
+def test_law_batch_log_prob_no_density() -> None:
     with pytest.raises(NotImplementedError, match=r"Shift has no density"):
-        Shift().log_density(
+        Shift().batch_log_prob(
             torch.ones(1),
             {"loc": torch.zeros(1)},
             {"loc": Var("float")},
@@ -277,3 +277,7 @@ def test_broadcast_shapes_incompatible() -> None:
 
 def test_law_draws() -> None:
     assert Uniform().draws
+
+
+def test_law_has_density() -> None:
+    assert Uniform().has_density

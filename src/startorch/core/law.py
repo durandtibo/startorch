@@ -5,6 +5,7 @@ from __future__ import annotations
 __all__ = ["Law", "RejectionLaw", "Truncation"]
 
 import functools
+import math
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 
@@ -13,12 +14,15 @@ from typing_extensions import override
 
 from startorch.core.axes import normalize_axes
 from startorch.core.expr import Constant, Expr, as_expr
+from startorch.core.plan import flatten_inputs
 from startorch.core.var import Var, kind_of
+from startorch.utils.mask import apply_masks
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
+    from startorch.core.density import DensityInputs
     from startorch.core.expr import Context
     from startorch.core.keys import Keys
     from startorch.core.stream import Stream
@@ -280,7 +284,42 @@ class Law(Expr, ABC):
             keys=context.keys(stream),
         )
 
-    def log_density(
+    @override
+    def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
+        parameters = {}
+        for key in self.inputs:
+            if inputs.is_random(key):
+                msg = (
+                    f"{inputs.name!r} has no density: its parameter {key!r} is random and is "
+                    "not a variable of the model"
+                )
+                raise NotImplementedError(msg)
+            parameters[key] = inputs.value(key)
+        context, axes = inputs.node_context, inputs.var.axes
+        if not axes:
+            density = self.batch_log_prob(value, parameters, inputs.variables, context=context)
+            return density.reshape(len(value), math.prod(density.shape[1:])).sum(dim=-1)
+        # a name that no parameter has
+        flat = flatten_inputs(
+            {**parameters, "": value},
+            {**inputs.variables, "": inputs.var},
+            axes=axes,
+            axis=self.axis,
+            context=context,
+        )
+        values = dict(flat.values)
+        inner = values.pop("")
+        density = self.batch_log_prob(
+            inner,
+            values,
+            {key: var for key, var in flat.variables.items() if key},
+            context=flat.context,
+        )
+        leading = inner.shape[: 1 + (flat.context.length is not None)]
+        density = density.reshape(*leading, math.prod(density.shape[len(leading) :])).sum(dim=-1)
+        return apply_masks(flat.restore(density), axes, context.masks)
+
+    def batch_log_prob(
         self,
         value: torch.Tensor,
         values: Mapping[str, torch.Tensor],
@@ -313,7 +352,7 @@ class Law(Expr, ABC):
         >>> from startorch.core import Stream, Var
         >>> from startorch.core.expr import Context
         >>> from startorch.laws import Uniform
-        >>> Uniform(0.0, 2.0).log_density(
+        >>> Uniform(0.0, 2.0).batch_log_prob(
         ...     torch.tensor([1.0]),
         ...     {"low": torch.tensor([0.0]), "high": torch.tensor([2.0])},
         ...     {"low": Var("float"), "high": Var("float")},

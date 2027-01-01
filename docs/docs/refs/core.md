@@ -6,6 +6,8 @@
 
 ::: startorch.core.var
 
+::: startorch.core.density
+
 ::: startorch.core.expr
 
 ::: startorch.core.graph

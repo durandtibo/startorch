@@ -40,6 +40,7 @@ nav:
       - data: refs/data.md
       - laws: refs/laws.md
       - processes: refs/processes.md
+      - queries: refs/queries.md
       - datasets: refs/datasets.md
       - ops: refs/ops.md
       - plot: refs/plot.md

@@ -592,10 +592,6 @@ def test_make_indices_negative() -> None:
         _make_indices([-1], CPU)
 
 
-def test_expr_selection() -> None:
-    assert Constant(1.0).selection is None
-
-
 #################################
 #     Tests for check_value     #
 #################################
@@ -630,3 +626,16 @@ def test_expr_draws() -> None:
 
 def test_expr_step() -> None:
     assert Constant(1.0).step == {}
+
+
+##########################################
+#     Tests for the density of Expr      #
+##########################################
+
+
+def test_expr_has_no_density() -> None:
+    assert not Constant(1.0).has_density
+
+
+def test_expr_log_density() -> None:
+    assert Constant(1.0).log_density(torch.ones(1), None) is None
