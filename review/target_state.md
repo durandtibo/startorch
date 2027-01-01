@@ -328,7 +328,7 @@ Status of the items:
 | Processes | regime switching | #1196 |
 | Processes | linear Gaussian state space | #1197 |
 | Dynamics | Lotka-Volterra and SIR | #1198 |
-| Dynamics | Mackey-Glass | <!-- mackey-glass --> |
+| Dynamics | Mackey-Glass | #1199 |
 | Dynamics | double pendulum | <!-- double-pendulum --> |
 | Dynamics | queues and inventory | <!-- queues --> |
 | Events | renewal processes | <!-- renewal --> |
