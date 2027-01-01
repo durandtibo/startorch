@@ -15,6 +15,7 @@ PACKAGES = [
     "startorch.core",
     "startorch.laws",
     "startorch.temporal",
+    "startorch.datasets.events",
     "startorch.datasets.tabular",
     "startorch.datasets.sequence",
     "startorch.datasets.timeseries",

@@ -22,7 +22,7 @@ from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch import laws, temporal
 from startorch.core import Expr, Model
-from startorch.datasets import sequence, tabular, timeseries
+from startorch.datasets import events, sequence, tabular, timeseries
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -165,10 +165,16 @@ def make_model(factory: Callable[[], Expr]) -> Model:
     return Model({"x": factory()})
 
 
+EVENTS: dict[str, Callable[[], Model]] = {
+    "MarkedHawkes": partial(events.MarkedHawkes, [1.0, 0.5], [[0.2, 0.1], [0.0, 0.3]]),
+}
+
+
 CASES: dict[str, Callable[[], Model]] = (
     {name: partial(make_model, factory) for name, factory in (LAWS | TEMPORAL).items()}
     | TABULAR
     | SERIES
+    | EVENTS
     | {"Interleave": make_interleave}
 )
 
@@ -197,6 +203,7 @@ def float64_default() -> Iterator[None]:
         (tabular, TABULAR),
         (sequence, SERIES),
         (timeseries, SERIES),
+        (events, EVENTS),
     ],
 )
 def test_every_class_has_a_case(module: object, cases: dict) -> None:
