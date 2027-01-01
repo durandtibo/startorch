@@ -25,6 +25,7 @@ nav:
       - Time series: guide/time_series.md
       - Operations and extensions: guide/operations.md
       - Querying a model: guide/queries.md
+      - Distribution shift and drift: guide/shift.md
       - Datasets: guide/datasets.md
       - Properties: guide/properties.md
       - List of public names: guide/generators.md
