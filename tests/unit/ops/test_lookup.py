@@ -7,7 +7,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Op, Var
-from startorch.ops import Lookup, Lut
+from startorch.ops import Lookup, Lut, TakeRows
 
 ############################
 #     Tests for Lookup     #
@@ -167,3 +167,73 @@ def test_lookup_infer_too_many_categories() -> None:
 def test_lut_infer_too_many_categories() -> None:
     with pytest.raises(ValueError, match=r"at most 2 categories"):
         Lut([1.0, 2.0]).infer(Var("int", categories=3))
+
+
+##############################
+#     Tests for TakeRows     #
+##############################
+
+
+TABLE = torch.tensor([[[0.0], [1.0]], [[2.0], [3.0]]])
+
+
+def test_take_rows_apply() -> None:
+    assert objects_are_equal(
+        TakeRows().apply(torch.tensor([[1, 0], [0, 1]]), TABLE),
+        torch.tensor([[[1.0], [0.0]], [[2.0], [3.0]]]),
+    )
+
+
+def test_take_rows_apply_no_key() -> None:
+    assert TakeRows().apply(torch.empty(2, 0, dtype=torch.long), TABLE).shape == (2, 0, 1)
+
+
+def test_take_rows_axis() -> None:
+    assert TakeRows(axis="event").axis == "event"
+
+
+def test_take_rows_incorrect_axis() -> None:
+    with pytest.raises(TypeError, match=r"axis"):
+        TakeRows(axis=1)
+
+
+@pytest.mark.parametrize("key", [-1, 2])
+def test_take_rows_apply_key_out_of_range(key: int) -> None:
+    with pytest.raises(ValueError, match=r"All the keys have to be in \[0, 2\)"):
+        TakeRows().apply(torch.full((2, 1), key), TABLE)
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.bool])
+def test_take_rows_apply_incorrect_dtype(dtype: torch.dtype) -> None:
+    with pytest.raises(TypeError, match=r"keys have to be integers"):
+        TakeRows().apply(torch.zeros(2, 1, dtype=dtype), TABLE)
+
+
+def test_take_rows_infer() -> None:
+    var = TakeRows().infer(Var("int", categories=2), Var("float", (2, 3)))
+    assert var == Var("float", (3,))
+
+
+def test_take_rows_infer_keeps_categories() -> None:
+    var = TakeRows().infer(Var("int"), Var("int", (2,), categories=5))
+    assert var == Var("int", (), categories=5)
+
+
+def test_take_rows_infer_keys_not_integers() -> None:
+    with pytest.raises(TypeError, match=r"keys have to be integers"):
+        TakeRows().infer(Var("float"), Var("float", (2,)))
+
+
+def test_take_rows_infer_keys_not_scalars() -> None:
+    with pytest.raises(ValueError, match=r"keys have to be scalars"):
+        TakeRows().infer(Var("int", (2,)), Var("float", (2,)))
+
+
+def test_take_rows_infer_scalar_table() -> None:
+    with pytest.raises(ValueError, match=r"dimension of rows"):
+        TakeRows().infer(Var("int"), Var("float"))
+
+
+def test_take_rows_infer_too_many_categories() -> None:
+    with pytest.raises(ValueError, match=r"at most 2 categories"):
+        TakeRows().infer(Var("int", categories=3), Var("float", (2,)))

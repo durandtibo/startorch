@@ -85,6 +85,10 @@ CASES: list[tuple[Op, list[Expr]]] = [
     (ops.Stack(), [X, X]),
     (ops.Sub(), [X, LABELS]),
     (ops.Sum(), [X]),
+    (
+        ops.TakeRows(),
+        [laws.Integer(0, 2, axes="time"), laws.Normal(shape=(2, 3))],
+    ),
     (ops.Tan(), [X]),
     (ops.Tanh(), [X]),
     (ops.Threshold(), [X]),
