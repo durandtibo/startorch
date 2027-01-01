@@ -4,13 +4,12 @@ import pytest
 import torch
 
 from startorch import Model
-from startorch.core.model import MASK
 from startorch.laws import Normal
 from startorch.processes import Arange, Interleave, PoissonProcess
 
 
 def make_model() -> Model:
-    return Model({"time": PoissonProcess(), "value": Normal(shape=(2,), time=True)})
+    return Model({"time": PoissonProcess(), "value": Normal(shape=(2,), axes="time")})
 
 
 ################################
@@ -19,12 +18,12 @@ def make_model() -> Model:
 
 
 def test_interleave_values() -> None:
-    batch = Interleave([Model({"time": Arange()})] * 2).sample(1, length=4)
+    batch = Interleave([Model({"time": Arange()})] * 2).sample(1, sizes={"time": 4})
     assert {name: value.tolist() for name, value in batch.items()} == {"time": [[0, 0, 1, 1]]}
 
 
 def test_interleave_shapes() -> None:
-    batch = Interleave([make_model(), make_model()]).sample(3, length=5, rng=1)
+    batch = Interleave([make_model(), make_model()]).sample(3, sizes={"time": 5}, rng=1)
     assert {name: value.shape for name, value in batch.items()} == {
         "time": (3, 5),
         "value": (3, 5, 2),
@@ -32,41 +31,41 @@ def test_interleave_shapes() -> None:
 
 
 def test_interleave_sorted_by_time() -> None:
-    batch = Interleave([make_model(), make_model()]).sample(3, length=5, rng=1)
+    batch = Interleave([make_model(), make_model()]).sample(3, sizes={"time": 5}, rng=1)
     assert bool((batch["time"].diff(dim=1) >= 0).all())
 
 
 def test_interleave_by_with_one_feature() -> None:
     model = Model({"t": Arange(shape=(1,))})
-    batch = Interleave([model, model], by="t").sample(1, length=2)
+    batch = Interleave([model, model], by="t").sample(1, sizes={"time": 2})
     assert batch["t"].tolist() == [[[0], [0]]]
 
 
 def test_interleave_padded_steps_are_last() -> None:
     interleave = Interleave([make_model(), make_model()])
-    mask = interleave.sample(50, length=6, min_length=1, rng=1)[MASK]
+    mask = interleave.sample(50, sizes={"time": (1, 6)}, rng=1)["time_mask"]
     assert bool((mask.int().diff(dim=1) <= 0).all())
 
 
 def test_interleave_real_steps_sorted_by_time() -> None:
     interleave = Interleave([make_model(), make_model()])
-    batch = interleave.sample(50, length=6, min_length=1, rng=1)
-    time = batch["time"].masked_fill(~batch[MASK], torch.inf)
+    batch = interleave.sample(50, sizes={"time": (1, 6)}, rng=1)
+    time = batch["time"].masked_fill(~batch["time_mask"], torch.inf)
     assert bool((time[:, 1:] >= time[:, :-1]).all())
 
 
 def test_interleave_same_seed() -> None:
     interleave = Interleave([make_model(), make_model()])
-    first = interleave.sample(3, length=5, rng=1)["value"]
-    assert torch.equal(first, interleave.sample(3, length=5, rng=1)["value"])
+    first = interleave.sample(3, sizes={"time": 5}, rng=1)["value"]
+    assert torch.equal(first, interleave.sample(3, sizes={"time": 5}, rng=1)["value"])
 
 
 def test_interleave_config_round_trip() -> None:
     interleave = Interleave([make_model(), make_model()])
     resolved = Interleave.resolve(interleave.to_config())
     assert torch.equal(
-        resolved.sample(3, length=5, rng=1)["value"],
-        interleave.sample(3, length=5, rng=1)["value"],
+        resolved.sample(3, sizes={"time": 5}, rng=1)["value"],
+        interleave.sample(3, sizes={"time": 5}, rng=1)["value"],
     )
 
 
@@ -100,7 +99,7 @@ def test_interleave_different_variables() -> None:
 
 
 def test_interleave_variable_without_time() -> None:
-    with pytest.raises(ValueError, match=r"need a time axis"):
+    with pytest.raises(ValueError, match=r"need the axes"):
         Interleave([Model({"time": Arange(), "a": Normal()})])
 
 

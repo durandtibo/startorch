@@ -106,7 +106,7 @@ class Parentheses(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import Parentheses
-    >>> Parentheses(num_types=2).sample(2, length=6, rng=1)
+    >>> Parentheses(num_types=2).sample(2, sizes={"time": 6}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
@@ -126,17 +126,17 @@ class Parentheses(DatasetModel):
         num_types, min_pairs = self._args["num_types"], self._args["min_pairs"]
         op = ParenthesesTokens(num_types=num_types, min_pairs=min_pairs)
         variables = {
-            "keys": Uniform(shape=(2,), time=True),
-            "types": Integer(0, num_types, time=True),
-            "fraction": Uniform(time=True),
+            "keys": Uniform(shape=(2,), axes="time"),
+            "types": Integer(0, num_types, axes="time"),
+            "fraction": Uniform(axes="time"),
             "tokens": op("keys", "types", "fraction"),
             ct.INPUT: Select(0)("tokens"),
             ct.TARGET: Select(1)("tokens"),
         }
         outputs = [ct.INPUT, ct.TARGET]
         if min_pairs is not None:
-            variables[ct.MASK] = Cast("bool")(Select(2)("tokens"))
-            outputs.append(ct.MASK)
+            variables[ct.TIME_MASK] = Cast("bool")(Select(2)("tokens"))
+            outputs.append(ct.TIME_MASK)
         return variables, outputs
 
 

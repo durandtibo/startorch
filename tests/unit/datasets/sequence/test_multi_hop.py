@@ -36,19 +36,19 @@ def answer(tokens: list[int], num_pairs: int, num_hops: int) -> int:
 
 @pytest.mark.parametrize("num_hops", [1, 2, 5])
 def test_multi_hop_recall_follows_the_links(num_hops: int) -> None:
-    batch = MultiHopRecall(num_pairs=5, num_hops=num_hops).sample(50, length=13, rng=1)
+    batch = MultiHopRecall(num_pairs=5, num_hops=num_hops).sample(50, sizes={"time": 13}, rng=1)
     expected = [answer(row, 5, num_hops) for row in batch["input"].tolist()]
     assert batch["target"][:, 10].tolist() == expected
 
 
 def test_multi_hop_recall_target_is_blank_elsewhere() -> None:
-    target = MultiHopRecall().sample(10, length=12, rng=1)["target"]
+    target = MultiHopRecall().sample(10, sizes={"time": 12}, rng=1)["target"]
     assert int((target != 0).sum()) == 10
 
 
 def test_multi_hop_recall_length_too_short() -> None:
     with pytest.raises(ValueError, match=r"`length` has to be at least 9"):
-        MultiHopRecall().sample(1, length=8)
+        MultiHopRecall().sample(1, sizes={"time": 8})
 
 
 @pytest.mark.parametrize(

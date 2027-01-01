@@ -53,7 +53,7 @@ class MackeyGlass(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.timeseries import MackeyGlass
-    >>> MackeyGlass().sample(2, length=5, rng=1)["value"].shape
+    >>> MackeyGlass().sample(2, sizes={"time": 5}, rng=1)["value"].shape
     torch.Size([2, 5])
 
     ```

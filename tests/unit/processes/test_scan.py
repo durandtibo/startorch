@@ -84,35 +84,38 @@ def test_lags_outside_scan() -> None:
 
 
 def test_scan_sample() -> None:
-    assert objects_are_equal(counter().sample(2, length=3), torch.tensor([[1.0, 2.0, 3.0]] * 2))
+    assert objects_are_equal(
+        counter().sample(2, sizes={"time": 3}), torch.tensor([[1.0, 2.0, 3.0]] * 2)
+    )
 
 
 def test_scan_lags_order() -> None:
     step = {"x": lags("x", 2) @ torch.tensor([10.0, 1.0])}
-    values = Scan(init={"x": 1.0}, step=step, output="x").sample(1, length=2)
+    values = Scan(init={"x": 1.0}, step=step, output="x").sample(1, sizes={"time": 2})
     assert objects_are_equal(values, torch.tensor([[11.0, 111.0]]))
 
 
 def test_scan_variables_of_the_step_in_any_order() -> None:
     step = {"y": Ref("x") * 2, "x": prev("x") + 1}
-    values = Scan(init={"x": 0.0}, step=step, output="y").sample(1, length=3)
+    values = Scan(init={"x": 0.0}, step=step, output="y").sample(1, sizes={"time": 3})
     assert objects_are_equal(values, torch.tensor([[2.0, 4.0, 6.0]]))
 
 
 def test_scan_warmup() -> None:
     scan = Scan(init={"x": 0.0}, step={"x": prev("x") + 1}, output="x", warmup=5)
-    assert objects_are_equal(scan.sample(1, length=2), torch.tensor([[6.0, 7.0]]))
+    assert objects_are_equal(scan.sample(1, sizes={"time": 2}), torch.tensor([[6.0, 7.0]]))
 
 
 def test_scan_is_causal() -> None:
     assert objects_are_equal(
-        walk().sample(3, length=40, rng=1)[:, :17], walk().sample(3, length=17, rng=1)
+        walk().sample(3, sizes={"time": 40}, rng=1)[:, :17],
+        walk().sample(3, sizes={"time": 17}, rng=1),
     )
 
 
 def test_scan_draws_new_values_at_each_step() -> None:
     scan = Scan(init={}, step={"x": Normal()}, output="x")
-    assert scan.sample(1, length=50, rng=1).unique().numel() == 50
+    assert scan.sample(1, sizes={"time": 50}, rng=1).unique().numel() == 50
 
 
 def test_scan_keeps_the_noise_when_a_parameter_changes() -> None:
@@ -120,7 +123,8 @@ def test_scan_keeps_the_noise_when_a_parameter_changes() -> None:
         return Scan(init={}, step={"x": Normal(std=scale)}, output="x")
 
     assert torch.allclose(
-        make(2.0).sample(3, length=5, rng=1), 2 * make(1.0).sample(3, length=5, rng=1)
+        make(2.0).sample(3, sizes={"time": 5}, rng=1),
+        2 * make(1.0).sample(3, sizes={"time": 5}, rng=1),
     )
 
 
@@ -131,46 +135,52 @@ def test_scan_keeps_the_noise_when_a_parameter_changes() -> None:
 )
 def test_scan_random_steps_differ(step: object) -> None:
     init = 0 if isinstance(step.inputs["1"], Poisson) else 0.0
-    values = Scan(init={"x": init}, step={"x": step}, output="x").sample(1, length=30, rng=1)
+    values = Scan(init={"x": init}, step={"x": step}, output="x").sample(
+        1, sizes={"time": 30}, rng=1
+    )
     assert values.diff(dim=1).unique().numel() > 1
 
 
 def test_scan_event_shape() -> None:
     scan = Scan(init={"x": 0.0}, step={"x": prev("x") + Normal(shape=(3,))}, output="x")
-    assert scan.sample(2, length=4).shape == (2, 4, 3)
+    assert scan.sample(2, sizes={"time": 4}).shape == (2, 4, 3)
 
 
 @pytest.mark.parametrize(("num_examples", "length"), [(0, 4), (2, 0)])
 def test_scan_empty(num_examples: int, length: int) -> None:
-    assert walk().sample(num_examples, length=length).shape == (num_examples, length)
+    assert walk().sample(num_examples, sizes={"time": length}).shape == (num_examples, length)
 
 
 def test_scan_external_variables() -> None:
     model = Model(
         {
             "a": 10.0,
-            "u": Uniform(1.0, 1.0, time=True),
+            "u": Uniform(1.0, 1.0, axes="time"),
             "x": Scan(init={"x": 0.0}, step={"x": prev("x") + "a" + "u"}, output="x"),
         }
     )
-    assert objects_are_equal(model.sample(1, length=3)["x"], torch.tensor([[11.0, 22.0, 33.0]]))
+    assert objects_are_equal(
+        model.sample(1, sizes={"time": 3})["x"], torch.tensor([[11.0, 22.0, 33.0]])
+    )
 
 
 def test_scan_diverges() -> None:
     scan = Scan(init={"x": 1.0}, step={"x": prev("x") * 1e30}, output="x")
     with pytest.raises(ValueError, match=r"diverges"):
-        scan.sample(1, length=5)
+        scan.sample(1, sizes={"time": 5})
 
 
 def test_scan_missing_length() -> None:
-    with pytest.raises(ValueError, match=r"`length` is required"):
+    with pytest.raises(ValueError, match=r"is required"):
         walk().sample(2)
 
 
 def test_scan_configuration() -> None:
     scan = walk(warmup=2)
     resolved = Scan.resolve(scan.to_config())
-    assert objects_are_equal(resolved.sample(3, length=5, rng=1), scan.sample(3, length=5, rng=1))
+    assert objects_are_equal(
+        resolved.sample(3, sizes={"time": 5}, rng=1), scan.sample(3, sizes={"time": 5}, rng=1)
+    )
 
 
 def test_scan_inputs_are_the_same_objects() -> None:
@@ -187,11 +197,11 @@ def test_scan_inputs() -> None:
 
 def test_scan_infer() -> None:
     scan = Scan(init={"x": 0}, step={"x": prev("x") + 1}, output="x")
-    assert scan.infer({"init.x": Var("int")}) == Var("int", time=True)
+    assert scan.infer({"init.x": Var("int")}) == Var("int", axes="time")
 
 
 def test_scan_compute_without_length() -> None:
-    with pytest.raises(ValueError, match=r"`length` is required"):
+    with pytest.raises(ValueError, match=r"is required"):
         counter().compute({}, {}, context=Context(1, CPU, Stream(1)), stream=Stream(1))
 
 
@@ -246,7 +256,7 @@ def test_scan_init_of_another_kind() -> None:
         Model({"x": scan})
 
 
-@pytest.mark.parametrize("init", [torch.zeros(2), Normal(time=True)], ids=["shape", "time"])
+@pytest.mark.parametrize("init", [torch.zeros(2), Normal(axes="time")], ids=["shape", "time"])
 def test_scan_incorrect_init(init: object) -> None:
     scan = Scan(init={"x": init}, step={"x": prev("x") * torch.ones(3)}, output="x")
     with pytest.raises(ValueError, match=r"init|broadcast"):
@@ -260,15 +270,15 @@ def test_scan_init_that_does_not_broadcast() -> None:
 
 
 def test_scan_temporal_variable_of_the_step() -> None:
-    scan = Scan(init={}, step={"x": Normal(time=True)}, output="x")
-    with pytest.raises(ValueError, match=r"cannot have a time axis"):
+    scan = Scan(init={}, step={"x": Normal(axes="time")}, output="x")
+    with pytest.raises(ValueError, match=r"cannot have an axis"):
         Model({"x": scan})
 
 
 def test_scan_warmup_with_temporal_external_variable() -> None:
     scan = Scan(init={}, step={"x": Ref("u")}, output="x", warmup=1)
     with pytest.raises(ValueError, match=r"`warmup` needs values"):
-        Model({"u": Normal(time=True), "x": scan})
+        Model({"u": Normal(axes="time"), "x": scan})
 
 
 @pytest.mark.parametrize(
@@ -280,13 +290,13 @@ def test_broadcasts_to(shape: tuple[int, ...], target: tuple[int, ...], expected
 
 
 def test_scan_over_time() -> None:
-    assert counter().over_time
+    assert counter().axis == "time"
 
 
 def test_scan_sample_shared_object_of_the_step_is_one_value() -> None:
     noise = Normal()
     scan = Scan(init={"x": 0.0}, step={"x": noise - noise + prev("x") * 0}, output="x")
-    assert scan.sample(2, length=3, rng=1).tolist() == [[0.0] * 3, [0.0] * 3]
+    assert scan.sample(2, sizes={"time": 3}, rng=1).tolist() == [[0.0] * 3, [0.0] * 3]
 
 
 def test_scan_sample_step_variable_used_by_its_object() -> None:
@@ -296,10 +306,10 @@ def test_scan_sample_step_variable_used_by_its_object() -> None:
         step={"y": noise - noise.resolve(noise), "z": noise, "x": noise + prev("x") * 0 - Ref("z")},
         output="x",
     )
-    assert scan.sample(2, length=3, rng=1).tolist() == [[0.0] * 3, [0.0] * 3]
+    assert scan.sample(2, sizes={"time": 3}, rng=1).tolist() == [[0.0] * 3, [0.0] * 3]
 
 
 def test_scan_step_variables_of_one_object() -> None:
     noise = Normal()
     scan = Scan(init={}, step={"z": noise, "y": noise, "x": Ref("y") - Ref("z")}, output="x")
-    assert scan.sample(2, length=3, rng=1).tolist() == [[0.0] * 3, [0.0] * 3]
+    assert scan.sample(2, sizes={"time": 3}, rng=1).tolist() == [[0.0] * 3, [0.0] * 3]

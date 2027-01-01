@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 
 
 @matplotlib_available
-@pytest.mark.parametrize("generator", [Uniform(time=True), Normal(time=True)])
+@pytest.mark.parametrize("generator", [Uniform(axes="time"), Normal(axes="time")])
 def test_hist_sequence_generator(generator: Expr) -> None:
     assert isinstance(hist_sequence(generator, batch_size=2, seq_len=6), plt.Figure)
 
@@ -44,7 +44,7 @@ def test_hist_sequence_generator(generator: Expr) -> None:
 @pytest.mark.parametrize("scale", ["identity", "log", "log10", "log2", "log1p", "asinh"])
 def test_hist_sequence_scale(scale: str) -> None:
     assert isinstance(
-        hist_sequence(Uniform(time=True), batch_size=2, seq_len=6, scale=scale), plt.Figure
+        hist_sequence(Uniform(axes="time"), batch_size=2, seq_len=6, scale=scale), plt.Figure
     )
 
 
@@ -55,7 +55,7 @@ def test_hist_sequence_seq_len(seq_len: int) -> None:
         "startorch.plot.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        hist_sequence(Uniform(time=True), seq_len=seq_len, batch_size=1)
+        hist_sequence(Uniform(axes="time"), seq_len=seq_len, batch_size=1)
         assert ax.hist.call_args_list[0].args[0].shape[0] == seq_len
 
 
@@ -66,7 +66,7 @@ def test_hist_sequence_batch_size(batch_size: int) -> None:
         "startorch.plot.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        hist_sequence(Uniform(time=True), seq_len=1, batch_size=batch_size)
+        hist_sequence(Uniform(axes="time"), seq_len=1, batch_size=batch_size)
         assert ax.hist.call_args_list[0].args[0].shape[0] == batch_size
 
 
@@ -77,7 +77,7 @@ def test_hist_sequence_num_batches(num_batches: int) -> None:
         "startorch.plot.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        hist_sequence(Uniform(time=True), seq_len=1, batch_size=1, num_batches=num_batches)
+        hist_sequence(Uniform(axes="time"), seq_len=1, batch_size=1, num_batches=num_batches)
         assert ax.hist.call_args_list[0].args[0].shape[0] == num_batches
 
 
@@ -88,8 +88,8 @@ def test_hist_sequence_rng(seed: int) -> None:
         "startorch.plot.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        hist_sequence(Uniform(time=True), rng=make_torch_generator(seed))
-        hist_sequence(Uniform(time=True), rng=make_torch_generator(seed))
+        hist_sequence(Uniform(axes="time"), rng=make_torch_generator(seed))
+        hist_sequence(Uniform(axes="time"), rng=make_torch_generator(seed))
         assert objects_are_equal(
             ax.hist.call_args_list[0].args[0], ax.hist.call_args_list[1].args[0]
         )
@@ -98,7 +98,7 @@ def test_hist_sequence_rng(seed: int) -> None:
 @patch("coola.utils.imports.package.module_available", lambda _: False)
 def test_hist_sequence_no_matplotlib() -> None:
     with pytest.raises(RuntimeError, match=r"'matplotlib' package is required but not installed."):
-        hist_sequence(Uniform(time=True))
+        hist_sequence(Uniform(axes="time"))
 
 
 ###################################
@@ -107,7 +107,7 @@ def test_hist_sequence_no_matplotlib() -> None:
 
 
 @matplotlib_available
-@pytest.mark.parametrize("generator", [Uniform(time=True), Normal(time=True)])
+@pytest.mark.parametrize("generator", [Uniform(axes="time"), Normal(axes="time")])
 def test_plot_sequence_generator(generator: Expr) -> None:
     assert isinstance(plot_sequence(generator, batch_size=2, seq_len=6), plt.Figure)
 
@@ -119,7 +119,7 @@ def test_plot_sequence_seq_len(seq_len: int) -> None:
         "startorch.plot.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        plot_sequence(Uniform(time=True), seq_len=seq_len)
+        plot_sequence(Uniform(axes="time"), seq_len=seq_len)
         assert ax.plot.call_args_list[0].args[0].shape[0] == seq_len
 
 
@@ -130,7 +130,7 @@ def test_plot_sequence_batch_size(batch_size: int) -> None:
         "startorch.plot.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        plot_sequence(Uniform(time=True), batch_size=batch_size)
+        plot_sequence(Uniform(axes="time"), batch_size=batch_size)
         assert len(ax.plot.call_args_list) == batch_size
 
 
@@ -141,7 +141,7 @@ def test_plot_sequence_num_batches(num_batches: int) -> None:
         "startorch.plot.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        plot_sequence(Uniform(time=True), batch_size=1, num_batches=num_batches)
+        plot_sequence(Uniform(axes="time"), batch_size=1, num_batches=num_batches)
         assert len(ax.plot.call_args_list) == num_batches
 
 
@@ -152,8 +152,8 @@ def test_plot_sequence_rng(seed: int) -> None:
         "startorch.plot.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        plot_sequence(Uniform(time=True), rng=make_torch_generator(seed))
-        plot_sequence(Uniform(time=True), rng=make_torch_generator(seed))
+        plot_sequence(Uniform(axes="time"), rng=make_torch_generator(seed))
+        plot_sequence(Uniform(axes="time"), rng=make_torch_generator(seed))
         assert objects_are_equal(
             ax.plot.call_args_list[0].args[0], ax.plot.call_args_list[1].args[0]
         )
@@ -162,12 +162,12 @@ def test_plot_sequence_rng(seed: int) -> None:
 @patch("coola.utils.imports.package.module_available", lambda _: False)
 def test_plot_sequence_no_matplotlib() -> None:
     with pytest.raises(RuntimeError, match=r"'matplotlib' package is required but not installed."):
-        plot_sequence(Uniform(time=True))
+        plot_sequence(Uniform(axes="time"))
 
 
 @matplotlib_available
 def test_plot_sequence_one_line_per_feature() -> None:
-    fig = plot_sequence(Uniform(shape=(3,), time=True), seq_len=4)
+    fig = plot_sequence(Uniform(shape=(3,), axes="time"), seq_len=4)
     assert len(fig.axes[0].lines) == 3
 
 
@@ -202,8 +202,8 @@ def test_prepare_values_scale() -> None:
 def test_prepare_values_same_rng() -> None:
     kwargs = {"seq_len": 3, "batch_size": 2, "num_batches": 1}
     assert objects_are_equal(
-        _prepare_values(Uniform(time=True), rng=make_torch_generator(1), **kwargs),
-        _prepare_values(Uniform(time=True), rng=make_torch_generator(1), **kwargs),
+        _prepare_values(Uniform(axes="time"), rng=make_torch_generator(1), **kwargs),
+        _prepare_values(Uniform(axes="time"), rng=make_torch_generator(1), **kwargs),
     )
 
 
@@ -376,5 +376,5 @@ def test_validate_sizes_not_integer() -> None:
 
 
 def test_prepare_lines_no_time_axis() -> None:
-    with pytest.raises(ValueError, match=r"length"):
+    with pytest.raises(ValueError, match=r"no value has such an axis"):
         _prepare_lines(Uniform(), seq_len=4, batch_size=1, num_batches=1, rng=None)

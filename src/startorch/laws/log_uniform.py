@@ -14,6 +14,8 @@ from startorch.core.law import Law
 from startorch.utils.domain import POSITIVE, REAL, Domain
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from startorch.core.expr import Expr
     from startorch.core.keys import Keys
 
@@ -26,8 +28,7 @@ class LogUniform(Law):
         high: The upper bound, at least ``low``.
         shape: The event shape. ``None`` means the shape of the
             parameters.
-        time: If ``True``, the values have a time axis, with one
-            draw for each step.
+        axes: The axes of the values, see ``Law``.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -52,9 +53,9 @@ class LogUniform(Law):
         high: Expr | str | float | torch.Tensor | list | dict,
         *,
         shape: tuple[int, ...] | None = None,
-        time: bool = False,
+        axes: str | Sequence[str] = (),
     ) -> None:
-        super().__init__(shape=shape, time=time, low=low, high=high)
+        super().__init__(shape=shape, axes=axes, low=low, high=high)
 
     @override
     def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:

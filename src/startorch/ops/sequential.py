@@ -59,8 +59,8 @@ class Sequential(Op):
 
     @property
     @override
-    def over_time(self) -> bool:
-        return any(op.over_time for op in self._ops)
+    def axis(self) -> str | None:
+        return next((op.axis for op in self._ops if op.axis is not None), None)
 
     @override
     def compute_batch(self, values: Sequence[torch.Tensor]) -> torch.Tensor:
@@ -79,7 +79,7 @@ class Sequential(Op):
         Returns:
             The output.
         """
-        if self.over_time and not op.over_time:
+        if self.axis is not None and op.axis is None:
             # an operation that does not combine the steps receives them as examples
             size = inputs[0].shape[:2]
             flat = [value.flatten(0, 1) for value in inputs]

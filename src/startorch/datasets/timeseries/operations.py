@@ -47,7 +47,7 @@ class Queue(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.timeseries import Queue
-    >>> sorted(Queue().sample(2, length=5, rng=1))
+    >>> sorted(Queue().sample(2, sizes={"time": 5}, rng=1))
     ['inter_arrival_time', 'service_time', 'waiting_time']
 
     ```
@@ -62,8 +62,8 @@ class Queue(DatasetModel):
     @override
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         variables = {
-            "inter_arrival_time": Exponential(self._args["arrival_rate"], time=True),
-            "service_time": Exponential(self._args["service_rate"], time=True),
+            "inter_arrival_time": Exponential(self._args["arrival_rate"], axes="time"),
+            "service_time": Exponential(self._args["service_rate"], axes="time"),
             "waiting_time": Scan(
                 init={"waiting": 0.0, "service": 0.0},
                 step={
@@ -106,7 +106,7 @@ class Inventory(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.timeseries import Inventory
-    >>> sorted(Inventory().sample(2, length=5, rng=1))
+    >>> sorted(Inventory().sample(2, sizes={"time": 5}, rng=1))
     ['demand', 'order', 'stock']
 
     ```
@@ -155,7 +155,7 @@ class Inventory(DatasetModel):
             "record": Stack()("stock", "order"),
         }
         variables = {
-            "demand": Poisson(self._args["demand_rate"], time=True) * 1.0,
+            "demand": Poisson(self._args["demand_rate"], axes="time") * 1.0,
             "record": Scan(
                 init={
                     "stock": order_up_to,

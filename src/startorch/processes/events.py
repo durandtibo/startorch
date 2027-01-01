@@ -39,7 +39,7 @@ class PoissonProcess(Signal):
     ```pycon
 
     >>> from startorch.processes import PoissonProcess
-    >>> PoissonProcess().sample(4, length=10, rng=1).shape
+    >>> PoissonProcess().sample(4, sizes={"time": 10}, rng=1).shape
     torch.Size([4, 10])
 
     ```
@@ -79,7 +79,7 @@ class HawkesProcess(Process):
     ```pycon
 
     >>> from startorch.processes import HawkesProcess
-    >>> HawkesProcess().sample(4, length=10, rng=1).shape
+    >>> HawkesProcess().sample(4, sizes={"time": 10}, rng=1).shape
     torch.Size([4, 10])
 
     ```

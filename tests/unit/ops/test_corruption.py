@@ -156,7 +156,7 @@ def test_block_mask_apply_incorrect_mask_shape() -> None:
 
 
 def test_block_mask_over_time() -> None:
-    assert BlockMask(1, 2).over_time
+    assert BlockMask(1, 2).axis == "time"
 
 
 @pytest.mark.parametrize("num_inputs", [1, 4])

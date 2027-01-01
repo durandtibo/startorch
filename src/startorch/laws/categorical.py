@@ -15,7 +15,7 @@ from startorch.utils.domain import Domain
 from startorch.utils.mixture import rescale_weights
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from startorch.core.expr import Expr
     from startorch.core.keys import Keys
@@ -33,8 +33,7 @@ class Categorical(Law):
             weight divided by the sum.
         shape: The event shape. ``None`` means the shape of ``weights``
             without its last dimension.
-        time: If ``True``, the values have a time axis, with one
-            draw for each step.
+        axes: The axes of the values, see ``Law``.
 
     Raises:
         TypeError: if ``weights`` does not give an expression.
@@ -63,9 +62,9 @@ class Categorical(Law):
         weights: Expr | str | torch.Tensor | dict,
         *,
         shape: tuple[int, ...] | None = None,
-        time: bool = False,
+        axes: str | Sequence[str] = (),
     ) -> None:
-        super().__init__(shape=shape, time=time, weights=weights)
+        super().__init__(shape=shape, axes=axes, weights=weights)
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
@@ -74,7 +73,7 @@ class Categorical(Law):
         if categories < 1:
             msg = "`weights` has to have at least 1 category"
             raise ValueError(msg)
-        return Var("int", var.shape, var.time, categories=categories)
+        return Var("int", var.shape, var.axes, categories=categories)
 
     @override
     def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:

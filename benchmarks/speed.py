@@ -45,7 +45,7 @@ def make_samplers() -> dict[str, Callable[..., object]]:
     }
     return {
         name: lambda batch_size, seq_len, rng, expr=expr: expr.sample(
-            batch_size, length=seq_len, rng=rng
+            batch_size, sizes={"time": seq_len}, rng=rng
         )
         for name, expr in expressions.items()
     }

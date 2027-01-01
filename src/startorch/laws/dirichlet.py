@@ -14,7 +14,7 @@ from startorch.laws.samplers import log_standard_gamma
 from startorch.utils.domain import POSITIVE, Domain
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from startorch.core.expr import Expr
     from startorch.core.keys import Keys
@@ -31,8 +31,7 @@ class Dirichlet(RejectionLaw):
             0, along the last dimension.
         shape: The event shape. ``None`` means the shape of the
             parameters.
-        time: If ``True``, the values have a time axis, with one
-            draw for each step.
+        axes: The axes of the values, see ``Law``.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -57,9 +56,9 @@ class Dirichlet(RejectionLaw):
         concentration: Parameter,
         *,
         shape: tuple[int, ...] | None = None,
-        time: bool = False,
+        axes: str | Sequence[str] = (),
     ) -> None:
-        super().__init__(shape=shape, time=time, concentration=concentration)
+        super().__init__(shape=shape, axes=axes, concentration=concentration)
 
     @override
     def core_shape(self, variables: Mapping[str, Var]) -> tuple[int, ...]:

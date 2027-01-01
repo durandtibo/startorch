@@ -103,7 +103,7 @@ class NGram(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import NGram
-    >>> NGram(num_tokens=5, order=2, seed=1).sample(2, length=6, rng=1)
+    >>> NGram(num_tokens=5, order=2, seed=1).sample(2, sizes={"time": 6}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
@@ -150,7 +150,7 @@ class NGram(DatasetModel):
         variables = {
             "context": Integer(0, num_tokens**order),
             "first": Uniform(),
-            "uniform": Uniform(time=True),
+            "uniform": Uniform(axes="time"),
             "tokens": NGramTokens(cdf)("uniform", "context", "first"),
             ct.INPUT: Select(0)("tokens"),
             ct.TARGET: Select(1)("tokens"),

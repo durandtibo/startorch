@@ -18,21 +18,21 @@ def test_vector_auto_regressive_repr() -> None:
 @pytest.mark.parametrize("size", [(4, 1), (4, 5), (0, 3), (2, 0)])
 def test_vector_auto_regressive_sample_shape(size: tuple[int, int]) -> None:
     dataset = VectorAutoRegressive(torch.eye(3) * 0.5, warmup=2)
-    assert dataset.sample(size[0], length=size[1], rng=1)["value"].shape == (*size, 3)
+    assert dataset.sample(size[0], sizes={"time": size[1]}, rng=1)["value"].shape == (*size, 3)
 
 
 def test_vector_auto_regressive_sample_recursion() -> None:
     matrix = torch.tensor([[0.0, 0.5], [0.0, 0.0]])
-    values = VectorAutoRegressive(matrix, noise_std=0.1, warmup=0).sample(1000, length=3, rng=1)[
-        "value"
-    ]
+    values = VectorAutoRegressive(matrix, noise_std=0.1, warmup=0).sample(
+        1000, sizes={"time": 3}, rng=1
+    )["value"]
     residual = values[:, 2] - values[:, 1] @ matrix.T
     assert residual.std().item() == pytest.approx(0.1, abs=0.01)
 
 
 def test_vector_auto_regressive_sample_warmup() -> None:
-    values = VectorAutoRegressive([[0.5]], warmup=3).sample(2, length=4, rng=1)["value"]
-    long = VectorAutoRegressive([[0.5]], warmup=0).sample(2, length=7, rng=1)["value"]
+    values = VectorAutoRegressive([[0.5]], warmup=3).sample(2, sizes={"time": 4}, rng=1)["value"]
+    long = VectorAutoRegressive([[0.5]], warmup=0).sample(2, sizes={"time": 7}, rng=1)["value"]
     assert objects_are_equal(values, long[:, 3:])
 
 

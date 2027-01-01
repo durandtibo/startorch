@@ -59,40 +59,42 @@ def test_every_law_has_a_case() -> None:
     assert {type(law).__name__ for law in LAWS} == public
 
 
-def length_of(law: Expr) -> int | None:
-    return 4 if Model({"x": law}).schema["x"].time else None
+def sizes_of(law: Expr) -> dict[str, int] | None:
+    return {"time": 4} if Model({"x": law}).schema["x"].axes else None
 
 
 @pytest.mark.parametrize("num_examples", [0, 1, 5])
 @pytest.mark.parametrize("law", LAWS, ids=ids)
 def test_law_matches_schema(law: Expr, num_examples: int) -> None:
     var = Model({"x": law}).schema["x"]
-    time = (4,) if var.time else ()
-    length = 4 if var.time else None
-    assert law.sample(num_examples, length=length, rng=1).shape == (num_examples, *time, *var.shape)
+    steps = (4,) if var.axes else ()
+    assert law.sample(num_examples, sizes=sizes_of(law), rng=1).shape == (
+        num_examples,
+        *steps,
+        *var.shape,
+    )
 
 
 @pytest.mark.parametrize("law", LAWS, ids=ids)
 def test_law_default_dtype(law: Expr) -> None:
     kind = Model({"x": law}).schema["x"].kind
     expected = {"float": torch.float32, "int": torch.int64}[kind]
-    assert law.sample(2, length=length_of(law), rng=1).dtype == expected
+    assert law.sample(2, sizes=sizes_of(law), rng=1).dtype == expected
 
 
 @pytest.mark.parametrize("law", LAWS, ids=ids)
 def test_law_same_seed(law: Expr) -> None:
-    length = length_of(law)
-    assert objects_are_equal(
-        law.sample(5, length=length, rng=1), law.sample(5, length=length, rng=1)
-    )
+    sizes = sizes_of(law)
+    assert objects_are_equal(law.sample(5, sizes=sizes, rng=1), law.sample(5, sizes=sizes, rng=1))
 
 
 @pytest.mark.parametrize("law", LAWS, ids=ids)
 def test_law_configuration(law: Expr) -> None:
     resolved = type(law).resolve(law.to_config())
-    length = length_of(law)
+    sizes = sizes_of(law)
     assert objects_are_equal(
-        resolved.sample(3, length=length, rng=1), law.sample(3, length=length, rng=1)
+        resolved.sample(3, sizes=sizes, rng=1),
+        law.sample(3, sizes=sizes, rng=1),
     )
 
 
@@ -104,11 +106,11 @@ def test_rejection_law_has_no_noise(law: Law) -> None:
         law.noise((1,), keys=Keys((1, 2), torch.arange(1)))
 
 
-# ``Truncated``, ``Mixture`` and ``ZeroInflated`` take their time axis from their inputs
+# ``Truncated``, ``Mixture`` and ``ZeroInflated`` take their axes from their inputs
 TEMPORAL = [
-    type(law).resolve({**law.to_config(), "time": True})
+    type(law).resolve({**law.to_config(), "axes": "time"})
     for law in LAWS
-    if "time" in law.to_config()
+    if "axes" in law.to_config()
 ]
 
 
@@ -116,4 +118,4 @@ TEMPORAL = [
 @pytest.mark.parametrize("law", TEMPORAL, ids=ids)
 def test_law_time(law: Law, size: tuple[int, int]) -> None:
     var = Model({"x": law}).schema["x"]
-    assert law.sample(size[0], length=size[1], rng=1).shape == (*size, *var.shape)
+    assert law.sample(size[0], sizes={"time": size[1]}, rng=1).shape == (*size, *var.shape)

@@ -15,12 +15,11 @@ from torch.utils import data
 from typing_extensions import override
 
 from startorch.core.component import Component
-from startorch.core.expr import check_length
-from startorch.core.model import Model, check_min_length
+from startorch.core.model import Model, split_sizes
 from startorch.core.stream import Stream
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Iterator, Mapping, Sequence
 
 
 class Dataset(Component, data.Dataset):
@@ -29,7 +28,7 @@ class Dataset(Component, data.Dataset):
 
     The example ``i`` is ``model.sample(index=[i])``, on the CPU, with
     the random stream ``Stream(seed).child(split)``. So it only depends
-    on the model, ``length``, ``min_length``, ``seed``, ``split`` and
+    on the model, ``sizes``, ``seed``, ``split`` and
     ``i``: not on the batch size of the loader, the number of workers,
     the order of the accesses or ``num_examples``. A batch of indices
     (``__getitems__``, which ``DataLoader`` uses) is sampled in one call.
@@ -37,20 +36,18 @@ class Dataset(Component, data.Dataset):
     Args:
         model: The model or its configuration.
         num_examples: The number of examples.
-        length: The number of time steps, required if, and only if, the
-            model has a time axis.
-        min_length: See ``Model.sample``.
+        sizes: The size of each axis of the model, see
+            ``Model.sample``.
         seed: The seed of the dataset.
         split: The name of the split. Datasets that only differ by their
             split have independent examples.
 
     Raises:
-        TypeError: if ``num_examples``, ``length`` or ``seed`` is not an
+        TypeError: if ``num_examples``, ``seed`` or a size is not an
             integer, ``split`` is not a string or ``model`` is not a
             model.
-        ValueError: if ``num_examples`` or ``length`` is negative,
-            ``length`` does not match the time axis or ``min_length`` is
-            not valid, see ``Model.sample``.
+        ValueError: if ``num_examples`` is negative or ``sizes`` are not
+            valid, see ``Model.sample``.
         IndexError: when an example is read, if the index is not in
             ``[-num_examples, num_examples)``.
 
@@ -74,8 +71,7 @@ class Dataset(Component, data.Dataset):
         model: Model | dict,
         num_examples: int,
         *,
-        length: int | None = None,
-        min_length: int | None = None,
+        sizes: Mapping[str, int | tuple[int, int]] | None = None,
         seed: int,
         split: str = "train",
     ) -> None:
@@ -84,7 +80,7 @@ class Dataset(Component, data.Dataset):
         validate_int(seed, name="seed")
         validate_isinstance(split, str, name="split")
         self._model = Model.resolve(model)
-        self._length, self._min_length = _validate_lengths(self._model, length, min_length)
+        self._sizes = _validate_sizes(self._model, sizes)
         self._num_examples = int(num_examples)
         self._seed = int(seed)
         self._split = split
@@ -127,8 +123,7 @@ class Dataset(Component, data.Dataset):
         """
         return self._model.sample(
             index=index,
-            length=self._length,
-            min_length=self._min_length,
+            sizes=self._sizes,
             rng=Stream(self._seed).child(self._split),
             device="cpu",
         )
@@ -184,19 +179,17 @@ class IterableDataset(Component, data.IterableDataset):
         batch_size: The number of examples of a batch, at least 1.
         seed: The seed of the dataset.
         split: The name of the split.
-        length: The number of time steps, required if, and only if, the
-            model has a time axis.
-        min_length: See ``Model.sample``.
+        sizes: The size of each axis of the model, see
+            ``Model.sample``.
         start: The index of the first example, at least 0.
         device: The device of the batches.
 
     Raises:
-        TypeError: if ``batch_size``, ``seed``, ``length`` or ``start``
-            is not an integer, ``split`` is not a string or ``model`` is
-            not a model.
-        ValueError: if ``batch_size`` is lower than 1, ``start`` or
-            ``length`` is negative, ``length`` does not match the time
-            axis or ``min_length`` is not valid, see ``Model.sample``.
+        TypeError: if ``batch_size``, ``seed``, ``start`` or a size is
+            not an integer, ``split`` is not a string or ``model`` is not
+            a model.
+        ValueError: if ``batch_size`` is lower than 1, ``start`` is
+            negative or ``sizes`` are not valid, see ``Model.sample``.
 
     Example usage:
 
@@ -221,8 +214,7 @@ class IterableDataset(Component, data.IterableDataset):
         *,
         seed: int,
         split: str = "train",
-        length: int | None = None,
-        min_length: int | None = None,
+        sizes: Mapping[str, int | tuple[int, int]] | None = None,
         start: int = 0,
         device: torch.device | str = "cpu",
     ) -> None:
@@ -233,7 +225,7 @@ class IterableDataset(Component, data.IterableDataset):
         validate_int(start, name="start")
         validate_ge(start, 0, name="start")
         self._model = Model.resolve(model)
-        self._length, self._min_length = _validate_lengths(self._model, length, min_length)
+        self._sizes = _validate_sizes(self._model, sizes)
         self._batch_size = int(batch_size)
         self._seed = int(seed)
         self._split = split
@@ -278,40 +270,31 @@ class IterableDataset(Component, data.IterableDataset):
         first = self._start + int(index) * self._batch_size
         return self._model.sample(
             index=range(first, first + self._batch_size),
-            length=self._length,
-            min_length=self._min_length,
+            sizes=self._sizes,
             rng=Stream(self._seed).child(self._split),
             device=self._device,
         )
 
 
-def _validate_lengths(
-    model: Model, length: int | None, min_length: int | None
-) -> tuple[int | None, int | None]:
-    r"""Check the lengths given to a dataset.
+def _validate_sizes(
+    model: Model, sizes: Mapping[str, int | tuple[int, int]] | None
+) -> dict[str, int | tuple[int, int]]:
+    r"""Check the sizes given to a dataset.
 
     Args:
         model: The model.
-        length: The number of time steps.
-        min_length: The minimum number of time steps.
+        sizes: The size of each axis, see ``Model.sample``.
 
     Returns:
-        The lengths as Python integers.
+        The sizes as Python integers.
 
     Raises:
-        TypeError: if a length is not an integer.
-        ValueError: if ``length`` is negative or does not match the time
-            axis of the model.
+        TypeError: if a size is not an integer.
+        ValueError: if the sizes are not the ones of the axes of the
+            model or are not valid.
     """
-    if length is not None:
-        validate_int(length, name="length")
-        validate_ge(length, 0, name="length")
-        length = int(length)
-    check_length(length, model.has_time)
-    if min_length is not None:
-        check_min_length(min_length, length, model.variable_names)
-        min_length = int(min_length)
-    return length, min_length
+    maxima, minima = split_sizes(sizes, model.axes, model.variable_names)
+    return {axis: (minima[axis], size) if axis in minima else size for axis, size in maxima.items()}
 
 
 def _get_rank() -> tuple[int, int]:

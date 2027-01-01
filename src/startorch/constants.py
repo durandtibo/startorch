@@ -8,10 +8,11 @@ __all__ = [
     "GROUP",
     "INPUT",
     "ITEM",
-    "MASK",
+    "NODE_MASK",
     "STATE",
     "TARGET",
     "TIME",
+    "TIME_MASK",
     "USER",
     "VALUE",
 ]
@@ -21,9 +22,10 @@ FEATURE = "feature"
 GROUP = "group"
 INPUT = "input"
 ITEM = "item"
-MASK = "mask"
+NODE_MASK = "node_mask"
 STATE = "state"
 TARGET = "target"
 TIME = "time"
+TIME_MASK = "time_mask"
 USER = "user"
 VALUE = "value"

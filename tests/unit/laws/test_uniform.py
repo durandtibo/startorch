@@ -21,7 +21,7 @@ def keys(num_examples: int) -> Keys:
 
 
 def test_uniform_repr() -> None:
-    assert repr(Uniform()) == "Uniform(low=0.0, high=1.0, shape=None, time=False)"
+    assert repr(Uniform()) == "Uniform(low=0.0, high=1.0, shape=None, axes=())"
 
 
 def test_uniform_sample_range() -> None:

@@ -40,8 +40,8 @@ class ChangeFlags(Op):
 
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return "time"
 
     @override
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
@@ -77,8 +77,8 @@ class SegmentValues(Op):
 
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return "time"
 
     @override
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
@@ -116,7 +116,7 @@ class ChangePoints(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.timeseries import ChangePoints
-    >>> ChangePoints().sample(2, length=5, rng=1)
+    >>> ChangePoints().sample(2, sizes={"time": 5}, rng=1)
     {'value': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
@@ -138,10 +138,10 @@ class ChangePoints(DatasetModel):
     @override
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         variables = {
-            "change": Bernoulli(self._args["rate"], time=True),
+            "change": Bernoulli(self._args["rate"], axes="time"),
             ct.TARGET: ChangeFlags()("change"),
-            "levels": self._args["level_std"] * Normal(time=True),
+            "levels": self._args["level_std"] * Normal(axes="time"),
             ct.VALUE: SegmentValues()(ct.TARGET, "levels")
-            + self._args["noise_std"] * Normal(time=True),
+            + self._args["noise_std"] * Normal(axes="time"),
         }
         return variables, [ct.VALUE, ct.TARGET]

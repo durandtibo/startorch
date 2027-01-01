@@ -78,24 +78,28 @@ def test_missing_values_incorrect_rate() -> None:
 
 def test_block_missing_one_block() -> None:
     batch = sample(
-        *block_missing(Normal(time=True), num_blocks=1, length=3), num_examples=50, length=10
+        *block_missing(Normal(axes="time"), num_blocks=1, length=3),
+        num_examples=50,
+        sizes={"time": 10},
     )
     assert batch["flags"].sum(dim=1).tolist() == [3] * 50
 
 
 def test_block_missing_flags_match_values() -> None:
-    batch = sample(*block_missing(Normal(shape=(3,), time=True), num_blocks=2, length=2), length=10)
+    batch = sample(
+        *block_missing(Normal(shape=(3,), axes="time"), num_blocks=2, length=2), sizes={"time": 10}
+    )
     assert objects_are_equal(batch["x"].isnan(), batch["flags"])
 
 
 def test_block_missing_reaches_both_ends() -> None:
-    batch = sample(*block_missing(Normal(time=True), num_blocks=1, length=2), length=5)
+    batch = sample(*block_missing(Normal(axes="time"), num_blocks=1, length=2), sizes={"time": 5})
     assert batch["flags"].any(dim=0).tolist() == [True] * 5
 
 
 def test_block_missing_no_time() -> None:
     values, _ = block_missing(Normal(shape=(3,)), num_blocks=1, length=2)
-    with pytest.raises(ValueError, match=r"needs a time axis"):
+    with pytest.raises(ValueError, match=r"needs a 'time' axis"):
         Model({"x": values})
 
 
@@ -171,12 +175,12 @@ def test_mask_square_incorrect_num_mask() -> None:
 def irregular(prob: float, *, length: int = 30) -> dict:
     values, steps, observed = irregular_sampling("t", prob=prob)
     model = Model({"t": Arange(), "values": values, "steps": steps, "observed": observed})
-    return model.sample(100, length=length, rng=1)
+    return model.sample(100, sizes={"time": length}, rng=1)
 
 
 def test_irregular_sampling_all_steps() -> None:
     values, steps, observed = irregular_sampling(torch.tensor([5.0, 6.0]), prob=1.0)
-    with pytest.raises(ValueError, match=r"needs a time axis"):
+    with pytest.raises(ValueError, match=r"needs a 'time' axis"):
         Model({"values": values, "steps": steps, "observed": observed})
 
 
@@ -207,8 +211,8 @@ def test_irregular_sampling_no_step() -> None:
 
 
 def test_irregular_sampling_features() -> None:
-    values, steps, _ = irregular_sampling(Normal(shape=(3,), time=True))
-    batch = Model({"values": values, "steps": steps}).sample(2, length=5, rng=1)
+    values, steps, _ = irregular_sampling(Normal(shape=(3,), axes="time"))
+    batch = Model({"values": values, "steps": steps}).sample(2, sizes={"time": 5}, rng=1)
     assert (batch["values"].shape, batch["steps"].shape) == ((2, 5, 3), (2, 5))
 
 

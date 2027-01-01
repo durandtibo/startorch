@@ -12,14 +12,14 @@ from startorch import laws, ops
 from startorch.core import Expr, Model, Op, Var
 
 X = laws.Normal(shape=(3, 3))
-SERIES = laws.Normal(shape=(3,), time=True)
-INT_SERIES = laws.Categorical(torch.ones(4), time=True)
+SERIES = laws.Normal(shape=(3,), axes="time")
+INT_SERIES = laws.Categorical(torch.ones(4), axes="time")
 POSITIVE = laws.Uniform(0.1, 0.9, shape=(3, 3))
 LABELS = laws.Categorical(torch.ones(4), shape=(3,))
 FLAGS = laws.Bernoulli(shape=(3, 3))
 UNIFORM = laws.Uniform(shape=(3, 3))
 ROWS = laws.Uniform(shape=(3,))
-OBSERVED = laws.Bernoulli(time=True)
+OBSERVED = laws.Bernoulli(axes="time")
 
 CASES: list[tuple[Op, list[Expr]]] = [
     (ops.MLP(3, 4, 2, seed=1), [X]),
@@ -95,8 +95,8 @@ def make_input(kind: str, var: Var) -> Expr:
     # the integers are not 0, which is a data-dependent error of a divisor
     weights = torch.ones(2) if kind == "bool" else torch.tensor([0.0, 1.0, 1.0, 1.0])
     if kind == "float":
-        return laws.Uniform(0.1, 0.9, shape=var.shape, time=var.time)
-    labels = laws.Categorical(weights, shape=var.shape, time=var.time)
+        return laws.Uniform(0.1, 0.9, shape=var.shape, axes=var.axes)
+    labels = laws.Categorical(weights, shape=var.shape, axes=var.axes)
     return ops.Cast("bool")(labels) if kind == "bool" else labels
 
 
@@ -111,8 +111,8 @@ def make_model(operation: Op, inputs: list[Expr]) -> Model:
     return Model({"y": operation(*inputs)})
 
 
-def length_of(model: Model) -> int | None:
-    return 5 if any(var.time for var in model.schema.values()) else None
+def sizes_of(model: Model) -> dict[str, int] | None:
+    return {"time": 5} if any(var.axes for var in model.schema.values()) else None
 
 
 def test_every_operation_has_a_case() -> None:
@@ -128,9 +128,9 @@ def test_every_operation_has_a_case() -> None:
 @pytest.mark.parametrize("case", CASES, ids=ids)
 def test_operation_matches_schema(case: tuple[Op, list[Expr]], num_examples: int) -> None:
     model = make_model(*case)
-    batch = model.sample(num_examples, length=length_of(model), rng=1)
+    batch = model.sample(num_examples, sizes=sizes_of(model), rng=1)
     assert [value.shape for value in batch.values()] == [
-        (num_examples, *([5] if var.time else []), *var.shape) for var in model.schema.values()
+        (num_examples, *([5] if var.axes else []), *var.shape) for var in model.schema.values()
     ]
 
 
@@ -138,7 +138,7 @@ def test_operation_matches_schema(case: tuple[Op, list[Expr]], num_examples: int
 def test_operation_does_not_modify_its_inputs(case: tuple[Op, list[Expr]]) -> None:
     operation, inputs = case
     model = Model({f"x{i}": expr for i, expr in enumerate(inputs)})
-    values = list(model.sample(3, length=length_of(model), rng=1).values())
+    values = list(model.sample(3, sizes=sizes_of(model), rng=1).values())
     expected = [value.clone() for value in values]
     operation.apply(*values)
     assert objects_are_equal(values, expected)
@@ -149,8 +149,8 @@ def test_operation_configuration(case: tuple[Op, list[Expr]]) -> None:
     model = make_model(*case)
     resolved = Model.resolve(model.to_config())
     assert objects_are_equal(
-        resolved.sample(3, length=length_of(model), rng=1),
-        model.sample(3, length=length_of(model), rng=1),
+        resolved.sample(3, sizes=sizes_of(model), rng=1),
+        model.sample(3, sizes=sizes_of(model), rng=1),
         equal_nan=True,
     )
 
@@ -170,7 +170,7 @@ def test_operation_kinds(case: tuple[Op, list[Expr]], kinds: str) -> None:
         built = make_model(operation, variables)
     except (TypeError, ValueError):
         return
-    batch = built.sample(3, length=length_of(built), rng=2)
+    batch = built.sample(3, sizes=sizes_of(built), rng=2)
     assert [value.dtype for value in batch.values()] == [
         DTYPES[var.kind] for var in built.schema.values()
     ]

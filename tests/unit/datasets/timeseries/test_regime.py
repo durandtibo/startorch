@@ -20,20 +20,24 @@ def test_regime_switching_repr() -> None:
 
 
 def test_regime_switching_values_follow_the_states() -> None:
-    batch = RegimeSwitching(CYCLE, means=[1.0, 2.0], stds=[0.0, 0.0]).sample(5, length=6, rng=1)
+    batch = RegimeSwitching(CYCLE, means=[1.0, 2.0], stds=[0.0, 0.0]).sample(
+        5, sizes={"time": 6}, rng=1
+    )
     assert objects_are_equal(batch["value"], (batch["state"] + 1).float())
 
 
 def test_regime_switching_coefficients() -> None:
     dataset = RegimeSwitching([[1.0]], means=[1.0], stds=[0.0], coefficients=[0.5])
     assert objects_are_equal(
-        dataset.sample(1, length=3),
+        dataset.sample(1, sizes={"time": 3}),
         {"value": torch.tensor([[1.0, 1.5, 1.75]]), "state": torch.tensor([[0, 0, 0]])},
     )
 
 
 def test_regime_switching_noise() -> None:
-    batch = RegimeSwitching(CYCLE, means=[0.0, 0.0], stds=[1.0, 10.0]).sample(2000, length=4, rng=1)
+    batch = RegimeSwitching(CYCLE, means=[0.0, 0.0], stds=[1.0, 10.0]).sample(
+        2000, sizes={"time": 4}, rng=1
+    )
     assert batch["value"][batch["state"] == 1].std().item() == pytest.approx(10.0, abs=0.3)
 
 

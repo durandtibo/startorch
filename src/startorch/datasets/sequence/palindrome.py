@@ -106,7 +106,7 @@ class Palindromes(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import Palindromes
-    >>> Palindromes().sample(2, length=6, rng=1)
+    >>> Palindromes().sample(2, sizes={"time": 6}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
@@ -124,7 +124,7 @@ class Palindromes(DatasetModel):
         num_symbols = self._args["num_symbols"]
         op = PalindromeTokens(num_symbols=num_symbols, prob=self._args["prob"])
         variables = {
-            "symbols": Integer(0, num_symbols, time=True),
+            "symbols": Integer(0, num_symbols, axes="time"),
             "uniform": Uniform(shape=(3,)),
             "tokens": op("symbols", "uniform"),
             ct.INPUT: Select(0)("tokens"),

@@ -4,12 +4,12 @@
 
 ```pycon
 >>> from startorch.processes import Arange, Garch, Markov, Wiener
->>> Arange().sample(2, length=4)
+>>> Arange().sample(2, sizes={"time": 4})
 tensor([[0, 1, 2, 3],
         [0, 1, 2, 3]])
->>> Garch().sample(8, length=100, rng=1).shape
+>>> Garch().sample(8, sizes={"time": 100}, rng=1).shape
 torch.Size([8, 100])
->>> Markov([[9, 1], [1, 9]]).sample(8, length=100, rng=1).dtype
+>>> Markov([[9, 1], [1, 9]]).sample(8, sizes={"time": 100}, rng=1).dtype
 torch.int64
 
 ```
@@ -33,7 +33,7 @@ the variable to return.
 ...     output="value",
 ...     warmup=100,
 ... )
->>> garch.sample(4, length=50, rng=0).shape
+>>> garch.sample(4, sizes={"time": 50}, rng=0).shape
 torch.Size([4, 50])
 
 ```
@@ -44,7 +44,7 @@ series is the start of a longer one.
 ```pycon
 >>> import torch
 >>> walk = Scan({"x": 0.0}, {"x": prev("x") + Normal()}, output="x")
->>> torch.equal(walk.sample(2, length=10, rng=1)[:, :5], walk.sample(2, length=5, rng=1))
+>>> torch.equal(walk.sample(2, sizes={"time": 10}, rng=1)[:, :5], walk.sample(2, sizes={"time": 5}, rng=1))
 True
 
 ```
@@ -61,7 +61,7 @@ square root ignores the negative values that the scheme can give:
 >>> from startorch.ops import Clamp, Sqrt
 >>> from startorch.processes import SDE, prev
 >>> gbm = SDE(drift=0.05 * prev("x"), diffusion=0.2 * prev("x"), init=1.0, dt=1 / 252)
->>> gbm.sample(4, length=252, rng=1).shape
+>>> gbm.sample(4, sizes={"time": 252}, rng=1).shape
 torch.Size([4, 252])
 >>> cir = SDE(
 ...     drift=2.0 * (0.04 - prev("x")),
@@ -69,7 +69,7 @@ torch.Size([4, 252])
 ...     init=0.04,
 ...     dt=1 / 252,
 ... )
->>> cir.sample(4, length=252, rng=1).shape
+>>> cir.sample(4, sizes={"time": 252}, rng=1).shape
 torch.Size([4, 252])
 
 ```
@@ -101,7 +101,7 @@ A Heston model has two states, so it is a `Scan`. The two noises have a correlat
 ...     },
 ...     output="price",
 ... )
->>> heston.sample(4, length=252, rng=1).shape
+>>> heston.sample(4, sizes={"time": 252}, rng=1).shape
 torch.Size([4, 252])
 
 ```
@@ -119,7 +119,7 @@ log price:
 ...     step={"price": prev("price") * (1.0 + 0.05 * dt + 0.2 * math.sqrt(dt) * Normal()) * jump},
 ...     output="price",
 ... )
->>> jumps.sample(4, length=252, rng=1).shape
+>>> jumps.sample(4, sizes={"time": 252}, rng=1).shape
 torch.Size([4, 252])
 
 ```
@@ -133,9 +133,9 @@ gives a process that is not a Poisson process:
 ```pycon
 >>> from startorch.laws import Gamma, Weibull
 >>> from startorch.ops import Cumsum
->>> regular = Cumsum()(Gamma(concentration=5.0, rate=5.0, time=True))
->>> bursty = Cumsum()(Weibull(concentration=0.5, time=True))
->>> times = bursty.sample(4, length=10, rng=1)
+>>> regular = Cumsum()(Gamma(concentration=5.0, rate=5.0, axes="time"))
+>>> bursty = Cumsum()(Weibull(concentration=0.5, axes="time"))
+>>> times = bursty.sample(4, sizes={"time": 10}, rng=1)
 >>> bool((times[:, 1:] >= times[:, :-1]).all())
 True
 
@@ -148,9 +148,9 @@ merges the series of several models, ordered by time.
 
 ```pycon
 >>> from startorch.processes import Periodic, Segments
->>> Periodic(Arange(), period=3).sample(1, length=7)
+>>> Periodic(Arange(), period=3).sample(1, sizes={"time": 7})
 tensor([[0, 1, 2, 0, 1, 2, 0]])
->>> Segments([0.0, 1.0], changepoints=[3]).sample(1, length=5)
+>>> Segments([0.0, 1.0], changepoints=[3]).sample(1, sizes={"time": 5})
 tensor([[0., 0., 0., 1., 1.]])
 
 ```

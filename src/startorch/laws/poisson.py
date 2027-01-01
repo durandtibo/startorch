@@ -17,6 +17,8 @@ from startorch.utils.domain import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from startorch.core.expr import Expr
     from startorch.core.keys import Keys
     from startorch.core.var import Kind
@@ -31,8 +33,7 @@ class Poisson(RejectionLaw):
         rate: The rate, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
-        time: If ``True``, the values have a time axis, with one
-            draw for each step.
+        axes: The axes of the values, see ``Law``.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -57,9 +58,9 @@ class Poisson(RejectionLaw):
         rate: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
-        time: bool = False,
+        axes: str | Sequence[str] = (),
     ) -> None:
-        super().__init__(shape=shape, time=time, rate=rate)
+        super().__init__(shape=shape, axes=axes, rate=rate)
 
     @override
     def draw(

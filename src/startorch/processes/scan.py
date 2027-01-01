@@ -46,7 +46,7 @@ class Prev(Ref):
     ```pycon
 
     >>> from startorch.processes import Scan, prev
-    >>> Scan(init={"x": 0.0}, step={"x": prev("x") + 1}, output="x").sample(1, length=3)
+    >>> Scan(init={"x": 0.0}, step={"x": prev("x") + 1}, output="x").sample(1, sizes={"time": 3})
     tensor([[1., 2., 3.]])
 
     ```
@@ -86,7 +86,7 @@ class Lags(Ref):
     >>> import torch
     >>> from startorch.processes import Scan, lags
     >>> fibonacci = lags("x", 2) @ torch.ones(2)
-    >>> Scan(init={"x": 1.0}, step={"x": fibonacci}, output="x").sample(1, length=5)
+    >>> Scan(init={"x": 1.0}, step={"x": fibonacci}, output="x").sample(1, sizes={"time": 5})
     tensor([[ 2.,  3.,  5.,  8., 13.]])
 
     ```
@@ -228,7 +228,7 @@ class Scan(Expr):
     >>> from startorch.laws import Normal
     >>> from startorch.processes import Scan, prev
     >>> walk = Scan(init={"x": 0.0}, step={"x": prev("x") + Normal()}, output="x")
-    >>> walk.sample(4, length=10, rng=1).shape
+    >>> walk.sample(4, sizes={"time": 10}, rng=1).shape
     torch.Size([4, 10])
 
     ```
@@ -312,13 +312,13 @@ class Scan(Expr):
 
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return "time"
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         graph = self._describe(variables)
-        return replace(graph.variables[self._output], time=True)
+        return replace(graph.variables[self._output], axes=("time",))
 
     @override
     def compute(
@@ -330,7 +330,7 @@ class Scan(Expr):
         stream: Stream,
     ) -> torch.Tensor:
         if context.length is None:
-            msg = "`length` is required: a value has a time axis"
+            msg = "The size of the 'time' axis is required, see `sizes`"
             raise ValueError(msg)
         graph = self._describe(variables)
         var = graph.variables[self._output]
@@ -367,15 +367,15 @@ class Scan(Expr):
         """
         init = {name: variables[f"init.{name}"] for name in self._init}
         for name, var in init.items():
-            if var.time:
+            if var.axes:
                 msg = f"The `init` of {name!r} cannot have a time axis"
                 raise ValueError(msg)
         external = {name: variables[f"external.{name}"] for name in self._external}
-        temporal = [name for name, var in external.items() if var.time]
+        temporal = [name for name, var in external.items() if var.axes]
         if temporal and self._warmup:
             msg = f"`warmup` needs values before the first step of {temporal}"
             raise ValueError(msg)
-        external = {name: replace(var, time=False) for name, var in external.items()}
+        external = {name: replace(var, axes=()) for name, var in external.items()}
         first = self._describe_step(init, external)
         past = {name: first.variables[name] for name in init}
         graph = self._describe_step(past, external)
@@ -437,8 +437,8 @@ class Scan(Expr):
             else:
                 outputs[name] = plan.add(expr, inputs=inputs, paths=paths, aliases=self._aliases)
             var = plan.nodes[outputs[name]].var
-            if var.time:
-                msg = f"The variable {name!r} of the step cannot have a time axis"
+            if var.axes:
+                msg = f"The variable {name!r} of the step cannot have an axis"
                 raise ValueError(msg)
             inputs[name] = outputs[name]
             described[name] = var
@@ -481,7 +481,7 @@ class Scan(Expr):
             env = {
                 graph.inputs[name]: (
                     values[f"external.{name}"][:, t]
-                    if variables[f"external.{name}"].time
+                    if variables[f"external.{name}"].axes
                     else values[f"external.{name}"]
                 )
                 for name in self._external

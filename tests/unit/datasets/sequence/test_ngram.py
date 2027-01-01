@@ -40,23 +40,25 @@ def test_ngram_repr() -> None:
 
 @pytest.mark.parametrize("size", [(4, 1), (4, 6), (0, 3), (3, 0)])
 def test_ngram_sample_shape(size: tuple[int, int]) -> None:
-    batch = NGram(num_tokens=3, seed=1).sample(size[0], length=size[1], rng=1)
+    batch = NGram(num_tokens=3, seed=1).sample(size[0], sizes={"time": size[1]}, rng=1)
     assert {key: value.shape for key, value in batch.items()} == {"input": size, "target": size}
 
 
 def test_ngram_sample_target_is_next_token() -> None:
-    batch = NGram(seed=1).sample(4, length=10, rng=1)
+    batch = NGram(seed=1).sample(4, sizes={"time": 10}, rng=1)
     assert objects_are_equal(batch["target"][:, :-1], batch["input"][:, 1:])
 
 
 def test_ngram_sample_tokens() -> None:
-    inputs = NGram(num_tokens=3, concentration=0.1, seed=1).sample(100, length=10, rng=1)["input"]
+    inputs = NGram(num_tokens=3, concentration=0.1, seed=1).sample(100, sizes={"time": 10}, rng=1)[
+        "input"
+    ]
     assert inputs.unique().tolist() == [0, 1, 2]
 
 
 def test_ngram_sample_follows_the_table() -> None:
     dataset = NGram(num_tokens=2, order=1, concentration=1.0, seed=1)
-    batch = dataset.sample(20000, length=3, rng=1)
+    batch = dataset.sample(20000, sizes={"time": 3}, rng=1)
     logits = torch.randn(2, 2, generator=torch.Generator().manual_seed(1))
     probability = logits.softmax(dim=1)[0, 1].item()
     after = batch["input"][:, 1:] == 0

@@ -61,7 +61,7 @@ class VectorAutoRegressive(DatasetModel):
 
     >>> from startorch.datasets.timeseries import VectorAutoRegressive
     >>> dataset = VectorAutoRegressive([[0.5, 0.4], [0.0, 0.5]])
-    >>> dataset.sample(2, length=5, rng=1)
+    >>> dataset.sample(2, sizes={"time": 5}, rng=1)
     {'value': tensor([[[...]]])}
 
     ```

@@ -34,24 +34,24 @@ def test_palindrome_tokens_not_palindrome() -> None:
 
 @pytest.mark.parametrize("length", [2, 5, 6])
 def test_palindromes_label_matches_the_string(length: int) -> None:
-    batch = Palindromes().sample(200, length=length, rng=1)
+    batch = Palindromes().sample(200, sizes={"time": length}, rng=1)
     symmetric = (batch["input"] == batch["input"].flip(1)).all(dim=1)
     assert objects_are_equal(batch["target"][:, -1], symmetric.long() + 1)
 
 
 def test_palindromes_symbols() -> None:
-    tokens = Palindromes(num_symbols=3).sample(200, length=6, rng=1)["input"]
+    tokens = Palindromes(num_symbols=3).sample(200, sizes={"time": 6}, rng=1)["input"]
     assert tokens.unique().tolist() == [1, 2, 3]
 
 
 def test_palindromes_fraction() -> None:
-    batch = Palindromes(prob=0.25).sample(4000, length=4, rng=1)
+    batch = Palindromes(prob=0.25).sample(4000, sizes={"time": 4}, rng=1)
     assert (batch["target"][:, -1] == 2).float().mean().item() == pytest.approx(0.25, abs=0.02)
 
 
 def test_palindromes_length_too_short() -> None:
     with pytest.raises(ValueError, match=r"`length` has to be at least 2"):
-        Palindromes().sample(1, length=1)
+        Palindromes().sample(1, sizes={"time": 1})
 
 
 @pytest.mark.parametrize(("name", "value"), [("num_symbols", 1), ("prob", 1.5)])

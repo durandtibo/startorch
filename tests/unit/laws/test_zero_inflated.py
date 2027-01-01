@@ -82,7 +82,7 @@ def test_zero_inflated_shape() -> None:
 
 
 def test_zero_inflated_time() -> None:
-    assert ZeroInflated(Poisson(time=True)).sample(2, length=4, rng=1).shape == (2, 4)
+    assert ZeroInflated(Poisson(axes="time")).sample(2, sizes={"time": 4}, rng=1).shape == (2, 4)
 
 
 def test_zero_inflated_keeps_noise() -> None:

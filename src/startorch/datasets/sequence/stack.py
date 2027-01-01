@@ -108,7 +108,7 @@ class StackOperations(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import StackOperations
-    >>> StackOperations().sample(2, length=6, rng=1)
+    >>> StackOperations().sample(2, sizes={"time": 6}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
@@ -126,8 +126,8 @@ class StackOperations(DatasetModel):
         num_symbols = self._args["num_symbols"]
         op = StackTokens(num_symbols=num_symbols, push_prob=self._args["push_prob"])
         variables = {
-            "symbols": Integer(0, num_symbols, time=True),
-            "uniform": Uniform(time=True),
+            "symbols": Integer(0, num_symbols, axes="time"),
+            "uniform": Uniform(axes="time"),
             "tokens": op("symbols", "uniform"),
             ct.INPUT: Select(0)("tokens"),
             ct.TARGET: Select(1)("tokens"),

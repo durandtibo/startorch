@@ -79,7 +79,7 @@ class Truncated(Law):
         self._law: Law = expr
         super().__init__(
             shape=expr._shape,
-            time=expr._time,
+            axes=expr._axes,
             **expr.inputs,
             low=low,
             high=high,

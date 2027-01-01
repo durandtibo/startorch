@@ -21,7 +21,7 @@ class Zeros(TokenOp):
 
 
 def test_token_op_over_time() -> None:
-    assert Zeros(num_columns=2, num_tokens=5).over_time
+    assert Zeros(num_columns=2, num_tokens=5).axis == "time"
 
 
 def test_token_op_infer_categories() -> None:

@@ -50,7 +50,7 @@ class Markov(Expr):
     ```pycon
 
     >>> from startorch.processes import Markov
-    >>> Markov([[0.0, 1.0], [1.0, 0.0]], init=[1.0, 0.0]).sample(1, length=4)
+    >>> Markov([[0.0, 1.0], [1.0, 0.0]], init=[1.0, 0.0]).sample(1, sizes={"time": 4})
     tensor([[0, 1, 0, 1]])
 
     ```
@@ -98,18 +98,18 @@ class Markov(Expr):
 
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return "time"
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         n = self._num_states
         for name, var in variables.items():
             expected = (n, n) if name == "transition" else (n,)
-            if var.shape != expected or var.time:
+            if var.shape != expected or var.axes:
                 msg = f"`{name}` has to have the event shape {expected} (received {var.shape})"
                 raise ValueError(msg)
-        return Var("int", self._shape, time=True, categories=n)
+        return Var("int", self._shape, axes=("time",), categories=n)
 
     @override
     def compute(
@@ -122,7 +122,7 @@ class Markov(Expr):
     ) -> torch.Tensor:
         length = context.length
         if length is None:
-            msg = "`length` is required: a value has a time axis"
+            msg = "The size of the 'time' axis is required, see `sizes`"
             raise ValueError(msg)
         batch_size, n = context.num_examples, self._num_states
         num_chains = math.prod(self._shape)

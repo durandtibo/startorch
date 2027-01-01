@@ -67,7 +67,7 @@ def hist_sequence(
 
     >>> from startorch.plot import hist_sequence
     >>> from startorch.laws import Uniform
-    >>> fig = hist_sequence(Uniform(low=-5, high=5, time=True))
+    >>> fig = hist_sequence(Uniform(low=-5, high=5, axes="time"))
 
     ```
     """
@@ -124,7 +124,7 @@ def plot_sequence(
 
     >>> from startorch.plot import plot_sequence
     >>> from startorch.laws import Uniform
-    >>> fig = plot_sequence(Uniform(low=-5, high=5, time=True), batch_size=4)
+    >>> fig = plot_sequence(Uniform(low=-5, high=5, axes="time"), batch_size=4)
 
     ```
     """
@@ -186,7 +186,7 @@ def _prepare_values(
     stream = Stream.from_rng(rng)
     batch = cat_along_batch(
         [
-            expr.sample(batch_size, length=seq_len, rng=stream.child(str(i)))
+            expr.sample(batch_size, sizes={"time": seq_len}, rng=stream.child(str(i)))
             for i in range(num_batches)
         ]
     )
@@ -236,7 +236,7 @@ def _prepare_lines(
     stream = Stream.from_rng(rng)
     lines = []
     for index in range(num_batches):
-        sample = expr.sample(batch_size, length=seq_len, rng=stream.child(str(index)))
+        sample = expr.sample(batch_size, sizes={"time": seq_len}, rng=stream.child(str(index)))
         batch = to_array(sample.reshape(batch_size, seq_len, math.prod(sample.shape[2:])))
         lines.extend(batch[i, :, j] for i in range(batch_size) for j in range(batch.shape[2]))
     return lines

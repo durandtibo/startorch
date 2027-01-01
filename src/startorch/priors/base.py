@@ -25,7 +25,7 @@ class Prior(Component, ABC):
 
     >>> from startorch.priors import TimeSeriesPrior
     >>> task = TimeSeriesPrior().sample(seed=12)
-    >>> task.sample(4, length=64, rng=0)["value"].shape
+    >>> task.sample(4, sizes={"time": 64}, rng=0)["value"].shape
     torch.Size([4, 64])
 
     ```

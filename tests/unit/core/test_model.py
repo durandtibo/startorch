@@ -15,6 +15,7 @@ from startorch.core import Constant, Expr, Ref, Stream, Var
 from startorch.core.expr import make_context
 from startorch.core.keys import Keys
 from startorch.core.model import (
+    _apply_masks,
     _as_variable,
     _check_mask,
     _check_name,
@@ -25,12 +26,13 @@ from startorch.core.model import (
     _make_intervention,
     _NoDraw,
     _validate_outputs,
-    check_min_length,
+    mask_name,
+    split_sizes,
 )
 from startorch.corruptions import missing_values
 from startorch.laws import Bernoulli, Categorical, Mixture, Normal, Permutation, Poisson, Uniform
-from startorch.ops import Quantize, Sort
-from startorch.processes import Periodic
+from startorch.ops import Cumsum, Quantize, Sort
+from startorch.processes import Periodic, Scan, prev
 
 ###########################
 #     Tests for Model     #
@@ -213,11 +215,11 @@ def test_validate_outputs_repeated() -> None:
 
 
 def make_series_model() -> Model:
-    return Model({"loc": 1.0, "x": Uniform("loc", 2.0, time=True)})
+    return Model({"loc": 1.0, "x": Uniform("loc", 2.0, axes="time")})
 
 
 def test_model_sample_length() -> None:
-    batch = make_series_model().sample(2, length=3)
+    batch = make_series_model().sample(2, sizes={"time": 3})
     assert {key: tuple(value.shape) for key, value in batch.items()} == {
         "loc": (2,),
         "x": (2, 3),
@@ -225,57 +227,58 @@ def test_model_sample_length() -> None:
 
 
 def test_model_sample_hidden_time_variable_needs_length() -> None:
-    model = Model({"x": Normal(time=True), "y": 1.0}, outputs=["y"])
-    with pytest.raises(ValueError, match=r"`length` is required"):
+    model = Model({"x": Normal(axes="time"), "y": 1.0}, outputs=["y"])
+    with pytest.raises(ValueError, match=r"is required"):
         model.sample(2)
 
 
 def test_model_sample_min_length_padding_is_zero() -> None:
-    batch = make_series_model().sample(20, length=4, min_length=1, rng=1)
-    assert objects_are_equal(batch["x"] != 0, batch["mask"])
+    batch = make_series_model().sample(20, sizes={"time": (1, 4)}, rng=1)
+    assert objects_are_equal(batch["x"] != 0, batch["time_mask"])
 
 
 def test_model_sample_min_length_keeps_static_values() -> None:
-    batch = make_series_model().sample(3, length=4, min_length=0, rng=1)
+    batch = make_series_model().sample(3, sizes={"time": (0, 4)}, rng=1)
     assert objects_are_equal(batch["loc"], torch.ones(3))
 
 
 def test_model_sample_min_length_range() -> None:
-    lengths = make_series_model().sample(200, length=4, min_length=2, rng=1)["mask"].sum(dim=1)
+    lengths = make_series_model().sample(200, sizes={"time": (2, 4)}, rng=1)["time_mask"].sum(dim=1)
     assert objects_are_equal(lengths.unique(), torch.tensor([2, 3, 4]))
 
 
-def test_model_sample_min_length_without_time() -> None:
-    with pytest.raises(ValueError, match=r"no variable has a time axis"):
-        Model({"x": Normal()}).sample(2, min_length=1)
+def test_model_sample_variable_size_without_axis() -> None:
+    with pytest.raises(ValueError, match=r"no value has such an axis"):
+        Model({"x": Normal()}).sample(2, sizes={"time": (1, 2)})
 
 
-def test_model_sample_min_length_too_large() -> None:
-    with pytest.raises(ValueError, match=r"min_length"):
-        make_series_model().sample(2, length=3, min_length=4)
+def test_model_sample_minimum_size_too_large() -> None:
+    with pytest.raises(ValueError, match=r"sizes\['time'\]"):
+        make_series_model().sample(2, sizes={"time": (4, 3)})
 
 
-def test_model_sample_min_length_with_mask_variable() -> None:
-    model = Model({"mask": Normal(time=True)})
+def test_model_sample_variable_size_with_mask_variable() -> None:
+    model = Model({"time_mask": Normal(axes="time")})
     with pytest.raises(ValueError, match=r"already a variable"):
-        model.sample(2, length=3, min_length=1)
+        model.sample(2, sizes={"time": (1, 3)})
 
 
 def test_model_sample_mask() -> None:
     model = make_series_model()
-    context = make_context(3, length=2, rng=1, device="cpu")
-    assert objects_are_equal(model._sample_mask(2, context), torch.ones(3, 2, dtype=torch.bool))
+    context = make_context(3, sizes={"time": 2}, rng=1, device="cpu")
+    mask = model._sample_mask("time", 2, context)
+    assert objects_are_equal(mask, torch.ones(3, 2, dtype=torch.bool))
 
 
 def test_model_sample_min_length_is_given_to_non_causal_operations() -> None:
-    model = Model({"x": Sort(descending=True)(Uniform(1.0, 2.0, time=True))})
-    batch = model.sample(20, length=4, min_length=1, rng=1)
-    assert objects_are_equal(batch["x"] != 0, batch["mask"])
+    model = Model({"x": Sort(descending=True)(Uniform(1.0, 2.0, axes="time"))})
+    batch = model.sample(20, sizes={"time": (1, 4)}, rng=1)
+    assert objects_are_equal(batch["x"] != 0, batch["time_mask"])
 
 
-@pytest.mark.parametrize(("time", "expected"), [(False, False), (True, True)])
-def test_model_has_time(time: bool, expected: bool) -> None:
-    assert Model({"x": Normal(time=time)}).has_time is expected
+@pytest.mark.parametrize(("axes", "expected"), [((), ()), ("time", ("time",))])
+def test_model_axes(axes: object, expected: tuple[str, ...]) -> None:
+    assert Model({"x": Normal(axes=axes)}).axes == expected
 
 
 def test_model_sample_after_pickle() -> None:
@@ -325,7 +328,7 @@ def test_model_do_tensor() -> None:
 
 
 def test_model_do_time_axis() -> None:
-    batch = Model({"x": Normal(time=True)}).do(x=1.0).sample(1, length=3)
+    batch = Model({"x": Normal(axes="time")}).do(x=1.0).sample(1, sizes={"time": 3})
     assert batch["x"].tolist() == [[1.0, 1.0, 1.0]]
 
 
@@ -482,8 +485,8 @@ def test_model_log_prob_sums_the_event() -> None:
 
 
 def test_model_log_prob_time_and_mask() -> None:
-    model = Model({"x": Uniform(0.0, 2.0, time=True)})
-    values = {"x": torch.ones(1, 3), "mask": torch.tensor([[True, False, False]])}
+    model = Model({"x": Uniform(0.0, 2.0, axes="time")})
+    values = {"x": torch.ones(1, 3), "time_mask": torch.tensor([[True, False, False]])}
     assert model.log_prob(values).tolist() == pytest.approx([-0.6931471805599453])
 
 
@@ -524,8 +527,8 @@ def test_model_log_prob_missing_random_variable() -> None:
 
 
 def test_model_log_prob_missing_time_variable() -> None:
-    model = Model({"x": Normal(time=True), "y": Normal()})
-    with pytest.raises(ValueError, match=r"time axis is missing"):
+    model = Model({"x": Normal(axes="time"), "y": Normal()})
+    with pytest.raises(ValueError, match=r"axis 'time' is missing"):
         model.log_prob({"y": torch.zeros(1)})
 
 
@@ -592,8 +595,8 @@ def test_make_intervention_expression() -> None:
 
 
 def test_make_intervention_number() -> None:
-    constant = _make_intervention(2, Var("float", (2,), time=True), "x")
-    assert repr(constant) == "Constant(value=tensor([2., 2.]), time=True, categories=None)"
+    constant = _make_intervention(2, Var("float", (2,), axes="time"), "x")
+    assert repr(constant) == "Constant(value=tensor([2., 2.]), axes=('time',), categories=None)"
 
 
 #####################################################
@@ -626,7 +629,7 @@ def test_do_expression_with_other_categories(value: Expr) -> None:
 @pytest.mark.parametrize(
     "model",
     [
-        Model({"x": Normal(time=True)}).do(x=1.0),
+        Model({"x": Normal(axes="time")}).do(x=1.0),
         Model({"x": Categorical(torch.ones(3))}).do(x=1),
     ],
 )
@@ -637,7 +640,7 @@ def test_do_configuration_keeps_the_schema(model: Model) -> None:
 
 def test_log_prob_of_value_without_enough_dimensions() -> None:
     with pytest.raises(ValueError, match=r"'x' has to have 2 dimension"):
-        Model({"x": Normal(time=True)}).log_prob({"x": torch.zeros(3)})
+        Model({"x": Normal(axes="time")}).log_prob({"x": torch.zeros(3)})
 
 
 def test_log_prob_of_scalar() -> None:
@@ -646,9 +649,9 @@ def test_log_prob_of_scalar() -> None:
 
 
 def test_log_prob_incorrect_mask_shape() -> None:
-    values = {"x": torch.zeros(2, 3), "mask": torch.ones(2, 4, dtype=torch.bool)}
+    values = {"x": torch.zeros(2, 3), "time_mask": torch.ones(2, 4, dtype=torch.bool)}
     with pytest.raises(ValueError, match=r"has to have the shape \(2, 3\)"):
-        Model({"x": Normal(time=True)}).log_prob(values)
+        Model({"x": Normal(axes="time")}).log_prob(values)
 
 
 def test_log_prob_variable_named_mask() -> None:
@@ -664,26 +667,25 @@ def test_log_prob_variable_named_mask() -> None:
 
 
 def test_check_mask_valid() -> None:
-    context = make_context(2, length=3, rng=1, device="cpu")
-    _check_mask(torch.ones(2, 3, dtype=torch.bool), context)
+    context = make_context(2, sizes={"time": 3}, rng=1, device="cpu")
+    _check_mask(torch.ones(2, 3, dtype=torch.bool), "time", context)
 
 
 def test_check_mask_not_boolean() -> None:
-    context = make_context(2, length=3, rng=1, device="cpu")
-    with pytest.raises(TypeError, match=r"has to be boolean"):
-        _check_mask(torch.ones(2, 3), context)
+    context = make_context(2, sizes={"time": 3}, rng=1, device="cpu")
+    with pytest.raises(TypeError, match=r"'time_mask' has to be boolean"):
+        _check_mask(torch.ones(2, 3), "time", context)
 
 
-def test_check_mask_without_time_axis() -> None:
-    context = make_context(2, rng=1, device="cpu")
-    with pytest.raises(ValueError, match=r"no value has a time axis"):
-        _check_mask(torch.ones(2, 3, dtype=torch.bool), context)
+def test_check_mask_of_another_axis() -> None:
+    context = make_context(2, sizes={"node": 3}, rng=1, device="cpu")
+    _check_mask(torch.ones(2, 3, dtype=torch.bool), "node", context)
 
 
 def test_check_mask_incorrect_shape() -> None:
-    context = make_context(2, length=3, rng=1, device="cpu")
+    context = make_context(2, sizes={"time": 3}, rng=1, device="cpu")
     with pytest.raises(ValueError, match=r"has to have the shape"):
-        _check_mask(torch.ones(3, 2, dtype=torch.bool), context)
+        _check_mask(torch.ones(3, 2, dtype=torch.bool), "time", context)
 
 
 def test_model_variable_names() -> None:
@@ -691,35 +693,51 @@ def test_model_variable_names() -> None:
     assert model.variable_names == ("x", "y", "z")
 
 
-######################################
-#     Tests for check_min_length     #
-######################################
+###############################
+#     Tests for mask_name     #
+###############################
 
 
-@pytest.mark.parametrize("min_length", [0, 5])
-def test_check_min_length_valid(min_length: int) -> None:
-    assert check_min_length(min_length, length=5, names=["x"]) == 5
+def test_mask_name() -> None:
+    assert mask_name("node") == "node_mask"
 
 
-def test_check_min_length_incorrect_type() -> None:
-    with pytest.raises(TypeError, match=r"min_length must be an int"):
-        check_min_length(1.5, length=5, names=["x"])
+#################################
+#     Tests for split_sizes     #
+#################################
 
 
-@pytest.mark.parametrize("min_length", [-1, 6])
-def test_check_min_length_out_of_range(min_length: int) -> None:
-    with pytest.raises(ValueError, match=r"min_length"):
-        check_min_length(min_length, length=5, names=["x"])
+def test_split_sizes() -> None:
+    assert split_sizes({"time": (2, 5), "node": 3}, ["time", "node"], ["x"]) == (
+        {"time": 5, "node": 3},
+        {"time": 2},
+    )
 
 
-def test_check_min_length_without_time_axis() -> None:
-    with pytest.raises(ValueError, match=r"no variable has a time axis"):
-        check_min_length(1, length=None, names=["x"])
+def test_split_sizes_none() -> None:
+    assert split_sizes(None, [], ["x"]) == ({}, {})
 
 
-def test_check_min_length_mask_variable() -> None:
+@pytest.mark.parametrize("size", [1.5, (1, 1.5), (1.5, 2)])
+def test_split_sizes_incorrect_type(size: object) -> None:
+    with pytest.raises(TypeError, match=r"sizes\['time'\]"):
+        split_sizes({"time": size}, ["time"], ["x"])
+
+
+@pytest.mark.parametrize("size", [-1, (-1, 5), (6, 5), (1, 2, 3)])
+def test_split_sizes_incorrect_value(size: object) -> None:
+    with pytest.raises(ValueError, match=r"sizes\['time'\]"):
+        split_sizes({"time": size}, ["time"], ["x"])
+
+
+def test_split_sizes_incorrect_mapping() -> None:
+    with pytest.raises(TypeError, match=r"sizes"):
+        split_sizes([("time", 2)], ["time"], ["x"])
+
+
+def test_split_sizes_mask_variable() -> None:
     with pytest.raises(ValueError, match=r"already a variable"):
-        check_min_length(1, length=5, names=["x", "mask"])
+        split_sizes({"time": (1, 5)}, ["time"], ["x", "time_mask"])
 
 
 #####################################
@@ -933,8 +951,8 @@ def test_check_name_not_a_string() -> None:
 
 
 def test_model_log_prob_of_a_variable_computed_from_a_periodic_series() -> None:
-    model = Model({"x": Normal(time=True), "y": Periodic(Constant(2.0, time=True), 2)})
-    batch = model.sample(3, length=5, rng=1, keep="all")
+    model = Model({"x": Normal(axes="time"), "y": Periodic(Constant(2.0, axes="time"), 2)})
+    batch = model.sample(3, sizes={"time": 5}, rng=1, keep="all")
     del batch["y"]
     assert model.log_prob(batch).shape == (3,)
 
@@ -982,7 +1000,7 @@ def test_log_prob_mixture_constant_index() -> None:
 
 
 def test_log_prob_mixture_time_steps_share_the_component() -> None:
-    mixture = Mixture([Normal(-1.0, time=True), Normal(2.0, time=True)])
+    mixture = Mixture([Normal(-1.0, axes="time"), Normal(2.0, axes="time")])
     x = torch.tensor([[0.0, 1.0]])
     expected = (
         0.5 * normal(x, -1.0).sum(dim=1).exp() + 0.5 * normal(x, 2.0).sum(dim=1).exp()
@@ -991,11 +1009,11 @@ def test_log_prob_mixture_time_steps_share_the_component() -> None:
 
 
 def test_log_prob_mixture_padding() -> None:
-    mixture = Mixture([Normal(-1.0, time=True), Normal(2.0, time=True)])
+    mixture = Mixture([Normal(-1.0, axes="time"), Normal(2.0, axes="time")])
     x = torch.tensor([[0.0, 100.0]])
     mask = torch.tensor([[True, False]])
     expected = (0.5 * normal(x[:, 0], -1.0).exp() + 0.5 * normal(x[:, 0], 2.0).exp()).log()
-    out = Model({"x": mixture}).log_prob({"x": x, "mask": mask})
+    out = Model({"x": mixture}).log_prob({"x": x, "time_mask": mask})
     assert objects_are_allclose(out, expected)
 
 
@@ -1033,8 +1051,8 @@ def test_log_prob_mixture_shared_component() -> None:
 
 
 def test_log_prob_mixture_component_without_time() -> None:
-    model = Model({"x": Mixture([Normal(time=True), Normal()])})
-    with pytest.raises(NotImplementedError, match=r"time axis"):
+    model = Model({"x": Mixture([Normal(axes="time"), Normal()])})
+    with pytest.raises(NotImplementedError, match=r"does not have its axes"):
         model.log_prob({"x": torch.zeros(1, 2)})
 
 
@@ -1055,15 +1073,15 @@ def test_log_prob_mixture_choice_of_each_step() -> None:
     x = torch.tensor([[0.0, 1.0]])
     expected = (0.5 * normal(x, -1.0).exp() + 0.5 * normal(x, 2.0).exp()).log().sum(dim=1)
     mixture = Mixture(
-        [Normal(-1.0, time=True), Normal(2.0, time=True)],
-        index=Categorical([1.0, 1.0], time=True),
+        [Normal(-1.0, axes="time"), Normal(2.0, axes="time")],
+        index=Categorical([1.0, 1.0], axes="time"),
     )
     assert objects_are_allclose(Model({"x": mixture}).log_prob({"x": x}), expected)
 
 
 def test_log_prob_mixture_given_index_of_each_step() -> None:
-    mixture = Mixture([Normal(-1.0, time=True), Normal(2.0, time=True)], index="z")
-    model = Model({"z": Categorical([1.0, 1.0], time=True), "x": mixture})
+    mixture = Mixture([Normal(-1.0, axes="time"), Normal(2.0, axes="time")], index="z")
+    model = Model({"z": Categorical([1.0, 1.0], axes="time"), "x": mixture})
     x, z = torch.tensor([[0.0, 1.0]]), torch.tensor([[0, 1]])
     expected = normal(x[:, 0], -1.0) + normal(x[:, 1], 2.0) + 2 * math.log(0.5)
     assert objects_are_allclose(model.log_prob({"x": x, "z": z}), expected)
@@ -1071,23 +1089,158 @@ def test_log_prob_mixture_given_index_of_each_step() -> None:
 
 def nested_series(index: object) -> Mixture:
     inner = [
-        Mixture([Normal(time=True), Normal(1.0, time=True)]),
-        Mixture([Normal(time=True), Normal(1.0, time=True)]),
+        Mixture([Normal(axes="time"), Normal(1.0, axes="time")]),
+        Mixture([Normal(axes="time"), Normal(1.0, axes="time")]),
     ]
     return Mixture(inner, index=index)
 
 
 @pytest.mark.parametrize(
-    "index", [Categorical([1.0, 1.0], time=True), Constant(0, time=True)], ids=["law", "constant"]
+    "index",
+    [Categorical([1.0, 1.0], axes="time"), Constant(0, axes="time")],
+    ids=["law", "constant"],
 )
 def test_log_prob_mixture_components_not_independent_in_time(index: Expr) -> None:
     model = Model({"x": nested_series(index)})
-    with pytest.raises(NotImplementedError, match=r"not independent in time"):
+    with pytest.raises(NotImplementedError, match=r"not independent along its axes"):
         model.log_prob({"x": torch.zeros(1, 2)})
 
 
 def test_log_prob_mixture_one_given_choice_for_all_steps() -> None:
-    mixture = Mixture([Normal(-1.0, time=True), Normal(2.0, time=True)], index=1)
+    mixture = Mixture([Normal(-1.0, axes="time"), Normal(2.0, axes="time")], index=1)
     x = torch.tensor([[0.0, 1.0]])
     out = Model({"x": mixture}).log_prob({"x": x})
     assert objects_are_allclose(out, normal(x, 2.0).sum(dim=1))
+
+
+##################################
+#     Tests for _apply_masks     #
+##################################
+
+
+def test_apply_masks_no_mask() -> None:
+    value = torch.ones(2, 3)
+    assert _apply_masks(value, ("time",), {}) is value
+
+
+def test_apply_masks_repeated_axis() -> None:
+    masks = {"node": torch.tensor([[True, False]])}
+    out = _apply_masks(torch.ones(1, 2, 2), ("node", "node"), masks)
+    assert out.tolist() == [[[1.0, 0.0], [0.0, 0.0]]]
+
+
+def test_apply_masks_does_not_modify_the_value() -> None:
+    value = torch.ones(1, 2)
+    _apply_masks(value, ("time",), {"time": torch.tensor([[True, False]])})
+    assert value.tolist() == [[1.0, 1.0]]
+
+
+################################
+#     Tests for named axes     #
+################################
+
+
+def make_panel() -> Model:
+    return Model(
+        {
+            "series": Normal(axes="series"),
+            "time": Normal(axes="time"),
+            "value": Ref("series") + Ref("time"),
+        }
+    )
+
+
+def test_model_axes_in_order_of_appearance() -> None:
+    assert make_panel().axes == ("series", "time")
+
+
+def test_sample_values_align_by_name() -> None:
+    batch = make_panel().sample(2, sizes={"series": 3, "time": 4}, rng=1)
+    assert torch.equal(batch["value"], batch["series"][:, :, None] + batch["time"][:, None, :])
+
+
+def test_sample_variable_axis_mask() -> None:
+    batch = make_panel().sample(50, sizes={"series": (1, 3), "time": 4}, rng=1)
+    assert not batch["value"][~batch["series_mask"]].any()
+
+
+def test_sample_two_masks() -> None:
+    batch = make_panel().sample(2, sizes={"series": (1, 3), "time": (1, 4)}, rng=1)
+    assert sorted(batch) == ["series", "series_mask", "time", "time_mask", "value"]
+
+
+@pytest.mark.parametrize("axis", ["first", "second"])
+def test_law_on_two_axes_longer_axis_keeps_the_start(axis: str) -> None:
+    law = Normal(axes=("first", "second"), shape=(2,))
+    sizes = {"first": 3, "second": 3}
+    short = law.sample(2, sizes=sizes, rng=1)
+    longer = law.sample(2, sizes={**sizes, axis: 5}, rng=1)
+    assert torch.equal(longer[:, :3, :3], short)
+
+
+def test_law_on_two_axes_index_gives_the_slice() -> None:
+    law = Uniform(axes=("node", "time"))
+    sizes = {"node": 3, "time": 4}
+    assert torch.equal(
+        law.sample(index=[2, 3], sizes=sizes, rng=1), law.sample(4, sizes=sizes, rng=1)[2:]
+    )
+
+
+def test_law_on_two_axes_values_differ() -> None:
+    value = Uniform(axes=("node", "time")).sample(2, sizes={"node": 3, "time": 4}, rng=1)
+    assert value.unique().numel() == 24
+
+
+def test_law_on_a_repeated_axis() -> None:
+    law = Uniform(axes=("node", "node"))
+    assert law.sample(2, sizes={"node": 3}, rng=1).shape == (2, 3, 3)
+
+
+def test_operation_over_an_axis_that_is_not_the_first() -> None:
+    model = Model({"x": Normal(axes=("node", "time")), "y": Cumsum()("x")})
+    batch = model.sample(2, sizes={"node": 3, "time": 4}, rng=1)
+    assert torch.equal(batch["y"], batch["x"].cumsum(dim=2))
+
+
+def test_operation_over_another_axis() -> None:
+    model = Model({"x": Normal(axes=("node", "time")), "y": Cumsum(axis="node")("x")})
+    batch = model.sample(2, sizes={"node": 3, "time": 4}, rng=1)
+    assert torch.equal(batch["y"], batch["x"].cumsum(dim=1))
+
+
+def test_operation_over_an_axis_with_its_mask() -> None:
+    model = Model({"x": Normal(axes=("node", "time")), "y": Sort()("x")})
+    batch = model.sample(20, sizes={"node": 2, "time": (1, 4)}, rng=1)
+    assert torch.equal(batch["y"] == 0, batch["x"] == 0)
+
+
+def test_recurrence_over_time_for_each_node() -> None:
+    walk = Scan(init={"x": 0.0}, step={"x": prev("x") + Ref("drift")}, output="x")
+    model = Model({"drift": Uniform(axes="node"), "y": walk})
+    batch = model.sample(2, sizes={"node": 3, "time": 4}, rng=1)
+    expected = batch["drift"][:, :, None] * torch.arange(1, 5)
+    assert torch.allclose(batch["y"], expected)
+
+
+def test_log_prob_two_axes() -> None:
+    model = Model({"x": Uniform(0.0, 2.0, axes=("node", "time"))})
+    log_prob = model.log_prob({"x": torch.ones(1, 2, 3)})
+    # 6 values of density 1/2
+    assert log_prob.tolist() == pytest.approx([-4.1588830833596715])
+
+
+def test_log_prob_two_axes_ignores_padded_steps() -> None:
+    model = Model({"x": Uniform(0.0, 2.0, axes=("node", "time"))})
+    values = {"x": torch.ones(1, 2, 3), "node_mask": torch.tensor([[True, False]])}
+    assert model.log_prob(values).tolist() == pytest.approx([-2.0794415416798357])
+
+
+def test_log_prob_mixture_with_one_choice_for_each_node() -> None:
+    components = [
+        Uniform(0.0, 1.0, axes=("node", "time")),
+        Uniform(0.0, 2.0, axes=("node", "time")),
+    ]
+    model = Model({"x": Mixture(components, index=Categorical([1.0, 1.0], axes="node"))})
+    log_prob = model.log_prob({"x": torch.full((1, 1, 2), 0.5)})
+    # log(0.5 * 1 + 0.5 * 0.25)
+    assert log_prob.tolist() == pytest.approx([-0.4700036292457356])

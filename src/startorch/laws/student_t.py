@@ -14,6 +14,8 @@ from startorch.laws.samplers import log_standard_gamma
 from startorch.utils.domain import POSITIVE, REAL, Domain
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from startorch.core.expr import Expr
     from startorch.core.keys import Keys
 
@@ -29,8 +31,7 @@ class StudentT(RejectionLaw):
         scale: The scale, greater than 0.
         shape: The event shape. ``None`` means the shape of the
             parameters.
-        time: If ``True``, the values have a time axis, with one
-            draw for each step.
+        axes: The axes of the values, see ``Law``.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -56,9 +57,9 @@ class StudentT(RejectionLaw):
         scale: Parameter = 1.0,
         *,
         shape: tuple[int, ...] | None = None,
-        time: bool = False,
+        axes: str | Sequence[str] = (),
     ) -> None:
-        super().__init__(shape=shape, time=time, df=df, loc=loc, scale=scale)
+        super().__init__(shape=shape, axes=axes, df=df, loc=loc, scale=scale)
 
     @override
     def draw(

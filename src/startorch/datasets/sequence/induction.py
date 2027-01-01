@@ -97,7 +97,7 @@ class InductionHeads(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import InductionHeads
-    >>> InductionHeads(period=4).sample(2, length=10, rng=1)
+    >>> InductionHeads(period=4).sample(2, sizes={"time": 10}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```

@@ -56,7 +56,7 @@ class LinearGaussianStateSpace(DatasetModel):
 
     >>> from startorch.datasets.timeseries import LinearGaussianStateSpace
     >>> dataset = LinearGaussianStateSpace([[1.0, 1.0], [0.0, 1.0]], [[1.0, 0.0]])
-    >>> batch = dataset.sample(2, length=5, rng=1)
+    >>> batch = dataset.sample(2, sizes={"time": 5}, rng=1)
     >>> batch["value"].shape, batch["state"].shape
     (torch.Size([2, 5, 1]), torch.Size([2, 5, 2]))
 

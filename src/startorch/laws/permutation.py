@@ -13,7 +13,7 @@ from typing_extensions import override
 from startorch.core.law import Law
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from startorch.core.keys import Keys
     from startorch.core.var import Var
@@ -29,8 +29,7 @@ class Permutation(Law):
     Args:
         size: The number of rows, at least 1.
         shape: The event shape, before the matrix.
-        time: If ``True``, the values have a time axis, with one
-            draw for each step.
+        axes: The axes of the values, see ``Law``.
 
     Raises:
         TypeError: if ``size`` is not an integer.
@@ -51,12 +50,12 @@ class Permutation(Law):
     domains: ClassVar[dict[str, Domain]] = {}
 
     def __init__(
-        self, size: int, *, shape: tuple[int, ...] | None = None, time: bool = False
+        self, size: int, *, shape: tuple[int, ...] | None = None, axes: str | Sequence[str] = ()
     ) -> None:
         validate_int(size, name="size")
         validate_ge(size, 1, name="size")
         self._size = int(size)
-        super().__init__(shape=shape, time=time)
+        super().__init__(shape=shape, axes=axes)
 
     @override
     def core_shape(self, variables: Mapping[str, Var]) -> tuple[int, ...]:

@@ -17,9 +17,9 @@ from startorch.core.expr import (
     _operate,
     as_expr,
     check_in_categories,
-    check_length,
+    check_sizes,
     make_context,
-    repeat_over_time,
+    repeat_over_axis,
     unwrap,
 )
 from startorch.core.keys import Keys
@@ -205,7 +205,7 @@ def test_constant_infer(value: object, expected: Var) -> None:
 
 
 def test_constant_repr() -> None:
-    assert repr(Constant(2.0)) == "Constant(value=2.0, time=False, categories=None)"
+    assert repr(Constant(2.0)) == "Constant(value=2.0, axes=(), categories=None)"
 
 
 def test_constant_incorrect_value() -> None:
@@ -219,7 +219,7 @@ def test_constant_incorrect_value() -> None:
 
 
 def test_as_expr() -> None:
-    assert repr(as_expr(2.0)) == "Constant(value=2.0, time=False, categories=None)"
+    assert repr(as_expr(2.0)) == "Constant(value=2.0, axes=(), categories=None)"
 
 
 ############################
@@ -291,72 +291,75 @@ def test_operate() -> None:
 
 
 def test_expr_sample_time() -> None:
-    assert Normal(time=True).sample(2, length=3).shape == (2, 3)
+    assert Normal(axes="time").sample(2, sizes={"time": 3}).shape == (2, 3)
 
 
 def test_expr_sample_static_input_is_repeated_over_time() -> None:
-    values = Model({"x": Constant(torch.tensor([1.0, 2.0])) + Uniform(0.0, 0.0, time=True)})
+    values = Model({"x": Constant(torch.tensor([1.0, 2.0])) + Uniform(0.0, 0.0, axes="time")})
     assert objects_are_equal(
-        values.sample(1, length=2)["x"], torch.tensor([[[1.0, 2.0], [1.0, 2.0]]])
+        values.sample(1, sizes={"time": 2})["x"], torch.tensor([[[1.0, 2.0], [1.0, 2.0]]])
     )
 
 
 def test_expr_sample_missing_length() -> None:
-    with pytest.raises(ValueError, match=r"`length` is required"):
-        Normal(time=True).sample(2)
+    with pytest.raises(ValueError, match=r"is required"):
+        Normal(axes="time").sample(2)
 
 
 def test_expr_sample_useless_length() -> None:
-    with pytest.raises(ValueError, match=r"`length` cannot be given"):
-        Normal().sample(2, length=3)
+    with pytest.raises(ValueError, match=r"`sizes` cannot be given"):
+        Normal().sample(2, sizes={"time": 3})
 
 
-def test_make_context_length() -> None:
-    assert make_context(2, length=3, rng=1, device="cpu").length == 3
+def test_make_context_sizes() -> None:
+    assert make_context(2, sizes={"time": 3}, rng=1, device="cpu").sizes == {"time": 3}
 
 
 def test_make_context_negative_length() -> None:
-    with pytest.raises(ValueError, match=r"length"):
-        make_context(2, length=-1, rng=1, device="cpu")
+    with pytest.raises(ValueError, match=r"sizes\['time'\]"):
+        make_context(2, sizes={"time": -1}, rng=1, device="cpu")
 
 
-##################################
-#     Tests for check_length     #
-##################################
+#################################
+#     Tests for check_sizes     #
+#################################
 
 
-@pytest.mark.parametrize(("length", "time"), [(None, False), (0, True), (3, True)])
-def test_check_length(length: int | None, time: bool) -> None:
-    check_length(length, time)
+@pytest.mark.parametrize(
+    ("sizes", "axes"),
+    [({}, ()), ({"time": 0}, ("time",)), ({"node": 3}, ("node", "node"))],
+)
+def test_check_sizes(sizes: dict[str, int], axes: tuple[str, ...]) -> None:
+    check_sizes(sizes, axes)
 
 
-def test_check_length_missing() -> None:
-    with pytest.raises(ValueError, match=r"`length` is required"):
-        check_length(None, time=True)
+def test_check_sizes_missing() -> None:
+    with pytest.raises(ValueError, match=r"size of the axes \['time'\] is required"):
+        check_sizes({}, ("time",))
 
 
-def test_check_length_useless() -> None:
-    with pytest.raises(ValueError, match=r"`length` cannot be given"):
-        check_length(0, time=False)
+def test_check_sizes_useless() -> None:
+    with pytest.raises(ValueError, match=r"`sizes` cannot be given for \['time'\]"):
+        check_sizes({"time": 0}, ())
 
 
 ######################################
-#     Tests for repeat_over_time     #
+#     Tests for repeat_over_axis     #
 ######################################
 
 
-def test_repeat_over_time_static_and_temporal() -> None:
+def test_repeat_over_axis_static_and_temporal() -> None:
     values = {"a": torch.tensor([1, 2]), "b": torch.zeros(2, 3)}
-    variables = {"a": Var("int"), "b": Var("float", time=True)}
-    aligned = repeat_over_time(values, variables, Context(2, CPU, Stream(1), length=3))
+    variables = {"a": Var("int"), "b": Var("float", axes="time")}
+    aligned = repeat_over_axis(values, variables, Context(2, CPU, Stream(1), length=3))
     assert objects_are_equal(
         aligned.values, {"a": torch.tensor([[1, 1, 1], [2, 2, 2]]), "b": torch.zeros(2, 3)}
     )
 
 
-def test_repeat_over_time_without_length() -> None:
-    with pytest.raises(ValueError, match=r"`length` is required"):
-        repeat_over_time({}, {}, Context(2, CPU, Stream(1)))
+def test_repeat_over_axis_without_length() -> None:
+    with pytest.raises(ValueError, match=r"number of steps is required"):
+        repeat_over_axis({}, {}, Context(2, CPU, Stream(1)))
 
 
 def test_aligned_length() -> None:
@@ -396,7 +399,10 @@ def test_context_keys_without_indices() -> None:
 
 
 def test_constant_time() -> None:
-    assert Constant(1.0, time=True).sample(2, length=2).tolist() == [[1.0, 1.0], [1.0, 1.0]]
+    assert Constant(1.0, axes="time").sample(2, sizes={"time": 2}).tolist() == [
+        [1.0, 1.0],
+        [1.0, 1.0],
+    ]
 
 
 def test_constant_incorrect_time() -> None:
@@ -409,7 +415,7 @@ def test_constant_categories() -> None:
 
 
 def test_constant_categories_repr() -> None:
-    assert repr(Constant(1, categories=3)) == "Constant(value=1, time=False, categories=3)"
+    assert repr(Constant(1, categories=3)) == "Constant(value=1, axes=(), categories=3)"
 
 
 @pytest.mark.parametrize("value", [-1, 3, torch.tensor([0, 3])])
@@ -428,7 +434,7 @@ def test_constant_categories_incorrect_type() -> None:
         Constant(1, categories=1.5)
 
 
-@pytest.mark.parametrize("constant", [Constant(1, time=True), Constant(1, categories=2)])
+@pytest.mark.parametrize("constant", [Constant(1, axes="time"), Constant(1, categories=2)])
 def test_unwrap_keeps_the_constant(constant: Constant) -> None:
     assert unwrap(constant) is constant
 
@@ -477,8 +483,8 @@ def test_expr_getitem_indexes_the_event_dimensions() -> None:
 
 
 def test_expr_getitem_with_time_axis() -> None:
-    model = Model({"x": Constant(torch.tensor([1, 2]), time=True), "y": Ref("x")[1]})
-    assert model.sample(2, length=3)["y"].tolist() == [[2, 2, 2], [2, 2, 2]]
+    model = Model({"x": Constant(torch.tensor([1, 2]), axes="time"), "y": Ref("x")[1]})
+    assert model.sample(2, sizes={"time": 3})["y"].tolist() == [[2, 2, 2], [2, 2, 2]]
 
 
 def test_expr_equality_is_the_one_of_python() -> None:
@@ -501,7 +507,7 @@ def test_expr_is_not_iterable() -> None:
 
 
 def test_expr_over_time_is_false() -> None:
-    assert not Constant(1.0).over_time
+    assert Constant(1.0).axis is None
 
 
 def test_expr_input_length_is_the_one_of_the_values() -> None:

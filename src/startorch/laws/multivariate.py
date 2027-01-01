@@ -14,7 +14,7 @@ from startorch.utils.domain import REAL, Domain
 from startorch.utils.linalg import cholesky_ex
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from startorch.core.expr import Expr
     from startorch.core.keys import Keys
@@ -32,8 +32,7 @@ class MultivariateNormal(Law):
             definite, along the last two dimensions of length ``d``.
         shape: The event shape, before the vector. ``None`` means the
             shape of the parameters.
-        time: If ``True``, the values have a time axis, with one
-            draw for each step.
+        axes: The axes of the values, see ``Law``.
 
     Raises:
         TypeError: if a parameter does not give an expression.
@@ -62,9 +61,9 @@ class MultivariateNormal(Law):
         covariance: Parameter,
         *,
         shape: tuple[int, ...] | None = None,
-        time: bool = False,
+        axes: str | Sequence[str] = (),
     ) -> None:
-        super().__init__(shape=shape, time=time, mean=mean, covariance=covariance)
+        super().__init__(shape=shape, axes=axes, mean=mean, covariance=covariance)
 
     @override
     def core_shape(self, variables: Mapping[str, Var]) -> tuple[int, ...]:

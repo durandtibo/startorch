@@ -187,8 +187,8 @@ SERIES: dict[str, Callable[[], Model]] = {
 }
 
 
-def length_of(model: Model) -> int | None:
-    return LENGTH if any(var.time for var in model.schema.values()) else None
+def sizes_of(model: Model) -> dict[str, int] | None:
+    return {"time": LENGTH} if any(var.axes for var in model.schema.values()) else None
 
 
 KERNELS: dict[str, Callable[[], kernels.Kernel]] = {
@@ -290,7 +290,7 @@ RECURRENCES = [
 
 # ``Interleave`` is not a model, so its variables cannot be changed.
 MODELS = [name for name in CASES if name != "Interleave"]
-TEMPORAL_CASES = [name for name in CASES if length_of(CASES[name]()) is not None]
+TEMPORAL_CASES = [name for name in CASES if sizes_of(CASES[name]()) is not None]
 
 
 def find_public_classes() -> set[type]:
@@ -310,7 +310,7 @@ def find_public_classes() -> set[type]:
 
 
 def sample(model: Model, num_examples: int = 4, **kwargs: object) -> dict[str, torch.Tensor]:
-    return model.sample(num_examples, length=length_of(model), rng=1, **kwargs)
+    return model.sample(num_examples, sizes=sizes_of(model), rng=1, **kwargs)
 
 
 @pytest.fixture
@@ -334,7 +334,7 @@ def test_matches_schema(name: str, num_examples: int) -> None:
     model = CASES[name]()
     batch = sample(model, num_examples)
     assert {key: value.shape for key, value in batch.items()} == {
-        key: (num_examples, *([LENGTH] if var.time else []), *var.shape)
+        key: (num_examples, *([LENGTH] if var.axes else []), *var.shape)
         for key, var in model.schema.items()
     }
 
@@ -382,7 +382,10 @@ def test_device(name: str, device: str) -> None:
         pytest.skip("MPS does not support float64")
     model = CASES[name]()
     batch = model.sample(
-        4, length=length_of(model), rng=make_torch_generator(1, device=device), device=device
+        4,
+        sizes=sizes_of(model),
+        rng=make_torch_generator(1, device=device),
+        device=device,
     )
     assert {value.device.type for value in batch.values()} == {device}
 
@@ -414,7 +417,7 @@ NO_DENSITY = {"Permutation"}
 @pytest.mark.parametrize("name", sorted(set(LAWS) - NO_DENSITY - {"Mixture"}))
 def test_log_prob_of_samples_is_finite(name: str) -> None:
     model = make_model(LAWS[name])
-    assert torch.isfinite(model.log_prob(model.sample(64, length=length_of(model), rng=1))).all()
+    assert torch.isfinite(model.log_prob(model.sample(64, sizes=sizes_of(model), rng=1))).all()
 
 
 @pytest.mark.parametrize(
@@ -452,16 +455,16 @@ def test_built_on_meta_device(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(set(TEMPORAL_CASES) - NEEDS_STEPS))
 def test_length_0(name: str) -> None:
     model = CASES[name]()
-    batch = model.sample(3, length=0, rng=1)
+    batch = model.sample(3, sizes={"time": 0}, rng=1)
     assert {key: value.shape for key, value in batch.items() if key in model.schema} == {
-        key: (3, *([0] if var.time else []), *var.shape) for key, var in model.schema.items()
+        key: (3, *([0] if var.axes else []), *var.shape) for key, var in model.schema.items()
     }
 
 
 @pytest.mark.parametrize("name", sorted(NEEDS_STEPS))
 def test_length_0_of_case_that_needs_steps(name: str) -> None:
     with pytest.raises(ValueError, match=r"`length` has to be at least|change points"):
-        CASES[name]().sample(3, length=0, rng=1)
+        CASES[name]().sample(3, sizes={"time": 0}, rng=1)
 
 
 @pytest.mark.parametrize("name", MODELS)
@@ -485,10 +488,10 @@ def test_intervention_keeps_the_other_values(name: str) -> None:
 @pytest.mark.parametrize("name", RECURRENCES)
 def test_recurrence_is_causal(name: str) -> None:
     model = CASES[name]()
-    short = model.sample(3, length=20, rng=1)
-    long = model.sample(3, length=40, rng=1)
+    short = model.sample(3, sizes={"time": 20}, rng=1)
+    long = model.sample(3, sizes={"time": 40}, rng=1)
     assert objects_are_equal(
-        {key: long[key][:, :20] if var.time else long[key] for key, var in model.schema.items()},
+        {key: long[key][:, :20] if var.axes else long[key] for key, var in model.schema.items()},
         short,
     )
 
@@ -593,7 +596,7 @@ MATRIX_PRODUCTS = {"GaussianProcess", "Matern", "PeriodicKernel", "RBF"}
 
 
 def sample_index(model: Model, index: range) -> dict[str, torch.Tensor]:
-    return model.sample(index=index, length=length_of(model), rng=1)
+    return model.sample(index=index, sizes=sizes_of(model), rng=1)
 
 
 @pytest.mark.parametrize("name", CASES)
@@ -609,12 +612,12 @@ def test_index_is_a_slice(name: str) -> None:
 @pytest.mark.parametrize("name", RECURRENCES)
 def test_longer_series_keeps_its_start(name: str) -> None:
     model = CASES[name]()
-    short = model.sample(4, length=LENGTH, rng=1)
-    longer = model.sample(4, length=2 * LENGTH, rng=1)
+    short = model.sample(4, sizes={"time": LENGTH}, rng=1)
+    longer = model.sample(4, sizes={"time": 2 * LENGTH}, rng=1)
     assert objects_are_equal(
         short,
         {
-            key: value[:, :LENGTH] if model.schema[key].time else value
+            key: value[:, :LENGTH] if model.schema[key].axes else value
             for key, value in longer.items()
         },
         equal_nan=True,

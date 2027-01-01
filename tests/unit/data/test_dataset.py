@@ -12,7 +12,7 @@ from coola.equality import objects_are_equal
 
 from startorch.core import Component, Model
 from startorch.data import Dataset, IterableDataset
-from startorch.data.dataset import _get_example, _get_rank, _validate_lengths
+from startorch.data.dataset import _get_example, _get_rank, _validate_sizes
 from startorch.datasets.tabular import SwissRoll
 from startorch.laws import Normal
 
@@ -166,37 +166,37 @@ def test_dataset_find_position_out_of_range() -> None:
         make_dataset()._find_position(10)
 
 
-def make_series(**kwargs: int) -> Dataset:
-    return Dataset(Model({"x": Normal(time=True)}), num_examples=3, seed=1, **kwargs)
+def make_series(**kwargs: object) -> Dataset:
+    return Dataset(Model({"x": Normal(axes="time")}), num_examples=3, seed=1, **kwargs)
 
 
-def test_dataset_length() -> None:
-    assert make_series(length=5)[0]["x"].shape == (5,)
+def test_dataset_sizes() -> None:
+    assert make_series(sizes={"time": 5})[0]["x"].shape == (5,)
 
 
-def test_dataset_min_length() -> None:
-    assert "mask" in make_series(length=5, min_length=2)[0]
+def test_dataset_variable_size() -> None:
+    assert "time_mask" in make_series(sizes={"time": (2, 5)})[0]
 
 
-def test_dataset_missing_length() -> None:
-    with pytest.raises(ValueError, match=r"length"):
+def test_dataset_missing_sizes() -> None:
+    with pytest.raises(ValueError, match=r"size of the axes \['time'\] is required"):
         make_series()
 
 
-def test_dataset_length_without_time_axis() -> None:
-    with pytest.raises(ValueError, match=r"length"):
-        Dataset(SwissRoll(), num_examples=1, length=5, seed=1)
+def test_dataset_sizes_without_axis() -> None:
+    with pytest.raises(ValueError, match=r"no value has such an axis"):
+        Dataset(SwissRoll(), num_examples=1, sizes={"time": 5}, seed=1)
 
 
-@pytest.mark.parametrize("name", ["length", "min_length"])
-def test_dataset_incorrect_length_type(name: str) -> None:
-    with pytest.raises(TypeError, match=name):
-        make_series(**{"length": 5, name: 1.5})
+@pytest.mark.parametrize("size", [1.5, (1.5, 5)])
+def test_dataset_incorrect_size_type(size: object) -> None:
+    with pytest.raises(TypeError, match=r"sizes\['time'\]"):
+        make_series(sizes={"time": size})
 
 
-def test_dataset_negative_length() -> None:
-    with pytest.raises(ValueError, match=r"length"):
-        make_series(length=-1)
+def test_dataset_negative_size() -> None:
+    with pytest.raises(ValueError, match=r"sizes\['time'\]"):
+        make_series(sizes={"time": -1})
 
 
 def test_dataset_incorrect_model() -> None:
@@ -294,15 +294,17 @@ def test_iterable_dataset_uses_the_worker() -> None:
 
 
 def test_iterable_dataset_length() -> None:
-    dataset = IterableDataset(Model({"x": Normal(time=True)}), batch_size=2, seed=1, length=4)
+    dataset = IterableDataset(
+        Model({"x": Normal(axes="time")}), batch_size=2, seed=1, sizes={"time": 4}
+    )
     assert dataset.generate_batch(0)["x"].shape == (2, 4)
 
 
 def test_iterable_dataset_min_length() -> None:
     dataset = IterableDataset(
-        Model({"x": Normal(time=True)}), batch_size=2, seed=1, length=4, min_length=1
+        Model({"x": Normal(axes="time")}), batch_size=2, seed=1, sizes={"time": (1, 4)}
     )
-    assert "mask" in dataset.generate_batch(0)
+    assert "time_mask" in dataset.generate_batch(0)
 
 
 def test_iterable_dataset_device() -> None:
@@ -343,18 +345,19 @@ def test_iterable_dataset_generate_batch_incorrect_type() -> None:
         make_iterable().generate_batch(1.5)
 
 
-#######################################
-#     Tests for _validate_lengths     #
-#######################################
+#####################################
+#     Tests for _validate_sizes     #
+#####################################
 
 
-def test_validate_lengths() -> None:
-    assert _validate_lengths(Model({"x": Normal(time=True)}), 4, 1) == (4, 1)
+def test_validate_sizes() -> None:
+    sizes = _validate_sizes(Model({"x": Normal(axes="time")}), {"time": [1, 4]})
+    assert sizes == {"time": (1, 4)}
 
 
-def test_validate_lengths_missing() -> None:
-    with pytest.raises(ValueError, match=r"`length` is required"):
-        _validate_lengths(Model({"x": Normal(time=True)}), None, None)
+def test_validate_sizes_missing() -> None:
+    with pytest.raises(ValueError, match=r"size of the axes"):
+        _validate_sizes(Model({"x": Normal(axes="time")}), None)
 
 
 ###############################
@@ -390,9 +393,9 @@ def test_get_rank_distributed() -> None:
         partial(IterableDataset, batch_size=4, seed=1),
     ],
 )
-def test_min_length_too_large(factory: Callable) -> None:
-    with pytest.raises(ValueError, match=r"min_length"):
-        factory(Model({"x": Normal(time=True)}), length=3, min_length=4)
+def test_minimum_size_too_large(factory: Callable) -> None:
+    with pytest.raises(ValueError, match=r"sizes\['time'\]"):
+        factory(Model({"x": Normal(axes="time")}), sizes={"time": (4, 3)})
 
 
 @pytest.mark.parametrize(
@@ -402,6 +405,6 @@ def test_min_length_too_large(factory: Callable) -> None:
         partial(IterableDataset, batch_size=4, seed=1),
     ],
 )
-def test_min_length_without_time_axis(factory: Callable) -> None:
-    with pytest.raises(ValueError, match=r"no variable has a time axis"):
-        factory(Model({"x": Normal()}), min_length=1)
+def test_sizes_without_axis(factory: Callable) -> None:
+    with pytest.raises(ValueError, match=r"no value has such an axis"):
+        factory(Model({"x": Normal()}), sizes={"time": 1})

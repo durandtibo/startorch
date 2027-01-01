@@ -35,7 +35,7 @@ class Arange(Signal):
     ```pycon
 
     >>> from startorch.processes import Arange
-    >>> Arange().sample(1, length=4)
+    >>> Arange().sample(1, sizes={"time": 4})
     tensor([[0, 1, 2, 3]])
 
     ```
@@ -67,7 +67,7 @@ class ColoredNoise(Signal):
     ```pycon
 
     >>> from startorch.processes import ColoredNoise
-    >>> ColoredNoise().sample(4, length=10, rng=1).shape
+    >>> ColoredNoise().sample(4, sizes={"time": 10}, rng=1).shape
     torch.Size([4, 10])
 
     ```
@@ -105,7 +105,7 @@ class Constant(Expr):
 
     >>> from startorch.laws import Uniform
     >>> from startorch.processes import Constant
-    >>> Constant(Uniform(2.0, 2.0)).sample(1, length=3)
+    >>> Constant(Uniform(2.0, 2.0)).sample(1, sizes={"time": 3})
     tensor([[2., 2., 2.]])
 
     ```
@@ -122,16 +122,16 @@ class Constant(Expr):
 
     @property
     @override
-    def over_time(self) -> bool:
-        return True
+    def axis(self) -> str | None:
+        return "time"
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         var = variables["value"]
-        if var.time:
+        if var.axes:
             msg = "The `value` of a constant time series cannot have a time axis"
             raise ValueError(msg)
-        return replace(var, time=True)
+        return replace(var, axes=("time",))
 
     @override
     def compute(
@@ -143,7 +143,7 @@ class Constant(Expr):
         stream: Stream,
     ) -> torch.Tensor:
         if context.length is None:
-            msg = "`length` is required: a value has a time axis"
+            msg = "The size of the 'time' axis is required, see `sizes`"
             raise ValueError(msg)
         value = values["value"]
         size = (value.shape[0], context.length, *value.shape[1:])

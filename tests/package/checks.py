@@ -228,7 +228,7 @@ def check_law() -> None:
 
 def check_processes() -> None:
     logger.info("Checking startorch.processes package...")
-    values = Arange().sample(4, length=12)
+    values = Arange().sample(4, sizes={"time": 12})
     assert isinstance(values, torch.Tensor)
     assert values.shape == (4, 12)
 

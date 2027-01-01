@@ -40,23 +40,25 @@ def test_hawkes_gaps_infer() -> None:
 
 def test_marked_hawkes_schema() -> None:
     assert MarkedHawkes([1.0, 1.0], [[0.0, 0.0], [0.0, 0.0]]).schema["mark"] == Var(
-        "int", (), time=True, categories=2
+        "int", (), axes="time", categories=2
     )
 
 
 def test_marked_hawkes_times_increase() -> None:
-    batch = MarkedHawkes([1.0, 0.5], [[0.2, 0.4], [0.1, 0.3]]).sample(4, length=20, rng=1)
+    batch = MarkedHawkes([1.0, 0.5], [[0.2, 0.4], [0.1, 0.3]]).sample(4, sizes={"time": 20}, rng=1)
     assert bool((batch["time"][:, 1:] >= batch["time"][:, :-1]).all())
 
 
 def test_marked_hawkes_marks_of_poisson_processes() -> None:
-    batch = MarkedHawkes([3.0, 1.0], [[0.0, 0.0], [0.0, 0.0]]).sample(1000, length=20, rng=1)
+    batch = MarkedHawkes([3.0, 1.0], [[0.0, 0.0], [0.0, 0.0]]).sample(
+        1000, sizes={"time": 20}, rng=1
+    )
     assert (batch["mark"] == 0).float().mean().item() == pytest.approx(0.75, abs=0.01)
 
 
 def test_marked_hawkes_rate() -> None:
     batch = MarkedHawkes([1.0, 1.0], [[0.0, 0.5], [0.5, 0.0]], decay=5.0).sample(
-        200, length=400, rng=1
+        200, sizes={"time": 400}, rng=1
     )
     # each type has the stationary rate 1 / (1 - 0.5)
     rate = 400 / batch["time"][:, -1]
@@ -65,7 +67,9 @@ def test_marked_hawkes_rate() -> None:
 
 def test_marked_hawkes_excitation_of_one_type() -> None:
     # the events of the type 0 cause events of the type 1 only
-    batch = MarkedHawkes([0.5, 1e-6], [[0.0, 0.0], [0.8, 0.0]]).sample(500, length=50, rng=1)
+    batch = MarkedHawkes([0.5, 1e-6], [[0.0, 0.0], [0.8, 0.0]]).sample(
+        500, sizes={"time": 50}, rng=1
+    )
     assert (batch["mark"] == 1).float().mean().item() == pytest.approx(0.444, abs=0.02)
 
 

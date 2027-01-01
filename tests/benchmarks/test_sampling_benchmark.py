@@ -19,7 +19,7 @@ from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch import laws
 from startorch.core import Model
-from tests.integration.test_contract import CASES, length_of
+from tests.integration.test_contract import CASES, sizes_of
 
 if TYPE_CHECKING:
     from pytest_benchmark.fixture import BenchmarkFixture
@@ -42,7 +42,7 @@ DEVICES = [
 def test_sampling_benchmark(benchmark: BenchmarkFixture, name: str) -> None:
     model = CASES[name]()
     rng = make_torch_generator(1)
-    benchmark(model.sample, NUM_EXAMPLES, length=length_of(model), rng=rng)
+    benchmark(model.sample, NUM_EXAMPLES, sizes=sizes_of(model), rng=rng)
 
 
 @pytest.mark.parametrize("device", DEVICES)

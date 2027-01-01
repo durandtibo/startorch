@@ -19,7 +19,7 @@ def keys(num_examples: int) -> Keys:
 
 
 def test_normal_repr() -> None:
-    assert repr(Normal()) == "Normal(mean=0.0, std=1.0, shape=None, time=False)"
+    assert repr(Normal()) == "Normal(mean=0.0, std=1.0, shape=None, axes=())"
 
 
 def test_normal_sample_moments() -> None:

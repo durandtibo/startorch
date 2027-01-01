@@ -75,7 +75,7 @@ class ZeroInflated(RejectionLaw):
             )
             raise TypeError(msg)
         self._law: Law = expr
-        super().__init__(shape=expr._shape, time=expr._time, **expr.inputs, zero_prob=zero_prob)
+        super().__init__(shape=expr._shape, axes=expr._axes, **expr.inputs, zero_prob=zero_prob)
 
     @property
     @override
@@ -88,7 +88,7 @@ class ZeroInflated(RejectionLaw):
         inner = self._law.infer(
             {name: value for name, value in variables.items() if name != "zero_prob"}
         )
-        return Var(inner.kind, var.shape, var.time, categories=inner.categories)
+        return Var(inner.kind, var.shape, var.axes, categories=inner.categories)
 
     @override
     def cast(self, value: torch.Tensor) -> torch.Tensor:
