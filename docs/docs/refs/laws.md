@@ -75,3 +75,5 @@
 ::: startorch.laws.skew_normal
 
 ::: startorch.laws.multinomial
+
+::: startorch.laws.beta_binomial

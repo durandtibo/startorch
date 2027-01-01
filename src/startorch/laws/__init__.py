@@ -6,6 +6,7 @@ __all__ = [
     "AsinhUniform",
     "Bernoulli",
     "Beta",
+    "BetaBinomial",
     "Binomial",
     "Categorical",
     "Cauchy",
@@ -45,6 +46,7 @@ __all__ = [
 from startorch.laws.asinh_uniform import AsinhUniform
 from startorch.laws.bernoulli import Bernoulli
 from startorch.laws.beta import Beta
+from startorch.laws.beta_binomial import BetaBinomial
 from startorch.laws.binomial import Binomial
 from startorch.laws.categorical import Categorical
 from startorch.laws.cauchy import Cauchy
