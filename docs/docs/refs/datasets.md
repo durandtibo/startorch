@@ -55,3 +55,5 @@
 ::: startorch.datasets.events.competing
 
 ::: startorch.datasets.tabular.mixed
+
+::: startorch.datasets.tabular.hierarchical
