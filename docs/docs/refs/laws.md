@@ -21,3 +21,5 @@
 ::: startorch.laws.uniform
 
 ::: startorch.laws.zero_inflated
+
+::: startorch.laws.von_mises

@@ -41,6 +41,7 @@ LAWS: list[Expr] = [
     laws.Uniform(),
     laws.Weibull(2.0),
     laws.ZeroInflated(laws.Poisson(2.0), 0.3),
+    laws.VonMises(1.0, 2.0),
 ]
 
 
