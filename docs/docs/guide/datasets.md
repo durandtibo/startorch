@@ -61,6 +61,20 @@ the axis `event`, and `ops.TakeRows` reads the rows that the keys point to:
 
 ```
 
+## Processes on graphs
+
+`NetworkSIR` runs an epidemic and `NetworkDiffusion` a diffusion on a random graph per example,
+and `NetworkSCM` computes a structural causal model by message passing on a random directed
+acyclic graph, which takes interventions with `do(intervened=..., setting=...)`:
+
+```pycon
+>>> from startorch.datasets.graphs import NetworkSIR
+>>> epidemic = NetworkSIR(num_nodes=30).sample(4, sizes={"time": 25}, rng=1)
+>>> epidemic["adjacency"].shape, epidemic["state"].shape
+(torch.Size([4, 30, 30]), torch.Size([4, 25, 30]))
+
+```
+
 ## Reading examples by index
 
 `Dataset` samples examples on demand. An example only depends on the model, the sizes, the
