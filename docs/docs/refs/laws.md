@@ -79,3 +79,5 @@
 ::: startorch.laws.beta_binomial
 
 ::: startorch.laws.lkj
+
+::: startorch.laws.empirical
