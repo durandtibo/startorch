@@ -37,6 +37,7 @@ MPS_UNSUPPORTED = {
     "Arithmetic",
     "BlobsClassification",
     "Copy",
+    "GaussianProcess",
     "HypercubeClassification",
     "Integer",
     "Interactions",
@@ -83,6 +84,7 @@ LAWS: dict[str, Callable[[], Expr]] = {
     "Zipf": lambda: laws.Zipf(2.0),
     "InverseGamma": lambda: laws.InverseGamma(3.0, 2.0),
     "GaussianCopula": lambda: laws.GaussianCopula([[1.0, 0.5], [0.5, 1.0]]),
+    "GaussianProcess": laws.GaussianProcess,
 }
 
 TEMPORAL: dict[str, Callable[[], Expr]] = {
@@ -279,7 +281,7 @@ NO_DENSITY = {"Permutation"}
 @pytest.mark.parametrize("name", sorted(set(LAWS) - NO_DENSITY - {"Mixture"}))
 def test_log_prob_of_samples_is_finite(name: str) -> None:
     model = make_model(LAWS[name])
-    assert torch.isfinite(model.log_prob(model.sample(64, rng=1))).all()
+    assert torch.isfinite(model.log_prob(model.sample(64, length=length_of(model), rng=1))).all()
 
 
 @pytest.mark.parametrize(

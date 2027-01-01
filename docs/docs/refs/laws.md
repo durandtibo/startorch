@@ -27,3 +27,7 @@
 ::: startorch.laws.zipf
 
 ::: startorch.laws.copula
+
+::: startorch.laws.gaussian_process
+
+::: startorch.laws.kernels
