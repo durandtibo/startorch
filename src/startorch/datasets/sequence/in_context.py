@@ -25,11 +25,12 @@ class InContextRegression(DatasetModel):
     weights, which a model has to infer from the pairs of features and
     targets that it has already read.
 
+    The rows of the table are the axis ``'row'``:
     ``target[t] = feature[t] @ weights / sqrt(feature_size) + noise``,
     where the weights are drawn once for each sequence from a standard
     Normal law, as are the features. The batch has the keys ``'feature'``,
-    of shape ``(num_examples, length, feature_size)``, ``'target'``, of
-    shape ``(num_examples, length)``, and ``'weights'``, the truth, of
+    of shape ``(num_examples, rows, feature_size)``, ``'target'``, of
+    shape ``(num_examples, rows)``, and ``'weights'``, the truth, of
     shape ``(num_examples, feature_size)``.
 
     Args:
@@ -45,7 +46,7 @@ class InContextRegression(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import InContextRegression
-    >>> sorted(InContextRegression().sample(2, sizes={"time": 5}, rng=1))
+    >>> sorted(InContextRegression().sample(2, sizes={"row": 5}, rng=1))
     ['feature', 'target', 'weights']
 
     ```
@@ -64,7 +65,7 @@ class InContextRegression(DatasetModel):
         score = Sum()(Ref(ct.FEATURE) * Ref("weights")) / math.sqrt(size)
         variables = {
             "weights": Normal(shape=(size,)),
-            ct.FEATURE: Normal(shape=(size,), axes="time"),
+            ct.FEATURE: Normal(shape=(size,), axes="row"),
             ct.TARGET: add_noise(score, self._args["noise_std"]),
         }
         return variables, [ct.FEATURE, ct.TARGET, "weights"]

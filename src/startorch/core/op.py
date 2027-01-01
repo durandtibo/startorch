@@ -68,8 +68,8 @@ class Op(Component, ABC):
     static_inputs: ClassVar[tuple[int, ...]] = ()
 
     @property
-    def axis(self) -> str | None:
-        r"""The axis whose steps the operation combines, or ``None``.
+    def axis(self) -> str | tuple[str, ...] | None:
+        r"""The axes whose steps the operation combines, or ``None``.
 
         The first input then needs this axis, and an operation with
         ``takes_mask`` receives the padding mask of the sequences of
@@ -300,7 +300,7 @@ class Apply(Expr):
 
     @property
     @override
-    def axis(self) -> str | None:
+    def axis(self) -> str | tuple[str, ...] | None:
         return self._op.axis
 
     @override
@@ -311,7 +311,8 @@ class Apply(Expr):
     def infer(self, variables: Mapping[str, Var]) -> Var:
         inputs = [variables[name] for name in self.inputs]
         axis = self._op.axis
-        if axis is not None and axis not in inputs[0].axes:
+        wanted = (axis,) if isinstance(axis, str) else axis or ()
+        if any(wanted.count(name) > inputs[0].axes.count(name) for name in wanted):
             msg = f"{type(self._op).__qualname__} needs a {axis!r} axis, but its input has none"
             raise ValueError(msg)
         return self._op.infer_var(*inputs)

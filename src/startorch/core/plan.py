@@ -229,7 +229,7 @@ class Plan:
                     node.infer({})
                 return inputs[node.key]
             child_sizes = sizes
-            if node.axis is not None and node.input_length is not None:
+            if isinstance(node.axis, str) and node.input_length is not None:
                 child_sizes = {**sizes, node.axis: node.input_length}
             children = {
                 name: visit(child, child_sizes, root=False) for name, child in node.inputs.items()
@@ -441,22 +441,22 @@ def flatten_inputs(
     variables: Mapping[str, Var],
     *,
     axes: Sequence[str],
-    axis: str | None,
+    axis: str | tuple[str, ...] | None,
     context: Context,
 ) -> _Flattened:
-    r"""Flatten the axes of values into the examples, except the one of an
-    expression.
+    r"""Flatten the axes of values into the examples, except the ones of
+    an expression.
 
-    The position axis is ``axis``, or the first one: its steps are the
-    positions of the noise of an example. The other axes are part of the
-    index of the examples. Without ``axis``, the position axis is also
-    flattened.
+    The position axes are the ones of ``axis``, or the first one: their
+    steps are the positions of the noise of an example. The other axes
+    are part of the index of the examples. Without ``axis``, the position
+    axis is also flattened.
 
     Args:
         values: The value of each input, by argument name.
         variables: The description of each input.
         axes: The axes of the result.
-        axis: The axis that the expression sees, or ``None``.
+        axis: The axes that the expression sees, see ``Expr.axis``.
         context: The context of the node.
 
     Returns:
@@ -486,22 +486,24 @@ def flatten_inputs(
 
     ```
     """
-    keep = axis if axis in axes else None
-    lead = axes[0] if keep is None else keep
-    position = axes.index(lead)
-    others = (*axes[:position], *axes[position + 1 :])
+    kept = _intersect_axes(axes, axis)
+    position = list(axes)
+    for name in kept or axes[:1]:
+        position.remove(name)
+    others = tuple(position)
+    leads = kept or axes[:1]
     sizes = _find_sizes(context, axes)
     extra = [sizes[name] for name in others]
     num_extra = math.prod(extra)
-    num_examples, length = context.num_examples, sizes[lead]
+    num_examples, length = context.num_examples, sizes[leads[0]]
 
     inputs = {}
     for name, value in values.items():
         own = variables[name].axes
         # an input of another length, as the one of a periodic series, keeps its own
-        target = (*others, lead) if keep is None or keep in own else others
+        target = (*others, *(_intersect_axes(kept, own) if kept else leads))
         flat = flatten_axes(align_axes(value, own, target, sizes), len(others))
-        if keep is None:
+        if not kept:
             flat = flat.reshape(num_examples * num_extra * length, *flat.shape[2:])
         inputs[name] = flat
 
@@ -510,23 +512,23 @@ def flatten_inputs(
         if indices is None:
             indices = torch.arange(num_examples, device=context.device)
         indices = merge_indices(indices, extra)
-    mask = context.masks.get(keep)
+    mask = context.masks.get(kept[0]) if kept else None
     inner = replace(
         context,
-        num_examples=num_examples * num_extra * (1 if keep else length),
+        num_examples=num_examples * num_extra * (1 if kept else length),
         indices=indices,
-        length=length if keep else None,
+        length=length if kept else None,
         mask=None if mask is None else mask.repeat(num_extra, 1),
     )
 
     def restore(value: torch.Tensor) -> torch.Tensor:
         r"""Give back the axes of a result."""
-        if keep is None:
+        if not kept:
             value = value.reshape(num_examples * num_extra, length, *value.shape[1:])
         value = restore_axes(value, extra, num_examples)
-        return align_axes(value, (*others, lead), axes, sizes)
+        return align_axes(value, (*others, *leads), axes, sizes)
 
-    return _Flattened(inputs, _keep_axis(variables, keep), inner, restore)
+    return _Flattened(inputs, _keep_axis(variables, axis), inner, restore)
 
 
 def _find_sizes(context: Context, axes: Sequence[str]) -> Mapping[str, int]:
@@ -549,18 +551,38 @@ def _find_sizes(context: Context, axes: Sequence[str]) -> Mapping[str, int]:
     return context.sizes
 
 
-def _keep_axis(variables: Mapping[str, Var], axis: str | None) -> dict[str, Var]:
+def _intersect_axes(axes: Sequence[str], axis: str | Sequence[str] | None) -> tuple[str, ...]:
+    r"""Find the axes of a value that an expression sees.
+
+    Args:
+        axes: The axes of the value.
+        axis: The axes of the expression, see ``Expr.axis``. A name that
+            it has twice can match two axes.
+
+    Returns:
+        The axes of the value that are seen, in their order.
+    """
+    wanted = [axis] if isinstance(axis, str) else list(axis or ())
+    output = []
+    for name in axes:
+        if name in wanted:
+            wanted.remove(name)
+            output.append(name)
+    return tuple(output)
+
+
+def _keep_axis(variables: Mapping[str, Var], axis: str | tuple[str, ...] | None) -> dict[str, Var]:
     r"""Remove the axes that an expression does not see.
 
     Args:
         variables: The descriptions.
-        axis: The axis of the expression, or ``None``.
+        axis: The axes of the expression, see ``Expr.axis``.
 
     Returns:
-        The descriptions with at most the axis of the expression.
+        The descriptions with at most the axes of the expression.
     """
     return {
-        name: replace(var, axes=(axis,) if axis in var.axes else ()) if var.axes else var
+        name: replace(var, axes=_intersect_axes(var.axes, axis)) if var.axes else var
         for name, var in variables.items()
     }
 

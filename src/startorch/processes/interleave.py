@@ -76,6 +76,11 @@ class Interleave(Component):
             raise ValueError(msg)
 
     @property
+    def axes(self) -> tuple[str, ...]:
+        r"""The names of the axes, whose sizes ``sample`` needs."""
+        return ("time",)
+
+    @property
     def schema(self) -> Schema:
         r"""The description of each variable."""
         return self._models[0].schema
