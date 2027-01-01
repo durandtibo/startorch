@@ -126,8 +126,7 @@ class IrregularSampling(Op):
         if len(inputs) > 1:
             real = find_real_steps(inputs[1], value, "value")
             # ``None`` means that all the steps are real
-            if real is not None:
-                observed &= real.reshape(batch_size, seq_len)
+            observed &= True if real is None else real.reshape(batch_size, seq_len)
         # a stable sort moves the observed steps to the start and keeps their order
         order = (~observed).long().argsort(dim=1, stable=True)
         mask = observed.gather(1, order)
