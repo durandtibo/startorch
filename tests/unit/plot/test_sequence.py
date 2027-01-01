@@ -39,14 +39,15 @@ if TYPE_CHECKING:
 @matplotlib_available
 @pytest.mark.parametrize("generator", [Uniform(axes="time"), Normal(axes="time")])
 def test_hist_sequence_generator(generator: Expr) -> None:
-    assert isinstance(hist_sequence(generator, batch_size=2, seq_len=6), plt.Figure)
+    assert isinstance(hist_sequence(generator, batch_size=2, seq_len=6, bins=10), plt.Figure)
 
 
 @matplotlib_available
 @pytest.mark.parametrize("scale", ["identity", "log", "log10", "log2", "log1p", "asinh"])
 def test_hist_sequence_scale(scale: str) -> None:
     assert isinstance(
-        hist_sequence(Uniform(axes="time"), batch_size=2, seq_len=6, scale=scale), plt.Figure
+        hist_sequence(Uniform(axes="time"), batch_size=2, seq_len=6, bins=10, scale=scale),
+        plt.Figure,
     )
 
 
@@ -90,11 +91,22 @@ def test_hist_sequence_rng(seed: int) -> None:
         "startorch.plot.sequence.plt.subplots",
         lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
     ):
-        hist_sequence(Uniform(axes="time"), rng=make_torch_generator(seed))
-        hist_sequence(Uniform(axes="time"), rng=make_torch_generator(seed))
+        hist_sequence(Uniform(axes="time"), seq_len=8, batch_size=4, rng=make_torch_generator(seed))
+        hist_sequence(Uniform(axes="time"), seq_len=8, batch_size=4, rng=make_torch_generator(seed))
         assert objects_are_equal(
             ax.hist.call_args_list[0].args[0], ax.hist.call_args_list[1].args[0]
         )
+
+
+def test_hist_sequence_default_sizes() -> None:
+    ax = Mock()
+    with patch(
+        "startorch.plot.sequence.plt.subplots",
+        lambda *args, **kwargs: (Mock(), ax),  # noqa: ARG005
+    ):
+        hist_sequence(Uniform(axes="time"))
+        # 1000 steps of 10000 sequences
+        assert ax.hist.call_args_list[0].args[0].shape == (10000000,)
 
 
 @patch("coola.utils.imports.package.module_available", lambda _: False)
