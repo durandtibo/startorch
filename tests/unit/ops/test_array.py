@@ -4,8 +4,8 @@ import pytest
 import torch
 
 from startorch.core import Var
-from startorch.op import Atan, Concat, LessEqual, Ndtr, Select, Stack, Sum, Where
-from startorch.op.array import _common_kind
+from startorch.ops import Atan, Concat, LessEqual, Ndtr, Select, Stack, Sum, Where
+from startorch.ops.array import _common_kind
 
 ##########################
 #     Tests for Atan     #

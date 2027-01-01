@@ -39,7 +39,7 @@ class Sequential(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Abs, Sequential, Sqrt
+    >>> from startorch.ops import Abs, Sequential, Sqrt
     >>> op = Sequential([Abs(), Sqrt()])
     >>> op.apply(torch.tensor([-4.0, 9.0]))
     tensor([2., 3.])

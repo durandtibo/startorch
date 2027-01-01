@@ -14,7 +14,7 @@ from startorch import constants as ct
 from startorch.datasets.base import DatasetModel
 from startorch.datasets.sequence.utils import TokenOp
 from startorch.laws import Uniform
-from startorch.op import Cast, Select
+from startorch.ops import Cast, Select
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

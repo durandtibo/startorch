@@ -9,7 +9,7 @@ import pytest
 from coola.utils.imports import module_available
 
 from startorch.datasets.tabular import Classification, LinearRegression
-from startorch.op import Clamp, Logit, Normalize, Pow
+from startorch.ops import Clamp, Logit, Normalize, Pow
 
 if module_available("numpy"):
     import numpy as np

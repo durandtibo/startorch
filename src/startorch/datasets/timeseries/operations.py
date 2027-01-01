@@ -13,7 +13,7 @@ from typing_extensions import override
 from startorch.core.expr import Ref
 from startorch.datasets.base import DatasetModel
 from startorch.laws import Exponential, Poisson
-from startorch.op import Clamp, LessEqual, Select, Stack, Where
+from startorch.ops import Clamp, LessEqual, Select, Stack, Where
 from startorch.temporal import Scan, lags, prev
 
 if TYPE_CHECKING:

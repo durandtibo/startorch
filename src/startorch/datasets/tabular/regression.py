@@ -24,7 +24,7 @@ from startorch import constants as ct
 from startorch.core.expr import Constant, Ref
 from startorch.datasets.base import DatasetModel, add_noise
 from startorch.laws import Normal, Uniform
-from startorch.op import Atan, Clamp, Select, Sin, Sqrt
+from startorch.ops import Atan, Clamp, Select, Sin, Sqrt
 from startorch.utils.number import to_python_number
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim, validate_noise_std

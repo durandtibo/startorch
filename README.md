@@ -73,7 +73,7 @@ A model names the variables of a batch, which can depend on each other:
 ```python
 from startorch import Model
 from startorch.laws import Normal
-from startorch.op import Affine
+from startorch.ops import Affine
 
 model = Model(
     {

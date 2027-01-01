@@ -11,7 +11,7 @@ model, the name of a variable.
 ```pycon
 >>> from startorch import Model
 >>> from startorch.laws import Bernoulli, Normal
->>> from startorch.op import Affine, Exp, Sigmoid
+>>> from startorch.ops import Affine, Exp, Sigmoid
 >>> model = Model(
 ...     {
 ...         "x": Normal(shape=(8,)),

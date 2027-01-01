@@ -45,7 +45,7 @@ class Clamp(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Clamp
+    >>> from startorch.ops import Clamp
     >>> op = Clamp(min_value=0.0, max_value=1.0)
     >>> op.apply(torch.tensor([-1.0, 0.5, 2.0]))
     tensor([0.0000, 0.5000, 1.0000])
@@ -93,7 +93,7 @@ class Round(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Round
+    >>> from startorch.ops import Round
     >>> op = Round(decimals=1)
     >>> op.apply(torch.tensor([1.26, 2.0]))
     tensor([1.3000, 2.0000])
@@ -133,7 +133,7 @@ class Logit(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Logit
+    >>> from startorch.ops import Logit
     >>> op = Logit(eps=0.1)
     >>> op.apply(torch.tensor([0.0, 0.5]))
     tensor([-2.1972,  0.0000])
@@ -173,7 +173,7 @@ class Cast(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Cast
+    >>> from startorch.ops import Cast
     >>> op = Cast("long")
     >>> op.apply(torch.tensor([1.7, -2.3]))
     tensor([ 1, -2])

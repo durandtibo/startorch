@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Op, Var
-from startorch.op import Fmod, Linear, SineWave
+from startorch.ops import Fmod, Linear, SineWave
 
 ##########################
 #     Tests for Fmod     #

@@ -333,7 +333,7 @@ class Model(Component):
 
         >>> from startorch import Model
         >>> from startorch.laws import Uniform
-        >>> from startorch.op import Quantize
+        >>> from startorch.ops import Quantize
         >>> model = Model({"x": Uniform(shape=(3,))})
         >>> model.update(x=Quantize(step=0.5)("x")).sample(2, rng=1)["x"].shape
         torch.Size([2, 3])

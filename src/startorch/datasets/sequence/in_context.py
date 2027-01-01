@@ -14,7 +14,7 @@ from startorch import constants as ct
 from startorch.core.expr import Ref
 from startorch.datasets.base import DatasetModel, add_noise
 from startorch.laws import Normal
-from startorch.op import Sum
+from startorch.ops import Sum
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

@@ -26,7 +26,7 @@ class Fmod(BroadcastOp):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Fmod
+    >>> from startorch.ops import Fmod
     >>> Fmod().apply(torch.tensor([6.0]), torch.tensor([4.0]))
     tensor([2.])
 
@@ -55,7 +55,7 @@ class Linear(BroadcastOp):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Linear
+    >>> from startorch.ops import Linear
     >>> Linear().apply(torch.tensor([2.0]), torch.tensor([3.0]), torch.tensor([1.0]))
     tensor([7.])
 
@@ -85,7 +85,7 @@ class SineWave(BroadcastOp):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import SineWave
+    >>> from startorch.ops import SineWave
     >>> SineWave().apply(*(torch.tensor([v]) for v in (0.0, 1.0, 0.0, 2.0)))
     tensor([0.])
 

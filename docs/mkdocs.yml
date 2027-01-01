@@ -35,7 +35,7 @@ nav:
       - laws: refs/laws.md
       - temporal: refs/temporal.md
       - datasets: refs/datasets.md
-      - op: refs/op.md
+      - ops: refs/ops.md
       - plot: refs/plot.md
       - priors: refs/priors.md
       - utils: refs/utils.md

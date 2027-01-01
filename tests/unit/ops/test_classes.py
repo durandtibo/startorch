@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Op, Var
-from startorch.op import Argmax, Threshold
+from startorch.ops import Argmax, Threshold
 
 ############################
 #     Tests for Argmax     #

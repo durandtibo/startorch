@@ -415,6 +415,7 @@ which are removed once nothing uses them, so `main` works after each step.
 | 14 | `bugfix/check-categories-at-construction` | Categories of `Lut`, `Lookup` and `LabelNoise` checked at construction. | | #1226 |
 | 15 | `bugfix/build-hawkes-on-meta-device` | `HawkesProcess` can be built under the `meta` default device. | | #1227 |
 | 16 | `bugfix/handle-empty-induction-heads` | `InductionHeads` with a length of 0. | | #1229 |
+| 17 | `refactor/rename-op-to-ops` | `startorch.op` renamed to `startorch.ops`. | | #1230 |
 
 Steps 1 and 13 are worth doing even if the redesign is rejected. Steps 3, 8 and 11 are large and are split
 by family. The items of section 5 follow step 11. F10 has no step: speed is measured, not promised.

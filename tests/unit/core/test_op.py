@@ -9,7 +9,7 @@ from typing_extensions import override
 from startorch.core import Apply, Model, Op, Stream, Var
 from startorch.core.expr import Context
 from startorch.laws import Normal
-from startorch.op import Abs, Add, Argmax, Cumsum, MissingValues
+from startorch.ops import Abs, Add, Argmax, Cumsum, MissingValues
 
 ########################
 #     Tests for Op     #
@@ -50,7 +50,7 @@ def test_op_check_num_inputs_any_zero() -> None:
 
 
 def test_op_resolve_dict() -> None:
-    assert isinstance(Op.resolve({OBJECT_TARGET: "startorch.op.Abs"}), Abs)
+    assert isinstance(Op.resolve({OBJECT_TARGET: "startorch.ops.Abs"}), Abs)
 
 
 def test_op_resolve_incorrect_type() -> None:

@@ -192,7 +192,7 @@ def check_imports() -> None:
         "startorch.data.Dataset",
         "startorch.datasets.tabular.CirclesClassification",
         "startorch.laws.Uniform",
-        "startorch.op.Add",
+        "startorch.ops.Add",
         "startorch.temporal.Arange",
     ]
     for a in objects_to_import:

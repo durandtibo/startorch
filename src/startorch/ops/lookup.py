@@ -11,7 +11,7 @@ from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.core.var import Var, kind_of
-from startorch.op.utils import check_categories, check_feature_size, validate_has_dimension
+from startorch.ops.utils import check_categories, check_feature_size, validate_has_dimension
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim
 
@@ -45,7 +45,7 @@ class Lookup(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Lookup
+    >>> from startorch.ops import Lookup
     >>> op = Lookup([[0.0, 1.0], [2.0, 3.0]])
     >>> op.apply(torch.tensor([[1], [0]]))
     tensor([[2., 3.],
@@ -110,7 +110,7 @@ class Lut(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Lut
+    >>> from startorch.ops import Lut
     >>> op = Lut([5.0, 4.0, 3.0])
     >>> op.apply(torch.tensor([2, 0]))
     tensor([3., 5.])

@@ -13,7 +13,7 @@ from typing_extensions import override
 
 from startorch.core.expr import unwrap
 from startorch.laws import Normal
-from startorch.op import Sqrt
+from startorch.ops import Sqrt
 from startorch.temporal.process import Process
 from startorch.temporal.scan import prev
 from startorch.utils.validation import validate_size

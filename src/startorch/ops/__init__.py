@@ -67,23 +67,23 @@ __all__ = [
 ]
 
 from startorch.core.arithmetic import Add, BroadcastOp, Div, MatMul, Mul, Neg, Pow, Sub
-from startorch.op.affine import MLP, Affine
-from startorch.op.arithmetic import Fmod, Linear, SineWave
-from startorch.op.array import Atan, Concat, LessEqual, Ndtr, Select, Stack, Sum, Where
-from startorch.op.classes import Argmax, Threshold
-from startorch.op.corruption import (
+from startorch.ops.affine import MLP, Affine
+from startorch.ops.arithmetic import Fmod, Linear, SineWave
+from startorch.ops.array import Atan, Concat, LessEqual, Ndtr, Select, Stack, Sum, Where
+from startorch.ops.classes import Argmax, Threshold
+from startorch.ops.corruption import (
     BlockMissing,
     LabelNoise,
     MissingValues,
     Outliers,
     Quantize,
 )
-from startorch.op.lookup import Lookup, Lut
-from startorch.op.math import Cast, Clamp, Logit, Round
-from startorch.op.matrix import MaskSquare, Normalize
-from startorch.op.sequential import Sequential
-from startorch.op.time import Cumsum, IrregularSampling, Sort
-from startorch.op.unary import (
+from startorch.ops.lookup import Lookup, Lut
+from startorch.ops.math import Cast, Clamp, Logit, Round
+from startorch.ops.matrix import MaskSquare, Normalize
+from startorch.ops.sequential import Sequential
+from startorch.ops.time import Cumsum, IrregularSampling, Sort
+from startorch.ops.unary import (
     Abs,
     Acosh,
     Asinh,

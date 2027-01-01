@@ -24,7 +24,7 @@ from startorch import constants as ct
 from startorch.core.expr import Constant, Ref
 from startorch.datasets.base import DatasetModel, add_noise
 from startorch.laws import Bernoulli, Exponential, Integer, Normal, Uniform
-from startorch.op import (
+from startorch.ops import (
     Cast,
     Clamp,
     Exp,

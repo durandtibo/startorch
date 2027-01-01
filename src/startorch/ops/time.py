@@ -13,7 +13,7 @@ from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.core.var import Var
-from startorch.op.utils import check_value_and_mask
+from startorch.ops.utils import check_value_and_mask
 from startorch.utils.mask import find_real_steps
 
 if TYPE_CHECKING:
@@ -34,7 +34,7 @@ class Cumsum(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Cumsum
+    >>> from startorch.ops import Cumsum
     >>> Cumsum().apply(torch.ones(2, 4))
     tensor([[1., 2., 3., 4.],
             [1., 2., 3., 4.]])
@@ -84,7 +84,7 @@ class IrregularSampling(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import IrregularSampling
+    >>> from startorch.ops import IrregularSampling
     >>> values, steps, mask = IrregularSampling(prob=1.0).apply(torch.tensor([[5, 6, 7]]))
     >>> values, steps
     (tensor([[5, 6, 7]]), tensor([[0, 1, 2]]))
@@ -167,7 +167,7 @@ class Sort(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Sort
+    >>> from startorch.ops import Sort
     >>> Sort().apply(torch.tensor([[3, 1, 2]]))
     tensor([[1, 2, 3]])
 

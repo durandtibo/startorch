@@ -6,7 +6,7 @@ from coola.equality import objects_are_equal
 from coola.factory.config import OBJECT_TARGET
 
 from startorch.core import Op, Stream, Var
-from startorch.op import Abs, Add, Argmax, Cumsum, Exp, MissingValues, Neg, Sequential, Sub
+from startorch.ops import Abs, Add, Argmax, Cumsum, Exp, MissingValues, Neg, Sequential, Sub
 
 ################################
 #     Tests for Sequential     #
@@ -14,7 +14,7 @@ from startorch.op import Abs, Add, Argmax, Cumsum, Exp, MissingValues, Neg, Sequ
 
 
 def test_sequential_apply_order() -> None:
-    op = Sequential([Neg(), {OBJECT_TARGET: "startorch.op.Exp"}])
+    op = Sequential([Neg(), {OBJECT_TARGET: "startorch.ops.Exp"}])
     assert torch.equal(op.apply(torch.tensor([0.0])), torch.tensor([1.0]))
 
 

@@ -29,7 +29,7 @@ from startorch import constants as ct
 from startorch.core.expr import Constant, Ref
 from startorch.datasets.base import DatasetModel, add_noise
 from startorch.laws import Bernoulli, Integer, Uniform
-from startorch.op import Abs, Cos, Div, Lookup, Select, Sin, Stack
+from startorch.ops import Abs, Cos, Div, Lookup, Select, Sin, Stack
 from startorch.utils.validation import validate_noise_std
 
 if TYPE_CHECKING:

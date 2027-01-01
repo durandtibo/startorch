@@ -148,7 +148,7 @@ class Expr(Component, ABC):
     ``Model`` and refer to it by its name to share its values.
 
     ``+``, ``-``, ``*``, ``/``, ``**`` (with a number), ``@`` and the
-    unary ``-`` apply the arithmetic operations of ``startorch.op``.
+    unary ``-`` apply the arithmetic operations of ``startorch.ops``.
 
     Example usage:
 

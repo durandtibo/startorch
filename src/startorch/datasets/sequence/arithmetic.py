@@ -14,7 +14,7 @@ from startorch import constants as ct
 from startorch.datasets.base import DatasetModel
 from startorch.datasets.sequence.utils import TokenOp, check_length, draw_lengths
 from startorch.laws import Integer, Uniform
-from startorch.op import Cast, Select
+from startorch.ops import Cast, Select
 from startorch.utils.mask import make_mask
 
 if TYPE_CHECKING:

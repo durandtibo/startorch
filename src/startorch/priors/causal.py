@@ -15,7 +15,7 @@ from startorch.core.expr import Ref
 from startorch.core.model import Model
 from startorch.core.stream import Stream
 from startorch.laws import Normal
-from startorch.op import MLP, Select, Stack
+from startorch.ops import MLP, Select, Stack
 from startorch.priors.base import Prior
 from startorch.priors.utils import draw_int, draw_uniform, validate_bounds
 

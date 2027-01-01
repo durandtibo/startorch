@@ -14,7 +14,7 @@ from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.core.var import Var
-from startorch.op.utils import check_feature_size, validate_has_dimension
+from startorch.ops.utils import check_feature_size, validate_has_dimension
 
 if TYPE_CHECKING:
     from startorch.core.stream import Stream
@@ -105,7 +105,7 @@ class Affine(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Affine
+    >>> from startorch.ops import Affine
     >>> op = Affine(in_size=3, out_size=1, seed=1)
     >>> op.apply(torch.ones(4, 3)).shape
     torch.Size([4, 1])
@@ -168,7 +168,7 @@ class MLP(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import MLP
+    >>> from startorch.ops import MLP
     >>> op = MLP(in_size=3, hidden_size=16, out_size=1, seed=2)
     >>> op.apply(torch.ones(4, 3)).shape
     torch.Size([4, 1])

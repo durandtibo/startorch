@@ -7,7 +7,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Op, Var
-from startorch.op import Lookup, Lut
+from startorch.ops import Lookup, Lut
 
 ############################
 #     Tests for Lookup     #

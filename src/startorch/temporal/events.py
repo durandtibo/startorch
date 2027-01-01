@@ -13,7 +13,7 @@ from typing_extensions import override
 
 from startorch.core.expr import Ref, unwrap
 from startorch.laws import Exponential
-from startorch.op import Clamp, Exp, Log
+from startorch.ops import Clamp, Exp, Log
 from startorch.temporal.process import Process, Signal
 from startorch.temporal.scan import prev
 from startorch.utils.validation import validate_size

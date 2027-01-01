@@ -4,8 +4,8 @@ import pytest
 import torch
 
 from startorch.core import Var
-from startorch.op import Sort
-from startorch.op.utils import (
+from startorch.ops import Sort
+from startorch.ops.utils import (
     check_categories,
     check_feature_size,
     check_value_and_mask,

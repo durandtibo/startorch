@@ -24,7 +24,7 @@ from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.core.var import Var
-from startorch.op.utils import check_categories, check_value_and_mask
+from startorch.ops.utils import check_categories, check_value_and_mask
 from startorch.utils.mask import find_real_steps
 
 if TYPE_CHECKING:
@@ -52,7 +52,7 @@ class MissingValues(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import MissingValues
+    >>> from startorch.ops import MissingValues
     >>> MissingValues(rate=1.0).apply(torch.tensor([1.0, 2.0]))
     (tensor([nan, nan]), tensor([True, True]))
 
@@ -108,7 +108,7 @@ class BlockMissing(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import BlockMissing
+    >>> from startorch.ops import BlockMissing
     >>> values, missing = BlockMissing(num_blocks=1, length=3).apply(torch.ones(2, 3))
     >>> missing
     tensor([[True, True, True],
@@ -198,7 +198,7 @@ class Outliers(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Outliers
+    >>> from startorch.ops import Outliers
     >>> values, outliers = Outliers(rate=0.5, scale=10.0).apply(torch.zeros(4))
     >>> values.shape
     torch.Size([4])
@@ -262,7 +262,7 @@ class LabelNoise(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import LabelNoise
+    >>> from startorch.ops import LabelNoise
     >>> LabelNoise(num_classes=2, rate=1.0).apply(torch.tensor([0, 1, 1]))
     (tensor([1, 0, 0]), tensor([0, 1, 1]))
 
@@ -339,7 +339,7 @@ class Quantize(Op):
     ```pycon
 
     >>> import torch
-    >>> from startorch.op import Quantize
+    >>> from startorch.ops import Quantize
     >>> Quantize(step=0.5).apply(torch.tensor([0.1, 0.4, 1.3]))
     tensor([0.0000, 0.5000, 1.5000])
 

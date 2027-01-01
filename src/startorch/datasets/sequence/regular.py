@@ -13,7 +13,7 @@ from startorch import constants as ct
 from startorch.datasets.base import DatasetModel
 from startorch.datasets.sequence.utils import TokenOp
 from startorch.laws import Integer
-from startorch.op import Select
+from startorch.ops import Select
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_ndim
 

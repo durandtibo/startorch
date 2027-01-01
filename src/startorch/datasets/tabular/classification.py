@@ -24,7 +24,7 @@ from startorch import constants as ct
 from startorch.core.expr import Constant, Ref
 from startorch.datasets.base import DatasetModel, add_noise
 from startorch.laws import Bernoulli, Categorical, Integer, Normal, Uniform
-from startorch.op import Cast, Concat, Floor, Fmod, Lookup, Sigmoid, Stack, Sum
+from startorch.ops import Cast, Concat, Floor, Fmod, Lookup, Sigmoid, Stack, Sum
 from startorch.utils.domain import POSITIVE
 from startorch.utils.number import to_python_number
 from startorch.utils.tensor import to_data_tensor

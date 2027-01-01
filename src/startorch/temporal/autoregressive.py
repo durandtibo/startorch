@@ -12,7 +12,7 @@ from typing_extensions import override
 
 from startorch.core.expr import Constant, Expr, Ref, as_expr, unwrap
 from startorch.laws import Normal
-from startorch.op import Clamp
+from startorch.ops import Clamp
 from startorch.temporal.process import Process
 from startorch.temporal.scan import lags, prev
 from startorch.utils.validation import validate_size, validate_stationary
