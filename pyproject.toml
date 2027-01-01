@@ -30,6 +30,8 @@ keywords = ["synthetic", "synthetic-data", "time-series", "pytorch"]
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 
+dynamic = ["maintainers"]
+
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
@@ -46,8 +48,6 @@ classifiers = [
   "Topic :: Software Development :: Libraries",
   "Typing :: Typed",
 ]
-
-dynamic = ["maintainers"]
 
 requires-python = ">=3.11"
 
