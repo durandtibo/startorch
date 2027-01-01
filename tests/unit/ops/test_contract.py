@@ -116,6 +116,16 @@ def test_operation_matches_schema(case: tuple[Op, list[Expr]], num_examples: int
 
 
 @pytest.mark.parametrize("case", CASES, ids=ids)
+def test_operation_does_not_modify_its_inputs(case: tuple[Op, list[Expr]]) -> None:
+    operation, inputs = case
+    model = Model({f"x{i}": expr for i, expr in enumerate(inputs)})
+    values = list(model.sample(3, length=length_of(model), rng=1).values())
+    expected = [value.clone() for value in values]
+    operation.apply(*values, rng=1)
+    assert objects_are_equal(values, expected)
+
+
+@pytest.mark.parametrize("case", CASES, ids=ids)
 def test_operation_configuration(case: tuple[Op, list[Expr]]) -> None:
     model = make_model(*case)
     resolved = Model.resolve(model.to_config())

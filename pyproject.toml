@@ -301,6 +301,7 @@ forbidden_modules = [
   "startorch.laws",
   "startorch.ops",
   "startorch.plot",
+  "startorch.priors",
   "startorch.temporal",
   "startorch.testing",
 ]

@@ -1,16 +1,18 @@
-r"""Contract tests of every public law, temporal expression and dataset.
+r"""Contract tests of every public class.
 
-A new class without a case fails ``test_every_class_has_a_case``. The
-operations have their own contract tests in
-``tests/unit/ops/test_contract.py``.
+The classes are found by walking the packages, so a new class without a
+case fails ``test_every_class_has_a_case``. The operations have their own
+contract tests in ``tests/unit/ops/test_contract.py``.
 """
 
 from __future__ import annotations
 
+import importlib
 import inspect
 import json
 import math
 import pickle
+import pkgutil
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -20,9 +22,11 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
-from startorch import laws, temporal
-from startorch.core import Expr, Model
+import startorch
+from startorch import data, laws, ops, priors, temporal
+from startorch.core import Apply, Component, Constant, Expr, Model, Ref
 from startorch.datasets import causal, events, graphs, sequence, tabular, timeseries
+from startorch.laws import kernels
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -58,6 +62,9 @@ MPS_UNSUPPORTED = {
     "MultiHopRecall",
     "ErdosRenyi",
     "StochasticBlockModel",
+    "RBF",
+    "Matern",
+    "PeriodicKernel",
 }
 
 LAWS: dict[str, Callable[[], Expr]] = {
@@ -180,6 +187,32 @@ SERIES: dict[str, Callable[[], Model]] = {
 }
 
 
+def length_of(model: Model) -> int | None:
+    return LENGTH if any(var.time for var in model.schema.values()) else None
+
+
+KERNELS: dict[str, Callable[[], kernels.Kernel]] = {
+    "RBF": kernels.RBF,
+    "Matern": kernels.Matern,
+    "PeriodicKernel": kernels.Periodic,
+}
+
+
+def make_gaussian_process(kernel: str) -> Model:
+    return Model({"x": laws.GaussianProcess(KERNELS[kernel]())})
+
+
+PRIORS: dict[str, Callable[[], priors.Prior]] = {
+    "CausalGraphPrior": priors.CausalGraphPrior,
+    "TimeSeriesPrior": priors.TimeSeriesPrior,
+}
+
+DATA: dict[str, Callable[[], Component]] = {
+    "Dataset": partial(data.Dataset, tabular.SwissRoll(), num_examples=8, seed=1),
+    "IterableDataset": partial(data.IterableDataset, tabular.SwissRoll(), batch_size=4, seed=1),
+}
+
+
 def make_interleave() -> temporal.Interleave:
     events = {"time": temporal.PoissonProcess()}
     return temporal.Interleave([Model(events), Model(events)])
@@ -209,12 +242,71 @@ CASES: dict[str, Callable[[], Model]] = (
     | EVENTS
     | CAUSAL
     | GRAPHS
+    | {name: partial(make_gaussian_process, name) for name in KERNELS}
     | {"Interleave": make_interleave}
 )
 
+# The expressions that are only valid inside another object.
+NESTED = {Apply, Ref, temporal.Lags, temporal.Prev}
 
-def length_of(model: Model) -> int | None:
-    return LENGTH if any(var.time for var in model.schema.values()) else None
+# The cases that need a minimum number of steps.
+NEEDS_STEPS = {
+    "Adding",
+    "Arithmetic",
+    "Copy",
+    "KeyValueRecall",
+    "ModularArithmetic",
+    "MultiHopRecall",
+    "Palindromes",
+    "Parentheses",
+    "Reverse",
+    "SegmentIndex",
+    "Segments",
+    "SortTask",
+}
+
+# The cases that compute a recurrence from the noise of its steps only. The
+# other recurrences read variables with a time axis, whose noise changes with
+# the length.
+RECURRENCES = [
+    "Arma",
+    "AutoRegressive",
+    "DoublePendulum",
+    "Garch",
+    "HawkesProcess",
+    "LogisticMap",
+    "Lorenz",
+    "LotkaVolterra",
+    "MackeyGlass",
+    "MarkedHawkes",
+    "Markov",
+    "OrnsteinUhlenbeck",
+    "RegimeSwitching",
+    "SDE",
+    "SIR",
+    "Scan",
+    "VectorAutoRegressive",
+]
+
+# ``Interleave`` is not a model, so its variables cannot be changed.
+MODELS = [name for name in CASES if name != "Interleave"]
+TEMPORAL_CASES = [name for name in CASES if length_of(CASES[name]()) is not None]
+
+
+def find_public_classes() -> set[type]:
+    modules = [kernels] + [
+        importlib.import_module(info.name)
+        for info in pkgutil.walk_packages(startorch.__path__, "startorch.")
+        if info.ispkg
+    ]
+    values = [
+        getattr(module, name) for module in modules for name in getattr(module, "__all__", [])
+    ]
+    return {
+        value
+        for value in values
+        if inspect.isclass(value) and issubclass(value, Component) and not inspect.isabstract(value)
+    }
 
 
 def sample(model: Model, num_examples: int = 4, **kwargs: object) -> dict[str, torch.Tensor]:
@@ -228,27 +320,12 @@ def float64_default() -> Iterator[None]:
     torch.set_default_dtype(torch.float32)
 
 
-@pytest.mark.parametrize(
-    ("module", "cases"),
-    [
-        (laws, LAWS),
-        # ``Lags`` and ``Prev`` are only valid in the step of a recurrence
-        (temporal, TEMPORAL | {"Interleave": None, "Lags": None, "Prev": None}),
-        (tabular, TABULAR),
-        (sequence, SERIES),
-        (timeseries, SERIES),
-        (events, EVENTS),
-        (causal, CAUSAL),
-        (graphs, GRAPHS),
-    ],
-)
-def test_every_class_has_a_case(module: object, cases: dict) -> None:
-    public = {
-        name
-        for name in module.__all__
-        if inspect.isclass(getattr(module, name)) and not inspect.isabstract(getattr(module, name))
-    }
-    assert public - set(cases) == set()
+def test_every_class_has_a_case() -> None:
+    factories = LAWS | TEMPORAL | TABULAR | SERIES | EVENTS | CAUSAL | GRAPHS | PRIORS | DATA
+    covered = {type(factory()) for factory in [*factories.values(), *KERNELS.values()]}
+    covered |= NESTED | {Component, Constant, Model, temporal.Interleave}
+    covered |= {getattr(ops, name) for name in ops.__all__}
+    assert find_public_classes() - covered == set()
 
 
 @pytest.mark.parametrize("num_examples", [0, 4])
@@ -361,3 +438,102 @@ def test_keep_all_keeps_the_outputs(name: str) -> None:
     assert objects_are_equal(
         {key: batch[key] for key in model.schema}, sample(model), equal_nan=True
     )
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_built_on_meta_device(name: str) -> None:
+    with torch.device("meta"):
+        model = CASES[name]()
+    assert objects_are_equal(
+        sample(model, device="cpu"), sample(CASES[name](), device="cpu"), equal_nan=True
+    )
+
+
+@pytest.mark.parametrize("name", sorted(set(TEMPORAL_CASES) - NEEDS_STEPS))
+def test_length_0(name: str) -> None:
+    model = CASES[name]()
+    batch = model.sample(3, length=0, rng=1)
+    assert {key: value.shape for key, value in batch.items() if key in model.schema} == {
+        key: (3, *([0] if var.time else []), *var.shape) for key, var in model.schema.items()
+    }
+
+
+@pytest.mark.parametrize("name", sorted(NEEDS_STEPS))
+def test_length_0_of_case_that_needs_steps(name: str) -> None:
+    with pytest.raises(ValueError, match=r"`length` has to be at least|change points"):
+        CASES[name]().sample(3, length=0, rng=1)
+
+
+@pytest.mark.parametrize("name", MODELS)
+def test_sibling_keeps_the_values(name: str) -> None:
+    model = CASES[name]()
+    batch = sample(model.update(sibling=laws.Normal()))
+    assert objects_are_equal(
+        {key: batch[key] for key in model.schema}, sample(model), equal_nan=True
+    )
+
+
+@pytest.mark.parametrize("name", MODELS)
+def test_intervention_keeps_the_other_values(name: str) -> None:
+    model = CASES[name]()
+    batch = sample(model.update(sibling=laws.Normal()).do(sibling=1.0))
+    assert objects_are_equal(
+        {key: batch[key] for key in model.schema}, sample(model), equal_nan=True
+    )
+
+
+@pytest.mark.parametrize("name", RECURRENCES)
+def test_recurrence_is_causal(name: str) -> None:
+    model = CASES[name]()
+    short = model.sample(3, length=20, rng=1)
+    long = model.sample(3, length=40, rng=1)
+    assert objects_are_equal(
+        {key: long[key][:, :20] if var.time else long[key] for key, var in model.schema.items()},
+        short,
+    )
+
+
+def test_every_recurrence_is_checked_for_causality() -> None:
+    recurrences = (temporal.Markov, temporal.Process, temporal.Scan)
+    found = {name for name, factory in TEMPORAL.items() if isinstance(factory(), recurrences)}
+    assert found - set(RECURRENCES) == set()
+
+
+@pytest.mark.parametrize("name", PRIORS)
+def test_prior_same_seed(name: str) -> None:
+    prior = PRIORS[name]()
+    assert repr(prior.sample(seed=3)) == repr(prior.sample(seed=3))
+
+
+@pytest.mark.parametrize("name", PRIORS)
+def test_prior_configuration(name: str) -> None:
+    prior = PRIORS[name]()
+    config = json.loads(json.dumps(prior.to_config(), allow_nan=False))
+    assert repr(type(prior).resolve(config).sample(seed=3)) == repr(prior.sample(seed=3))
+
+
+@pytest.mark.parametrize("name", PRIORS)
+def test_prior_built_on_meta_device(name: str) -> None:
+    with torch.device("meta"):
+        prior = PRIORS[name]()
+    assert repr(prior.sample(seed=3)) == repr(PRIORS[name]().sample(seed=3))
+
+
+def first_batch(dataset: data.Dataset | data.IterableDataset) -> dict[str, torch.Tensor]:
+    if isinstance(dataset, data.Dataset):
+        return dataset.generate_block(0)
+    return dataset.generate_batch(0)
+
+
+@pytest.mark.parametrize("name", DATA)
+def test_data_configuration(name: str) -> None:
+    dataset = DATA[name]()
+    config = json.loads(json.dumps(dataset.to_config(), allow_nan=False))
+    assert objects_are_equal(first_batch(type(dataset).resolve(config)), first_batch(dataset))
+
+
+@pytest.mark.parametrize("name", DATA)
+def test_data_built_on_meta_device(name: str) -> None:
+    with torch.device("meta"):
+        dataset = DATA[name]()
+    assert objects_are_equal(first_batch(dataset), first_batch(DATA[name]()))
