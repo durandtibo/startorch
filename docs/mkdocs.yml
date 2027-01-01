@@ -22,12 +22,16 @@ nav:
   - User Guide:
       - Quickstart: guide/quickstart.md
       - Expressions and models: guide/models.md
+      - Laws: guide/laws.md
       - Time series: guide/time_series.md
       - Operations and extensions: guide/operations.md
       - Querying a model: guide/queries.md
       - Distribution shift and drift: guide/shift.md
       - Datasets: guide/datasets.md
+      - Dataset catalogue: guide/catalogue.md
       - Recipes: guide/recipes.md
+      - Configurations: guide/configurations.md
+      - Plotting: guide/plot.md
       - Properties: guide/properties.md
       - List of public names: guide/generators.md
   - Reference:

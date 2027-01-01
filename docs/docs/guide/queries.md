@@ -111,3 +111,20 @@ so check the effective sample size:
 True
 
 ```
+
+## Log score of some variables and new draws
+
+`log_prob` with `names` sums the log densities of these variables only. `resample` draws new values
+of a variable from its law, given the values of what it reads:
+
+```pycon
+>>> model = Model({"x": Normal(), "y": Normal(mean="x", std=0.5)})
+>>> batch = model.sample(100, rng=1, keep="all")
+>>> model.log_prob(batch, names=["y"]).shape
+torch.Size([100])
+>>> model.resample("y", batch, num_samples=20, rng=2).shape
+torch.Size([20, 100])
+
+```
+
+The [recipes](recipes.md#the-scores-of-an-oracle) use both to compute the scores of an oracle.

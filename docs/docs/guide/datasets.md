@@ -2,9 +2,10 @@
 
 ## Ready-made datasets
 
-The datasets are models, in `startorch.datasets.tabular`, `startorch.datasets.sequence` and
-`startorch.datasets.timeseries`, and in `causal`, `events` and `graphs`, so they can be sampled and queried like any model. A dataset with
-random weights requires a `seed`.
+The datasets are models, in the sub-packages `tabular`, `sequence`, `timeseries`, `causal`,
+`events`, `graphs`, `decision` and `relational` of `startorch.datasets`, so they can be sampled
+and queried like any model. A dataset with random weights requires a `seed`. The
+[catalogue](catalogue.md) shows all of them.
 
 ```pycon
 >>> from startorch.datasets.sequence import Copy
@@ -53,9 +54,7 @@ the axis `event`, and `ops.TakeRows` reads the rows that the keys point to:
 
 ```pycon
 >>> from startorch.datasets.relational import UserItemEvents
->>> database = UserItemEvents(num_users=20, num_items=10, seed=1).sample(
-...     2, sizes={"event": 50}, rng=1
-... )
+>>> database = UserItemEvents(num_users=20, num_items=10, seed=1).sample(2, sizes={"event": 50}, rng=1)
 >>> database["user"].shape, database["item_feature"].shape
 (torch.Size([2, 50]), torch.Size([2, 10, 4]))
 

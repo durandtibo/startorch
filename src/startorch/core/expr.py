@@ -865,6 +865,18 @@ def check_value(value: torch.Tensor, var: Var, context: Context, expr: Expr) -> 
     Raises:
         TypeError: if the data type is not of the described kind.
         ValueError: if the shape is not the described one.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core.expr import Constant, Context, check_value
+    >>> from startorch.core.var import Var
+    >>> context = Context(num_examples=2, device=torch.device("cpu"), stream=None)
+    >>> check_value(torch.zeros(2, 3), Var("float", (3,)), context, Constant(1.0))
+
+    ```
     """
     if kind_of(value.dtype) != var.kind:
         msg = (

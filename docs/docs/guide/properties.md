@@ -52,5 +52,5 @@ PyTorch, from expressions that you compose. The properties below hold for every 
 - A new dataset should work with the corruptions: its variables can be changed with
   `Model.update`.
 - A corruption returns its mask or the clean value, so that a model can be evaluated.
-- Images and text are out of scope for now: the package covers tabular data, time series and
-  sequences.
+- Images and text are out of scope for now: the package covers tabular, relational and graph data,
+  time series, sequences, events and decision problems.

@@ -29,6 +29,66 @@ torch.Size([4, 2])
 
 ```
 
+## Catalogue
+
+The [reference](../refs/ops.md) documents every argument.
+
+### Arithmetic
+
+`Add`, `Sub`, `Mul`, `Div`, `Neg`, `Abs`, `Pow`, `Fmod`, `MatMul`, `Linear`, `Sum`.
+
+### Elementwise functions
+
+`Exp`, `Expm1`, `Log`, `Log1p`, `Sqrt`, `Rsqrt`, `Sigmoid`, `Logit`, `Ndtr`, `Sinc`, `Sin`, `Cos`,
+`Tan`, `Atan`, `Sinh`, `Cosh`, `Tanh`, `Asinh`, `Acosh`, `Atanh`, `SineWave`.
+
+### Rounding and comparisons
+
+`Round`, `Floor`, `Ceil`, `Frac`, `Quantize`, `Clamp`, `Less`, `LessEqual`, `Threshold`, `Where`.
+
+### Shapes, indexing and types
+
+`Index`, `Select`, `Concat`, `Stack`, `FullLike`, `Cast`, `Lut`, `Lookup`, `TakeRows`, `Argmax`,
+`Normalize`, `Sequential`.
+
+### Random projections and networks
+
+`Affine`, `MLP`.
+
+### Operations over time
+
+`Cumsum`, `Sort`, `FractionalIntegration`, `ObservedValues`, `ObservedSteps`, `ObservedMask`.
+
+### Building blocks of the corruptions
+
+`AddOutliers`, `BlockMask`, `CleanLabels`, `MaskSquare`, `SetMissing`, `ShiftLabels`.
+
+`BroadcastOp` is the base class of the elementwise operations on several inputs.
+
+```pycon
+>>> import torch
+>>> from startorch.ops import MLP, Affine, Clamp, Concat, Lut, Sequential, Sigmoid, Threshold, Where
+>>> x = torch.tensor([[-1.0, 0.5], [2.0, -3.0]])
+>>> Clamp(min_value=0.0).apply(x)
+tensor([[0.0000, 0.5000],
+        [2.0000, 0.0000]])
+>>> Threshold(0.0).apply(x)
+tensor([[0, 1],
+        [1, 0]])
+>>> Where().apply(x > 0, x, torch.zeros(2, 2))
+tensor([[0.0000, 0.5000],
+        [2.0000, 0.0000]])
+>>> Lut([10.0, 20.0, 30.0]).apply(torch.tensor([2, 0]))
+tensor([30., 10.])
+>>> Concat().apply(x, x).shape
+torch.Size([2, 4])
+>>> Sequential([Affine(2, 3, seed=1), Sigmoid()]).apply(x).shape
+torch.Size([2, 3])
+>>> MLP(2, 8, 1, seed=1).apply(x).shape
+torch.Size([2, 1])
+
+```
+
 ## Corruptions
 
 The functions of `startorch.corruptions` add defects to clean data: `missing_values`,
@@ -63,10 +123,10 @@ kind cannot be built.
 >>> class Double(Op):
 ...     def forward(self, *inputs):
 ...         return inputs[0] * 2
+...
 ...     def infer(self, *variables):
 ...         (var,) = variables
 ...         return Var(var.kind, var.shape)
-...
 >>> Double().apply(torch.ones(2))
 tensor([2., 2.])
 
@@ -86,13 +146,15 @@ class. `log_prob` is optional.
 >>> from startorch.utils.domain import REAL
 >>> class Shift(Law):
 ...     domains: ClassVar = {"loc": REAL}
+...
 ...     def __init__(self, loc=0.0, *, shape=None, axes=()):
 ...         super().__init__(shape=shape, axes=axes, loc=loc)
+...
 ...     def noise(self, shape, *, keys):
 ...         return keys.uniform(shape)
+...
 ...     def transform(self, noise, loc):
 ...         return loc + noise
-...
 >>> bool((Shift(loc=10.0).sample(5, rng=1) >= 10).all())
 True
 
