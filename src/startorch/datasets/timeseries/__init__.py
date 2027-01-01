@@ -13,9 +13,11 @@ __all__ = [
     "MackeyGlass",
     "Queue",
     "RegimeSwitching",
+    "TimeSeriesAnomalies",
     "VectorAutoRegressive",
 ]
 
+from startorch.datasets.timeseries.anomalies import TimeSeriesAnomalies
 from startorch.datasets.timeseries.change_points import ChangePoints
 from startorch.datasets.timeseries.lorenz import Lorenz
 from startorch.datasets.timeseries.mackey_glass import MackeyGlass
