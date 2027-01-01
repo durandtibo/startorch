@@ -694,3 +694,101 @@ def test_longer_series_keeps_its_start(name: str) -> None:
         },
         equal_nan=True,
     )
+
+
+# the parameters of the reparameterized laws to differentiate (AlphaStable has no density), at values where the
+# samples and the densities are smooth
+GRADIENTS: list[tuple[type, dict[str, list]]] = [
+    (laws.AlphaStable, {"alpha": [1.5], "skewness": [0.2], "loc": [0.5], "scale": [2.0]}),
+    (laws.AsinhUniform, {"low": [-1.0], "high": [2.0]}),
+    (laws.Cauchy, {"loc": [0.5], "scale": [2.0]}),
+    (laws.Exponential, {"rate": [2.0]}),
+    (laws.GeneralizedExtremeValue, {"loc": [0.5], "scale": [2.0], "concentration": [0.2]}),
+    (laws.Gumbel, {"loc": [0.5], "scale": [2.0]}),
+    (laws.HalfCauchy, {"scale": [2.0]}),
+    (laws.HalfNormal, {"std": [2.0]}),
+    (laws.Laplace, {"loc": [0.5], "scale": [2.0]}),
+    (laws.LogNormal, {"mean": [0.5], "std": [2.0]}),
+    (laws.LogUniform, {"low": [1.0], "high": [3.0]}),
+    (laws.Logistic, {"loc": [0.5], "scale": [2.0]}),
+    (laws.MultivariateNormal, {"mean": [0.5, 1.0], "covariance": [[1.0, 0.3], [0.3, 2.0]]}),
+    (laws.Normal, {"mean": [0.5], "std": [2.0]}),
+    (laws.Pareto, {"concentration": [2.0], "scale": [1.5]}),
+    (laws.SkewNormal, {"loc": [0.5], "scale": [2.0], "skewness": [1.0]}),
+    (laws.Uniform, {"low": [-1.0], "high": [2.0]}),
+    (laws.Weibull, {"concentration": [2.0], "scale": [1.5]}),
+]
+
+
+def total_sample(law: type, parameters: dict[str, torch.Tensor]) -> torch.Tensor:
+    return Model({"x": law(**parameters)}).sample(3, rng=1)["x"].sum()
+
+
+def total_log_prob(
+    law: type, parameters: dict[str, torch.Tensor], value: torch.Tensor
+) -> torch.Tensor:
+    return Model({"x": law(**parameters)}).log_prob({"x": value}).sum()
+
+
+def finite_differences(
+    total: Callable[[dict[str, torch.Tensor]], torch.Tensor],
+    parameters: dict[str, torch.Tensor],
+) -> dict[str, torch.Tensor]:
+    r"""Compute the derivative of a sum with respect to the first
+    element of each parameter."""
+    step, output = 1e-6, {}
+    for name, value in parameters.items():
+        shift = torch.zeros_like(value)
+        shift.view(-1)[0] = step
+        above = total({**parameters, name: value + shift})
+        below = total({**parameters, name: value - shift})
+        output[name] = (above - below) / (2 * step)
+    return output
+
+
+def first_gradients(
+    total: Callable[[dict[str, torch.Tensor]], torch.Tensor],
+    parameters: dict[str, torch.Tensor],
+) -> dict[str, torch.Tensor]:
+    r"""Compute the gradient of a sum with respect to the first element of
+    each parameter."""
+    leaves = {name: value.clone().requires_grad_() for name, value in parameters.items()}
+    gradients = torch.autograd.grad(total(leaves), list(leaves.values()), allow_unused=True)
+    return {
+        name: torch.zeros(()) + (0.0 if gradient is None else gradient.view(-1)[0])
+        for name, gradient in zip(leaves, gradients, strict=True)
+    }
+
+
+def symmetric(parameters: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+    r"""Only change the diagonal of a covariance, so it stays symmetric."""
+    return {name: value for name, value in parameters.items() if name != "covariance"}
+
+
+@pytest.mark.usefixtures("float64_default")
+@pytest.mark.parametrize(("law", "values"), GRADIENTS)
+def test_gradient_of_samples(law: type, values: dict[str, list]) -> None:
+    parameters = {name: torch.tensor(value) for name, value in values.items()}
+    total = partial(total_sample, law)
+    assert objects_are_allclose(
+        symmetric(first_gradients(total, parameters)),
+        symmetric(finite_differences(total, parameters)),
+        rtol=1e-3,
+        atol=1e-3,
+    )
+
+
+@pytest.mark.usefixtures("float64_default")
+@pytest.mark.parametrize(
+    ("law", "values"), [case for case in GRADIENTS if case[0] is not laws.AlphaStable]
+)
+def test_gradient_of_log_prob(law: type, values: dict[str, list]) -> None:
+    parameters = {name: torch.tensor(value) for name, value in values.items()}
+    value = Model({"x": law(**parameters)}).sample(3, rng=1)["x"]
+    total = partial(total_log_prob, law, value=value)
+    assert objects_are_allclose(
+        symmetric(first_gradients(total, parameters)),
+        symmetric(finite_differences(total, parameters)),
+        rtol=1e-3,
+        atol=1e-3,
+    )

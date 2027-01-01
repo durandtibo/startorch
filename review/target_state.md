@@ -388,7 +388,7 @@ after each step, and each step updates the guide pages it changes.
 | 3    | `refactor/describe-randomness`  | `Var.random`; remove `_NoDraw`.                                                                                   | F3         | no       | #1305|
 | 4    | `refactor/add-queries-package`  | `log_density` hook; move densities, posterior and conditioning out of `Model`. No change of results.              | F3, F4     | no       | #1306|
 | 5    | `feat/add-recurrence-density`   | Densities of observed recurrences; `Cumsum.invert`.                                                               | F1, F2     | no       | #1307|
-| 6    | `feat/keep-gradients`           | `Constant` keeps the graph.                                                                                       | F8         | yes      |       |
+| 6    | `feat/keep-gradients`           | `Constant` keeps the graph.                                                                                       | F8         | yes      | #1308|
 | 7    | `perf/fuse-noise`               | One Threefry call per plan; one read of the checks; hoisting in `Scan`. Bit-identical values.                     | F9, F12    | no       |       |
 | 8    | `feat/add-shared-values`        | `st.shared`, `tasks`, `split`, addresses.                                                                         | F5         | yes      |       |
 | 9    | `refactor/draw-weights-in-graph` | `Affine`, `MLP`, datasets and priors use shared variables; remove `torch.Generator` from `src`.                  | F5, F6     | yes      |       |
