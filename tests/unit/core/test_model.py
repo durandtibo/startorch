@@ -662,6 +662,13 @@ def test_log_prob_incorrect_mask_shape() -> None:
         Model({"x": Normal(time=True)}).log_prob(values)
 
 
+def test_log_prob_variable_named_mask() -> None:
+    model = Model({"x": Constant(0.0), "mask": Bernoulli(0.5)})
+    values = {"x": torch.zeros(2), "mask": torch.ones(2, dtype=torch.int64)}
+    # log(0.5)
+    assert torch.allclose(model.log_prob(values), torch.full((2,), -0.6931471805599453))
+
+
 #################################
 #     Tests for _check_mask     #
 #################################

@@ -367,7 +367,8 @@ class Model(Component):
         It is the sum of the log densities of the variables that are
         laws. A deterministic variable adds nothing, and it is computed
         if it is not given. The padded steps of a batch with a ``'mask'``
-        are ignored.
+        are ignored. In a model with a variable named ``'mask'``, it is
+        the value of this variable, not a padding mask.
 
         Args:
             values: The values of the variables, as given by ``sample``
@@ -404,7 +405,8 @@ class Model(Component):
             msg = "A model with updates has no density"
             raise NotImplementedError(msg)
         given = dict(values)
-        mask = given.pop(MASK, None)
+        # a model can have a variable of this name, which is then not the padding mask
+        mask = None if MASK in self._current else given.pop(MASK, None)
         validate_not_empty(given, name="values")
         self._check_names(given)
         for name, value in given.items():
