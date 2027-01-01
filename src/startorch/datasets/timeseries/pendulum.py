@@ -17,7 +17,7 @@ from startorch.datasets.base import DatasetModel, add_noise
 from startorch.datasets.timeseries.ode import ODEStep
 from startorch.laws import Uniform
 from startorch.ops import Concat
-from startorch.temporal import Scan, prev
+from startorch.processes import Scan, prev
 from startorch.utils.validation import validate_noise_std
 
 if TYPE_CHECKING:

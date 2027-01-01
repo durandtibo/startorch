@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from startorch.laws import Uniform
-from startorch.temporal import Arma, AutoRegressive
+from startorch.processes import Arma, AutoRegressive
 
 ####################################
 #     Tests for AutoRegressive     #

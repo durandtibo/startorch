@@ -15,7 +15,7 @@ import startorch.ops
 import startorch.plot
 from startorch.datasets.tabular import make_uniform_blobs
 from startorch.laws import Categorical
-from startorch.temporal import Markov
+from startorch.processes import Markov
 
 Markov([[1, 1], [1, 1]]).sample(2, length=3)
 Categorical([1.0, 2.0]).sample(3)

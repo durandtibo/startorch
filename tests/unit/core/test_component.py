@@ -15,7 +15,7 @@ from coola.equality import objects_are_equal
 from coola.factory import OBJECT_TARGET
 
 import startorch
-from startorch import datasets, laws, ops, temporal
+from startorch import datasets, laws, ops, processes
 from startorch.core import Component, Constant, Expr, Ref
 from startorch.core.component import (
     _build_shared,
@@ -421,12 +421,12 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
         "seed": 1,
     },
     "Lags": {"name": "x", "num": 2},
-    "temporal.combine.Periodic": {"value": temporal.Arange(), "period": 2},
-    "temporal.signals.Constant": {"value": 1.0},
-    "temporal.markov.Markov": {"transition": torch.ones(3, 3)},
-    "temporal.autoregressive.AutoRegressive": {"coefficient": [0.5]},
+    "processes.combine.Periodic": {"value": processes.Arange(), "period": 2},
+    "processes.signals.Constant": {"value": 1.0},
+    "processes.markov.Markov": {"transition": torch.ones(3, 3)},
+    "processes.autoregressive.AutoRegressive": {"coefficient": [0.5]},
     "Interleave": {
-        "models": [{"_target_": "startorch.core.Model", "variables": {"time": temporal.Arange()}}]
+        "models": [{"_target_": "startorch.core.Model", "variables": {"time": processes.Arange()}}]
     },
     "SegmentIndex": {"changepoints": [1]},
     "datasets.tabular.regression.LinearRegression": {"weights": [1.0]},
@@ -538,8 +538,8 @@ def test_build_under_meta_default_device(cls: type[Component]) -> None:
         partial(datasets.tabular.BlobsClassification, [[0.0, 1.0]], cluster_std=[[1.0, 1.0]]),
         partial(datasets.tabular.Classification, weights=[1.0, 1.0], seed=1),
         partial(datasets.timeseries.VectorAutoRegressive, [[0.5]]),
-        partial(temporal.Arma, ar=[0.5]),
-        partial(temporal.Markov, [[1.0, 1.0], [1.0, 1.0]], init=[1.0, 1.0]),
+        partial(processes.Arma, ar=[0.5]),
+        partial(processes.Markov, [[1.0, 1.0], [1.0, 1.0]], init=[1.0, 1.0]),
         partial(ops.Lut, [1.0, 2.0]),
         partial(ops.Lookup, [[1.0]]),
     ],

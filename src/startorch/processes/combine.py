@@ -43,7 +43,7 @@ class Periodic(Expr):
 
     ```pycon
 
-    >>> from startorch.temporal import Arange, Periodic
+    >>> from startorch.processes import Arange, Periodic
     >>> Periodic(Arange(), period=3).sample(1, length=7)
     tensor([[0, 1, 2, 0, 1, 2, 0]])
 
@@ -115,7 +115,7 @@ class SegmentIndex(Expr):
 
     ```pycon
 
-    >>> from startorch.temporal import SegmentIndex
+    >>> from startorch.processes import SegmentIndex
     >>> SegmentIndex([2, 4]).sample(1, length=6)
     tensor([[0, 0, 1, 1, 2, 2]])
 
@@ -202,7 +202,7 @@ class Segments(Mixture):
 
     ```pycon
 
-    >>> from startorch.temporal import Segments
+    >>> from startorch.processes import Segments
     >>> Segments([0.0, 1.0], changepoints=[2]).sample(1, length=4)
     tensor([[0., 0., 1., 1.]])
 

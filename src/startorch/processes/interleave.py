@@ -46,7 +46,7 @@ class Interleave(Component):
     ```pycon
 
     >>> from startorch import Model
-    >>> from startorch.temporal import Interleave, PoissonProcess
+    >>> from startorch.processes import Interleave, PoissonProcess
     >>> model = Model({"time": PoissonProcess()})
     >>> batch = Interleave([model, model]).sample(2, length=4, rng=1)
     >>> bool((batch["time"].diff(dim=1) >= 0).all())
@@ -118,7 +118,7 @@ class Interleave(Component):
         ```pycon
 
         >>> from startorch import Model
-        >>> from startorch.temporal import Arange, Interleave
+        >>> from startorch.processes import Arange, Interleave
         >>> Interleave([Model({"time": Arange()})] * 2).sample(1, length=4)
         {'time': tensor([[0, 0, 1, 1]])}
 

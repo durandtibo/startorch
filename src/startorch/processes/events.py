@@ -14,8 +14,8 @@ from typing_extensions import override
 from startorch.core.expr import Ref, unwrap
 from startorch.laws import Exponential
 from startorch.ops import Clamp, Exp, Log
-from startorch.temporal.process import Process, Signal
-from startorch.temporal.scan import prev
+from startorch.processes.process import Process, Signal
+from startorch.processes.scan import prev
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
@@ -38,7 +38,7 @@ class PoissonProcess(Signal):
 
     ```pycon
 
-    >>> from startorch.temporal import PoissonProcess
+    >>> from startorch.processes import PoissonProcess
     >>> PoissonProcess().sample(4, length=10, rng=1).shape
     torch.Size([4, 10])
 
@@ -78,7 +78,7 @@ class HawkesProcess(Process):
 
     ```pycon
 
-    >>> from startorch.temporal import HawkesProcess
+    >>> from startorch.processes import HawkesProcess
     >>> HawkesProcess().sample(4, length=10, rng=1).shape
     torch.Size([4, 10])
 

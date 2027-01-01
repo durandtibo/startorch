@@ -54,7 +54,7 @@ A value with a time axis can change with the time, here a level that increases a
 
 ```pycon
 >>> from startorch.datasets.timeseries import VectorAutoRegressive
->>> from startorch.temporal import Arange
+>>> from startorch.processes import Arange
 >>> source = VectorAutoRegressive([[0.5]])
 >>> drifting = source.update(value=Ref("value") + (0.1 * Arange(shape=(1,))))
 >>> change = drifting.sample(2, length=50, rng=1)["value"] - source.sample(2, length=50, rng=1)["value"]
@@ -63,5 +63,5 @@ True
 
 ```
 
-A sudden or a periodic change is the same update with `temporal.Segments` or `temporal.Periodic`
+A sudden or a periodic change is the same update with `processes.Segments` or `processes.Periodic`
 instead of `Arange`.

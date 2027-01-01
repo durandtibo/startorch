@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from startorch.temporal import LogisticMap
+from startorch.processes import LogisticMap
 
 #################################
 #     Tests for LogisticMap     #

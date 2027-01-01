@@ -15,7 +15,7 @@ from startorch.corruptions import (
     outliers,
 )
 from startorch.laws import Normal
-from startorch.temporal import Arange
+from startorch.processes import Arange
 
 
 def sample(values: object, flags: object, *, num_examples: int = 100, **kwargs: int) -> dict:

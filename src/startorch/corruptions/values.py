@@ -207,7 +207,7 @@ def irregular_sampling(value: object, prob: float = 0.5) -> tuple[Expr, Expr, Ex
 
     >>> from startorch import Model
     >>> from startorch.corruptions import irregular_sampling
-    >>> from startorch.temporal import Arange
+    >>> from startorch.processes import Arange
     >>> values, steps, observed = irregular_sampling("t", prob=1.0)
     >>> model = Model({"t": Arange(), "values": values, "steps": steps})
     >>> model.sample(1, length=3)["steps"]

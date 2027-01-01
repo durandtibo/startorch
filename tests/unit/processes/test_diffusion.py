@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from startorch.temporal import OrnsteinUhlenbeck, Wiener
+from startorch.processes import OrnsteinUhlenbeck, Wiener
 
 #######################################
 #     Tests for OrnsteinUhlenbeck     #

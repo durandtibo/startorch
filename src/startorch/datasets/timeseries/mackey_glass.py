@@ -14,7 +14,7 @@ from startorch.core.expr import Ref
 from startorch.datasets.base import DatasetModel, add_noise
 from startorch.laws import Uniform
 from startorch.ops import Select
-from startorch.temporal import Scan, lags, prev
+from startorch.processes import Scan, lags, prev
 from startorch.utils.validation import validate_noise_std
 
 if TYPE_CHECKING:

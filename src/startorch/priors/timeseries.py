@@ -17,7 +17,7 @@ from startorch.laws import Normal
 from startorch.ops import SineWave
 from startorch.priors.base import Prior
 from startorch.priors.utils import draw_int, draw_uniform, validate_bounds
-from startorch.temporal import Arange, AutoRegressive
+from startorch.processes import Arange, AutoRegressive
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

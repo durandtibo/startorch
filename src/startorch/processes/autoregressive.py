@@ -20,8 +20,8 @@ from typing_extensions import override
 from startorch.core.expr import Constant, Expr, Ref, as_expr, unwrap
 from startorch.laws import Normal
 from startorch.ops import Clamp
-from startorch.temporal.process import Process
-from startorch.temporal.scan import lags, prev
+from startorch.processes.process import Process
+from startorch.processes.scan import lags, prev
 from startorch.utils.validation import validate_size, validate_stationary
 
 if TYPE_CHECKING:
@@ -58,7 +58,7 @@ class AutoRegressive(Process):
 
     ```pycon
 
-    >>> from startorch.temporal import AutoRegressive
+    >>> from startorch.processes import AutoRegressive
     >>> AutoRegressive([0.5, 0.2]).sample(4, length=10, rng=1).shape
     torch.Size([4, 10])
 
@@ -135,7 +135,7 @@ class Arma(Process):
 
     ```pycon
 
-    >>> from startorch.temporal import Arma
+    >>> from startorch.processes import Arma
     >>> Arma(ar=[0.5], ma=[0.3]).sample(4, length=10, rng=1).shape
     torch.Size([4, 10])
 

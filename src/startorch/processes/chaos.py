@@ -12,8 +12,8 @@ from typing_extensions import override
 from startorch.core.expr import unwrap
 from startorch.laws import Uniform
 from startorch.ops import Clamp
-from startorch.temporal.process import Process
-from startorch.temporal.scan import prev
+from startorch.processes.process import Process
+from startorch.processes.scan import prev
 from startorch.utils.validation import validate_size
 
 
@@ -34,7 +34,7 @@ class LogisticMap(Process):
 
     ```pycon
 
-    >>> from startorch.temporal import LogisticMap
+    >>> from startorch.processes import LogisticMap
     >>> LogisticMap().sample(4, length=10, rng=1).shape
     torch.Size([4, 10])
 

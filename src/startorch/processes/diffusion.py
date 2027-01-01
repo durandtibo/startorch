@@ -13,8 +13,8 @@ from typing_extensions import override
 
 from startorch.core.expr import Ref, unwrap
 from startorch.laws import Normal
-from startorch.temporal.process import Process, Signal
-from startorch.temporal.scan import prev
+from startorch.processes.process import Process, Signal
+from startorch.processes.scan import prev
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
@@ -42,7 +42,7 @@ class OrnsteinUhlenbeck(Process):
 
     ```pycon
 
-    >>> from startorch.temporal import OrnsteinUhlenbeck
+    >>> from startorch.processes import OrnsteinUhlenbeck
     >>> OrnsteinUhlenbeck().sample(4, length=10, rng=1).shape
     torch.Size([4, 10])
 
@@ -99,7 +99,7 @@ class Wiener(Signal):
 
     ```pycon
 
-    >>> from startorch.temporal import Wiener
+    >>> from startorch.processes import Wiener
     >>> Wiener(std=0.0).sample(1, length=3)
     tensor([[0., 0., 0.]])
 

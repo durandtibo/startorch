@@ -18,7 +18,7 @@ from startorch.datasets.base import DatasetModel
 from startorch.datasets.events.utils import AsCategory, FirstIndex, FirstTime
 from startorch.laws import Uniform
 from startorch.ops import Exp, Lookup, Select, Stack
-from startorch.temporal import Scan, prev
+from startorch.processes import Scan, prev
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim, validate_stationary
 

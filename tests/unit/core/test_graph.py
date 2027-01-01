@@ -5,7 +5,7 @@ import pytest
 from startorch.core import Constant, Ref
 from startorch.core.graph import find_reads, find_references, sort_variables
 from startorch.laws import Normal, Uniform
-from startorch.temporal import lags, prev
+from startorch.processes import lags, prev
 
 #####################################
 #     Tests for find_references     #

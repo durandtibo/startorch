@@ -23,7 +23,7 @@ from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
 import startorch
-from startorch import data, laws, ops, priors, temporal
+from startorch import data, laws, ops, priors, processes
 from startorch.core import Apply, Component, Constant, Expr, Model, Ref
 from startorch.datasets import causal, events, graphs, sequence, tabular, timeseries
 from startorch.laws import kernels
@@ -103,23 +103,23 @@ LAWS: dict[str, Callable[[], Expr]] = {
 }
 
 TEMPORAL: dict[str, Callable[[], Expr]] = {
-    "Arange": temporal.Arange,
-    "Arma": partial(temporal.Arma, ar=[0.5], ma=[0.5]),
-    "AutoRegressive": partial(temporal.AutoRegressive, [0.5]),
-    "ColoredNoise": temporal.ColoredNoise,
-    "Constant": partial(temporal.Constant, laws.Uniform()),
-    "Garch": temporal.Garch,
-    "HawkesProcess": temporal.HawkesProcess,
-    "LogisticMap": temporal.LogisticMap,
-    "Markov": partial(temporal.Markov, [[1.0, 1.0], [1.0, 1.0]]),
-    "OrnsteinUhlenbeck": temporal.OrnsteinUhlenbeck,
-    "Periodic": partial(temporal.Periodic, temporal.Arange(), 2),
-    "PoissonProcess": temporal.PoissonProcess,
-    "Scan": lambda: temporal.Scan({"x": 0.0}, {"x": temporal.prev("x") + 1.0}, output="x"),
-    "SegmentIndex": partial(temporal.SegmentIndex, [2]),
-    "Segments": partial(temporal.Segments, [1.0, 2.0], [2]),
-    "Wiener": temporal.Wiener,
-    "SDE": temporal.SDE,
+    "Arange": processes.Arange,
+    "Arma": partial(processes.Arma, ar=[0.5], ma=[0.5]),
+    "AutoRegressive": partial(processes.AutoRegressive, [0.5]),
+    "ColoredNoise": processes.ColoredNoise,
+    "Constant": partial(processes.Constant, laws.Uniform()),
+    "Garch": processes.Garch,
+    "HawkesProcess": processes.HawkesProcess,
+    "LogisticMap": processes.LogisticMap,
+    "Markov": partial(processes.Markov, [[1.0, 1.0], [1.0, 1.0]]),
+    "OrnsteinUhlenbeck": processes.OrnsteinUhlenbeck,
+    "Periodic": partial(processes.Periodic, processes.Arange(), 2),
+    "PoissonProcess": processes.PoissonProcess,
+    "Scan": lambda: processes.Scan({"x": 0.0}, {"x": processes.prev("x") + 1.0}, output="x"),
+    "SegmentIndex": partial(processes.SegmentIndex, [2]),
+    "Segments": partial(processes.Segments, [1.0, 2.0], [2]),
+    "Wiener": processes.Wiener,
+    "SDE": processes.SDE,
 }
 
 TABULAR: dict[str, Callable[[], Model]] = {
@@ -213,9 +213,9 @@ DATA: dict[str, Callable[[], Component]] = {
 }
 
 
-def make_interleave() -> temporal.Interleave:
-    events = {"time": temporal.PoissonProcess()}
-    return temporal.Interleave([Model(events), Model(events)])
+def make_interleave() -> processes.Interleave:
+    events = {"time": processes.PoissonProcess()}
+    return processes.Interleave([Model(events), Model(events)])
 
 
 def make_model(factory: Callable[[], Expr]) -> Model:
@@ -247,7 +247,7 @@ CASES: dict[str, Callable[[], Model]] = (
 )
 
 # The expressions that are only valid inside another object.
-NESTED = {Apply, Ref, temporal.Lags, temporal.Prev}
+NESTED = {Apply, Ref, processes.Lags, processes.Prev}
 
 # The cases that need a minimum number of steps.
 NEEDS_STEPS = {
@@ -323,7 +323,7 @@ def float64_default() -> Iterator[None]:
 def test_every_class_has_a_case() -> None:
     factories = LAWS | TEMPORAL | TABULAR | SERIES | EVENTS | CAUSAL | GRAPHS | PRIORS | DATA
     covered = {type(factory()) for factory in [*factories.values(), *KERNELS.values()]}
-    covered |= NESTED | {Component, Constant, Model, temporal.Interleave}
+    covered |= NESTED | {Component, Constant, Model, processes.Interleave}
     covered |= {getattr(ops, name) for name in ops.__all__}
     assert find_public_classes() - covered == set()
 
@@ -395,9 +395,9 @@ def test_device(name: str, device: str) -> None:
         partial(laws.Uniform, math.nan, 1.0),
         partial(laws.Exponential, math.nan),
         partial(laws.Categorical, [math.nan]),
-        partial(temporal.Wiener, math.nan),
-        partial(temporal.Garch, omega=math.nan),
-        partial(temporal.Arma, ar=[math.nan]),
+        partial(processes.Wiener, math.nan),
+        partial(processes.Garch, omega=math.nan),
+        partial(processes.Arma, ar=[math.nan]),
         partial(tabular.SwissRoll, noise_std=math.nan),
         partial(timeseries.Lorenz, sigma=math.nan),
     ],
@@ -494,7 +494,7 @@ def test_recurrence_is_causal(name: str) -> None:
 
 
 def test_every_recurrence_is_checked_for_causality() -> None:
-    recurrences = (temporal.Markov, temporal.Process, temporal.Scan)
+    recurrences = (processes.Markov, processes.Process, processes.Scan)
     found = {name for name, factory in TEMPORAL.items() if isinstance(factory(), recurrences)}
     assert found - set(RECURRENCES) == set()
 

@@ -7,7 +7,7 @@ import torch
 from coola.equality import objects_are_allclose, objects_are_equal
 
 from startorch.core import Model
-from startorch.temporal import SDE, prev
+from startorch.processes import SDE, prev
 
 #########################
 #     Tests for SDE     #

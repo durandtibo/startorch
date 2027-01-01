@@ -34,7 +34,7 @@ nav:
       - corruptions: refs/corruptions.md
       - data: refs/data.md
       - laws: refs/laws.md
-      - temporal: refs/temporal.md
+      - processes: refs/processes.md
       - datasets: refs/datasets.md
       - ops: refs/ops.md
       - plot: refs/plot.md

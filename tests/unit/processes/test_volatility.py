@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from startorch.temporal import Garch
+from startorch.processes import Garch
 
 ###########################
 #     Tests for Garch     #

@@ -1,9 +1,9 @@
 # Time series
 
-`startorch.temporal` has the expressions with a time axis.
+`startorch.processes` has the expressions with a time axis.
 
 ```pycon
->>> from startorch.temporal import Arange, Garch, Markov, Wiener
+>>> from startorch.processes import Arange, Garch, Markov, Wiener
 >>> Arange().sample(2, length=4)
 tensor([[0, 1, 2, 3],
         [0, 1, 2, 3]])
@@ -23,7 +23,7 @@ the variable to return.
 ```pycon
 >>> from startorch.laws import Normal
 >>> from startorch.ops import Sqrt
->>> from startorch.temporal import Scan, prev
+>>> from startorch.processes import Scan, prev
 >>> garch = Scan(
 ...     init={"var": 1.0, "value": 0.0},
 ...     step={
@@ -59,7 +59,7 @@ square root ignores the negative values that the scheme can give:
 
 ```pycon
 >>> from startorch.ops import Clamp, Sqrt
->>> from startorch.temporal import SDE, prev
+>>> from startorch.processes import SDE, prev
 >>> gbm = SDE(drift=0.05 * prev("x"), diffusion=0.2 * prev("x"), init=1.0, dt=1 / 252)
 >>> gbm.sample(4, length=252, rng=1).shape
 torch.Size([4, 252])
@@ -80,7 +80,7 @@ A Heston model has two states, so it is a `Scan`. The two noises have a correlat
 >>> import math
 >>> from startorch.laws import Normal
 >>> from startorch.core import Ref
->>> from startorch.temporal import Scan
+>>> from startorch.processes import Scan
 >>> dt, rho = 1 / 252, -0.7
 >>> volatility = Sqrt()(Clamp(min_value=0.0)(prev("var")))
 >>> heston = Scan(
@@ -147,7 +147,7 @@ True
 merges the series of several models, ordered by time.
 
 ```pycon
->>> from startorch.temporal import Periodic, Segments
+>>> from startorch.processes import Periodic, Segments
 >>> Periodic(Arange(), period=3).sample(1, length=7)
 tensor([[0, 1, 2, 0, 1, 2, 0]])
 >>> Segments([0.0, 1.0], changepoints=[3]).sample(1, length=5)

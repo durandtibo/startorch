@@ -176,7 +176,7 @@ def _prepare_values(
     ```pycon
 
     >>> from startorch.plot.sequence import _prepare_values
-    >>> from startorch.temporal import Constant
+    >>> from startorch.processes import Constant
     >>> _prepare_values(Constant(1.0), seq_len=2, batch_size=1, num_batches=2, rng=None)
     array([1., 1., 1., 1.], dtype=float32)
 
@@ -224,7 +224,7 @@ def _prepare_lines(
     ```pycon
 
     >>> from startorch.plot.sequence import _prepare_lines
-    >>> from startorch.temporal import Constant
+    >>> from startorch.processes import Constant
     >>> _prepare_lines(
     ...     Constant([1.0, 1.0]), seq_len=2, batch_size=1, num_batches=1, rng=None
     ... )
