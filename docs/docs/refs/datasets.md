@@ -67,3 +67,5 @@
 ::: startorch.datasets.sequence.modular
 
 ::: startorch.datasets.sequence.induction
+
+::: startorch.datasets.sequence.palindrome
