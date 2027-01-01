@@ -155,3 +155,11 @@ def test_make_gain_variance() -> None:
 
 def test_make_gain_large_exponent() -> None:
     assert bool(torch.isfinite(_make_gain(16, 1000.0)).all())
+
+
+def test_arange_draws() -> None:
+    assert not Arange().draws
+
+
+def test_colored_noise_draws() -> None:
+    assert ColoredNoise().draws

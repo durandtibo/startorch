@@ -31,6 +31,7 @@ from startorch.core.model import (
     _has_density,
     _make_intervention,
     _NoDraw,
+    _place,
     _read_versions,
     _validate_outputs,
     mask_name,
@@ -871,9 +872,53 @@ def test_model_nested_twice() -> None:
 
 
 def test_model_nested_two_copies_are_independent() -> None:
-    inner = Model({"a": Uniform()})
-    batch = Model({"x": inner, "y": inner}).sample(3, rng=1)
+    inner = Model({"a": Uniform()}).to_config()
+    batch = Model({"x": Model.resolve(inner), "y": Model.resolve(inner)}).sample(3, rng=1)
     assert not torch.equal(batch["x/a"], batch["y/a"])
+
+
+def test_model_same_random_model_object_twice() -> None:
+    inner = Model({"a": Uniform()})
+    with pytest.raises(ValueError, match=r"nested model 'x' and in the nested model 'y'"):
+        Model({"x": inner, "y": inner})
+
+
+def test_model_same_deterministic_model_object_twice() -> None:
+    inner = Model({"a": Constant(1.0) + 1.0})
+    assert Model({"x": inner, "y": inner}).sample(1)["y/a"].tolist() == [2.0]
+
+
+def test_model_random_object_in_model_and_nested_model() -> None:
+    u = Uniform()
+    with pytest.raises(ValueError, match=r"in the nested model 'x' and in the model"):
+        Model({"x": Model({"a": u}), "b": u + 1.0})
+
+
+def test_model_random_object_in_and_out_of_a_step() -> None:
+    u = Uniform()
+    scan = Scan(init={"x": 0.0}, step={"x": prev("x") + u}, output="x")
+    with pytest.raises(ValueError, match=r"in the model and in the step of a Scan"):
+        Model({"level": u, "series": scan})
+
+
+def test_model_intervention_with_a_random_object_of_a_nested_model() -> None:
+    u = Uniform()
+    model = Model({"x": Model({"a": u}), "b": Normal()})
+    with pytest.raises(ValueError, match=r"cannot be one value"):
+        model.do(b=u)
+
+
+############################
+#     Tests for _place     #
+############################
+
+
+def test_place_model() -> None:
+    assert _place("") == "the model"
+
+
+def test_place_nested_model() -> None:
+    assert _place("a/b/") == "the nested model 'a/b'"
 
 
 def test_model_nested_cannot_read_the_outer_variables() -> None:

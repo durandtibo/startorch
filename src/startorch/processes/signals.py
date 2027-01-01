@@ -43,6 +43,11 @@ class Arange(Signal):
 
     kind: ClassVar[Kind] = "int"
 
+    @property
+    @override
+    def draws(self) -> bool:
+        return False
+
     @override
     def generate(self, size: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
         steps = torch.arange(size[1], device=keys.device)

@@ -248,6 +248,19 @@ class Expr(Component, ABC):
         return {}
 
     @property
+    def draws(self) -> bool:
+        r"""``True`` if the expression draws random numbers itself, not
+        only through its inputs."""
+        return False
+
+    @property
+    def step(self) -> dict[str, Expr]:
+        r"""The expressions that this expression computes itself, such
+        as the step of a recurrence. Unlike ``inputs``, they are not
+        computed by the plan that computes this expression."""
+        return {}
+
+    @property
     def selection(self) -> tuple[str, tuple[str, ...]] | None:
         r"""For an expression that takes the value of one of its inputs,
         such as a mixture: the name of the input that selects and the
@@ -351,8 +364,11 @@ class Expr(Component, ABC):
 
         ```
         """
-        # the plan imports this module
+        # these modules import this module
+        from startorch.core.graph import check_one_value  # noqa: PLC0415
         from startorch.core.plan import Plan, assign_paths  # noqa: PLC0415
+
+        check_one_value([("the expression", self)])
 
         context = make_context(num_examples, sizes=sizes, rng=rng, device=device, index=index)
         paths: dict = {}

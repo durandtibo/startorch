@@ -3,7 +3,7 @@ variables form."""
 
 from __future__ import annotations
 
-__all__ = ["find_reads", "find_references", "sort_variables"]
+__all__ = ["check_one_value", "find_reads", "find_references", "is_random", "sort_variables"]
 
 import heapq
 from typing import TYPE_CHECKING
@@ -12,7 +12,7 @@ from startorch.core.expr import Ref
 from startorch.utils.recursion import run_recursion
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
     from startorch.core.expr import Expr
     from startorch.utils.recursion import Call
@@ -94,6 +94,145 @@ def find_reads(expr: Expr, aliases: Mapping[int, str], *, name: str) -> list[str
 
     run_recursion(visit(expr))
     return found
+
+
+def is_random(expr: Expr) -> bool:
+    r"""Indicate if the values of an expression are random.
+
+    Args:
+        expr: The expression.
+
+    Returns:
+        ``True`` if the expression or one of its inputs draws. A
+            reference to a variable is not random by itself.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core import Ref
+    >>> from startorch.core.graph import is_random
+    >>> from startorch.laws import Uniform
+    >>> is_random(Uniform() + 1.0), is_random(Ref("x") + 1.0)
+    (True, False)
+
+    ```
+    """
+    found: dict[int, bool] = {}
+    _mark_random(expr, found)
+    return found[id(expr)]
+
+
+def _mark_random(expr: Expr, found: dict[int, bool]) -> None:
+    r"""Find the random expressions of a tree.
+
+    Args:
+        expr: The root of the tree.
+        found: For each expression already seen, by ``id``, ``True`` if
+            it is random. The new ones are added.
+    """
+    # a plain loop: this runs for each node of each model that is built
+    stack = [expr]
+    while stack:
+        node = stack[-1]
+        if id(node) in found:
+            stack.pop()
+            continue
+        children = node.inputs.values()
+        missing = [child for child in children if id(child) not in found]
+        if missing:
+            stack.extend(missing)
+            continue
+        found[id(node)] = node.draws or any(found[id(child)] for child in children)
+        stack.pop()
+
+
+def _has_step(roots: Iterable[Expr]) -> bool:
+    r"""Indicate if an expression of some trees computes expressions
+    itself, see ``Expr.step``.
+
+    Args:
+        roots: The roots of the trees.
+
+    Returns:
+        ``True`` if one does.
+    """
+    stack, seen = list(roots), set()
+    while stack:
+        expr = stack.pop()
+        if id(expr) not in seen:
+            seen.add(id(expr))
+            if expr.step:
+                return True
+            stack.extend(expr.inputs.values())
+    return False
+
+
+def check_one_value(roots: Iterable[tuple[str, Expr]]) -> None:
+    r"""Check that each random expression object can be one value.
+
+    An object has one random stream in the plan of a model, and one in
+    the plan of the step of each recurrence, so it cannot be used in two
+    of these places: it would give two different values.
+
+    Args:
+        roots: The expressions, each one with the description of the
+            place that computes it, such as ``'the model'``. The
+            expressions of the same place have the same description.
+
+    Raises:
+        ValueError: if a random expression object is used in two places.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.graph import check_one_value
+    >>> from startorch.laws import Uniform
+    >>> u = Uniform()
+    >>> check_one_value([("the model", u - u)])
+    >>> check_one_value([("the model", u), ("the nested model 'a'", u)])
+    Traceback (most recent call last):
+    ...
+    ValueError: The same random Uniform object is used in the model and in the nested ...
+
+    ```
+    """
+    roots = list(roots)
+    # with one place, there is nothing to check, which is the usual case
+    if len({name for name, _ in roots}) <= 1 and not _has_step(root for _, root in roots):
+        return
+    random: dict[int, bool] = {}
+    places: dict[int, tuple[object, str]] = {}
+
+    for name, root in roots:
+        _mark_random(root, random)
+        # a place is a key, which tells two places apart, and a description
+        stack: list[tuple[Expr, tuple[object, str]]] = [(root, (name, name))]
+        while stack:
+            expr, place = stack.pop()
+            # an expression that is not random has no random object
+            if not random[id(expr)]:
+                continue
+            known = places.get(id(expr))
+            if known is not None:
+                if known[0] != place[0]:
+                    msg = (
+                        f"The same random {type(expr).__qualname__} object is used in "
+                        f"{known[1]} and in {place[1]}, so it cannot be one value. To use one "
+                        "value, make it a variable of the model and read it by its name. For "
+                        "independent values, create one object for each use"
+                    )
+                    raise ValueError(msg)
+                continue
+            places[id(expr)] = place
+            inner = ((place[0], id(expr)), f"the step of a {type(expr).__qualname__}")
+            children = [(child, place) for child in expr.inputs.values()]
+            for child in expr.step.values():
+                _mark_random(child, random)
+                children.append((child, inner))
+            # reversed, so the children are checked from left to right
+            stack.extend(reversed(children))
 
 
 def sort_variables(references: Mapping[str, Sequence[str]]) -> list[str]:

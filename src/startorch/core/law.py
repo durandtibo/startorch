@@ -176,6 +176,11 @@ class Law(Expr, ABC):
 
     @property
     @override
+    def draws(self) -> bool:
+        return True
+
+    @property
+    @override
     def inputs(self) -> dict[str, Expr]:
         return {name: getattr(self, f"_{name}") for name in self.parameter_domains}
 

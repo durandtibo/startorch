@@ -313,3 +313,16 @@ def test_scan_step_variables_of_one_object() -> None:
     noise = Normal()
     scan = Scan(init={}, step={"z": noise, "y": noise, "x": Ref("y") - Ref("z")}, output="x")
     assert scan.sample(2, sizes={"time": 3}, rng=1).tolist() == [[0.0] * 3, [0.0] * 3]
+
+
+def test_scan_draws_with_a_random_step() -> None:
+    assert Scan(init={"x": 0.0}, step={"x": prev("x") + Normal()}, output="x").draws
+
+
+def test_scan_draws_with_a_deterministic_step() -> None:
+    assert not Scan(init={"x": Normal()}, step={"x": prev("x") + 1.0}, output="x").draws
+
+
+def test_scan_step() -> None:
+    step = prev("x") + 1.0
+    assert Scan(init={"x": 0.0}, step={"x": step}, output="x").step == {"x": step}
