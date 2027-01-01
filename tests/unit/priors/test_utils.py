@@ -5,7 +5,12 @@ import math
 import pytest
 import torch
 
-from startorch.priors.utils import draw_int, draw_uniform, validate_bounds
+from startorch.priors.utils import (
+    draw_int,
+    draw_uniform,
+    validate_bounds,
+    validate_int_bounds,
+)
 
 #####################################
 #     Tests for validate_bounds     #
@@ -47,3 +52,22 @@ def test_draw_int_both_bounds() -> None:
 def test_draw_uniform() -> None:
     generator = torch.Generator().manual_seed(1)
     assert 2.0 <= draw_uniform(2.0, 3.0, generator) < 3.0
+
+
+#########################################
+#     Tests for validate_int_bounds     #
+#########################################
+
+
+def test_validate_int_bounds() -> None:
+    assert validate_int_bounds([2, 5], low=1, name="size") == (2, 5)
+
+
+def test_validate_int_bounds_not_an_integer() -> None:
+    with pytest.raises(TypeError, match=r"size"):
+        validate_int_bounds((1.5, 2), low=1, name="size")
+
+
+def test_validate_int_bounds_too_low() -> None:
+    with pytest.raises(ValueError, match=r"size"):
+        validate_int_bounds((0, 2), low=1, name="size")

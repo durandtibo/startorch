@@ -32,6 +32,7 @@ from startorch.core.component import (
     _to_config_value,
 )
 from startorch.laws import Uniform
+from startorch.laws.kernels import RBF
 from startorch.ops import Add
 
 if TYPE_CHECKING:
@@ -395,6 +396,8 @@ def _make_children(annotation: str) -> Any:
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "FunctionComposition": {"seed": 1},
     "Rollout": {"epsilon": 0.5},
+    "SumKernel": {"left": RBF(), "right": RBF()},
+    "ProductKernel": {"left": RBF(), "right": RBF()},
     "Mediation": {"seed": 1},
     "UserItemEvents": {"seed": 1},
     "RecommenderLogs": {"seed": 1},

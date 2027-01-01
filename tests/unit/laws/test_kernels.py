@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 import torch
-from coola.equality import objects_are_allclose
+from coola.equality import objects_are_allclose, objects_are_equal
 
-from startorch.laws.kernels import RBF, Kernel, Matern, Periodic
+from startorch.laws.kernels import RBF, Kernel, Matern, Periodic, ProductKernel, SumKernel
 
 #########################
 #     Tests for RBF     #
@@ -62,3 +62,44 @@ def test_periodic_values() -> None:
 def test_periodic_incorrect_period() -> None:
     with pytest.raises(ValueError, match=r"period"):
         Periodic(period=0.0)
+
+
+###############################
+#     Tests for SumKernel     #
+###############################
+
+
+def test_sum_kernel_values() -> None:
+    kernel = SumKernel(RBF(variance=2.0), RBF(length_scale=2.0))
+    distance = torch.tensor([0.0, 2.0])
+    assert objects_are_allclose(
+        kernel(distance), RBF(variance=2.0)(distance) + RBF(length_scale=2.0)(distance)
+    )
+
+
+def test_sum_kernel_configurations() -> None:
+    kernel = SumKernel(RBF().to_config(), Periodic().to_config())
+    assert objects_are_equal(kernel(torch.tensor([0.0])), torch.tensor([2.0]))
+
+
+def test_sum_kernel_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"Kernel"):
+        SumKernel(RBF(), 1.0)
+
+
+###################################
+#     Tests for ProductKernel     #
+###################################
+
+
+def test_product_kernel_values() -> None:
+    kernel = ProductKernel(RBF(variance=2.0), Periodic(variance=3.0, period=4.0))
+    distance = torch.tensor([0.0, 1.0])
+    assert objects_are_allclose(
+        kernel(distance), RBF(variance=2.0)(distance) * Periodic(variance=3.0, period=4.0)(distance)
+    )
+
+
+def test_product_kernel_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"Kernel"):
+        ProductKernel(1.0, RBF())

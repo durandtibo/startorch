@@ -2,12 +2,12 @@ r"""Contain functions to draw the choices of a prior."""
 
 from __future__ import annotations
 
-__all__ = ["draw_int", "draw_uniform", "validate_bounds"]
+__all__ = ["draw_int", "draw_uniform", "validate_bounds", "validate_int_bounds"]
 
 from typing import TYPE_CHECKING
 
 import torch
-from coola.validation import validate_finite, validate_ge, validate_isinstance
+from coola.validation import validate_finite, validate_ge, validate_int, validate_isinstance
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -101,3 +101,36 @@ def draw_uniform(low: float, high: float, generator: torch.Generator) -> float:
     """
     fraction = torch.rand((), generator=generator, dtype=torch.float64, device="cpu").item()
     return low + (high - low) * fraction
+
+
+def validate_int_bounds(bounds: Sequence[int], *, low: int, name: str) -> tuple[int, int]:
+    r"""Check the bounds of an integer choice of a prior.
+
+    Args:
+        bounds: The lower and upper bounds, both included.
+        low: The smallest valid lower bound.
+        name: The name of the argument, for the error messages.
+
+    Returns:
+        The bounds as a tuple.
+
+    Raises:
+        TypeError: if ``bounds`` is not a list or a tuple, or a bound is
+            not an integer.
+        ValueError: if there are not two bounds or
+            ``low <= bounds[0] <= bounds[1]`` does not hold.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.priors.utils import validate_int_bounds
+    >>> validate_int_bounds([2, 5], low=1, name="num_features")
+    (2, 5)
+
+    ```
+    """
+    first, second = validate_bounds(bounds, low=low, name=name)
+    for value in (first, second):
+        validate_int(value, name=name)
+    return int(first), int(second)
