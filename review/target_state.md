@@ -338,7 +338,7 @@ Status of the items:
 | Tabular | mixed numerical and categorical tables | #1206 |
 | Tabular | high-cardinality features | #1207 |
 | Tabular | imbalanced data | #1208 |
-| Tabular | hierarchical data | <!-- hierarchical --> |
+| Tabular | hierarchical data | #1209 |
 | Causal | treatment effect, uplift, confounders | <!-- treatment-effect --> |
 | Causal | instruments | <!-- instruments --> |
 | Causal | sensitive attributes | <!-- fairness --> |
