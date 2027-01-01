@@ -10,6 +10,7 @@ import torch
 from typing_extensions import override
 
 from startorch.core.law import RejectionLaw
+from startorch.laws.samplers import log_standard_gamma, poisson
 from startorch.utils.domain import (
     POSITIVE,
     POSITIVE_PROBABILITY,
@@ -19,6 +20,7 @@ from startorch.utils.validation import validate_all_finite
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
     from startorch.core.var import Kind
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
@@ -70,13 +72,14 @@ class NegativeBinomial(RejectionLaw):
         shape: tuple[int, ...],
         parameters: list[torch.Tensor],
         *,
-        generator: torch.Generator,
-        device: torch.device,
+        keys: Keys,
     ) -> torch.Tensor:
+        del shape  # the parameters have the shape of the values
         num_successes, prob = parameters
-        rate = torch._standard_gamma(num_successes, generator=generator) * (1 - prob) / prob
+        gamma = log_standard_gamma(num_successes, keys.fork("rate")).exp()
+        rate = gamma * (1 - prob) / prob
         validate_all_finite(rate, "rate")
-        return torch.poisson(rate, generator=generator).long()
+        return poisson(rate, keys.fork("value"))
 
     @override
     def log_prob(

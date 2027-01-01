@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
     from startorch.core.var import Var
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
@@ -77,10 +78,8 @@ class GaussianCopula(Law):
         return matrix[-1:]
 
     @override
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        return torch.randn(shape, generator=generator, device=device)
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        return keys.normal(shape)
 
     @override
     def transform(self, noise: torch.Tensor, correlation: torch.Tensor) -> torch.Tensor:

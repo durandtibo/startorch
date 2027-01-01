@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from startorch.core.expr import Context, Expr
+    from startorch.core.keys import Keys
     from startorch.core.stream import Stream
     from startorch.core.var import Var
 
@@ -114,8 +115,7 @@ class GaussianProcess(Law):
         self._check_values([mean])
         noise = self.noise(
             (context.num_examples, length, *event),
-            generator=context.generator(stream),
-            device=context.device,
+            keys=context.keys(stream),
         )
         return self.transform(noise, mean)
 
@@ -167,19 +167,9 @@ class GaussianProcess(Law):
         return density.to(value.dtype).to(value.device)
 
     @override
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        num_examples, length, *event = shape
-        # uniform values drawn step by step, so a shorter series is the start of a longer
-        # one, which ``torch.randn`` does not guarantee
-        uniform = torch.rand(
-            (length, num_examples, *event),
-            generator=generator,
-            dtype=torch.float64,
-            device=device,
-        ).clamp(min=torch.finfo(torch.float64).eps / 2)
-        return torch.special.ndtri(uniform).to(torch.get_default_dtype()).movedim(0, 1)
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        # the values are numbered step by step, so a shorter series is the start of a longer one
+        return keys.normal(shape, dtype=torch.float64).to(torch.get_default_dtype())
 
     @override
     def transform(self, noise: torch.Tensor, mean: torch.Tensor) -> torch.Tensor:

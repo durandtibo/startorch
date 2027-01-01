@@ -154,6 +154,30 @@ class Stream:
             self._children[name] = child
         return child
 
+    def key(self) -> tuple[int, int]:
+        r"""Get the key of the keyed noise of the stream, see
+        ``startorch.core.keys.Keys``.
+
+        Returns:
+            Two signed integers of 64 bits, computed from the seed and
+                the path.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.core import Stream
+        >>> len(Stream(1).child("mean").key())
+        2
+
+        ```
+        """
+        digest = self._digest()
+        return (
+            int.from_bytes(digest[:8], "big", signed=True),
+            int.from_bytes(digest[8:16], "big", signed=True),
+        )
+
     def torch(self, device: _Device | str) -> _Generator:
         r"""Make the random number generator of the stream.
 
@@ -176,10 +200,16 @@ class Stream:
 
         ```
         """
+        return torch.Generator(device).manual_seed(int.from_bytes(self._digest()[:8], "big") >> 1)
+
+    def _digest(self) -> bytes:
+        r"""Hash the seed and the path.
+
+        Returns:
+            The SHA-256 digest.
+        """
         # the path is hashed as a list, so ("a", "b") and ("a/b",) differ
-        content = json.dumps([self.seed, *self._path]).encode()
-        digest = hashlib.sha256(content).digest()
-        return torch.Generator(device).manual_seed(int.from_bytes(digest[:8], "big") >> 1)
+        return hashlib.sha256(json.dumps([self.seed, *self._path]).encode()).digest()
 
 
 class _Seed:

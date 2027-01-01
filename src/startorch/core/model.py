@@ -46,8 +46,6 @@ if TYPE_CHECKING:
 
 
 # the method ``_NoDraw.torch`` hides the module in its annotations
-_Device = torch.device
-_Generator = torch.Generator
 
 # the key of the padding mask in a batch
 MASK = "mask"
@@ -199,8 +197,9 @@ class Model(Component):
 
     def sample(
         self,
-        num_examples: int,
+        num_examples: int | None = None,
         *,
+        index: Sequence[int] | torch.Tensor | None = None,
         length: int | None = None,
         min_length: int | None = None,
         rng: torch.Generator | Stream | int | None = None,
@@ -210,7 +209,12 @@ class Model(Component):
         r"""Sample the variables.
 
         Args:
-            num_examples: The number of examples, at least 0.
+            num_examples: The number of examples, at least 0: the
+                examples 0 to ``num_examples - 1``.
+            index: The index of each example, instead of
+                ``num_examples``, such as ``range(64, 128)``. The values
+                of an example only depend on its index, the model and
+                ``rng``.
             length: The number of time steps, at least 0. It is required
                 if, and only if, a variable has a time axis.
             min_length: If given, the length of each example is drawn
@@ -253,7 +257,7 @@ class Model(Component):
         if keep not in ("outputs", "all"):
             msg = f"`keep` has to be 'outputs' or 'all' (received {keep!r})"
             raise ValueError(msg)
-        context = make_context(num_examples, length=length, rng=rng, device=device)
+        context = make_context(num_examples, index=index, length=length, rng=rng, device=device)
         check_length(length, self._time)
         if min_length is not None:
             context = replace(context, mask=self._sample_mask(min_length, context))
@@ -620,13 +624,9 @@ class Model(Component):
                 ``[0, length]``.
         """
         length = check_min_length(min_length, context.length, self.variable_names)
-        lengths = torch.randint(
-            min_length,
-            length + 1,
-            (context.num_examples,),
-            generator=context.stream.child(MASK).torch(context.device),
-            device=context.device,
-        )
+        keys = context.keys(context.stream.child(MASK))
+        uniform = keys.uniform((context.num_examples,), dtype=torch.float64)
+        lengths = (uniform * (length + 1 - min_length)).long() + min_length
         return make_mask(lengths, length)
 
 
@@ -685,7 +685,7 @@ class _NoDraw(Stream):
         return self
 
     @override
-    def torch(self, device: _Device | str) -> _Generator:
+    def key(self) -> tuple[int, int]:
         msg = "The value is random"
         raise _DrawError(msg)
 

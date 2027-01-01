@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
 
@@ -99,12 +100,11 @@ class ZeroInflated(RejectionLaw):
         shape: tuple[int, ...],
         parameters: list[torch.Tensor],
         *,
-        generator: torch.Generator,
-        device: torch.device,
+        keys: Keys,
     ) -> torch.Tensor:
         *inner, zero_prob = parameters
-        zero = torch.rand(shape, generator=generator, device=device) < zero_prob
-        values = self._law.draw(shape, inner, generator=generator, device=device)
+        zero = keys.fork("zero").uniform(shape) < zero_prob
+        values = self._law.draw(shape, inner, keys=keys)
         return values.masked_fill(zero, 0)
 
     @override

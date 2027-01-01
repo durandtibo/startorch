@@ -5,7 +5,13 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Model
+from startorch.core.keys import Keys
 from startorch.laws import Normal
+
+
+def keys(num_examples: int) -> Keys:
+    return Keys((1, 2), torch.arange(num_examples))
+
 
 ############################
 #     Tests for Normal     #
@@ -24,10 +30,8 @@ def test_normal_sample_moments() -> None:
 
 
 def test_normal_noise() -> None:
-    noise = Normal().noise(
-        (3,), generator=torch.Generator().manual_seed(1), device=torch.device("cpu")
-    )
-    assert objects_are_equal(noise, torch.randn(3, generator=torch.Generator().manual_seed(1)))
+    noise = Normal().noise((3,), keys=keys(3))
+    assert objects_are_equal(noise, keys(3).normal((3,)))
 
 
 def test_normal_transform() -> None:

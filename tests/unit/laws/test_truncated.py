@@ -7,7 +7,13 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Model
+from startorch.core.keys import Keys
 from startorch.laws import Exponential, Normal, Truncated, Uniform
+
+
+def keys(num_examples: int) -> Keys:
+    return Keys((1, 2), torch.arange(num_examples))
+
 
 ###############################
 #     Tests for Truncated     #
@@ -49,9 +55,7 @@ def test_truncated_no_probability_mass() -> None:
 
 
 def test_truncated_noise_dtype() -> None:
-    noise = Truncated(Normal()).noise(
-        (2,), generator=torch.Generator().manual_seed(1), device=torch.device("cpu")
-    )
+    noise = Truncated(Normal()).noise((2,), keys=keys(2))
     assert noise.dtype == torch.float64
 
 

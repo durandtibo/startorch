@@ -10,10 +10,12 @@ import torch
 from typing_extensions import override
 
 from startorch.core.law import RejectionLaw
+from startorch.laws.samplers import log_standard_gamma
 from startorch.utils.domain import POSITIVE, Domain
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
 
@@ -64,11 +66,11 @@ class InverseGamma(RejectionLaw):
         shape: tuple[int, ...],
         parameters: list[torch.Tensor],
         *,
-        generator: torch.Generator,
-        device: torch.device,
+        keys: Keys,
     ) -> torch.Tensor:
+        del shape  # the parameters have the shape of the values
         concentration, rate = parameters
-        return rate / torch._standard_gamma(concentration, generator=generator)
+        return rate * log_standard_gamma(concentration, keys).neg().exp()
 
     @override
     def log_prob(

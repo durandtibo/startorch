@@ -15,6 +15,7 @@ from startorch.utils.standard import NORMAL
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
 
@@ -58,10 +59,8 @@ class Normal(Law):
         super().__init__(shape=shape, time=time, mean=mean, std=std)
 
     @override
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        return torch.randn(shape, generator=generator, device=device)
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        return keys.normal(shape)
 
     @override
     def transform(self, noise: torch.Tensor, mean: torch.Tensor, std: torch.Tensor) -> torch.Tensor:

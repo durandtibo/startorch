@@ -468,7 +468,7 @@ class Scan(Expr):
             The output of each step, including the ones of the warmup.
         """
         num_examples = context.num_examples
-        step_context = replace(context, length=None, mask=None, generators={})
+        step_context = replace(context, length=None, mask=None, loop={})
         history = {}
         for name, num in self._lags.items():
             value = values[f"init.{name}"]

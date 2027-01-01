@@ -13,6 +13,7 @@ from startorch.core.arithmetic import Pow
 from startorch.core.expr import (
     Aligned,
     Context,
+    _make_indices,
     _operate,
     as_expr,
     check_in_categories,
@@ -21,6 +22,7 @@ from startorch.core.expr import (
     repeat_over_time,
     unwrap,
 )
+from startorch.core.keys import Keys
 from startorch.laws import Normal, Uniform
 
 if TYPE_CHECKING:
@@ -246,7 +248,7 @@ def test_unwrap(value: object, expected: object) -> None:
 
 
 def test_make_context() -> None:
-    assert make_context(2, rng=1, device="cpu") == Context(2, CPU, Stream(1))
+    assert make_context(2, rng=1, device="cpu").num_examples == 2
 
 
 def test_make_context_incorrect_type() -> None:
@@ -366,23 +368,26 @@ def test_aligned_length() -> None:
 #############################
 
 
-def test_context_rng_outside_a_loop() -> None:
-    assert Context(1, CPU, Stream(1)).rng(Stream(2)) == Stream(2)
+def test_context_keys_outside_a_loop_are_new() -> None:
+    context = Context(1, CPU, Stream(1))
+    assert context.keys(Stream(2)) is not context.keys(Stream(2))
 
 
-def test_context_rng_in_a_loop_keeps_the_generator() -> None:
-    context = Context(1, CPU, Stream(1), generators={})
-    assert context.rng(Stream(2)) is context.rng(Stream(2))
+def test_context_keys_in_a_loop_are_kept() -> None:
+    context = Context(1, CPU, Stream(1), loop={})
+    assert context.keys(Stream(2)) is context.keys(Stream(2))
 
 
-def test_context_generator() -> None:
-    generator = Context(1, CPU, Stream(1)).generator(Stream(2))
-    assert generator.initial_seed() == Stream(2).torch(CPU).initial_seed()
+def test_context_keys_of_the_indices() -> None:
+    context = Context(1, CPU, Stream(1), indices=torch.tensor([3]))
+    expected = Keys(Stream(2).key(), torch.arange(4)).uniform((4, 2))[3:]
+    assert objects_are_equal(context.keys(Stream(2)).uniform((1, 2)), expected)
 
 
-def test_context_generator_in_a_loop() -> None:
-    context = Context(1, CPU, Stream(1), generators={})
-    assert context.generator(Stream(2)) is context.generator(Stream(2))
+def test_context_keys_without_indices() -> None:
+    context = Context(2, CPU, Stream(1))
+    expected = Keys(Stream(2).key(), torch.arange(2)).uniform((2,))
+    assert objects_are_equal(context.keys(Stream(2)).uniform((2,)), expected)
 
 
 ##################################
@@ -511,3 +516,70 @@ def test_expr_sample_shared_object_is_one_value() -> None:
 def test_expr_sample_two_objects_are_independent() -> None:
     expr = Uniform() - Uniform()
     assert expr.sample(4, rng=1).ne(0).all()
+
+
+#########################################
+#     Tests for sample with indices     #
+#########################################
+
+
+def test_expr_sample_index() -> None:
+    assert objects_are_equal(
+        Normal().sample(index=range(3, 6), rng=1), Normal().sample(6, rng=1)[3:]
+    )
+
+
+def test_make_context_index() -> None:
+    context = make_context(index=[4, 2], rng=1, device="cpu")
+    assert objects_are_equal(context.indices, torch.tensor([4, 2]))
+
+
+def test_make_context_num_examples_indices() -> None:
+    assert objects_are_equal(make_context(2, rng=1, device="cpu").indices, torch.tensor([0, 1]))
+
+
+@pytest.mark.parametrize("kwargs", [{}, {"num_examples": 2, "index": [0, 1]}])
+def test_make_context_not_one_of_num_examples_and_index(kwargs: dict) -> None:
+    with pytest.raises(ValueError, match=r"Exactly one"):
+        make_context(rng=1, device="cpu", **kwargs)
+
+
+###################################
+#     Tests for _make_indices     #
+###################################
+
+
+@pytest.mark.parametrize("index", [[1, 2], (1, 2), range(1, 3), torch.tensor([1, 2])])
+def test_make_indices(index: object) -> None:
+    assert objects_are_equal(_make_indices(index, CPU), torch.tensor([1, 2]))
+
+
+def test_make_indices_empty() -> None:
+    assert objects_are_equal(_make_indices([], CPU), torch.empty(0, dtype=torch.long))
+
+
+def test_make_indices_is_a_copy() -> None:
+    index = torch.tensor([1])
+    _make_indices(index, CPU).add_(1)
+    assert objects_are_equal(index, torch.tensor([1]))
+
+
+def test_make_indices_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"index"):
+        _make_indices(3, CPU)
+
+
+@pytest.mark.parametrize("index", [[1.5], [True]])
+def test_make_indices_not_integers(index: list) -> None:
+    with pytest.raises(TypeError, match=r"contain integers"):
+        _make_indices(index, CPU)
+
+
+def test_make_indices_incorrect_shape() -> None:
+    with pytest.raises(ValueError, match=r"1-dimensional"):
+        _make_indices(torch.zeros(2, 2, dtype=torch.long), CPU)
+
+
+def test_make_indices_negative() -> None:
+    with pytest.raises(ValueError, match=r"non-negative"):
+        _make_indices([-1], CPU)

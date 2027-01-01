@@ -3,7 +3,7 @@ events."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 __all__ = ["HawkesProcess", "PoissonProcess"]
 
@@ -17,6 +17,9 @@ from startorch.ops import Clamp, Exp, Log
 from startorch.temporal.process import Process, Signal
 from startorch.temporal.scan import prev
 from startorch.utils.validation import validate_size
+
+if TYPE_CHECKING:
+    from startorch.core.keys import Keys
 
 
 class PoissonProcess(Signal):
@@ -49,10 +52,8 @@ class PoissonProcess(Signal):
         self._rate = float(rate)
 
     @override
-    def generate(
-        self, size: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        uniform = torch.rand(size, generator=generator, device=device)
+    def generate(self, size: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        uniform = keys.uniform(size)
         return (-torch.log1p(-uniform) / self._rate).cumsum(dim=1)
 
 

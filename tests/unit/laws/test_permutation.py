@@ -4,7 +4,13 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch.core.keys import Keys
 from startorch.laws import Permutation
+
+
+def keys(num_examples: int) -> Keys:
+    return Keys((1, 2), torch.arange(num_examples))
+
 
 #################################
 #     Tests for Permutation     #
@@ -25,9 +31,7 @@ def test_permutation_core_shape() -> None:
 
 
 def test_permutation_noise() -> None:
-    noise = Permutation(size=3).noise(
-        (2, 3, 3), generator=torch.Generator(), device=torch.device("cpu")
-    )
+    noise = Permutation(size=3).noise((2, 3, 3), keys=keys(2))
     assert noise.shape == (2, 3)
 
 

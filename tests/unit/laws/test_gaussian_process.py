@@ -5,8 +5,14 @@ import torch
 from coola.equality import objects_are_allclose, objects_are_equal
 
 from startorch.core import Model
+from startorch.core.keys import Keys
 from startorch.laws import GaussianProcess, Normal
 from startorch.laws.kernels import RBF, Matern
+
+
+def keys(num_examples: int) -> Keys:
+    return Keys((1, 2), torch.arange(num_examples))
+
 
 #####################################
 #     Tests for GaussianProcess     #
@@ -83,19 +89,13 @@ def test_gaussian_process_transform_of_zeros() -> None:
 
 def test_gaussian_process_noise_prefix() -> None:
     process = GaussianProcess()
-    long = process.noise(
-        (2, 40), generator=torch.Generator().manual_seed(1), device=torch.device("cpu")
-    )
-    short = process.noise(
-        (2, 3), generator=torch.Generator().manual_seed(1), device=torch.device("cpu")
-    )
+    long = process.noise((2, 40), keys=keys(2))
+    short = process.noise((2, 3), keys=keys(2))
     assert objects_are_equal(short, long[:, :3])
 
 
 def test_gaussian_process_noise_moments() -> None:
-    noise = GaussianProcess().noise(
-        (100, 200), generator=torch.Generator().manual_seed(1), device=torch.device("cpu")
-    )
+    noise = GaussianProcess().noise((100, 200), keys=keys(100))
     assert torch.allclose(
         torch.stack([noise.mean(), noise.std()]), torch.tensor([0.0, 1.0]), atol=0.02
     )

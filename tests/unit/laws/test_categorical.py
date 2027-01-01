@@ -5,7 +5,13 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Model, Var
+from startorch.core.keys import Keys
 from startorch.laws import Categorical
+
+
+def keys(num_examples: int) -> Keys:
+    return Keys((1, 2), torch.arange(num_examples))
+
 
 #################################
 #     Tests for Categorical     #
@@ -69,10 +75,8 @@ def test_categorical_huge_weights() -> None:
 
 
 def test_categorical_noise() -> None:
-    noise = Categorical([1.0]).noise(
-        (3,), generator=torch.Generator().manual_seed(1), device=torch.device("cpu")
-    )
-    assert objects_are_equal(noise, torch.rand(3, generator=torch.Generator().manual_seed(1)))
+    noise = Categorical([1.0]).noise((3,), keys=keys(3))
+    assert objects_are_equal(noise, keys(3).uniform((3,)))
 
 
 def test_categorical_transform() -> None:

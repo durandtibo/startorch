@@ -9,6 +9,7 @@ from typing_extensions import override
 
 from startorch.core import Law, Model, RejectionLaw, Stream, Truncation, Var
 from startorch.core.expr import Context
+from startorch.core.keys import Keys
 from startorch.core.law import _broadcast_shapes
 from startorch.laws import Categorical, Uniform
 from startorch.utils.domain import REAL, Domain
@@ -25,10 +26,8 @@ class Shift(Law):
     def __init__(self, loc: object = 0.0, *, shape: tuple[int, ...] | None = None) -> None:
         super().__init__(shape=shape, loc=loc)
 
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        return torch.rand(shape, generator=generator, device=device)
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        return keys.uniform(shape)
 
     def transform(self, noise: torch.Tensor, loc: torch.Tensor) -> torch.Tensor:
         return loc + noise
@@ -138,8 +137,8 @@ def test_law_relations() -> None:
 
 
 def test_law_draw() -> None:
-    generator = torch.Generator().manual_seed(1)
-    values = Shift().draw((3,), [torch.full((3,), 2.0)], generator=generator, device=CPU)
+    keys = Keys((1, 2), torch.arange(3))
+    values = Shift().draw((3,), [torch.full((3,), 2.0)], keys=keys)
     assert torch.all(values >= 2.0)
 
 
@@ -207,10 +206,9 @@ class Zeros(RejectionLaw):
         shape: tuple[int, ...],
         parameters: list[torch.Tensor],
         *,
-        generator: torch.Generator,
-        device: torch.device,
+        keys: Keys,
     ) -> torch.Tensor:
-        return torch.zeros(shape, device=device)
+        return torch.zeros(shape, device=keys.device)
 
 
 def test_rejection_law_sample() -> None:
@@ -225,7 +223,7 @@ def test_rejection_law_noise() -> None:
     with pytest.raises(
         NotImplementedError, match=r"Zeros is sampled by rejection: it has no noise"
     ):
-        Zeros().noise((1,), generator=torch.Generator(), device=CPU)
+        Zeros().noise((1,), keys=Keys((1, 2), torch.arange(1)))
 
 
 def test_rejection_law_transform() -> None:

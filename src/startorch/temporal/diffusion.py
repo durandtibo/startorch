@@ -2,13 +2,12 @@ r"""Contain the diffusion processes."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 __all__ = ["OrnsteinUhlenbeck", "Wiener"]
 
 import math
 
-import torch
 from coola.validation import validate_finite, validate_ge, validate_gt
 from typing_extensions import override
 
@@ -17,6 +16,11 @@ from startorch.laws import Normal
 from startorch.temporal.process import Process, Signal
 from startorch.temporal.scan import prev
 from startorch.utils.validation import validate_size
+
+if TYPE_CHECKING:
+    import torch
+
+    from startorch.core.keys import Keys
 
 
 class OrnsteinUhlenbeck(Process):
@@ -109,9 +113,7 @@ class Wiener(Signal):
         self._std = float(std)
 
     @override
-    def generate(
-        self, size: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        increments = torch.randn(size, generator=generator, device=device).mul(self._std)
+    def generate(self, size: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        increments = keys.normal(size).mul(self._std)
         increments[:, :1] = 0
         return increments.cumsum(dim=1)

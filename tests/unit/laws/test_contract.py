@@ -10,6 +10,7 @@ from coola.equality import objects_are_equal
 
 from startorch import laws
 from startorch.core import Expr, Law, Model
+from startorch.core.keys import Keys
 
 ONES = torch.ones(3)
 
@@ -100,7 +101,7 @@ def test_law_configuration(law: Expr) -> None:
 )
 def test_rejection_law_has_no_noise(law: Law) -> None:
     with pytest.raises(NotImplementedError, match=r"has no noise"):
-        law.noise((1,), generator=torch.Generator(), device=torch.device("cpu"))
+        law.noise((1,), keys=Keys((1, 2), torch.arange(1)))
 
 
 # ``Truncated``, ``Mixture`` and ``ZeroInflated`` take their time axis from their inputs

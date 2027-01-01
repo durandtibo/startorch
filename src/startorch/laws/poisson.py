@@ -10,6 +10,7 @@ import torch
 from typing_extensions import override
 
 from startorch.core.law import RejectionLaw
+from startorch.laws.samplers import poisson
 from startorch.utils.domain import (
     POSITIVE,
     Domain,
@@ -17,6 +18,7 @@ from startorch.utils.domain import (
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
     from startorch.core.var import Kind
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
@@ -65,10 +67,10 @@ class Poisson(RejectionLaw):
         shape: tuple[int, ...],
         parameters: list[torch.Tensor],
         *,
-        generator: torch.Generator,
-        device: torch.device,
+        keys: Keys,
     ) -> torch.Tensor:
-        return torch.poisson(parameters[0], generator=generator).long()
+        del shape  # the parameter has the shape of the values
+        return poisson(parameters[0], keys)
 
     @override
     def log_prob(self, value: torch.Tensor, rate: torch.Tensor) -> torch.Tensor:

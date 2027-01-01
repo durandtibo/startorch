@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     import torch
 
     from startorch.core.expr import Context
+    from startorch.core.keys import Keys
     from startorch.core.stream import Stream
     from startorch.core.var import Kind
 
@@ -94,15 +95,12 @@ class Signal(Expr, ABC):
         self._shape = validate_size(shape, name="shape")
 
     @abstractmethod
-    def generate(
-        self, size: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
+    def generate(self, size: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
         r"""Generate the time series.
 
         Args:
             size: The shape ``(num_examples, length, *shape)``.
-            generator: The random number generator.
-            device: The device of the values.
+            keys: The noise of the stream of the process.
 
         Returns:
             The values.
@@ -130,4 +128,4 @@ class Signal(Expr, ABC):
             msg = "`length` is required: a value has a time axis"
             raise ValueError(msg)
         size = (context.num_examples, context.length, *self._shape)
-        return self.generate(size, generator=context.generator(stream), device=context.device)
+        return self.generate(size, keys=context.keys(stream))

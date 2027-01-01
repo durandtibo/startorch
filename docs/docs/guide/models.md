@@ -97,6 +97,17 @@ True
 
 The values are only stable for a given release of `startorch`, version of `torch` and device.
 
+Each example has an address, so any range of examples can be computed alone:
+
+```pycon
+>>> from startorch.laws import Normal
+>>> expr = Normal(shape=(3,))
+>>> torch.equal(expr.sample(index=range(4, 8), rng=1), expr.sample(8, rng=1)[4:])
+True
+
+```
+
+
 ## Truncation and mixtures
 
 ```pycon

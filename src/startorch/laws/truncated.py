@@ -17,6 +17,7 @@ from startorch.utils.standard import invert_uniform
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
 
@@ -90,10 +91,8 @@ class Truncated(Law):
         return {**self._law.parameter_domains, "low": _BOUND, "high": _BOUND}
 
     @override
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        return torch.rand(shape, generator=generator, dtype=torch.float64, device=device)
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        return keys.uniform(shape, dtype=torch.float64)
 
     @override
     def transform(self, noise: torch.Tensor, *args: torch.Tensor) -> torch.Tensor:
