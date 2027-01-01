@@ -9,6 +9,7 @@ from __future__ import annotations
 
 __all__ = [
     "block_missing",
+    "class_conditional_label_noise",
     "irregular_sampling",
     "label_noise",
     "mask_square",
@@ -18,7 +19,7 @@ __all__ = [
     "outliers",
 ]
 
-from startorch.corruptions.labels import label_noise
+from startorch.corruptions.labels import class_conditional_label_noise, label_noise
 from startorch.corruptions.values import (
     block_missing,
     irregular_sampling,
