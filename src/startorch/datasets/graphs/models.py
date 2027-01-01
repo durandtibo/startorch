@@ -45,10 +45,10 @@ def _check_feature_size(feature_size: int) -> None:
 class _GraphModel(DatasetModel, ABC):
     r"""Define the base class of the random graph models.
 
-    The nodes are the axis ``'node'``, whose size is given to ``sample``.
-    With a size ``(min, max)``, each graph has its own number of nodes:
-    the other rows and columns are zeros, and ``'node_mask'`` says which
-    nodes exist.
+    The nodes are the axis ``'node'``, whose size is given to
+    ``sample``. With a size ``(min, max)``, each graph has its own
+    number of nodes: the other rows and columns are zeros, and
+    ``'node_mask'`` says which nodes exist.
     """
 
 

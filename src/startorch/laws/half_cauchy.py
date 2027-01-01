@@ -24,7 +24,8 @@ if TYPE_CHECKING:
 
 
 class HalfCauchy(Law):
-    r"""Implement the half-Cauchy law, the absolute value of a centered Cauchy law.
+    r"""Implement the half-Cauchy law, the absolute value of a centered
+    Cauchy law.
 
     Args:
         scale: The scale, greater than 0.

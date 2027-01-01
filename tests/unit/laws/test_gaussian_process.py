@@ -115,3 +115,27 @@ def test_gaussian_process_incorrect_argument(name: str, value: float) -> None:
 def test_gaussian_process_incorrect_kernel() -> None:
     with pytest.raises(TypeError, match=r"Kernel"):
         GaussianProcess(1.0)
+
+
+################################
+#     Tests for _factorize     #
+################################
+
+
+def test_factorize_reconstructs_the_covariance() -> None:
+    law = GaussianProcess(RBF(), noise_std=0.5)
+    factor = law._factorize(2)
+    # the variance is the one of the kernel plus the noise, 1 + 0.25
+    assert objects_are_allclose(
+        torch.diagonal(factor @ factor.T), torch.tensor([1.25, 1.25], dtype=torch.float64)
+    )
+
+
+def test_factorize_empty() -> None:
+    assert GaussianProcess(RBF())._factorize(0).shape == (0, 0)
+
+
+def test_factorize_not_positive_definite() -> None:
+    law = GaussianProcess(RBF(length_scale=1e6), noise_std=0.0)
+    with pytest.raises(ValueError, match=r"not positive definite"):
+        law._factorize(100)

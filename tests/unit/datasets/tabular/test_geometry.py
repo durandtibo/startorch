@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import math
+from typing import TYPE_CHECKING
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 
+from startorch.core import Constant
 from startorch.datasets.tabular import (
     CirclesClassification,
     MoonsClassification,
@@ -13,6 +15,10 @@ from startorch.datasets.tabular import (
     SpiralsClassification,
     SwissRoll,
 )
+
+if TYPE_CHECKING:
+    from startorch.datasets.base import DatasetModel
+
 
 #######################################
 #     Tests for geometry datasets     #
@@ -280,3 +286,22 @@ def test_swissroll_incorrect_spin() -> None:
 def test_swissroll_spin_with_hole() -> None:
     with pytest.raises(ValueError, match=r"hole"):
         SwissRoll(spin=1.0, hole=True)
+
+
+#################################
+#     Tests for _make_point     #
+#################################
+
+
+@pytest.mark.parametrize(
+    ("dataset", "target", "position", "point"),
+    [
+        (CirclesClassification(), 1.0, 0.25, [0.0, 0.8]),
+        (MoonsClassification(), 1.0, 0.5, [1.0, -0.5]),
+        (SpiralsClassification(), 0.0, 0.5, [0.0, -0.5]),
+    ],
+)
+def test_make_point(dataset: DatasetModel, target: float, position: float, point: list) -> None:
+    coordinates = dataset._make_point(Constant(target), Constant(position))
+    values = torch.cat([value.sample(1, rng=1) for value in coordinates])
+    assert objects_are_allclose(values, torch.tensor(point), atol=1e-6)

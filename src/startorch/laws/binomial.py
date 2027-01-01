@@ -28,7 +28,8 @@ if TYPE_CHECKING:
 
 
 class Binomial(RejectionLaw):
-    r"""Implement the binomial law: the number of successes of independent trials.
+    r"""Implement the binomial law: the number of successes of
+    independent trials.
 
     Args:
         num_trials: The number of trials, a non-negative integer.

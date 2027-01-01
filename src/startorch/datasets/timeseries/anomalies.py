@@ -30,9 +30,10 @@ class AnomalyLabels(Op):
 
     The inputs are the series, whose number of steps is used, then,
     repeated over time, the kind of the anomaly of each series, in
-    ``[0, 4]``, and a value in ``[0, 1)`` that gives its first step. A spike (1) is one step, a level shift (2) and a drift (3) last
-    until the end, and a stuck sensor (4) lasts ``duration`` steps. 0
-    means no anomaly.
+    ``[0, 4]``, and a value in ``[0, 1)`` that gives its first step. A spike
+    (1) is one step, a level shift (2) and a drift (3) last until the
+    end, and a stuck sensor (4) lasts ``duration`` steps. 0 means no
+    anomaly.
 
     Args:
         duration: The number of steps of a stuck sensor.

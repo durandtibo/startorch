@@ -24,8 +24,8 @@ if TYPE_CHECKING:
 
 
 class Mixture(Expr):
-    r"""Implement the mixture of expressions: each example takes the value
-    of one component.
+    r"""Implement the mixture of expressions: each example takes the
+    value of one component.
 
     All the components are computed for all the examples, so the
     examples of a component do not depend on the draws of the

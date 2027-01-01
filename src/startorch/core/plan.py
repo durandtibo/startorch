@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 class Node(NamedTuple):
     r"""Describe one computation of a plan.
 
-    Args:
+    Attributes:
         expr: The expression. A ``Ref`` is an input of the plan, whose
             value is given.
         inputs: The index of the node of each input of the expression,
@@ -422,8 +422,7 @@ def _compute_over_axes(
 
 
 class _Flattened(NamedTuple):
-    r"""Describe values whose extra axes are flattened into the
-    examples.
+    r"""Describe values whose extra axes are flattened into the examples.
 
     Args:
         values: The values.

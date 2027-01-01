@@ -89,7 +89,7 @@ class Lookup(Op):
 
 
 class Lut(Op):
-    r"""Implement a operation that reads values in a lookup
+    r"""Implement an operation that reads values in a lookup
     table.
 
     The input contains the indices, and the output the values of the

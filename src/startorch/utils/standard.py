@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 class Law(NamedTuple):
     r"""Describe the standardized form of a continuous law.
 
-    Args:
+    Attributes:
         cdf: The cumulative distribution function.
         icdf: The inverse of ``cdf``.
         sf: The survival function ``1 - cdf``.

@@ -29,8 +29,8 @@ if TYPE_CHECKING:
 
 
 class NegativeBinomial(RejectionLaw):
-    r"""Implement the negative binomial law: the number of failures before a
-    number of successes.
+    r"""Implement the negative binomial law: the number of failures
+    before a number of successes.
 
     Args:
         num_successes: The number of successes, greater than 0.
@@ -41,7 +41,9 @@ class NegativeBinomial(RejectionLaw):
 
     Raises:
         TypeError: if a parameter does not give an expression.
-        ValueError: if a constant parameter is not in its domain.
+        ValueError: if a constant parameter is not in its domain, or at
+            sampling if a parameter is not in its domain or a drawn rate
+            is not finite.
 
     Example usage:
 
