@@ -9,7 +9,8 @@ from coola.equality import objects_are_allclose
 from startorch import Model, laws, ops, processes
 from startorch.core import Ref
 from startorch.core.expr import make_context
-from startorch.queries.inputs import NodeInputs, node_log_density
+from startorch.core.plan import Plan
+from startorch.queries.inputs import NodeInputs, _plan_graph, node_log_density
 
 if TYPE_CHECKING:
     from startorch.core.expr import Context
@@ -83,7 +84,7 @@ def test_node_log_density() -> None:
 
 
 def test_node_log_density_no_closed_form() -> None:
-    graph = Model({"x": processes.Wiener()}).graph
+    graph = Model({"x": processes.ColoredNoise()}).graph
     with pytest.raises(NotImplementedError, match=r"a part of it is not a law"):
         node_log_density(
             graph,
@@ -93,3 +94,47 @@ def test_node_log_density_no_closed_form() -> None:
             known={},
             context=query_context(time=3),
         )
+
+
+def test_node_inputs_log_density_recovered() -> None:
+    known: dict = {}
+    graph = Model({"x": ops.Exp()(laws.Normal())}).graph
+    inputs = NodeInputs(graph, "x", graph.current["x"], known, query_context())
+    inputs.log_density("0", torch.zeros(2), recovered=True)
+    (child,) = graph.plan.nodes[graph.current["x"]].inputs.values()
+    assert known[child].tolist() == [0.0, 0.0]
+
+
+def test_node_inputs_plan_value() -> None:
+    graph = Model({"x": 2.0}).graph
+    inputs = inputs_of({"x": laws.Normal()})
+    value = inputs.plan_value(graph.plan, graph.current["x"], known={}, context=query_context())
+    assert value.tolist() == [2.0, 2.0]
+
+
+def test_node_inputs_plan_value_random() -> None:
+    graph = Model({"x": laws.Normal()}).graph
+    inputs = inputs_of({"x": laws.Normal()})
+    index = graph.current["x"]
+    assert inputs.plan_value(graph.plan, index, known={}, context=query_context()) is None
+
+
+def test_node_inputs_plan_log_density() -> None:
+    graph = Model({"x": laws.Normal()}).graph
+    inputs = inputs_of({"x": laws.Normal()})
+    index = graph.current["x"]
+    density = inputs.plan_log_density(
+        graph.plan, index, value=torch.zeros(2), known={}, context=query_context()
+    )
+    assert objects_are_allclose(density, torch.tensor([-0.9189385, -0.9189385]))
+
+
+#################################
+#     Tests for _plan_graph     #
+#################################
+
+
+def test_plan_graph() -> None:
+    plan = Plan()
+    graph = _plan_graph(plan)
+    assert (graph.plan, graph.current, graph.order) == (plan, {}, [])

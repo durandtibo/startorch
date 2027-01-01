@@ -1,9 +1,20 @@
 from __future__ import annotations
 
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
 import pytest
 import torch
+from coola.equality import objects_are_allclose
 
+from startorch import Model
+from startorch.core.expr import make_context
 from startorch.processes import OrnsteinUhlenbeck, Wiener
+from startorch.processes.diffusion import _sum_steps
+from startorch.queries.inputs import NodeInputs
+
+if TYPE_CHECKING:
+    from startorch.core import Expr
 
 #######################################
 #     Tests for OrnsteinUhlenbeck     #
@@ -130,3 +141,31 @@ def test_wiener_config_round_trip() -> None:
 def test_wiener_incorrect_std() -> None:
     with pytest.raises(ValueError, match=r"std"):
         Wiener(std=-1.0)
+
+
+def test_wiener_log_density() -> None:
+    density = Model({"x": Wiener()}).log_prob({"x": torch.zeros(1, 3)})
+    # two increments of 0: 2 log N(0; 0, 1)
+    assert objects_are_allclose(density, torch.tensor([-1.837877]))
+
+
+def test_ornstein_uhlenbeck_log_density() -> None:
+    model = Model({"x": OrnsteinUhlenbeck(theta=0.5)})
+    # the stationary law is N(0, 1)
+    assert objects_are_allclose(
+        model.log_prob({"x": torch.zeros(1, 1)}), torch.tensor([-0.9189385])
+    )
+
+
+@pytest.mark.parametrize("process", [Wiener(0.0), OrnsteinUhlenbeck(sigma=0.0)])
+def test_diffusion_log_density_without_noise(process: Expr) -> None:
+    with pytest.raises(NotImplementedError, match=r"it has no noise"):
+        Model({"x": process}).log_prob({"x": torch.zeros(1, 3)})
+
+
+def test_sum_steps() -> None:
+    graph = Model({"x": Wiener()}).graph
+    context = make_context(1, sizes={"time": 3}, rng=0, device="cpu")
+    context = replace(context, masks={"time": torch.tensor([[True, True, False]])})
+    inputs = NodeInputs(graph, "x", graph.current["x"], {}, context)
+    assert _sum_steps(torch.ones(1, 3, 2), inputs).tolist() == [4.0]

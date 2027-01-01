@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
     from startorch.core.expr import Context
     from startorch.core.model import Model
+    from startorch.core.plan import Plan
     from startorch.core.stream import Stream
     from startorch.core.var import Var
 
@@ -71,15 +72,69 @@ class DensityInputs(Protocol):
             The value.
         """
 
-    def log_density(self, key: str, value: torch.Tensor) -> torch.Tensor:
+    def log_density(
+        self, key: str, value: torch.Tensor, *, recovered: bool = False
+    ) -> torch.Tensor:
         r"""Compute the log density of a value of an input.
 
         Args:
             key: The argument name of the input.
             value: The value.
+            recovered: ``True`` if this is the value that the input had,
+                such as the one found by inverting an operation. The
+                later computations then read it.
 
         Returns:
             The log density of each example, or of each step.
+
+        Raises:
+            NotImplementedError: if there is no density.
+        """
+
+    def plan_value(
+        self,
+        plan: Plan,
+        index: int,
+        *,
+        known: dict[int, torch.Tensor],
+        context: Context,
+    ) -> torch.Tensor | None:
+        r"""Compute the value of a node of another plan, such as the step
+        of a recurrence.
+
+        Args:
+            plan: The plan.
+            index: The index of the node.
+            known: The values of nodes of this plan, by index. The
+                computed ones are added.
+            context: The context of the plan.
+
+        Returns:
+            The value, or ``None`` if the node needs a draw.
+        """
+
+    def plan_log_density(
+        self,
+        plan: Plan,
+        index: int,
+        *,
+        value: torch.Tensor,
+        known: dict[int, torch.Tensor],
+        context: Context,
+    ) -> torch.Tensor:
+        r"""Compute the log density of the value of a node of another
+        plan.
+
+        Args:
+            plan: The plan.
+            index: The index of the node.
+            value: Its value.
+            known: The values of nodes of this plan, by index. The values
+                found by inverting operations are added.
+            context: The context of the plan.
+
+        Returns:
+            The log density.
 
         Raises:
             NotImplementedError: if there is no density.
