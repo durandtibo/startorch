@@ -332,7 +332,7 @@ Status of the items:
 | Dynamics | double pendulum | #1200 |
 | Dynamics | queues and inventory | #1201 |
 | Events | renewal processes | #1202 |
-| Events | marked multivariate Hawkes process | <!-- marked-hawkes --> |
+| Events | marked multivariate Hawkes process | #1203 |
 | Events | competing risks | <!-- competing-risks --> |
 | Events | irregular sampling of a series | <!-- irregular-sampling --> |
 | Tabular | mixed numerical and categorical tables | <!-- mixed-table --> |
