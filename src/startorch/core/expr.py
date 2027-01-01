@@ -250,7 +250,11 @@ class Expr(Component, ABC):
     @property
     def draws(self) -> bool:
         r"""``True`` if the expression draws random numbers itself, not
-        only through its inputs."""
+        only through its inputs.
+
+        An expression that draws has to give ``True``, otherwise the
+        queries of a model compute its value as if it was deterministic.
+        """
         return False
 
     @property

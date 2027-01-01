@@ -305,7 +305,7 @@ class Plan:
         >>> expr, paths = Ref("x") * 2, {}
         >>> assign_paths(expr, paths)
         >>> plan.nodes[plan.add(expr, inputs={"x": x}, paths=paths)].var
-        Var(kind='float', shape=(), axes=(), categories=None)
+        Var(kind='float', shape=(), axes=(), categories=None, random=False)
 
         ```
         """
@@ -331,7 +331,8 @@ class Plan:
                 variables = {name: self._nodes[index].var for name, index in children.items()}
                 var = node.infer(_keep_axis(variables, node.axis))
                 axes = union_axes(*(item.axes for item in variables.values()), var.axes)
-                var = replace(var, axes=axes)
+                random = node.draws or any(item.random for item in variables.values())
+                var = replace(var, axes=axes, random=random)
                 self._nodes.append(Node(node, children, var, paths[id(node)], sizes or None))
                 self._found[key] = len(self._nodes) - 1
             return self._found[key]

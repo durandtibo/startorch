@@ -25,12 +25,10 @@ from startorch.core.model import (
     _check_name,
     _compile,
     _differs,
-    _DrawError,
     _expand,
     _flatten,
     _has_density,
     _make_intervention,
-    _NoDraw,
     _place,
     _read_versions,
     _validate_outputs,
@@ -49,7 +47,7 @@ from startorch.laws import (
     Uniform,
 )
 from startorch.ops import Cast, Concat, Cumsum, Exp, Log, Quantize, Sort
-from startorch.processes import Periodic, Scan, prev
+from startorch.processes import Arange, Periodic, Scan, prev
 
 ###########################
 #     Tests for Model     #
@@ -585,21 +583,6 @@ def test_model_log_prob_with_update_without_density() -> None:
     model = Model({"x": Normal()}).update(x=abs(Ref("x")))
     with pytest.raises(NotImplementedError, match=r"is not a law"):
         model.log_prob({"x": torch.zeros(1)})
-
-
-#############################
-#     Tests for _NoDraw     #
-#############################
-
-
-def test_no_draw_child() -> None:
-    stream = _NoDraw()
-    assert stream.child("a") is stream
-
-
-def test_no_draw_key() -> None:
-    with pytest.raises(_DrawError, match=r"random"):
-        _NoDraw().key()
 
 
 ##################################
@@ -1412,12 +1395,29 @@ def test_log_prob_transformation_used_elsewhere() -> None:
         model.log_prob({"x": torch.zeros(1), "y": torch.zeros(1)})
 
 
-def test_is_random() -> None:
+def test_needs_draw() -> None:
     model = Model({"x": Normal() + 1.0})
-    context = replace(make_context(1, rng=0, device="cpu"), stream=_NoDraw())
-    known: dict = {}
-    assert model._is_random(model._current["x"], known, context)
-    assert not known
+    assert model._needs_draw(model._current["x"], {})
+
+
+def test_needs_draw_known_input() -> None:
+    model = Model({"x": Normal(), "y": Ref("x") + 1.0})
+    assert not model._needs_draw(model._current["y"], {model._current["x"]: torch.zeros(1)})
+
+
+def test_needs_draw_deterministic() -> None:
+    model = Model({"x": Constant(1.0) + 1.0})
+    assert not model._needs_draw(model._current["x"], {})
+
+
+def test_needs_draw_signal_without_noise() -> None:
+    model = Model({"x": Arange() + 1})
+    assert not model._needs_draw(model._current["x"], {})
+
+
+def test_schema_random() -> None:
+    model = Model({"x": Normal(), "y": Ref("x") + 1.0, "z": 2.0})
+    assert [var.random for var in model.schema.values()] == [True, True, False]
 
 
 @pytest.mark.parametrize(("expr", "expected"), [(2.0 * Normal(), True), (abs(Normal()), False)])
@@ -1701,8 +1701,8 @@ def test_differs_ignores_padded_steps() -> None:
 ##################################################
 
 
-def no_draw_context(**sizes: int) -> Context:
-    return replace(make_context(2, sizes=sizes, rng=0, device="cpu"), stream=_NoDraw())
+def query_context(**sizes: int) -> Context:
+    return make_context(2, sizes=sizes, rng=0, device="cpu")
 
 
 def walk() -> Scan:
@@ -1726,7 +1726,7 @@ def test_check_names_unknown() -> None:
 def test_evaluate_computes_the_inputs() -> None:
     model = Model({"x": 2.0, "y": Ref("x") * 3.0})
     known = {}
-    model._evaluate(model._current["y"], known, no_draw_context())
+    model._evaluate(model._current["y"], known, query_context())
     assert known[model._current["y"]].tolist() == [6.0, 6.0]
 
 
@@ -1734,31 +1734,31 @@ def test_evaluate_keeps_a_known_value() -> None:
     model = Model({"x": Normal()})
     value = torch.tensor([1.0, 2.0])
     index = model._current["x"]
-    assert model._evaluate(index, {index: value}, no_draw_context()) is value
+    assert model._evaluate(index, {index: value}, query_context()) is value
 
 
 def test_compute_deterministic() -> None:
     model = Model({"y": Constant(1.5) * 2.0})
-    value = model._compute_deterministic("y", model._current["y"], {}, no_draw_context())
+    value = model._compute_deterministic("y", model._current["y"], {}, query_context())
     assert value.tolist() == [3.0, 3.0]
 
 
 def test_compute_deterministic_missing_law() -> None:
     model = Model({"x": Normal()})
     with pytest.raises(ValueError, match=r"cannot compute 'x': give its value"):
-        model._compute_deterministic("x", model._current["x"], {}, no_draw_context())
+        model._compute_deterministic("x", model._current["x"], {}, query_context())
 
 
 def test_compute_deterministic_random_without_density() -> None:
     model = Model({"x": walk()})
     with pytest.raises(NotImplementedError, match=r"'x' has no density: it is random"):
-        model._compute_deterministic("x", model._current["x"], {}, no_draw_context(time=3))
+        model._compute_deterministic("x", model._current["x"], {}, query_context(time=3))
 
 
 def test_log_density_law() -> None:
     model = Model({"x": Normal()})
     density = model._log_density(
-        "x", model._current["x"], value=torch.zeros(2), known={}, context=no_draw_context()
+        "x", model._current["x"], value=torch.zeros(2), known={}, context=query_context()
     )
     assert objects_are_allclose(density, torch.tensor([-0.9189385, -0.9189385]))
 
@@ -1771,7 +1771,7 @@ def test_log_density_not_a_law() -> None:
             model._current["x"],
             value=torch.zeros(2, 3),
             known={},
-            context=no_draw_context(time=3),
+            context=query_context(time=3),
         )
 
 
@@ -1780,7 +1780,7 @@ def test_transformed_density() -> None:
     index = model._current["y"]
     expr = model._plan.nodes[index].expr
     density = model._transformed_density(
-        "y", expr.op, index, value=torch.zeros(2), known={}, context=no_draw_context()
+        "y", expr.op, index, value=torch.zeros(2), known={}, context=query_context()
     )
     # log N(0; 0, 1) - log(2)
     assert objects_are_allclose(density, torch.tensor([-1.6120857, -1.6120857]))
@@ -1792,7 +1792,7 @@ def test_transformed_density_two_random_inputs() -> None:
     expr = model._plan.nodes[index].expr
     with pytest.raises(NotImplementedError, match=r"an operation has 2 random inputs"):
         model._transformed_density(
-            "y", expr.op, index, value=torch.zeros(2), known={}, context=no_draw_context()
+            "y", expr.op, index, value=torch.zeros(2), known={}, context=query_context()
         )
 
 
@@ -1805,7 +1805,7 @@ def test_selection_density_given_selector() -> None:
         model._plan.nodes[index].expr.selection,
         value=torch.zeros(2),
         known={model._current["k"]: torch.tensor([0, 1])},
-        context=no_draw_context(),
+        context=query_context(),
     )
     assert objects_are_allclose(density, torch.tensor([-0.9189385, -2.9189386]))
 
@@ -1820,7 +1820,7 @@ def test_selection_density_incorrect_selector() -> None:
             model._plan.nodes[index].expr.selection,
             value=torch.zeros(2),
             known={model._current["k"]: torch.tensor([0, 2])},
-            context=no_draw_context(),
+            context=query_context(),
         )
 
 
@@ -1834,7 +1834,7 @@ def test_summed_density() -> None:
         densities=torch.tensor([[1.0, 2.0], [1.0, 2.0]]).log(),
         axes=(),
         known={},
-        context=no_draw_context(),
+        context=query_context(),
     )
     # the two components have the same densities, so the weights sum to 1
     assert objects_are_allclose(density, torch.tensor([0.0, 0.6931472]), atol=1e-6)

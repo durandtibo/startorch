@@ -39,7 +39,7 @@ before any sampling. `schema` describes the outputs.
 
 ```pycon
 >>> model.schema["label"]
-Var(kind='int', shape=(1,), axes=(), categories=2)
+Var(kind='int', shape=(1,), axes=(), categories=2, random=True)
 
 ```
 
