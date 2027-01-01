@@ -111,6 +111,13 @@ SAMPLERS = {
     "cauchy": (laws.Cauchy(), D.Cauchy(0.0, 1.0)),
     "laplace": (laws.Laplace(), D.Laplace(0.0, 1.0)),
     "von-mises": (laws.VonMises(0.5, 2.0), D.VonMises(0.5, 2.0)),
+    "logistic": (
+        laws.Logistic(1.0, 2.0),
+        D.TransformedDistribution(
+            D.Uniform(0.0, 1.0),
+            [D.SigmoidTransform().inv, D.AffineTransform(1.0, 2.0)],
+        ),
+    ),
 }
 
 

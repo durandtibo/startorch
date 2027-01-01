@@ -47,6 +47,7 @@ LAWS: list[Expr] = [
     laws.InverseGamma(3.0, 2.0),
     laws.GaussianCopula(torch.eye(3)),
     laws.GaussianProcess(),
+    laws.Logistic(),
 ]
 
 

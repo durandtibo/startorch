@@ -65,3 +65,5 @@
 ::: startorch.laws.gaussian_process
 
 ::: startorch.laws.kernels
+
+::: startorch.laws.logistic
