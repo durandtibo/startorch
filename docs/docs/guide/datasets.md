@@ -34,6 +34,17 @@ torch.Size([8, 3])
 
 ```
 
+Imbalanced data is a `Classification` with class weights:
+
+```pycon
+>>> from startorch.datasets.tabular import Classification
+>>> rare = Classification(weights=[0.99, 0.01], seed=1)
+>>> target = rare.sample(10000, rng=1)["target"]
+>>> bool(target.float().mean() < 0.02)
+True
+
+```
+
 ## Reading examples by index
 
 `Dataset` samples blocks of examples on demand. An example only depends on the model, the lengths,
