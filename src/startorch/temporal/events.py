@@ -111,7 +111,7 @@ class HawkesProcess(Process):
         args = {"baseline": baseline, "branching": branching, "decay": decay, "shape": shape}
         self._args = args
         super().__init__(
-            init={"time": torch.zeros(shape), "excitation": torch.zeros(shape)},
+            init={"time": 0.0, "excitation": 0.0},
             step={
                 "regular": regular,
                 # the minimum of the two times, also if ``excited`` is infinite

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
+from coola.equality import objects_are_equal
 
 from startorch.temporal import HawkesProcess, PoissonProcess
 
@@ -113,3 +114,12 @@ def test_hawkes_process_negative_branching() -> None:
 def test_hawkes_process_critical_branching() -> None:
     with pytest.raises(ValueError, match=r"has to be lower than 1"):
         HawkesProcess(branching=1.0)
+
+
+def test_hawkes_process_built_on_meta_device() -> None:
+    with torch.device("meta"):
+        process = HawkesProcess(shape=(3,))
+    assert objects_are_equal(
+        process.sample(2, length=4, rng=1, device="cpu"),
+        HawkesProcess(shape=(3,)).sample(2, length=4, rng=1, device="cpu"),
+    )
