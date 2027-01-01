@@ -602,7 +602,7 @@ def test_make_intervention_expression() -> None:
 
 def test_make_intervention_number() -> None:
     constant = _make_intervention(2, Var("float", (2,), time=True), "x")
-    assert repr(constant) == "Constant(value=tensor([2., 2.]), time=True)"
+    assert repr(constant) == "Constant(value=tensor([2., 2.]), time=True, categories=None)"
 
 
 #####################################################
