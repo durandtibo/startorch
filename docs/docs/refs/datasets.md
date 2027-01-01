@@ -8,6 +8,8 @@
 
 ::: startorch.datasets.tabular.other
 
+::: startorch.datasets.tabular.recommendation
+
 ::: startorch.datasets.tabular.regression
 
 ::: startorch.datasets.sequence
