@@ -8,6 +8,7 @@ __all__ = [
     "Arithmetic",
     "ContextFreeGrammar",
     "Copy",
+    "InContextRegression",
     "InductionHeads",
     "KeyValueRecall",
     "ModularArithmetic",
@@ -25,6 +26,7 @@ from startorch.datasets.sequence.adding import Adding
 from startorch.datasets.sequence.arithmetic import Arithmetic
 from startorch.datasets.sequence.copy import Copy, Reverse, SortTask
 from startorch.datasets.sequence.grammar import ContextFreeGrammar
+from startorch.datasets.sequence.in_context import InContextRegression
 from startorch.datasets.sequence.induction import InductionHeads
 from startorch.datasets.sequence.key_value import KeyValueRecall
 from startorch.datasets.sequence.modular import ModularArithmetic
