@@ -218,6 +218,45 @@ class Op(Component, ABC):
             )
             raise ValueError(msg)
 
+    def invert(
+        self, output: torch.Tensor, inputs: Sequence[torch.Tensor | None]
+    ) -> tuple[torch.Tensor, torch.Tensor] | None:
+        r"""Find the value of one input from the output and the other
+        inputs, to compute densities.
+
+        An operation that is a bijection of one of its inputs, when the
+        others are fixed, overrides this method. The values of an output
+        that the operation cannot give have an infinite
+        ``log_abs_det``, so their density is 0.
+
+        Args:
+            output: The output of the operation.
+            inputs: The value of each input, with the number of
+                dimensions of ``output``, and ``None`` for the one to
+                find.
+
+        Returns:
+            The value of the missing input and the log of the absolute
+                value of the derivative of the output with respect to it,
+                both broadcastable to ``output``, or ``None`` if the
+                operation cannot be inverted for this input.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch.ops import Abs, Sub
+        >>> Sub().invert(torch.tensor([1.0]), [None, torch.tensor([2.0])])
+        (tensor([3.]), tensor([0.]))
+        >>> Abs().invert(torch.tensor([1.0]), [None]) is None
+        True
+
+        ```
+        """
+        del output, inputs  # not a bijection by default
+        return None
+
     @abstractmethod
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         r"""Compute the value of a checked number of inputs.
@@ -292,6 +331,11 @@ class Apply(Expr):
         validate_isinstance(inputs, (list, tuple), name="inputs")
         self._op.check_num_inputs(len(inputs))
         self._inputs = tuple(as_expr(value) for value in inputs)
+
+    @property
+    def op(self) -> Op:
+        r"""The operation."""
+        return self._op
 
     @property
     @override

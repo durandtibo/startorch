@@ -34,6 +34,7 @@ from startorch.core.expr import (
 )
 from startorch.core.graph import find_reads, sort_variables
 from startorch.core.law import Law
+from startorch.core.op import Apply, Op
 from startorch.core.plan import (
     Plan,
     assign_paths,
@@ -44,7 +45,7 @@ from startorch.core.plan import (
 from startorch.core.stream import Stream
 from startorch.core.var import kind_of
 from startorch.utils.mask import make_mask
-from startorch.utils.tensor import to_data_tensor
+from startorch.utils.tensor import insert_dims, to_data_tensor
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -398,7 +399,9 @@ class Model(Component):
         r"""Compute the log density of examples.
 
         It is the sum of the log densities of the variables that are
-        laws or mixtures. A mixture sums out its index if it is random and
+        laws or mixtures, or a law transformed by operations that can be
+        inverted, such as ``mean + std * noise``, see ``Op.invert``. A
+        mixture sums out its index if it is random and
         is not a variable: its components have to be laws that nothing else reads.
         A deterministic variable adds nothing, and it is computed
         if it is not given. The padded steps of a batch with a
@@ -422,8 +425,8 @@ class Model(Component):
                 the shape of its variable, a mask has not the shape
                 ``(num_examples, size)``, or a parameter is not valid.
             NotImplementedError: if the model has updates, a variable is
-                random but is not a law, such as a process, or a law or one
-                of its parameters has no density.
+                random but has no density, such as a process, or a law or
+                one of its parameters has no density.
 
         Example usage:
 
@@ -484,7 +487,10 @@ class Model(Component):
                 continue
             value = given[name]
             check_value(value, var, context, node.expr)
-            if not own or not _has_density(node.expr):
+            deterministic = isinstance(node.expr, Apply) and not self._is_random(
+                index, known, context
+            )
+            if not own or deterministic or not _has_density(node.expr):
                 # raises if the variable is random, so it has no density
                 self._compute_deterministic(name, index, dict(known), context)
                 known[index] = value if own else known.get(index, value)
@@ -507,6 +513,23 @@ class Model(Component):
         if unknown:
             msg = f"Unknown variables: {unknown}. The variables are {list(self._current)}"
             raise ValueError(msg)
+
+    def _is_random(self, index: int, known: dict[int, torch.Tensor], context: Context) -> bool:
+        r"""Indicate if a node cannot be computed from the known values.
+
+        Args:
+            index: The index of the node.
+            known: The values of nodes, by index. They are not changed.
+            context: The context, whose stream cannot draw.
+
+        Returns:
+            ``True`` if the node needs a draw.
+        """
+        try:
+            self._evaluate(index, dict(known), context)
+        except _DrawError:
+            return True
+        return False
 
     def _compute_deterministic(
         self, name: str, index: int, known: dict[int, torch.Tensor], context: Context
@@ -599,6 +622,10 @@ class Model(Component):
             return self._selection_density(
                 name, index, selection, value=value, known=known, context=context
             )
+        if isinstance(node.expr, Apply):
+            return self._transformed_density(
+                name, node.expr.op, index, value=value, known=known, context=context
+            )
         if not isinstance(node.expr, Law):
             msg = f"{name!r} has no density: a part of it is not a law"
             raise NotImplementedError(msg)
@@ -637,6 +664,73 @@ class Model(Component):
         leading = inner.shape[: 1 + (flat.context.length is not None)]
         density = density.reshape(*leading, math.prod(density.shape[len(leading) :])).sum(dim=-1)
         return _apply_masks(flat.restore(density), axes, context.masks)
+
+    def _transformed_density(
+        self,
+        name: str,
+        op: Op,
+        index: int,
+        *,
+        value: torch.Tensor,
+        known: dict[int, torch.Tensor],
+        context: Context,
+    ) -> torch.Tensor:
+        r"""Compute the log density of the value of an operation that is a
+        bijection of its only random input.
+
+        Args:
+            name: The name of the variable, for the error messages.
+            op: The operation.
+            index: The index of the node.
+            value: Its value.
+            known: The values of nodes, by index.
+            context: The context, whose stream cannot draw.
+
+        Returns:
+            The log densities, see ``_log_density``.
+
+        Raises:
+            ValueError: if a parameter is not valid.
+            NotImplementedError: if there is no density: the operation
+                cannot be inverted, has not one random input, or this
+                input is used elsewhere or has another shape.
+        """
+        node = self._plan.nodes[index]
+        keys = list(node.inputs)
+        random = [key for key in keys if self._is_random(node.inputs[key], known, context)]
+        if len(random) != 1:
+            msg = f"{name!r} has no density: an operation has {len(random)} random inputs"
+            raise NotImplementedError(msg)
+        child = node.inputs[random[0]]
+        self._check_summed_out(name, child)
+        var, inner = node.var, self._plan.nodes[child].var
+        if (inner.kind, inner.shape, inner.axes) != ("float", var.shape, var.axes):
+            msg = (
+                f"{name!r} has no density: an operation changes the shape or the kind of its "
+                f"random input (from {inner} to {var})"
+            )
+            raise NotImplementedError(msg)
+        inputs = []
+        for key in keys:
+            if key == random[0]:
+                inputs.append(None)
+                continue
+            i = node.inputs[key]
+            item = self._evaluate(i, known, context)
+            if var.axes:
+                item = align_axes(item, self._plan.nodes[i].var.axes, var.axes, context.sizes)
+            inputs.append(insert_dims(item, value.ndim))
+        inverted = op.invert(value, inputs)
+        if inverted is None:
+            msg = f"{name!r} has no density: {type(op).__qualname__} cannot be inverted"
+            raise NotImplementedError(msg)
+        source, log_abs_det = inverted
+        density = self._log_density(name, child, value=source, known=known, context=context)
+        log_abs_det = log_abs_det.broadcast_to(value.shape)
+        dims = tuple(range(density.ndim, log_abs_det.ndim))
+        if dims:
+            log_abs_det = log_abs_det.sum(dim=dims)
+        return density - _apply_masks(log_abs_det, var.axes[: density.ndim - 1], context.masks)
 
     def _selection_density(
         self,
@@ -930,8 +1024,11 @@ def _has_density(expr: Expr) -> bool:
         expr: The expression.
 
     Returns:
-        ``True`` for a law or a selection, such as a mixture.
+        ``True`` for a law, a selection, such as a mixture, or an
+            operation that can be inverted.
     """
+    if isinstance(expr, Apply):
+        return type(expr.op).invert is not Op.invert
     return isinstance(expr, Law) or expr.selection is not None
 
 

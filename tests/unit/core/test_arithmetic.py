@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 
 from startorch.core import Constant, Model, Op, Var
 from startorch.core.arithmetic import (
@@ -425,3 +425,47 @@ def test_check_not_bool_valid() -> None:
 def test_check_not_bool_incorrect() -> None:
     with pytest.raises(TypeError, match=r"Add does not support values of kind 'bool'"):
         _check_not_bool(Add(), "bool")
+
+
+############################
+#     Tests for invert     #
+############################
+
+
+@pytest.mark.parametrize(
+    ("op", "inputs", "position"),
+    [
+        (Add(), [torch.tensor([1.0, -2.0]), torch.tensor([0.5, 3.0])], 0),
+        (Add(), [torch.tensor([1.0]), torch.tensor([2.0]), torch.tensor([4.0])], 2),
+        (Sub(), [torch.tensor([1.0, -2.0]), torch.tensor([0.5, 3.0])], 0),
+        (Sub(), [torch.tensor([1.0, -2.0]), torch.tensor([0.5, 3.0])], 1),
+        (Mul(), [torch.tensor([1.0, -2.0]), torch.tensor([0.5, -3.0])], 0),
+        (Div(), [torch.tensor([1.0, -2.0]), torch.tensor([0.5, -3.0])], 0),
+        (Neg(), [torch.tensor([1.0, -2.0])], 0),
+    ],
+    ids=["add", "add-three", "sub-first", "sub-second", "mul", "div", "neg"],
+)
+def test_invert_gives_the_input_and_the_derivative(
+    op: Op, inputs: list[torch.Tensor], position: int
+) -> None:
+    source = inputs[position].clone().requires_grad_()
+    output = op.apply(*inputs[:position], source, *inputs[position + 1 :])
+    (gradient,) = torch.autograd.grad(output.sum(), source)
+    given = [None if i == position else value for i, value in enumerate(inputs)]
+    value, log_abs_det = op.invert(output.detach(), given)
+    assert objects_are_allclose((value, log_abs_det), (source.detach(), gradient.abs().log()))
+
+
+@pytest.mark.parametrize(
+    ("op", "inputs"),
+    [
+        (Mul(), [None, torch.tensor([0.0])]),
+        (Mul(), [None]),
+        (Div(), [None, torch.tensor([0.0])]),
+        (Div(), [torch.tensor([1.0]), None]),
+        (Div(rounding_mode="floor"), [None, torch.tensor([2.0])]),
+    ],
+    ids=["zero-factor", "no-factor", "zero-divisor", "denominator", "rounding"],
+)
+def test_invert_impossible(op: Op, inputs: list) -> None:
+    assert op.invert(torch.tensor([1.0]), inputs) is None

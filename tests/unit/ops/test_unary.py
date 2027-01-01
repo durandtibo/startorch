@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import pytest
 import torch
+from coola.equality import objects_are_allclose
 
 from startorch import ops
 from startorch.core import Op, Var
-from startorch.ops import Ceil, Exp, Floor, Frac
+from startorch.ops import Ceil, Exp, Floor, Frac, Log
 
 PAIRS = [
     (ops.Abs, torch.abs),
@@ -76,3 +77,15 @@ def test_unary_infer(operation: Op, inputs: list[Var], output: Var) -> None:
 def test_unary_infer_unsupported_kind(operation: Op, kind: str) -> None:
     with pytest.raises(TypeError, match=rf"does not support values of kind '{kind}'"):
         operation.infer(Var(kind))
+
+
+def test_exp_invert() -> None:
+    value, log_abs_det = Exp().invert(torch.tensor([1.0, -1.0]), [None])
+    assert objects_are_allclose(
+        (value, log_abs_det), (torch.tensor([0.0, 0.0]), torch.tensor([0.0, torch.inf]))
+    )
+
+
+def test_log_invert() -> None:
+    value, log_abs_det = Log().invert(torch.tensor([0.0]), [None])
+    assert objects_are_allclose((value, log_abs_det), (torch.tensor([1.0]), torch.tensor([-0.0])))
