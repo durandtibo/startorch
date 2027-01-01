@@ -167,6 +167,7 @@ def make_model(factory: Callable[[], Expr]) -> Model:
 
 EVENTS: dict[str, Callable[[], Model]] = {
     "MarkedHawkes": partial(events.MarkedHawkes, [1.0, 0.5], [[0.2, 0.1], [0.0, 0.3]]),
+    "CompetingRisks": partial(events.CompetingRisks, seed=1),
 }
 
 
