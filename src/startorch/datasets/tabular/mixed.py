@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import torch
 from coola.random import make_torch_generator
-from coola.validation import validate_ge, validate_int
+from coola.validation import validate_finite, validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
@@ -72,8 +72,9 @@ class MixedTable(DatasetModel):
     r"""Implement a classification table with numerical and categorical
     features.
 
-    The numerical features are standard Normal, and the categories of a
-    categorical feature have the same probability. The score of each class
+    The numerical features are standard Normal, and the category ``k`` of a
+    categorical feature has a probability proportional to
+    ``(k + 1) ** -exponent``. The score of each class
     is a linear function of the numerical features plus an effect of the
     category of each categorical feature, and the class is drawn with the
     probabilities ``softmax(score)``. The batch has the keys
@@ -85,6 +86,9 @@ class MixedTable(DatasetModel):
         num_categories: The number of categories of each categorical
             feature, at least 2.
         num_classes: The number of classes, at least 2.
+        exponent: The exponent of the frequencies of the categories,
+            non-negative. 0 gives the same probability to all the
+            categories, and a positive value a long tail of rare ones.
         seed: The seed of the weights and of the effects.
 
     Raises:
@@ -109,6 +113,7 @@ class MixedTable(DatasetModel):
         num_categorical: int = 3,
         num_categories: int = 10,
         num_classes: int = 2,
+        exponent: float = 0.0,
         seed: int,
     ) -> None:
         for name, value, low in (
@@ -119,12 +124,15 @@ class MixedTable(DatasetModel):
         ):
             validate_int(value, name=name)
             validate_ge(value, low, name=name)
+        validate_finite(exponent, name="exponent")
+        validate_ge(exponent, 0, name="exponent")
         validate_int(seed, name="seed")
         super().__init__(
             num_numerical=int(num_numerical),
             num_categorical=int(num_categorical),
             num_categories=int(num_categories),
             num_classes=int(num_classes),
+            exponent=float(exponent),
             seed=int(seed),
         )
 
@@ -143,11 +151,10 @@ class MixedTable(DatasetModel):
             num_categorical, num_categories, num_classes, generator=generator, device="cpu"
         ) / math.sqrt(num_categorical)
         score = Ref("numerical") @ Constant(weights) + CategoryEffects(effects)("categorical")
+        ranks = torch.arange(1, num_categories + 1, dtype=torch.float32, device="cpu")
         variables = {
             "numerical": Normal(shape=(num_numerical,)),
-            "categorical": Categorical(
-                torch.ones(num_categories, device="cpu"), shape=(num_categorical,)
-            ),
+            "categorical": Categorical(ranks ** -self._args["exponent"], shape=(num_categorical,)),
             ct.TARGET: Categorical(Exp()(score)),
         }
         return variables, ["numerical", "categorical", ct.TARGET]

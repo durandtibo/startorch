@@ -66,3 +66,20 @@ def test_mixed_table_log_prob() -> None:
 def test_mixed_table_incorrect_argument(name: str, value: int) -> None:
     with pytest.raises(ValueError, match=name):
         MixedTable(seed=1, **{name: value})
+
+
+def test_mixed_table_long_tail() -> None:
+    dataset = MixedTable(num_categorical=1, num_categories=3, exponent=1.0, seed=1)
+    categories = dataset.sample(20000, rng=1)["categorical"]
+    # 1 / (1 + 1 / 2 + 1 / 3)
+    assert (categories == 0).float().mean().item() == pytest.approx(0.5454, abs=0.02)
+
+
+def test_mixed_table_high_cardinality() -> None:
+    dataset = MixedTable(num_categories=100000, exponent=1.0, seed=1)
+    assert int(dataset.sample(1000, rng=1)["categorical"].max()) > 1000
+
+
+def test_mixed_table_incorrect_exponent() -> None:
+    with pytest.raises(ValueError, match=r"exponent"):
+        MixedTable(exponent=-1.0, seed=1)
