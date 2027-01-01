@@ -104,6 +104,7 @@ TEMPORAL: dict[str, Callable[[], Expr]] = {
     "SegmentIndex": partial(temporal.SegmentIndex, [2]),
     "Segments": partial(temporal.Segments, [1.0, 2.0], [2]),
     "Wiener": temporal.Wiener,
+    "SDE": temporal.SDE,
 }
 
 TABULAR: dict[str, Callable[[], Model]] = {
