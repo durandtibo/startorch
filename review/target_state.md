@@ -384,7 +384,7 @@ after each step, and each step updates the guide pages it changes.
 | Step | Branch                          | Change                                                                                                         | Fixes      | Breaking | PR    |
 | ---- | ------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------- | -------- | ----- |
 | 1    | `bugfix/walk-deep-expressions`  | One iterative walk for compile, `repr` and `to_config`.                                                          | F10        | no       | #1302|
-| 2    | `bugfix/share-across-scopes`    | Raise for an object that cannot be one value.                                                                    | F7         | yes      |       |
+| 2    | `bugfix/share-across-scopes`    | Raise for an object that cannot be one value.                                                                    | F7         | yes      | #1303|
 | 3    | `refactor/describe-randomness`  | `Var.random`; remove `_NoDraw`.                                                                                   | F3         | no       |       |
 | 4    | `refactor/add-queries-package`  | `log_density` hook; move densities, posterior and conditioning out of `Model`. No change of results.              | F3, F4     | no       |       |
 | 5    | `feat/add-recurrence-density`   | Densities of observed recurrences; `Cumsum.invert`.                                                               | F1, F2     | no       |       |
