@@ -53,6 +53,7 @@ LAWS: list[Expr] = [
     laws.SkewNormal(skewness=2.0),
     laws.Multinomial(5, ONES),
     laws.BetaBinomial(5, 2.0, 3.0),
+    laws.LKJCorrelation(3),
 ]
 
 

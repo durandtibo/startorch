@@ -77,3 +77,5 @@
 ::: startorch.laws.multinomial
 
 ::: startorch.laws.beta_binomial
+
+::: startorch.laws.lkj
