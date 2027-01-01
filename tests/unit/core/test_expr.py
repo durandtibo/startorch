@@ -18,6 +18,7 @@ from startorch.core.expr import (
     as_expr,
     check_in_categories,
     check_sizes,
+    check_value,
     make_context,
     repeat_over_axis,
     unwrap,
@@ -593,3 +594,26 @@ def test_make_indices_negative() -> None:
 
 def test_expr_selection() -> None:
     assert Constant(1.0).selection is None
+
+
+#################################
+#     Tests for check_value     #
+#################################
+
+
+def test_check_value_correct() -> None:
+    context = make_context(2, sizes={"time": 3}, rng=0, device="cpu")
+    var = Var("float", (4,), axes=("time",))
+    assert check_value(torch.zeros(2, 3, 4), var, context, Constant(1.0)) is None
+
+
+def test_check_value_incorrect_kind() -> None:
+    context = make_context(2, rng=0, device="cpu")
+    with pytest.raises(TypeError, match=r"Constant has to give values of kind 'float'"):
+        check_value(torch.zeros(2, dtype=torch.long), Var("float"), context, Constant(1.0))
+
+
+def test_check_value_incorrect_shape() -> None:
+    context = make_context(2, rng=0, device="cpu")
+    with pytest.raises(ValueError, match=r"Constant has to give values of shape \(2,\)"):
+        check_value(torch.zeros(3), Var("float"), context, Constant(1.0))

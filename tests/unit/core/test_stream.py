@@ -219,3 +219,20 @@ def test_stream_key_depends_on_the_seed() -> None:
 
 def test_stream_key_signed_integers() -> None:
     assert all(-(2**63) <= word < 2**63 for word in Stream(1).key())
+
+
+#############################
+#     Tests for _digest     #
+#############################
+
+
+def test_digest_is_deterministic() -> None:
+    assert Stream(1).child("a")._digest() == Stream(1).child("a")._digest()
+
+
+def test_digest_depends_on_the_split_of_the_path() -> None:
+    assert Stream(1).child("a").child("b")._digest() != Stream(1).child("a/b")._digest()
+
+
+def test_digest_depends_on_the_seed() -> None:
+    assert Stream(1)._digest() != Stream(2)._digest()
