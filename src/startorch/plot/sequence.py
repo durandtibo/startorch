@@ -250,8 +250,7 @@ def _validate_sizes(**sizes: int) -> None:
 
     Raises:
         TypeError: if a size is not an integer.
-        ValueError: if a size is lower than 1 or ``expr`` has no time
-            axis.
+        ValueError: if a size is lower than 1.
 
     Example usage:
 

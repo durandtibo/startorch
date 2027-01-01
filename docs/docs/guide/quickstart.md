@@ -63,7 +63,8 @@ Var(kind='float', shape=(8,), axes=(), categories=None)
 ## Datasets
 
 The ready-made datasets are models, in `startorch.datasets.tabular`,
-`startorch.datasets.sequence` and `startorch.datasets.timeseries`.
+`startorch.datasets.sequence` and `startorch.datasets.timeseries`, and in `causal`, `events` and
+`graphs`.
 
 ```pycon
 >>> from startorch.datasets.tabular import SwissRoll

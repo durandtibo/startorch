@@ -64,8 +64,8 @@ class Process(Scan, ABC):
 
 
 class Signal(Expr, ABC):
-    r"""Define the base class of the time series that are computed for all
-    the steps at once.
+    r"""Define the base class of the time series that are computed for
+    all the steps at once.
 
     A child class implements ``generate``, and sets ``kind``.
 

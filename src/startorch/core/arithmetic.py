@@ -98,6 +98,9 @@ class Abs(Op):
     r"""Implement the operation that computes the absolute value of each
     value.
 
+    Raises:
+        TypeError: when a model is built, if an input is boolean.
+
     Example usage:
 
     ```pycon
@@ -387,6 +390,9 @@ class Mul(BroadcastOp):
 class Sub(BroadcastOp):
     r"""Implement the operation that computes ``left - right``.
 
+    Raises:
+        TypeError: when a model is built, if an input is boolean.
+
     Example usage:
 
     ```pycon
@@ -433,6 +439,8 @@ class Div(BroadcastOp):
 
     Raises:
         ValueError: if ``rounding_mode`` is not valid.
+        TypeError: when a model is built, if ``rounding_mode`` is not
+            ``None`` and an input is boolean.
 
     Example usage:
 
@@ -485,8 +493,10 @@ class Pow(Op):
         exponent: The exponent.
 
     Raises:
-        TypeError: if ``exponent`` is not a number.
-        ValueError: if ``exponent`` is not finite.
+        TypeError: if ``exponent`` is not a number, or when a model is
+            built, if the input is boolean.
+        ValueError: if ``exponent`` is not finite, or when a model is
+            built, if integers are raised to a negative integer power.
 
     Example usage:
 
@@ -524,6 +534,9 @@ class Pow(Op):
 
 class Neg(Op):
     r"""Implement the operation that computes the opposite of each value.
+
+    Raises:
+        TypeError: when a model is built, if an input is boolean.
 
     Example usage:
 

@@ -5,6 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core.axes import (
+    _keys,
     align_axes,
     flatten_axes,
     merge_indices,
@@ -158,3 +159,21 @@ def test_restore_axes_no_axis() -> None:
 def test_restore_axes_inverts_flatten_axes() -> None:
     value = torch.arange(24).reshape(2, 3, 4)
     assert torch.equal(restore_axes(flatten_axes(value, 2), [3, 4], 2), value)
+
+
+###########################
+#     Tests for _keys     #
+###########################
+
+
+@pytest.mark.parametrize(
+    ("axes", "keys"),
+    [
+        ((), []),
+        (("time",), [("time", 0)]),
+        (("node", "node"), [("node", 0), ("node", 1)]),
+        (("node", "time", "node"), [("node", 0), ("time", 0), ("node", 1)]),
+    ],
+)
+def test_keys(axes: tuple[str, ...], keys: list) -> None:
+    assert _keys(axes) == keys

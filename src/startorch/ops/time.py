@@ -212,8 +212,8 @@ class _Observed(Op, ABC):
 
 
 class ObservedValues(_Observed):
-    r"""Implement the values of the observed steps of series, moved to the
-    start and followed by zeros.
+    r"""Implement the values of the observed steps of series, moved to
+    the start and followed by zeros.
 
     The inputs are the values, of shape ``(batch, seq, *feature)``, the
     flags of the observed steps and optionally the padding mask, both of

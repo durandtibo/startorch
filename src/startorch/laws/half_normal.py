@@ -23,7 +23,8 @@ if TYPE_CHECKING:
 
 
 class HalfNormal(Law):
-    r"""Implement the half-Normal law, the absolute value of a centered Normal law.
+    r"""Implement the half-Normal law, the absolute value of a centered
+    Normal law.
 
     Args:
         std: The standard deviation of the Normal law, greater than 0.

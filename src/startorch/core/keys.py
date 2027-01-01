@@ -4,9 +4,9 @@ their address.
 The address of a value is the key of a random stream, the index of its
 example, its position in the values of the example and the number of the
 draw. The values are computed with the counter-based generator Threefry
-(Salmon et al., 2011), which only needs additions, shifts and
-exclusive ors of integers, so they do not depend on the device nor on the
-number of examples.
+(Salmon et al., 2011), which only needs additions, shifts and exclusive
+ors of integers, so they do not depend on the device nor on the number
+of examples.
 """
 
 from __future__ import annotations

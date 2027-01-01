@@ -127,6 +127,9 @@ class Atanh(_Elementwise):
 class Ceil(_Elementwise):
     r"""Implement the operation that computes the ceiling of each value.
 
+    Raises:
+        TypeError: when a model is built, if an input is boolean.
+
     Example usage:
 
     ```pycon
@@ -231,6 +234,9 @@ class Expm1(_Elementwise):
 class Floor(_Elementwise):
     r"""Implement the operation that computes the floor of each value.
 
+    Raises:
+        TypeError: when a model is built, if an input is boolean.
+
     Example usage:
 
     ```pycon
@@ -252,6 +258,9 @@ class Floor(_Elementwise):
 class Frac(_Elementwise):
     r"""Implement the operation that computes the fractional part of each
     value.
+
+    Raises:
+        TypeError: when a model is built, if the input is not floating.
 
     Example usage:
 
