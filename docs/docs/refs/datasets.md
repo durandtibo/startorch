@@ -51,3 +51,5 @@
 ::: startorch.datasets.events.utils
 
 ::: startorch.datasets.events.hawkes
+
+::: startorch.datasets.events.competing
