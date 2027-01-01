@@ -33,3 +33,5 @@
 ::: startorch.datasets.timeseries.lorenz
 
 ::: startorch.datasets.timeseries.var
+
+::: startorch.datasets.timeseries.regime

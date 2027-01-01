@@ -141,6 +141,9 @@ SERIES: dict[str, Callable[[], Model]] = {
     "ChangePoints": timeseries.ChangePoints,
     "Lorenz": timeseries.Lorenz,
     "VectorAutoRegressive": partial(timeseries.VectorAutoRegressive, [[0.5]]),
+    "RegimeSwitching": partial(
+        timeseries.RegimeSwitching, [[9.0, 1.0], [1.0, 9.0]], means=[0.0, 1.0], stds=[1.0, 2.0]
+    ),
 }
 
 
