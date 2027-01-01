@@ -15,6 +15,7 @@ from startorch.utils.standard import LAPLACE
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
 
@@ -58,13 +59,10 @@ class Laplace(Law):
         super().__init__(shape=shape, time=time, loc=loc, scale=scale)
 
     @override
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        # the difference of two standard exponential values follows the standard Laplace law
-        first = torch.empty(shape, device=device).exponential_(generator=generator)
-        second = torch.empty(shape, device=device).exponential_(generator=generator)
-        return first - second
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        # the inverse of the distribution function, the sign and the magnitude of one value
+        uniform = keys.uniform(shape) - 0.5
+        return torch.log1p(-2.0 * uniform.abs()).neg().copysign(uniform)
 
     @override
     def transform(

@@ -132,9 +132,8 @@ class Markov(Expr):
         init = torch.ones(batch_size, n, device=device) if init is None else init
         rows = _make_cdf(init, "init").unsqueeze(1).expand(batch_size, num_chains, n).contiguous()
         # one row per step: a shorter chain is the start of a longer one
-        uniform = torch.rand(
-            length, batch_size, num_chains, 1, generator=context.generator(stream), device=device
-        )
+        uniform = context.keys(stream).uniform((batch_size, length, num_chains))
+        uniform = uniform.movedim(0, 1).unsqueeze(-1).contiguous()
         states = torch.empty(batch_size, length, num_chains, dtype=torch.long, device=device)
         for t in range(length):
             # the first state whose cumulative probability is greater than the uniform value

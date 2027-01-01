@@ -10,10 +10,12 @@ import torch
 from typing_extensions import override
 
 from startorch.core.law import RejectionLaw
+from startorch.laws.samplers import log_standard_gamma
 from startorch.utils.domain import POSITIVE, Domain
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
 
@@ -62,11 +64,15 @@ class Beta(RejectionLaw):
         shape: tuple[int, ...],
         parameters: list[torch.Tensor],
         *,
-        generator: torch.Generator,
-        device: torch.device,
+        keys: Keys,
     ) -> torch.Tensor:
-        concentration = torch.stack(parameters, dim=-1)
-        return torch._sample_dirichlet(concentration, generator=generator)[..., 0]
+        del shape  # the parameters have the shape of the values
+        first, second = (
+            log_standard_gamma(value, keys.fork(name))
+            for name, value in zip(("first", "second"), parameters, strict=True)
+        )
+        # the ratio of the gamma values, which does not underflow
+        return torch.sigmoid(first - second)
 
     @override
     def log_prob(

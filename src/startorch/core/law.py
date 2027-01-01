@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from startorch.core.expr import Context
+    from startorch.core.keys import Keys
     from startorch.core.stream import Stream
     from startorch.core.var import Kind
     from startorch.utils import standard
@@ -96,7 +97,9 @@ class Law(Expr, ABC):
 
     The noise does not depend on the parameters, so two models that only
     differ by the parameters of a law share its noise for the same
-    ``rng``.
+    ``rng``. The noise of an example only depends on the stream, the
+    index of the example and the position of the value, see
+    ``startorch.core.keys.Keys``.
 
     Args:
         shape: The event shape. ``None`` means the shape of the
@@ -124,8 +127,8 @@ class Law(Expr, ABC):
     ...     domains = {"loc": REAL}
     ...     def __init__(self, loc=0.0, *, shape=None):
     ...         super().__init__(shape=shape, loc=loc)
-    ...     def noise(self, shape, *, generator, device):
-    ...         return torch.randint(2, shape, generator=generator, device=device)
+    ...     def noise(self, shape, *, keys):
+    ...         return (keys.uniform(shape) < 0.5).long()
     ...     def transform(self, noise, loc):
     ...         return loc + noise
     ...
@@ -265,8 +268,7 @@ class Law(Expr, ABC):
         return self.draw(
             (context.num_examples, *event, *self.core_shape(variables)),
             parameters,
-            generator=context.generator(stream),
-            device=context.device,
+            keys=context.keys(stream),
         )
 
     def log_density(
@@ -359,8 +361,7 @@ class Law(Expr, ABC):
         shape: tuple[int, ...],
         parameters: list[torch.Tensor],
         *,
-        generator: torch.Generator,
-        device: torch.device,
+        keys: Keys,
     ) -> torch.Tensor:
         r"""Draw values from checked parameters.
 
@@ -372,8 +373,7 @@ class Law(Expr, ABC):
                 ``(num_examples, *event, *core_shape)``.
             parameters: The value of each parameter, in the order of
                 ``domains``, broadcast to ``(*shape, *core)``.
-            generator: The random number generator.
-            device: The device of the values.
+            keys: The noise of the stream of the law.
 
         Returns:
             The values.
@@ -383,30 +383,25 @@ class Law(Expr, ABC):
         ```pycon
 
         >>> import torch
+        >>> from startorch.core.keys import Keys
         >>> from startorch.laws import Uniform
-        >>> Uniform().draw(
-        ...     (2,),
-        ...     [torch.zeros(2), torch.ones(2)],
-        ...     generator=torch.Generator().manual_seed(1),
-        ...     device=torch.device("cpu"),
-        ... )
+        >>> keys = Keys((1, 2), torch.arange(2))
+        >>> Uniform().draw((2,), [torch.zeros(2), torch.ones(2)], keys=keys)
         tensor([...])
 
         ```
         """
-        noise = self.noise(shape, generator=generator, device=device)
+        noise = self.noise(shape, keys=keys)
         return self.transform(noise, *parameters)
 
     @abstractmethod
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
         r"""Draw the noise, which does not depend on the parameters.
 
         Args:
             shape: The shape of the values.
-            generator: The random number generator.
-            device: The device of the noise.
+            keys: The noise of the stream of the law. A law that draws
+                several times forks it.
 
         Returns:
             The noise.
@@ -625,8 +620,8 @@ class RejectionLaw(Law, ABC):
     r"""Define the base class of the laws that are sampled by rejection,
     so they cannot be written as noise then transform.
 
-    A child class implements ``draw``. Such a law does not keep its
-    noise when its parameters change.
+    A child class implements ``draw``. Each element has its own attempts,
+    see ``startorch.laws.samplers``.
 
     Example usage:
 
@@ -648,8 +643,7 @@ class RejectionLaw(Law, ABC):
         shape: tuple[int, ...],
         parameters: list[torch.Tensor],
         *,
-        generator: torch.Generator,
-        device: torch.device,
+        keys: Keys,
     ) -> torch.Tensor:
         r"""Draw values from checked parameters.
 
@@ -657,17 +651,14 @@ class RejectionLaw(Law, ABC):
             shape: The shape of the values.
             parameters: The value of each parameter, in the order of
                 ``domains``.
-            generator: The random number generator.
-            device: The device of the values.
+            keys: The noise of the stream of the law.
 
         Returns:
             The values.
         """
 
     @override
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
         msg = f"{type(self).__qualname__} is sampled by rejection: it has no noise"
         raise NotImplementedError(msg)
 

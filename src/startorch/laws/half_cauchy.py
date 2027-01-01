@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __all__ = ["HalfCauchy"]
 
+import math
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
@@ -15,6 +16,7 @@ from startorch.utils.standard import HALF_CAUCHY
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
 
@@ -56,10 +58,9 @@ class HalfCauchy(Law):
         super().__init__(shape=shape, time=time, scale=scale)
 
     @override
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        return torch.empty(shape, device=device).cauchy_(generator=generator)
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        # the inverse of the distribution function
+        return torch.tan((keys.uniform(shape) - 0.5) * math.pi)
 
     @override
     def transform(self, noise: torch.Tensor, scale: torch.Tensor) -> torch.Tensor:

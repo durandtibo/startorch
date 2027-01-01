@@ -14,6 +14,7 @@ from startorch.utils.domain import Domain
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
     from startorch.core.var import Kind
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
@@ -75,15 +76,18 @@ class Zipf(RejectionLaw):
         shape: tuple[int, ...],
         parameters: list[torch.Tensor],
         *,
-        generator: torch.Generator,
-        device: torch.device,
+        keys: Keys,
     ) -> torch.Tensor:
         excess = parameters[0].to(torch.float64) - 1.0
         bound = torch.pow(2.0, excess)
-        values = torch.ones(shape, dtype=torch.float64, device=device)
-        pending = torch.ones(shape, dtype=torch.bool, device=device)
+        values = torch.ones(shape, dtype=torch.float64, device=keys.device)
+        pending = torch.ones(shape, dtype=torch.bool, device=keys.device)
+        site = keys.site(shape)
+        every = torch.arange(values.numel(), device=keys.device)
+        attempt = 0
         while pending.any():
-            u, v = torch.rand((2, *shape), generator=generator, dtype=torch.float64, device=device)
+            u, v = site.uniforms(every, attempt=attempt, num=2).reshape(2, *shape)
+            attempt += 1
             proposal = torch.pow(1.0 - u, -1.0 / excess).floor()
             t = torch.pow(1.0 + 1.0 / proposal, excess)
             accept = (

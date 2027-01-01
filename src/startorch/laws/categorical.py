@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
     from startorch.core.var import Kind
 
 
@@ -76,10 +77,8 @@ class Categorical(Law):
         return Var("int", var.shape, var.time, categories=categories)
 
     @override
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        return torch.rand(shape, generator=generator, device=device)
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        return keys.uniform(shape)
 
     @override
     def transform(self, noise: torch.Tensor, weights: torch.Tensor) -> torch.Tensor:

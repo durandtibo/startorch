@@ -10,12 +10,14 @@ import torch
 from typing_extensions import override
 
 from startorch.core.law import RejectionLaw
+from startorch.laws.samplers import log_standard_gamma
 from startorch.utils.domain import POSITIVE, Domain
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
     from startorch.core.var import Var
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
@@ -69,11 +71,10 @@ class Dirichlet(RejectionLaw):
         shape: tuple[int, ...],
         parameters: list[torch.Tensor],
         *,
-        generator: torch.Generator,
-        device: torch.device,
+        keys: Keys,
     ) -> torch.Tensor:
-        del shape, device  # the parameter has the shape of the values
-        return torch._sample_dirichlet(parameters[0], generator=generator)
+        del shape  # the parameter has the shape of the values
+        return torch.softmax(log_standard_gamma(parameters[0], keys), dim=-1)
 
     @override
     def log_prob(self, value: torch.Tensor, concentration: torch.Tensor) -> torch.Tensor:

@@ -7,11 +7,13 @@ PyTorch, from expressions that you compose. The properties below hold for every 
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Declared shape                         | A value is `(num_examples, *event)`, or `(num_examples, length, *event)` if it has a time axis. The caller gives `num_examples` and `length`; the object declares `event`. Any of them can be 0, except the length of a task that needs a minimum number of steps. |
 | Batch-independent                      | No object fixes a number of examples or a length, except stored data, which bounds them.                                                                                                                                                                           |
+| Addressable examples                   | Example `i` depends only on the object, the seed, the lengths and `i`: `sample(index=range(64, 128))` is `sample(128)[64:128]`.                                                                                                                                    |
+| Prefix-stable                          | A longer series extends the noise and keeps its start, so a value that reads only the past keeps its first steps.                                                                                                                                                  |
 | Fully described                        | Before any sampling, a model gives for each variable its kind, event shape, time axis and number of categories.                                                                                                                                                    |
 | Checked at construction                | A missing name, a cycle, a wrong kind, event shape, number of categories or time axis raises when the model is built.                                                                                                                                              |
 | Stable under composition               | The values of a variable depend only on the seed, its path of names and the values of what it reads. Adding, removing or reordering other variables does not change them.                                                                                          |
-| Reproducible                           | Randomness comes only from `rng`. The same seed, sizes, release, `torch` version and device give the same values. A saved dataset records these versions.                                                                                                          |
-| Counterfactual-consistent              | With the same `rng`, a model and its intervention share the noise of every variable. For a law written as noise then transform, only the effect of the intervention changes.                                                                                       |
+| Reproducible                           | Randomness comes only from `rng`. The same seed, sizes and release give the same values. The noise does not depend on the device or the `torch` version; values can differ by rounding.                                                                            |
+| Counterfactual-consistent              | With the same `rng`, a model and its intervention share the noise of every variable, including the laws sampled by rejection.                                                                                                                                      |
 | Causal in time                         | In a recurrence, a value depends only on the noise of its step and of the earlier steps.                                                                                                                                                                           |
 | Shared means equal                     | One expression object used twice is one value. Two objects are two independent values.                                                                                                                                                                             |
 | Composable                             | A model can be a variable of another model, under a namespace.                                                                                                                                                                                                     |
@@ -30,10 +32,11 @@ PyTorch, from expressions that you compose. The properties below hold for every 
 
 ## What is not guaranteed
 
-- **Identical values across releases, `torch` versions or devices.**
-- **The same example whatever `num_examples`.** Use `data.Dataset` for that.
-- **Exact counterfactuals for laws sampled by rejection**, such as `Gamma`, `Beta`, `Poisson` or
-  `Binomial`: they may not keep their noise when their parameters change.
+- **Identical values across releases.**
+- **Identical rounding** across devices, `torch` versions and numbers of examples: a matrix product,
+  such as the one of a Gaussian process, can differ in the last bits.
+- **Unchanged values of a sampler that changes method.** A Poisson or binomial sampler uses another
+  method from a mean of 10, so an intervention that crosses it changes more than the effect.
 - **Full MPS support.** Some laws and datasets draw `float64` values, which MPS does not support.
 - **The exclusive upper bound, to the last bit.** A uniform sample can round to `high` when the
   floating spacing is large.

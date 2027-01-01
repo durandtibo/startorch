@@ -85,8 +85,9 @@ class Interleave(Component):
 
     def sample(
         self,
-        num_examples: int,
+        num_examples: int | None = None,
         *,
+        index: Sequence[int] | torch.Tensor | None = None,
         length: int,
         min_length: int | None = None,
         rng: torch.Generator | Stream | int | None = None,
@@ -95,7 +96,10 @@ class Interleave(Component):
         r"""Sample the merged series.
 
         Args:
-            num_examples: The number of examples.
+            num_examples: The number of examples, or ``None`` if
+                ``index`` is given.
+            index: The index of each example, instead of
+                ``num_examples``, see ``Model.sample``.
             length: The number of time steps.
             min_length: The minimum length of the series of each model,
                 see ``Model.sample``. The batch then has a mask.
@@ -120,10 +124,10 @@ class Interleave(Component):
 
         ```
         """
-        context = make_context(num_examples, length=length, rng=rng, device=device)
+        context = make_context(num_examples, length=length, rng=rng, device=device, index=index)
         batches = [
             model.sample(
-                num_examples,
+                index=context.indices,
                 length=length,
                 min_length=min_length,
                 rng=context.stream.child(str(i)),

@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 from coola.random import make_torch_generator
 from coola.utils.tensor import is_cuda_available, is_mps_available
 
@@ -586,3 +586,36 @@ def test_dtype_and_categories_match_schema(name: str) -> None:
             and not ((batch[key] >= 0) & (batch[key] < var.categories)).all()
         )
     ] == []
+
+
+# The cases whose matrix products can differ by rounding with the number of examples.
+MATRIX_PRODUCTS = {"GaussianProcess", "Matern", "PeriodicKernel", "RBF"}
+
+
+def sample_index(model: Model, index: range) -> dict[str, torch.Tensor]:
+    return model.sample(index=index, length=length_of(model), rng=1)
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_index_is_a_slice(name: str) -> None:
+    model = CASES[name]()
+    expected = {key: value[3:7] for key, value in sample(model, 7).items()}
+    atol = 1e-5 if name in MATRIX_PRODUCTS else 0.0
+    assert objects_are_allclose(
+        sample_index(model, range(3, 7)), expected, rtol=0.0, atol=atol, equal_nan=True
+    )
+
+
+@pytest.mark.parametrize("name", RECURRENCES)
+def test_longer_series_keeps_its_start(name: str) -> None:
+    model = CASES[name]()
+    short = model.sample(4, length=LENGTH, rng=1)
+    longer = model.sample(4, length=2 * LENGTH, rng=1)
+    assert objects_are_equal(
+        short,
+        {
+            key: value[:, :LENGTH] if model.schema[key].time else value
+            for key, value in longer.items()
+        },
+        equal_nan=True,
+    )

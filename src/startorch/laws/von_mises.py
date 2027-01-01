@@ -15,6 +15,7 @@ from startorch.utils.domain import REAL, Domain
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
 
@@ -69,8 +70,7 @@ class VonMises(RejectionLaw):
         shape: tuple[int, ...],
         parameters: list[torch.Tensor],
         *,
-        generator: torch.Generator,
-        device: torch.device,
+        keys: Keys,
     ) -> torch.Tensor:
         loc, concentration = (value.to(torch.float64) for value in parameters)
         # a smaller concentration gives the uniform law, and it cannot be a divisor
@@ -79,12 +79,14 @@ class VonMises(RejectionLaw):
         rho = (tau - (2.0 * tau).sqrt()) / (2.0 * kappa)
         # the first order expansion avoids the cancellation in ``rho``
         r = torch.where(kappa < 1e-5, 1.0 / kappa + kappa, (1.0 + rho**2) / (2.0 * rho))
-        angle = torch.zeros(shape, dtype=torch.float64, device=device)
-        pending = torch.ones(shape, dtype=torch.bool, device=device)
+        angle = torch.zeros(shape, dtype=torch.float64, device=keys.device)
+        pending = torch.ones(shape, dtype=torch.bool, device=keys.device)
+        site = keys.site(shape)
+        every = torch.arange(angle.numel(), device=keys.device)
+        attempt = 0
         while pending.any():
-            u1, u2, u3 = torch.rand(
-                (3, *shape), generator=generator, dtype=torch.float64, device=device
-            )
+            u1, u2, u3 = site.uniforms(every, attempt=attempt, num=3).reshape(3, *shape)
+            attempt += 1
             z = torch.cos(math.pi * u1)
             f = ((1.0 + r * z) / (r + z)).clamp(-1.0, 1.0)
             c = kappa * (r - f)

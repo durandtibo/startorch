@@ -15,6 +15,7 @@ from startorch.core.law import Law
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from startorch.core.keys import Keys
     from startorch.core.var import Var
     from startorch.utils.domain import Domain
 
@@ -62,11 +63,9 @@ class Permutation(Law):
         return (self._size, self._size)
 
     @override
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
         # one value for each row
-        return torch.rand(shape[:-1], generator=generator, device=device)
+        return keys.uniform(shape[:-1])
 
     @override
     def transform(self, noise: torch.Tensor) -> torch.Tensor:

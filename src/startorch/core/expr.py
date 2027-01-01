@@ -25,12 +25,13 @@ from coola.validation import validate_ge, validate_int, validate_isinstance
 from typing_extensions import override
 
 from startorch.core.component import Component
+from startorch.core.keys import Keys
 from startorch.core.stream import Stream, resolve_device
 from startorch.core.var import Var, kind_of
 from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
 
 
 # the class of the operation of each operator of the expressions, filled by
@@ -50,9 +51,12 @@ class Context:
             time axis.
         mask: The padding mask of shape ``(num_examples, length)``, or
             ``None`` if all the sequences have the same length.
-        generators: In a loop over time, the generator of each stream,
-            which the steps share so each step draws new values, or
-            ``None`` outside a loop.
+        loop: In a loop over time, the noise of each stream, which the
+            steps share so each step draws new values, or ``None``
+            outside a loop.
+        indices: The index of each example of the call, which may have
+            several steps in ``num_examples``. ``None`` means
+            ``0`` to ``num_examples - 1``.
 
     Example usage:
 
@@ -72,44 +76,18 @@ class Context:
     stream: Stream
     length: int | None = None
     mask: torch.Tensor | None = None
-    generators: dict[Stream, torch.Generator] | None = None
+    loop: dict[Stream, Keys] | None = None
+    indices: torch.Tensor | None = None
 
-    def rng(self, stream: Stream) -> torch.Generator | Stream:
-        r"""Get the source of randomness of a stream.
-
-        Args:
-            stream: The stream.
-
-        Returns:
-            The stream, or in a loop over time the generator of the
-                stream, which keeps its state between the steps.
-
-        Example usage:
-
-        ```pycon
-
-        >>> import torch
-        >>> from startorch.core import Stream
-        >>> from startorch.core.expr import Context
-        >>> Context(2, torch.device("cpu"), Stream(1)).rng(Stream(1))
-        Stream(seed=1, path=())
-
-        ```
-        """
-        if self.generators is None:
-            return stream
-        if stream not in self.generators:
-            self.generators[stream] = stream.torch(self.device)
-        return self.generators[stream]
-
-    def generator(self, stream: Stream) -> torch.Generator:
-        r"""Get the random number generator of a stream.
+    def keys(self, stream: Stream) -> Keys:
+        r"""Get the noise of a stream.
 
         Args:
             stream: The stream.
 
         Returns:
-            The generator, on the device of the call.
+            The noise of the examples, on the device of the call. In a
+                loop over time, it is the same object at each step.
 
         Example usage:
 
@@ -119,13 +97,20 @@ class Context:
         >>> from startorch.core import Stream
         >>> from startorch.core.expr import Context
         >>> context = Context(2, torch.device("cpu"), Stream(1))
-        >>> context.generator(Stream(1)).initial_seed()
-        289725068058742651
+        >>> context.keys(Stream(1)).uniform((2,)).shape
+        torch.Size([2])
 
         ```
         """
-        rng = self.rng(stream)
-        return rng if isinstance(rng, torch.Generator) else rng.torch(self.device)
+        if self.loop is not None and stream in self.loop:
+            return self.loop[stream]
+        indices = self.indices
+        if indices is None:
+            indices = torch.arange(self.num_examples, device=self.device)
+        keys = Keys(stream.key(), indices, loop=self.loop is not None)
+        if self.loop is not None:
+            self.loop[stream] = keys
+        return keys
 
 
 class Expr(Component, ABC):
@@ -294,8 +279,9 @@ class Expr(Component, ABC):
 
     def sample(
         self,
-        num_examples: int,
+        num_examples: int | None = None,
         *,
+        index: Sequence[int] | torch.Tensor | None = None,
         length: int | None = None,
         rng: torch.Generator | Stream | int | None = None,
         device: torch.device | str | None = None,
@@ -303,7 +289,12 @@ class Expr(Component, ABC):
         r"""Sample the values of the expression.
 
         Args:
-            num_examples: The number of examples, at least 0.
+            num_examples: The number of examples, at least 0: the
+                examples 0 to ``num_examples - 1``.
+            index: The index of each example, instead of
+                ``num_examples``, such as ``range(64, 128)``. The values
+                of an example only depend on its index, the expression
+                and ``rng``.
             length: The number of time steps, at least 0. It is required
                 if, and only if, the values have a time axis.
             rng: The source of randomness, see ``Stream.from_rng``.
@@ -335,13 +326,13 @@ class Expr(Component, ABC):
         # the plan imports this module
         from startorch.core.plan import Plan, assign_paths  # noqa: PLC0415
 
-        context = make_context(num_examples, length=length, rng=rng, device=device)
+        context = make_context(num_examples, length=length, rng=rng, device=device, index=index)
         paths: dict = {}
         assign_paths(self, paths)
         plan = Plan()
-        index = plan.add(self, inputs={}, paths=paths)
-        check_length(length, plan.nodes[index].var.time)
-        return plan.bind(context, context.stream)({})[index]
+        node = plan.add(self, inputs={}, paths=paths)
+        check_length(length, plan.nodes[node].var.time)
+        return plan.bind(context, context.stream)({})[node]
 
     @classmethod
     def resolve(cls, value: object) -> Any:
@@ -623,8 +614,9 @@ def unwrap(value: Any) -> Any:
 
 
 def make_context(
-    num_examples: int,
+    num_examples: int | None = None,
     *,
+    index: Sequence[int] | torch.Tensor | None = None,
     length: int | None = None,
     rng: torch.Generator | Stream | int | None,
     device: torch.device | str | None,
@@ -632,7 +624,10 @@ def make_context(
     r"""Check the arguments of ``sample``.
 
     Args:
-        num_examples: The number of examples.
+        num_examples: The number of examples, or ``None`` if ``index``
+            is given.
+        index: The index of each example, or ``None`` for ``0`` to
+            ``num_examples - 1``.
         length: The number of time steps, or ``None``.
         rng: The source of randomness.
         device: The requested device, or ``None``.
@@ -641,30 +636,71 @@ def make_context(
         The context of the call.
 
     Raises:
-        TypeError: if ``num_examples`` or ``length`` is not an integer.
-        ValueError: if ``num_examples`` or ``length`` is negative.
+        TypeError: if ``num_examples`` or ``length`` is not an integer,
+            or ``index`` is not a sequence of integers.
+        ValueError: if ``num_examples`` or ``length`` is negative, both
+            or none of ``num_examples`` and ``index`` are given, or an
+            index is negative.
 
     Example usage:
 
     ```pycon
 
     >>> from startorch.core.expr import make_context
-    >>> make_context(2, rng=1, device="cpu")
-    Context(num_examples=2, device=device(type='cpu'), stream=Stream(seed=1, path=()), length=None, mask=None, generators=None)
+    >>> make_context(index=[4, 5], rng=1, device="cpu").indices
+    tensor([4, 5])
 
     ```
     """
-    validate_int(num_examples, name="num_examples")
-    if num_examples < 0:
-        msg = f"`num_examples` has to be non-negative (received {num_examples})"
-        raise ValueError(msg)
     if length is not None:
         validate_int(length, name="length")
         validate_ge(length, 0, name="length")
         length = int(length)
-    return Context(
-        int(num_examples), resolve_device(rng, device), Stream.from_rng(rng), length=length
-    )
+    device = resolve_device(rng, device)
+    if num_examples is not None and index is None:
+        validate_int(num_examples, name="num_examples")
+        if num_examples < 0:
+            msg = f"`num_examples` has to be non-negative (received {num_examples})"
+            raise ValueError(msg)
+        indices = torch.arange(int(num_examples), device=device)
+    elif index is not None and num_examples is None:
+        indices = _make_indices(index, device)
+    else:
+        msg = "Exactly one of `num_examples` and `index` has to be given"
+        raise ValueError(msg)
+    return Context(len(indices), device, Stream.from_rng(rng), length=length, indices=indices)
+
+
+def _make_indices(index: Sequence[int] | torch.Tensor, device: torch.device) -> torch.Tensor:
+    r"""Check the indices of examples and make their tensor.
+
+    Args:
+        index: The indices.
+        device: The device of the tensor.
+
+    Returns:
+        A new 1-dimensional ``int64`` tensor.
+
+    Raises:
+        TypeError: if ``index`` is not a sequence of integers.
+        ValueError: if ``index`` is not 1-dimensional or an index is
+            negative.
+    """
+    if isinstance(index, torch.Tensor):
+        tensor = index
+    else:
+        validate_isinstance(index, (list, tuple, range), name="index")
+        tensor = torch.tensor(list(index)) if len(index) else torch.empty(0, dtype=torch.long)
+    if tensor.is_floating_point() or tensor.is_complex() or tensor.dtype == torch.bool:
+        msg = f"`index` has to contain integers (received {tensor.dtype})"
+        raise TypeError(msg)
+    if tensor.ndim != 1:
+        msg = f"`index` has to be 1-dimensional (received the shape {tuple(tensor.shape)})"
+        raise ValueError(msg)
+    if (tensor < 0).any():
+        msg = "`index` has to be non-negative"
+        raise ValueError(msg)
+    return tensor.to(device=device, dtype=torch.long, copy=True)
 
 
 def _operate(name: str, *inputs: object, **kwargs: Any) -> Expr:

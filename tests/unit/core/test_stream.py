@@ -203,3 +203,19 @@ def test_resolve_device_of_generator() -> None:
 def test_resolve_device_default(rng: object) -> None:
     with torch.device("meta"):
         assert resolve_device(rng, None) == torch.device("meta")
+
+
+def test_stream_key() -> None:
+    assert Stream(1).child("a").key() == Stream(1, ("a",)).key()
+
+
+def test_stream_key_depends_on_the_path() -> None:
+    assert Stream(1).child("a").key() != Stream(1).child("b").key()
+
+
+def test_stream_key_depends_on_the_seed() -> None:
+    assert Stream(1).key() != Stream(2).key()
+
+
+def test_stream_key_signed_integers() -> None:
+    assert all(-(2**63) <= word < 2**63 for word in Stream(1).key())

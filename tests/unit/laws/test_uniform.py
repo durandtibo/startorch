@@ -7,7 +7,13 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Model
+from startorch.core.keys import Keys
 from startorch.laws import Uniform
+
+
+def keys(num_examples: int) -> Keys:
+    return Keys((1, 2), torch.arange(num_examples))
+
 
 #############################
 #     Tests for Uniform     #
@@ -28,10 +34,8 @@ def test_uniform_sample_same_bounds() -> None:
 
 
 def test_uniform_noise() -> None:
-    noise = Uniform().noise(
-        (3,), generator=torch.Generator().manual_seed(1), device=torch.device("cpu")
-    )
-    assert objects_are_equal(noise, torch.rand(3, generator=torch.Generator().manual_seed(1)))
+    noise = Uniform().noise((3,), keys=keys(3))
+    assert objects_are_equal(noise, keys(3).uniform((3,)))
 
 
 def test_uniform_transform() -> None:

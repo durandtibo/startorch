@@ -15,6 +15,7 @@ from startorch.utils.standard import EXPONENTIAL
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
 
@@ -58,10 +59,9 @@ class Weibull(Law):
         super().__init__(shape=shape, time=time, concentration=concentration, scale=scale)
 
     @override
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        return torch.empty(shape, device=device).exponential_(generator=generator)
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        # the inverse of the distribution function
+        return torch.log1p(-keys.uniform(shape)).neg()
 
     @override
     def transform(

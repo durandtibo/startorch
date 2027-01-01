@@ -72,7 +72,9 @@ tensor([2., 2.])
 
 ## Write a law
 
-A law implements `noise`, which does not depend on the parameters, and `transform`. `domains`
+A law implements `noise`, which does not depend on the parameters, and `transform`. `keys` gives
+uniform and normal values that only depend on the seed, the law, the index of the example and the
+position of the value. A law that draws several times in `noise` takes `keys.fork(name)` for each part. `domains`
 gives the allowed values of each parameter, and the constructor passes the parameters to the base
 class. `log_prob` is optional.
 
@@ -84,8 +86,8 @@ class. `log_prob` is optional.
 ...     domains: ClassVar = {"loc": REAL}
 ...     def __init__(self, loc=0.0, *, shape=None, time=False):
 ...         super().__init__(shape=shape, time=time, loc=loc)
-...     def noise(self, shape, *, generator, device):
-...         return torch.rand(shape, generator=generator, device=device)
+...     def noise(self, shape, *, keys):
+...         return keys.uniform(shape)
 ...     def transform(self, noise, loc):
 ...         return loc + noise
 ...

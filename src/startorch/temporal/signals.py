@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from startorch.core.expr import Context
+    from startorch.core.keys import Keys
     from startorch.core.stream import Stream
     from startorch.core.var import Kind, Var
 
@@ -43,10 +44,8 @@ class Arange(Signal):
     kind: ClassVar[Kind] = "int"
 
     @override
-    def generate(
-        self, size: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        steps = torch.arange(size[1], device=device)
+    def generate(self, size: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        steps = torch.arange(size[1], device=keys.device)
         return steps.view(1, size[1], *[1] * (len(size) - 2)).expand(size).clone()
 
 
@@ -80,10 +79,8 @@ class ColoredNoise(Signal):
         self._exponent = float(exponent)
 
     @override
-    def generate(
-        self, size: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        noise = torch.randn(size, generator=generator, device=device)
+    def generate(self, size: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        noise = keys.normal(size)
         if 0 in size:
             return noise
         gain = _make_gain(size[1], self._exponent).to(noise)

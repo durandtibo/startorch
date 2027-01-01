@@ -10,10 +10,12 @@ import torch
 from typing_extensions import override
 
 from startorch.core.law import RejectionLaw
+from startorch.laws.samplers import log_standard_gamma
 from startorch.utils.domain import POSITIVE, REAL, Domain
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
 
@@ -64,12 +66,11 @@ class StudentT(RejectionLaw):
         shape: tuple[int, ...],
         parameters: list[torch.Tensor],
         *,
-        generator: torch.Generator,
-        device: torch.device,
+        keys: Keys,
     ) -> torch.Tensor:
         df, loc, scale = parameters
-        normal = torch.randn(shape, generator=generator, device=device)
-        chi2 = 2.0 * torch._standard_gamma(df / 2.0, generator=generator)
+        normal = keys.normal(shape)
+        chi2 = 2.0 * log_standard_gamma(df / 2.0, keys).exp()
         return loc + scale * normal * (df / chi2).sqrt()
 
     @override

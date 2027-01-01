@@ -15,6 +15,7 @@ from startorch.utils.domain import REAL, Domain
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
 
 
 class AsinhUniform(Law):
@@ -57,10 +58,8 @@ class AsinhUniform(Law):
         super().__init__(shape=shape, time=time, low=low, high=high)
 
     @override
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        return torch.rand(shape, generator=generator, device=device)
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        return keys.uniform(shape)
 
     @override
     def transform(self, noise: torch.Tensor, low: torch.Tensor, high: torch.Tensor) -> torch.Tensor:

@@ -10,6 +10,7 @@ import torch
 from typing_extensions import override
 
 from startorch.core.law import RejectionLaw
+from startorch.laws.samplers import binomial
 from startorch.utils.domain import (
     NON_NEGATIVE_INTEGER,
     PROBABILITY,
@@ -18,6 +19,7 @@ from startorch.utils.domain import (
 
 if TYPE_CHECKING:
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
     from startorch.core.var import Kind
 
     Parameter = Expr | str | float | torch.Tensor | list | dict
@@ -68,11 +70,11 @@ class Binomial(RejectionLaw):
         shape: tuple[int, ...],
         parameters: list[torch.Tensor],
         *,
-        generator: torch.Generator,
-        device: torch.device,
+        keys: Keys,
     ) -> torch.Tensor:
+        del shape  # the parameters have the shape of the values
         num_trials, prob = parameters
-        return torch.binomial(num_trials, prob, generator=generator).long()
+        return binomial(num_trials, prob, keys)
 
     @override
     def log_prob(

@@ -12,6 +12,7 @@ from coola.random import make_torch_generator
 from startorch import Model
 from startorch.core import Constant, Expr, Ref, Stream, Var
 from startorch.core.expr import make_context
+from startorch.core.keys import Keys
 from startorch.core.model import (
     _as_variable,
     _check_mask,
@@ -568,9 +569,9 @@ def test_no_draw_child() -> None:
     assert stream.child("a") is stream
 
 
-def test_no_draw_torch() -> None:
+def test_no_draw_key() -> None:
     with pytest.raises(_DrawError, match=r"random"):
-        _NoDraw().torch("cpu")
+        _NoDraw().key()
 
 
 ##################################
@@ -807,8 +808,8 @@ def test_model_nested_values() -> None:
 
 def test_model_nested_has_the_values_of_the_stream_of_its_path() -> None:
     batch = Model({"a": Model({"b": Uniform()})}).sample(3, rng=1)
-    generator = Stream(1, ("a", "b")).torch("cpu")
-    assert torch.equal(batch["a/b"], torch.rand(3, generator=generator))
+    keys = Keys(Stream(1, ("a", "b")).key(), torch.arange(3))
+    assert torch.equal(batch["a/b"], keys.uniform((3,)))
 
 
 def test_model_nested_outputs() -> None:

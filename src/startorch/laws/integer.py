@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
     from startorch.core.var import Kind, Var
 
 
@@ -83,10 +84,8 @@ class Integer(Law):
         return replace(var, categories=int(high.tensor.max()))
 
     @override
-    def noise(
-        self, shape: tuple[int, ...], *, generator: torch.Generator, device: torch.device
-    ) -> torch.Tensor:
-        return torch.rand(shape, generator=generator, dtype=torch.float64, device=device)
+    def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:
+        return keys.uniform(shape, dtype=torch.float64)
 
     @override
     def cast(self, value: torch.Tensor) -> torch.Tensor:
