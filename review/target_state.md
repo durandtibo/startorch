@@ -352,7 +352,7 @@ Status of the items:
 | Sequence tasks | multi-hop recall | #1220 |
 | Sequence tasks | in-context regression | #1221 |
 | Graphs | Erdős-Rényi, stochastic block, preferential attachment | #1222 |
-| Evaluation | Bayes-optimal accuracy | <!-- bayes-accuracy --> |
+| Evaluation | Bayes-optimal accuracy | #1223 |
 | Evaluation | dataset cards | <!-- dataset-cards --> |
 
 ## 6. Maintainability
