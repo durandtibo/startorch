@@ -4,10 +4,11 @@ from __future__ import annotations
 
 __all__ = ["ContextFreeGrammar", "GrammarTokens"]
 
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
-from coola.validation import validate_finite, validate_gt
+from coola.validation import validate_finite, validate_gt, validate_isinstance
 from typing_extensions import override
 
 from startorch import constants as ct
@@ -152,7 +153,8 @@ class ContextFreeGrammar(DatasetModel):
             weights of its left side. ``None`` means the default grammar.
 
     Raises:
-        TypeError: if a symbol is not a string or a weight is not a
+        TypeError: if ``rules`` is not iterable, a rule is not a list
+            or a tuple, a symbol is not a string or a weight is not a
             number.
         ValueError: if a rule is not valid or there is no rule.
 
@@ -170,8 +172,11 @@ class ContextFreeGrammar(DatasetModel):
     """
 
     def __init__(self, rules: Sequence[tuple[str, Sequence[str], float]] | None = None) -> None:
+        rules = _EXPRESSIONS if rules is None else rules
+        validate_isinstance(rules, Iterable, name="rules")
         checked = []
-        for rule in _EXPRESSIONS if rules is None else rules:
+        for rule in rules:
+            validate_isinstance(rule, (list, tuple), name="rule")
             if len(rule) != 3:
                 msg = f"A rule has to be (left, right, weight) (received {rule})"
                 raise ValueError(msg)

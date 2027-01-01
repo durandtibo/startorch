@@ -116,3 +116,13 @@ def test_context_free_grammar_incorrect_rules(rules: list, message: str) -> None
 def test_context_free_grammar_incorrect_symbol() -> None:
     with pytest.raises(TypeError, match=r"symbols of a rule have to be strings"):
         ContextFreeGrammar([("S", [1], 1.0)])
+
+
+def test_context_free_grammar_rules_not_iterable() -> None:
+    with pytest.raises(TypeError, match=r"rules must be an instance of .*Iterable"):
+        ContextFreeGrammar(1.0)
+
+
+def test_context_free_grammar_rule_not_a_tuple() -> None:
+    with pytest.raises(TypeError, match=r"rule must be an instance of"):
+        ContextFreeGrammar([1.0])

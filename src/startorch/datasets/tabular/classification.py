@@ -13,11 +13,12 @@ __all__ = [
 
 import math
 import numbers
+from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 import torch
 from coola.random import make_torch_generator
-from coola.validation import validate_finite, validate_ge, validate_int
+from coola.validation import validate_finite, validate_ge, validate_int, validate_isinstance
 from typing_extensions import override
 
 from startorch import constants as ct
@@ -96,6 +97,7 @@ class Classification(DatasetModel):
         validate_ge(class_sep, 0, name="class_sep")
         validate_int(seed, name="seed")
         if weights is not None:
+            validate_isinstance(weights, Iterable, name="weights")
             weights = [to_python_number(weight) for weight in weights]
             if len(weights) != num_classes:
                 msg = f"`weights` has to have {num_classes} values (received {len(weights)})"

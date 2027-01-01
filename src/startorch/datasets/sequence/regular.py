@@ -4,9 +4,11 @@ from __future__ import annotations
 
 __all__ = ["AutomatonTokens", "RegularGrammar"]
 
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
+from coola.validation import validate_isinstance
 from typing_extensions import override
 
 from startorch import constants as ct
@@ -88,7 +90,8 @@ class RegularGrammar(DatasetModel):
         accepting: The indices of the accepting states. It can be empty.
 
     Raises:
-        TypeError: if the values are not integers.
+        TypeError: if the values are not integers or ``accepting`` is
+            not iterable.
         ValueError: if the shape or a state is not valid.
 
     Example usage:
@@ -119,6 +122,7 @@ class RegularGrammar(DatasetModel):
         if not table.numel() or torch.any((table < 0) | (table >= num_states)):
             msg = f"`transitions` has to contain states in [0, {num_states})"
             raise ValueError(msg)
+        validate_isinstance(accepting, Iterable, name="accepting")
         states = list(accepting)
         if not all(isinstance(state, int) and 0 <= state < num_states for state in states):
             msg = f"`accepting` has to contain states in [0, {num_states}) (received {states})"

@@ -4,10 +4,17 @@ from __future__ import annotations
 
 __all__ = ["Arma", "AutoRegressive"]
 
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 import torch
-from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
+from coola.validation import (
+    validate_finite,
+    validate_ge,
+    validate_gt,
+    validate_int,
+    validate_isinstance,
+)
 from typing_extensions import override
 
 from startorch.core.expr import Constant, Expr, Ref, as_expr, unwrap
@@ -119,7 +126,8 @@ class Arma(Process):
         warmup: The number of steps discarded before the first one.
 
     Raises:
-        TypeError: if a coefficient is not a number.
+        TypeError: if ``ar`` or ``ma`` is not iterable or a coefficient
+            is not a number.
         ValueError: if a coefficient is not finite or the process is not
             stationary.
 
@@ -145,6 +153,7 @@ class Arma(Process):
     ) -> None:
         shape = validate_size(shape, name="shape")
         for name, coefficients in (("ar", ar), ("ma", ma)):
+            validate_isinstance(coefficients, Iterable, name=name)
             for coefficient in coefficients:
                 validate_finite(coefficient, name=name)
         ar, ma = [float(c) for c in ar], [float(c) for c in ma]
