@@ -33,7 +33,9 @@ def test_recall_tokens_apply() -> None:
 
 
 def test_key_value_recall_repr() -> None:
-    assert repr(KeyValueRecall()) == "KeyValueRecall(num_pairs=4, num_keys=16, num_values=16)"
+    assert repr(KeyValueRecall()) == (
+        "KeyValueRecall(num_pairs=4, num_keys=16, num_values=16, num_distractors=0)"
+    )
 
 
 @pytest.mark.parametrize("size", [(4, 9), (4, 12), (0, 9)])
@@ -70,3 +72,31 @@ def test_key_value_recall_incorrect_value(name: str, value: int) -> None:
 def test_key_value_recall_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
         KeyValueRecall(**{name: 1.5})
+
+
+def test_key_value_recall_distractors() -> None:
+    dataset = KeyValueRecall(num_pairs=2, num_keys=3, num_values=4, num_distractors=3)
+    batch = dataset.sample(20, sizes={"time": 10}, rng=1, keep="all")
+    # the tokens of the distractors follow the ones of the keys and values
+    assert objects_are_equal(batch["input"][:, 4:7], batch["distractors"] + 8)
+
+
+def test_key_value_recall_distractors_query_follows() -> None:
+    dataset = KeyValueRecall(num_pairs=2, num_distractors=3)
+    target = dataset.sample(20, sizes={"time": 10}, rng=1)["target"]
+    assert target.nonzero()[:, 1].tolist() == [7] * 20
+
+
+def test_key_value_recall_distractors_categories() -> None:
+    dataset = KeyValueRecall(num_keys=5, num_values=4, num_distractors=1)
+    assert dataset.schema["input"].categories == 14
+
+
+def test_key_value_recall_distractors_too_short() -> None:
+    with pytest.raises(ValueError, match=r"at least 12"):
+        KeyValueRecall(num_distractors=3).sample(1, sizes={"time": 11})
+
+
+def test_key_value_recall_incorrect_num_distractors() -> None:
+    with pytest.raises(ValueError, match=r"num_distractors"):
+        KeyValueRecall(num_distractors=-1)
