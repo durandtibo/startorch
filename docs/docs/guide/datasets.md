@@ -124,6 +124,19 @@ True
 
 ```
 
+For in-context learning and meta-learning, `num_tasks` gives batches of new tasks of `batch_size`
+examples, see [shared values](models.md#shared-values):
+
+```pycon
+>>> from startorch import Model, shared
+>>> from startorch.laws import Normal
+>>> model = Model({"w": shared(Normal()), "y": Normal(mean="w")})
+>>> tasks = IterableDataset(model, batch_size=8, num_tasks=4, seed=1)
+>>> next(iter(DataLoader(tasks, batch_size=None)))["y"].shape
+torch.Size([4, 8])
+
+```
+
 ## Recipes
 
 A configuration is plain data, and `sample_recipe` replaces its random values, to make many

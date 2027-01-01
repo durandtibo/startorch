@@ -6,10 +6,11 @@ import pytest
 import torch
 from coola.equality import objects_are_allclose
 
-from startorch import Model, laws
+from startorch import Model, laws, shared
 from startorch.core import Ref
 from startorch.core.expr import make_context
-from startorch.queries.density import _differs, log_joint, log_prob, resample
+from startorch.laws import Normal
+from startorch.queries.density import _check_not_shared, _differs, log_joint, log_prob, resample
 from startorch.queries.values import read_values
 
 ##############################
@@ -79,3 +80,28 @@ def test_differs_ignores_padded_steps() -> None:
     assert _differs(
         torch.tensor([[1, 2]]), torch.tensor([[1, 3]]), ("time",), context
     ).tolist() == [False]
+
+
+def test_log_prob_of_tasks() -> None:
+    model = Model({"w": shared(Normal()), "y": Normal(mean="w")})
+    # two tasks of one example equal to their mean: log N(0; 0, 1)
+    values = {"w": torch.tensor([1.0, 2.0]), "y": torch.tensor([[1.0], [2.0]])}
+    assert objects_are_allclose(log_prob(model, values), torch.full((2, 1), -0.9189385))
+
+
+def test_log_prob_names_shared() -> None:
+    model = Model({"w": shared(Normal()), "y": Normal(mean="w")})
+    with pytest.raises(ValueError, match=r"'w' is shared by the examples"):
+        log_prob(model, {"w": torch.tensor(0.0), "y": torch.zeros(2)}, names=["w"])
+
+
+def test_check_not_shared() -> None:
+    graph = Model({"w": shared(Normal())}).graph
+    with pytest.raises(ValueError, match=r"'w' is shared by the examples"):
+        _check_not_shared(graph, ["w"])
+
+
+def test_resample_of_tasks() -> None:
+    model = Model({"w": shared(Normal()), "y": Normal(mean="w")})
+    batch = model.sample(3, tasks=2, rng=1)
+    assert resample(model, "y", batch, num_samples=5, rng=2).shape == (5, 2, 3)

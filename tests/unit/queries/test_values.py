@@ -1,12 +1,25 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch import Model, laws, ops
+from startorch import Model, laws, ops, shared
 from startorch.core.expr import make_context
-from startorch.queries.values import _as_kind, _check_mask, read_values, split_values
+from startorch.laws import Normal
+from startorch.queries.values import (
+    _as_kind,
+    _check_mask,
+    join_tasks,
+    read_values,
+    split_tasks,
+    split_values,
+)
+
+if TYPE_CHECKING:
+    from startorch.core.model import ModelGraph
 
 #################################
 #     Tests for read_values     #
@@ -111,3 +124,60 @@ def test_check_mask_incorrect_shape() -> None:
     context = make_context(2, sizes={"time": 3}, rng=1, device="cpu")
     with pytest.raises(ValueError, match=r"has to have the shape"):
         _check_mask(torch.ones(3, 2, dtype=torch.bool), "time", context)
+
+
+################################
+#     Tests for join_tasks     #
+################################
+
+
+def shared_graph() -> ModelGraph:
+    return Model({"w": shared(Normal()), "y": Normal(mean="w")}).graph
+
+
+def test_join_tasks() -> None:
+    values, num_tasks = join_tasks(
+        shared_graph(), {"w": torch.tensor([1.0, 2.0]), "y": torch.zeros(2, 3)}
+    )
+    assert (values["w"].tolist(), values["y"].shape, num_tasks) == (
+        [1.0, 1.0, 1.0, 2.0, 2.0, 2.0],
+        (6,),
+        2,
+    )
+
+
+def test_join_tasks_one_task() -> None:
+    values, num_tasks = join_tasks(shared_graph(), {"w": torch.tensor(1.0), "y": torch.zeros(2)})
+    assert (values["w"].tolist(), num_tasks) == ([1.0, 1.0], None)
+
+
+@pytest.mark.parametrize("values", [{"y": torch.zeros(2)}, 1])
+def test_join_tasks_without_shared_value(values: object) -> None:
+    assert join_tasks(shared_graph(), values) == (values, None)
+
+
+@pytest.mark.parametrize(
+    ("values", "match"),
+    [
+        ({"w": torch.zeros(2, 2), "y": torch.zeros(2, 3)}, r"has the shape"),
+        ({"w": torch.zeros(2)}, r"same numbers of tasks"),
+        ({"w": torch.zeros(3), "y": torch.zeros(2, 3)}, r"do not start with"),
+    ],
+)
+def test_join_tasks_invalid(values: dict, match: str) -> None:
+    with pytest.raises(ValueError, match=match):
+        join_tasks(shared_graph(), values)
+
+
+#################################
+#     Tests for split_tasks     #
+#################################
+
+
+def test_split_tasks() -> None:
+    assert split_tasks(torch.zeros(5, 6), 2, dim=1).shape == (5, 2, 3)
+
+
+def test_split_tasks_none() -> None:
+    value = torch.zeros(3)
+    assert split_tasks(value, None) is value

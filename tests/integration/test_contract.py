@@ -24,7 +24,7 @@ from coola.utils.tensor import is_cuda_available, is_mps_available
 
 import startorch
 from startorch import data, laws, ops, priors, processes
-from startorch.core import Apply, Component, Constant, Expr, Model, Ref
+from startorch.core import Apply, Component, Constant, Expr, Model, Ref, Shared
 from startorch.datasets import (
     causal,
     decision,
@@ -291,8 +291,11 @@ CAUSAL: dict[str, Callable[[], Model]] = {
 }
 
 
+SHARED: dict[str, Callable[[], Expr]] = {"Shared": partial(Shared, laws.Normal())}
+
+
 CASES: dict[str, Callable[[], Model]] = (
-    {name: partial(make_model, factory) for name, factory in (LAWS | TEMPORAL).items()}
+    {name: partial(make_model, factory) for name, factory in (LAWS | TEMPORAL | SHARED).items()}
     | TABULAR
     | SERIES
     | EVENTS
@@ -393,6 +396,7 @@ def test_every_class_has_a_case() -> None:
         | DECISION
         | PRIORS
         | DATA
+        | SHARED
     )
     covered = {type(factory()) for factory in [*factories.values(), *KERNELS.values()]}
     covered |= NESTED | {Component, Constant, Model, processes.Interleave}
@@ -406,7 +410,7 @@ def test_matches_schema(name: str, num_examples: int) -> None:
     model = CASES[name]()
     batch = sample(model, num_examples)
     assert {key: value.shape for key, value in batch.items()} == {
-        key: (num_examples, *[LENGTH] * len(var.axes), *var.shape)
+        key: (*([] if var.shared else [num_examples]), *[LENGTH] * len(var.axes), *var.shape)
         for key, var in model.schema.items()
     }
 
@@ -671,7 +675,8 @@ def sample_index(model: Model, index: range) -> dict[str, torch.Tensor]:
     return model.sample(index=index, sizes=sizes_of(model), rng=1)
 
 
-@pytest.mark.parametrize("name", CASES)
+# a shared value has no dimension of examples
+@pytest.mark.parametrize("name", sorted(set(CASES) - set(SHARED)))
 def test_index_is_a_slice(name: str) -> None:
     model = CASES[name]()
     expected = {key: value[3:7] for key, value in sample(model, 7).items()}
@@ -791,4 +796,24 @@ def test_gradient_of_log_prob(law: type, values: dict[str, list]) -> None:
         symmetric(finite_differences(total, parameters)),
         rtol=1e-3,
         atol=1e-3,
+    )
+
+
+@pytest.mark.parametrize("name", MODELS)
+def test_first_task_is_the_default(name: str) -> None:
+    model = CASES[name]()
+    batch = sample(model, tasks=2)
+    assert objects_are_equal(
+        {key: value[0] for key, value in batch.items()}, sample(model), equal_nan=True
+    )
+
+
+@pytest.mark.parametrize("name", MODELS)
+def test_range_of_tasks_is_a_slice(name: str) -> None:
+    model = CASES[name]()
+    batch = sample(model, tasks=3)
+    assert objects_are_equal(
+        {key: value[1:] for key, value in batch.items()},
+        sample(model, tasks=range(1, 3)),
+        equal_nan=True,
     )

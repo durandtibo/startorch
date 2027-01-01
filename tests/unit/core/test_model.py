@@ -10,7 +10,7 @@ import torch
 from coola.equality import objects_are_allclose, objects_are_equal
 from coola.random import make_torch_generator
 
-from startorch import Model
+from startorch import Model, ref, shared
 from startorch.core import Constant, Expr, Ref, Stream, Var
 from startorch.core.expr import make_context
 from startorch.core.keys import Keys
@@ -22,8 +22,10 @@ from startorch.core.model import (
     _expand,
     _flatten,
     _make_intervention,
+    _make_tasks,
     _place,
     _read_versions,
+    _split_tasks,
     _validate_outputs,
     mask_name,
     split_sizes,
@@ -1595,3 +1597,93 @@ def test_model_graph_check_names_known() -> None:
 def test_model_graph_check_names_unknown() -> None:
     with pytest.raises(ValueError, match=r"Unknown variables: \['b'\]"):
         Model({"x": Normal()}).graph.check_names(["x", "b"])
+
+
+###################################
+#     Tests for shared values     #
+###################################
+
+
+def shared_model() -> Model:
+    return Model({"w": shared(Normal()), "y": Normal(mean="w")})
+
+
+def test_model_sample_shared_shapes() -> None:
+    batch = shared_model().sample(4, rng=1)
+    assert {key: value.shape for key, value in batch.items()} == {"w": (), "y": (4,)}
+
+
+def test_model_sample_tasks_shapes() -> None:
+    batch = shared_model().sample(4, tasks=3, rng=1)
+    assert {key: value.shape for key, value in batch.items()} == {"w": (3,), "y": (3, 4)}
+
+
+def test_model_sample_splits_share_the_shared_values() -> None:
+    model = shared_model()
+    assert objects_are_equal(model.sample(4, rng=1, split="test")["w"], model.sample(4, rng=1)["w"])
+
+
+def test_model_sample_splits_have_other_examples() -> None:
+    model = shared_model()
+    assert not torch.equal(model.sample(4, rng=1, split="test")["y"], model.sample(4, rng=1)["y"])
+
+
+def test_model_sample_tasks_mask() -> None:
+    model = Model({"x": Normal(axes="time")})
+    batch = model.sample(4, tasks=2, sizes={"time": (1, 3)}, rng=1)
+    assert batch["time_mask"].shape == (2, 4, 3)
+
+
+def test_model_sample_split_not_a_string() -> None:
+    with pytest.raises(TypeError, match=r"split"):
+        shared_model().sample(4, split=1)
+
+
+def test_model_do_shared_stays_shared() -> None:
+    batch = shared_model().do(w=1.0).sample(4, tasks=2, rng=1)
+    assert batch["w"].tolist() == [1.0, 1.0]
+
+
+def test_model_update_of_shared_stays_shared() -> None:
+    assert shared_model().update(w=ref("w") * 2.0).schema["w"].shared
+
+
+def test_model_do_cannot_make_a_variable_shared() -> None:
+    with pytest.raises(ValueError, match=r"has to keep its kind"):
+        shared_model().do(y=shared(1.0))
+
+
+def test_model_shared_reads_a_value_of_each_example() -> None:
+    with pytest.raises(ValueError, match=r"A shared value cannot read 'x'"):
+        Model({"x": Normal(), "w": shared(Normal(mean="x"))})
+
+
+def test_model_shared_and_not_shared_object() -> None:
+    noise = Uniform()
+    with pytest.raises(ValueError, match=r"a shared value and in the model"):
+        Model({"a": shared(noise), "b": noise + 1.0})
+
+
+@pytest.mark.parametrize(
+    ("tasks", "expected"), [(2, [0, 1]), (range(3, 5), [3, 4]), ([5], [5]), (0, [])]
+)
+def test_make_tasks(tasks: object, expected: list[int]) -> None:
+    assert _make_tasks(tasks, torch.device("cpu")).tolist() == expected
+
+
+@pytest.mark.parametrize(
+    ("tasks", "error", "match"),
+    [
+        (-1, ValueError, r"tasks"),
+        ([-1], ValueError, r"non-negative|negative"),
+        (1.5, TypeError, r"`tasks` has to be an integer"),
+    ],
+)
+def test_make_tasks_invalid(tasks: object, error: type[Exception], match: str) -> None:
+    with pytest.raises(error, match=match):
+        _make_tasks(tasks, torch.device("cpu"))
+
+
+@pytest.mark.parametrize(("leading", "shape"), [(4, (4,)), ((2, 2), (2, 2))])
+def test_split_tasks_of_model(leading: int | tuple[int, int], shape: tuple[int, ...]) -> None:
+    assert _split_tasks(torch.zeros(4), leading).shape == shape

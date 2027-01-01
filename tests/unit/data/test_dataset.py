@@ -10,9 +10,10 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch import shared
 from startorch.core import Component, Model
 from startorch.data import Dataset, IterableDataset
-from startorch.data.dataset import _get_example, _get_rank, _validate_sizes
+from startorch.data.dataset import _get_example, _get_rank, _shared_keys, _validate_sizes
 from startorch.datasets.tabular import SwissRoll
 from startorch.laws import Normal
 
@@ -426,4 +427,53 @@ def test_iterable_dataset_gives_the_batches_of_the_consumer() -> None:
     assert (count.call_args.args, objects_are_equal(batches[1], dataset.generate_batch(3))) == (
         (1, 2),
         True,
+    )
+
+
+###################################
+#     Tests for shared values     #
+###################################
+
+
+def shared_model() -> Model:
+    return Model({"w": shared(Normal(shape=(2,))), "y": Normal(mean="w")})
+
+
+def test_dataset_example_has_the_shared_value() -> None:
+    dataset = Dataset(shared_model(), num_examples=5, seed=1)
+    assert dataset[3]["w"].shape == (2,)
+
+
+def test_dataset_splits_share_the_shared_values() -> None:
+    first = Dataset(shared_model(), num_examples=5, seed=1, split="train")
+    second = Dataset(shared_model(), num_examples=5, seed=1, split="test")
+    assert objects_are_equal(first[0]["w"], second[0]["w"])
+
+
+def test_iterable_dataset_tasks_shapes() -> None:
+    dataset = IterableDataset(shared_model(), batch_size=4, seed=1, num_tasks=3)
+    batch = dataset.generate_batch(0)
+    assert {key: value.shape for key, value in batch.items()} == {"w": (3, 2), "y": (3, 4, 2)}
+
+
+def test_iterable_dataset_next_batch_has_new_tasks() -> None:
+    dataset = IterableDataset(shared_model(), batch_size=4, seed=1, num_tasks=3)
+    expected = shared_model().sample(4, tasks=range(3, 6), rng=1, split="train")
+    assert objects_are_equal(dataset.generate_batch(1), expected)
+
+
+def test_iterable_dataset_num_tasks_zero() -> None:
+    with pytest.raises(ValueError, match=r"num_tasks"):
+        IterableDataset(shared_model(), batch_size=4, seed=1, num_tasks=0)
+
+
+def test_shared_keys() -> None:
+    assert _shared_keys(shared_model()) == frozenset({"w"})
+
+
+def test_get_example_shared() -> None:
+    block = {"w": torch.tensor([1.0, 2.0]), "y": torch.tensor([3.0, 4.0])}
+    assert objects_are_equal(
+        _get_example(block, 1, shared=frozenset({"w"})),
+        {"w": torch.tensor([1.0, 2.0]), "y": torch.tensor(4.0)},
     )

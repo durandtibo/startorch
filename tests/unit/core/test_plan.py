@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.core import Constant, Model, Ref, Stream, Var
+from startorch.core import Constant, Expr, Model, Ref, Shared, Stream, Var
 from startorch.core.expr import Context, make_context
 from startorch.core.plan import (
     NamePath,
@@ -12,6 +12,7 @@ from startorch.core.plan import (
     Plan,
     _child,
     _compute_over_axes,
+    _find_flags,
     _find_fused,
     _find_sizes,
     _intersect_axes,
@@ -19,8 +20,10 @@ from startorch.core.plan import (
     _prefetch_noise,
     assign_paths,
     compute_node,
+    execute,
     flatten_inputs,
     node_context,
+    task_contexts,
 )
 from startorch.laws import Normal, Uniform
 from startorch.processes import Arange, Periodic
@@ -396,3 +399,106 @@ def test_prefetch_noise_single_law() -> None:
     noise: dict = {}
     _prefetch_noise([(x, Stream(1), context, plan.nodes[x])], noise)
     assert noise == {}
+
+
+###################################
+#     Tests for shared values     #
+###################################
+
+
+def shared_plan(expr: Expr) -> tuple[Plan, int]:
+    plan, paths = Plan(), {}
+    assign_paths(expr, paths)
+    return plan, plan.add(expr, inputs={}, paths=paths)
+
+
+@pytest.mark.parametrize(
+    ("expr", "expected"),
+    [
+        (Shared(Normal()), True),
+        (Shared(Normal()) * 2.0, True),
+        (Shared(Normal()) + Normal(), False),
+        (Normal(mean=Shared(Normal())), False),
+        (Constant(1.0), False),
+    ],
+)
+def test_plan_add_shared(expr: Expr, expected: bool) -> None:
+    plan, index = shared_plan(expr)
+    assert plan.nodes[index].var.shared is expected
+
+
+def test_plan_add_shared_reads_a_value_of_each_example() -> None:
+    plan = Plan()
+    x = plan.add_input("x", Var("float", random=True))
+    expr, paths = Shared(Ref("x")), {}
+    assign_paths(expr, paths)
+    with pytest.raises(ValueError, match=r"A shared value cannot read 'x'"):
+        plan.add(expr, inputs={"x": x}, paths=paths)
+
+
+def test_plan_read_constant() -> None:
+    plan = Plan()
+    x = plan.add_input("x", Var("float"))
+    assert plan._read(x, "x", shared=True) == x
+
+
+def test_bind_only() -> None:
+    plan, index = shared_plan(Normal())
+    context = Context(1, torch.device("cpu"), Stream(1))
+    values = plan.bind(context, context.stream, only=frozenset())({})
+    assert values == [None] * (index + 1)
+
+
+def test_task_contexts_without_tasks() -> None:
+    context = Context(2, torch.device("cpu"), Stream(1), indices=torch.arange(2))
+    examples, shared = task_contexts(context, None, Stream(2))
+    assert (examples is context, shared.num_examples, shared.stream) == (True, 1, Stream(2))
+
+
+def test_task_contexts_without_indices() -> None:
+    context = Context(2, torch.device("cpu"), Stream(1))
+    examples, _ = task_contexts(context, torch.arange(2), Stream(1))
+    assert examples.indices.tolist() == [0, 1, 0, 1]
+
+
+@pytest.mark.parametrize("num_examples", [0, 3])
+def test_execute(num_examples: int) -> None:
+    plan, index = shared_plan(Shared(Normal()) + Normal())
+    context = Context(
+        num_examples, torch.device("cpu"), Stream(1), indices=torch.arange(num_examples)
+    )
+    values = execute(plan, *task_contexts(context, torch.arange(2), Stream(1)))
+    assert values[index].shape == (2 * num_examples,)
+
+
+def test_execute_given() -> None:
+    plan, index = shared_plan(Shared(Normal()) * 2.0)
+    context = Context(2, torch.device("cpu"), Stream(1), indices=torch.arange(2))
+    shared_node = next(iter(plan.nodes[index].inputs.values()))
+    values = execute(
+        plan, *task_contexts(context, None, Stream(1)), given={shared_node: torch.tensor([3.0])}
+    )
+    assert values[index].tolist() == [6.0]
+
+
+def test_flatten_inputs_tasks() -> None:
+    context = Context(
+        2, torch.device("cpu"), Stream(1), tasks=torch.tensor([0, 1]), sizes={"node": 2, "t": 3}
+    )
+    flat = flatten_inputs({}, {}, axes=("node", "t"), axis=None, context=context)
+    assert flat.context.tasks.tolist() == [0, 1, 0, 1, 0, 1]
+
+
+@pytest.mark.parametrize(
+    ("draws", "variables", "expected"),
+    [
+        (False, [], (False, False)),
+        (True, [], (True, False)),
+        (False, [Var("float", shared=True), Var("float")], (False, True)),
+        (False, [Var("float", shared=True), Var("float", random=True)], (True, False)),
+        (True, [Var("float", shared=True)], (True, False)),
+        (False, [Var("float", shared=True, random=True)], (True, True)),
+    ],
+)
+def test_find_flags(draws: bool, variables: list[Var], expected: tuple[bool, bool]) -> None:
+    assert _find_flags(draws, variables) == expected

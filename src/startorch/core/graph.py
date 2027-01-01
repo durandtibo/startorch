@@ -8,7 +8,7 @@ __all__ = ["check_one_value", "find_reads", "find_references", "is_random", "sor
 import heapq
 from typing import TYPE_CHECKING
 
-from startorch.core.expr import Ref
+from startorch.core.expr import Ref, Shared
 from startorch.utils.recursion import run_recursion
 
 if TYPE_CHECKING:
@@ -147,9 +147,10 @@ def _mark_random(expr: Expr, found: dict[int, bool]) -> None:
         stack.pop()
 
 
-def _has_step(roots: Iterable[Expr]) -> bool:
-    r"""Indicate if an expression of some trees computes expressions
-    itself, see ``Expr.step``.
+def _has_places(roots: Iterable[Expr]) -> bool:
+    r"""Indicate if an expression of some trees computes values apart
+    from the other ones: a recurrence, see ``Expr.step``, or a shared
+    value.
 
     Args:
         roots: The roots of the trees.
@@ -162,7 +163,7 @@ def _has_step(roots: Iterable[Expr]) -> bool:
         expr = stack.pop()
         if id(expr) not in seen:
             seen.add(id(expr))
-            if expr.step:
+            if expr.step or isinstance(expr, Shared):
                 return True
             stack.extend(expr.inputs.values())
     return False
@@ -200,7 +201,7 @@ def check_one_value(roots: Iterable[tuple[str, Expr]]) -> None:
     """
     roots = list(roots)
     # with one place, there is nothing to check, which is the usual case
-    if len({name for name, _ in roots}) <= 1 and not _has_step(root for _, root in roots):
+    if len({name for name, _ in roots}) <= 1 and not _has_places(root for _, root in roots):
         return
     random: dict[int, bool] = {}
     places: dict[int, tuple[object, str]] = {}
@@ -227,7 +228,11 @@ def check_one_value(roots: Iterable[tuple[str, Expr]]) -> None:
                 continue
             places[id(expr)] = place
             inner = ((place[0], id(expr)), f"the step of a {type(expr).__qualname__}")
-            children = [(child, place) for child in expr.inputs.values()]
+            outer = place
+            if isinstance(expr, Shared) and place[1] != "a shared value":
+                # the values drawn once per task are apart from the ones of each example
+                outer = (("shared", place[0]), "a shared value")
+            children = [(child, outer) for child in expr.inputs.values()]
             for child in expr.step.values():
                 _mark_random(child, random)
                 children.append((child, inner))

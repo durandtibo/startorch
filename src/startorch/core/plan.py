@@ -32,12 +32,12 @@ from startorch.core.axes import (
     restore_axes,
     union_axes,
 )
-from startorch.core.expr import Constant, Ref, check_value
+from startorch.core.expr import Constant, Ref, Shared, check_value
 from startorch.core.keys import fill_noise
 from startorch.utils.recursion import run_recursion
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from startorch.core.expr import Context, Expr
     from startorch.core.keys import NoiseRequest
@@ -307,42 +307,75 @@ class Plan:
         >>> expr, paths = Ref("x") * 2, {}
         >>> assign_paths(expr, paths)
         >>> plan.nodes[plan.add(expr, inputs={"x": x}, paths=paths)].var
-        Var(kind='float', shape=(), axes=(), categories=None, random=False)
+        Var(kind='float', shape=(), axes=(), categories=None, random=False, shared=False)
 
         ```
         """
         aliases = {} if aliases is None else aliases
 
-        def visit(node: Expr, sizes: Mapping[str, int], root: bool) -> Call:
+        def visit(node: Expr, sizes: Mapping[str, int], root: bool, shared: bool) -> Call:
             r"""Add a tree after its inputs."""
             if not root and id(node) in aliases:
-                return inputs[aliases[id(node)]]
+                return self._read(inputs[aliases[id(node)]], aliases[id(node)], shared)
             if isinstance(node, Ref):
                 if node.key not in inputs:
                     # ``infer`` of a reference raises: it can only be read
                     node.infer({})
-                return inputs[node.key]
+                return self._read(inputs[node.key], node.key, shared)
             child_sizes = sizes
             if isinstance(node.axis, str) and node.input_length is not None:
                 child_sizes = {**sizes, node.axis: node.input_length}
+            shared = shared or isinstance(node, Shared)
             children = {}
             for name, child in node.inputs.items():
-                children[name] = yield visit(child, child_sizes, root=False)
-            key = (scope, id(node), tuple(children.values()), tuple(sizes.items()))
+                children[name] = yield visit(child, child_sizes, root=False, shared=shared)
+            key = (scope, id(node), tuple(children.values()), tuple(sizes.items()), shared)
             if key not in self._found:
                 variables = {name: self._nodes[index].var for name, index in children.items()}
                 var = node.infer(_keep_axis(variables, node.axis))
                 axes = union_axes(*(item.axes for item in variables.values()), var.axes)
-                random = node.draws or any(item.random for item in variables.values())
-                var = replace(var, axes=axes, random=random)
+                random, from_shared = _find_flags(node.draws, variables.values())
+                shared_value = shared or from_shared
+                # a new ``Var`` checks its arguments, which takes most of the time of a node
+                if (var.axes, var.random, var.shared) != (axes, random, shared_value):
+                    var = replace(var, axes=axes, random=random, shared=shared_value)
                 self._nodes.append(Node(node, children, var, paths[id(node)], sizes or None))
                 self._found[key] = len(self._nodes) - 1
             return self._found[key]
 
-        return run_recursion(visit(expr, {}, root=True))
+        return run_recursion(visit(expr, {}, root=True, shared=False))
+
+    def _read(self, index: int, name: str, shared: bool) -> int:
+        r"""Check that a value can be read.
+
+        Args:
+            index: The index of the node of the value.
+            name: The name that reads it.
+            shared: ``True`` if it is read by a shared value.
+
+        Returns:
+            The index.
+
+        Raises:
+            ValueError: if a shared value reads a random value of each
+                example.
+        """
+        var = self._nodes[index].var
+        if shared and var.random and not var.shared:
+            msg = (
+                f"A shared value cannot read {name!r}, which is drawn for each example. "
+                "Make it shared with `startorch.shared`"
+            )
+            raise ValueError(msg)
+        return index
 
     def bind(
-        self, context: Context, stream: Stream, *, check: bool = True
+        self,
+        context: Context,
+        stream: Stream,
+        *,
+        check: bool = True,
+        only: frozenset[int] | None = None,
     ) -> Callable[[Mapping[int, torch.Tensor]], list[torch.Tensor]]:
         r"""Make the function that computes all the nodes, to call it one
         or many times, as in the loop of a recurrence.
@@ -355,6 +388,8 @@ class Plan:
             stream: The random stream of the plan.
             check: If ``True``, the shape and the data type of each value
                 are checked.
+            only: If given, only these nodes are computed. They have to
+                include the ones that they read.
 
         Returns:
             A function that takes the value of each input, by index, and
@@ -391,12 +426,12 @@ class Plan:
         constants = {
             i: compute_node(node, {}, {}, context=contexts[i], stream=streams[i], check=check)
             for i, node in enumerate(self._nodes)
-            if isinstance(node.expr, Constant)
+            if isinstance(node.expr, Constant) and (only is None or i in only)
         }
         # what does not change from a call to the next is found once
         steps = []
         for i, node in enumerate(self._nodes):
-            if isinstance(node.expr, Ref) or i in constants:
+            if isinstance(node.expr, Ref) or i in constants or (only is not None and i not in only):
                 continue
             variables = {name: self._nodes[j].var for name, j in node.inputs.items()}
             if check or node.var.axes:
@@ -408,7 +443,11 @@ class Plan:
                 (i, compute, tuple(node.inputs.items()), variables, contexts[i], streams[i])
             )
 
-        fused = _find_fused(self._nodes, streams, contexts)
+        fused = [
+            item
+            for item in _find_fused(self._nodes, streams, contexts)
+            if only is None or item[0] in only
+        ]
 
         def function(given: Mapping[int, torch.Tensor]) -> list[torch.Tensor]:
             r"""Compute the value of each node."""
@@ -431,6 +470,148 @@ class Plan:
             return values
 
         return function
+
+
+def task_contexts(
+    context: Context, tasks: torch.Tensor | None, stream: Stream
+) -> tuple[Context, Context]:
+    r"""Make the contexts of the values of each example and of the shared
+    values.
+
+    Args:
+        context: The context of the examples of one task.
+        tasks: The index of each task, or ``None`` for the task 0 only.
+        stream: The random stream of the shared values.
+
+    Returns:
+        The context of the examples of all the tasks, the ones of a task
+            being contiguous, and the context with one example per task.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core import Stream
+    >>> from startorch.core.expr import Context
+    >>> from startorch.core.plan import task_contexts
+    >>> context = Context(2, torch.device("cpu"), Stream(1), indices=torch.arange(2))
+    >>> examples, shared = task_contexts(context, torch.tensor([3, 4]), Stream(1))
+    >>> examples.indices, examples.tasks, shared.tasks
+    (tensor([0, 1, 0, 1]), tensor([3, 3, 4, 4]), tensor([3, 4]))
+
+    ```
+    """
+    num_tasks = 1 if tasks is None else len(tasks)
+    shared = replace(
+        context,
+        num_examples=num_tasks,
+        indices=torch.zeros(num_tasks, dtype=torch.long, device=context.device),
+        tasks=tasks,
+        stream=stream,
+        masks={},
+    )
+    if tasks is not None:
+        indices = context.indices
+        if indices is None:
+            indices = torch.arange(context.num_examples, device=context.device)
+        context = replace(
+            context,
+            num_examples=num_tasks * context.num_examples,
+            indices=indices.repeat(num_tasks),
+            tasks=tasks.repeat_interleave(context.num_examples),
+        )
+    return context, shared
+
+
+def execute(
+    plan: Plan,
+    context: Context,
+    shared: Context,
+    *,
+    given: Mapping[int, torch.Tensor] | None = None,
+) -> list[torch.Tensor]:
+    r"""Compute the nodes of a plan, the shared ones once per task.
+
+    Args:
+        plan: The plan, without inputs.
+        context: The context of the examples of all the tasks, see
+            ``task_contexts``.
+        shared: The context with one example per task.
+        given: The values of some nodes, by index, which are not
+            computed. The ones of shared nodes have one row per task.
+
+    Returns:
+        The value of each node: one row per task for the shared ones,
+            otherwise one per example. A node whose value is only needed
+            by a shared one may be computed twice.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core import Stream
+    >>> from startorch.core.expr import Context, Shared
+    >>> from startorch.core.plan import Plan, assign_paths, execute, task_contexts
+    >>> from startorch.laws import Normal
+    >>> expr, paths, plan = Shared(Normal()) + Normal(), {}, Plan()
+    >>> assign_paths(expr, paths)
+    >>> index = plan.add(expr, inputs={}, paths=paths)
+    >>> context = Context(3, torch.device("cpu"), Stream(1), indices=torch.arange(3))
+    >>> values = execute(plan, *task_contexts(context, torch.arange(2), Stream(1)))
+    >>> values[index].shape
+    torch.Size([6])
+
+    ```
+    """
+    nodes = plan.nodes
+    given = {} if given is None else given
+    found = [i for i, node in enumerate(nodes) if node.var.shared]
+    if not found:
+        return plan.bind(context, context.stream)(given)
+    wanted: set[int] = set()
+    stack = list(found)
+    while stack:
+        index = stack.pop()
+        if index not in wanted:
+            wanted.add(index)
+            stack.extend(nodes[index].inputs.values())
+    shared = replace(shared, checks=context.checks)
+    per_task = plan.bind(shared, shared.stream, only=frozenset(wanted))(
+        {i: value for i, value in given.items() if nodes[i].var.shared}
+    )
+    # the number of examples of each task, whose number can be 0
+    repeat = context.num_examples // max(shared.num_examples, 1)
+    expanded = {i: per_task[i].repeat_interleave(repeat, dim=0) for i in found}
+    values = plan.bind(context, context.stream)({**given, **expanded})
+    for i in found:
+        values[i] = per_task[i]
+    return values
+
+
+def _find_flags(draws: bool, variables: Iterable[Var]) -> tuple[bool, bool]:
+    r"""Find if a value is random, and if it is computed from shared
+    values only.
+
+    Args:
+        draws: ``True`` if the expression draws.
+        variables: The description of each input.
+
+    Returns:
+        ``Var.random``, and ``True`` if the value is the same for all the
+            examples of a task because its inputs are.
+    """
+    random, shared, of_examples = draws, False, draws
+    # one loop, because it runs for each node of each model
+    for item in variables:
+        if item.random:
+            random = True
+        if item.shared:
+            shared = True
+        elif item.random:
+            of_examples = True
+    return random, shared and not of_examples
 
 
 def _find_fused(
@@ -649,16 +830,18 @@ def flatten_inputs(
             flat = flat.reshape(num_examples * num_extra * length, *flat.shape[2:])
         inputs[name] = flat
 
-    indices = context.indices
+    indices, tasks = context.indices, context.tasks
     if others:
         if indices is None:
             indices = torch.arange(num_examples, device=context.device)
         indices = merge_indices(indices, extra)
+        tasks = None if tasks is None else tasks.repeat(num_extra)
     mask = context.masks.get(kept[0]) if kept else None
     inner = replace(
         context,
         num_examples=num_examples * num_extra * (1 if kept else length),
         indices=indices,
+        tasks=tasks,
         length=length if kept else None,
         mask=None if mask is None else mask.repeat(num_extra, 1),
     )

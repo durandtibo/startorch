@@ -16,11 +16,11 @@ from startorch.core.law import Law
 from startorch.core.plan import compute_node
 from startorch.queries.evaluate import compute_deterministic, needs_draw
 from startorch.queries.inputs import node_log_density
-from startorch.queries.values import read_values, split_values
+from startorch.queries.values import join_tasks, read_values, split_tasks, split_values
 from startorch.utils.mask import apply_masks
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
     from startorch.core.expr import Context
     from startorch.core.model import Model, ModelGraph
@@ -63,17 +63,21 @@ def log_prob(
     ```
     """
     graph = model.graph
+    if names is not None:
+        validate_isinstance(names, (list, tuple), name="names")
+        graph.check_names(dict.fromkeys(names))
+        _check_not_shared(graph, names)
+    values, num_tasks = join_tasks(graph, values)
     given, context = read_values(graph, values)
     if names is None:
-        return log_joint(graph, given, context)
-    validate_isinstance(names, (list, tuple), name="names")
-    graph.check_names(dict.fromkeys(names))
+        return split_tasks(log_joint(graph, given, context), num_tasks)
     given = split_values(graph, given)
     missing = [name for name in names if name not in given]
     if missing:
         msg = f"The value of {missing[0]!r} is missing"
         raise ValueError(msg)
-    return log_joint(graph, given, context, names=frozenset(names))
+    density = log_joint(graph, given, context, names=frozenset(names))
+    return split_tasks(density, num_tasks)
 
 
 def log_joint(
@@ -146,7 +150,8 @@ def log_joint(
             known[index] = value if own else known.get(index, value)
             continue
         known[index] = value
-        if names is not None and name not in names:
+        # a shared value is not one of the examples: the densities are given it
+        if var.shared or (names is not None and name not in names):
             continue
         density = node_log_density(graph, name, index, value=value, known=known, context=context)
         total = total + density.reshape(len(total), math.prod(density.shape[1:])).sum(dim=1)
@@ -195,12 +200,14 @@ def resample(
     graph = model.graph
     validate_isinstance(name, str, name="name")
     graph.check_names({name: None})
+    _check_not_shared(graph, [name])
     validate_int(num_samples, name="num_samples")
     validate_ge(num_samples, 1, name="num_samples")
     node = graph.plan.nodes[graph.current[name]]
     if not graph.defined[name] or not isinstance(node.expr, Law):
         msg = f"{name!r} cannot be drawn alone: it is not a law"
         raise NotImplementedError(msg)
+    values, num_tasks = join_tasks(graph, values)
     given, context = read_values(graph, values)
     given = split_values(graph, given)
     known = {
@@ -214,12 +221,30 @@ def resample(
     variables = {key: graph.plan.nodes[i].var for key, i in node.inputs.items()}
     stream = make_context(1, rng=rng, device=context.device).stream
     context = replace(context, stream=stream)
-    return torch.stack(
+    draws = torch.stack(
         [
             compute_node(node, inputs, variables, context=context, stream=stream.child(str(i)))
             for i in range(num_samples)
         ]
     )
+    return split_tasks(draws, num_tasks, dim=1)
+
+
+def _check_not_shared(graph: ModelGraph, names: Iterable[str]) -> None:
+    r"""Check that variables are not shared: a query gives values of
+    each example.
+
+    Args:
+        graph: The graph of the model.
+        names: The names of variables.
+
+    Raises:
+        ValueError: if a variable is shared.
+    """
+    for name in names:
+        if name in graph.schema and graph.schema[name].shared:
+            msg = f"{name!r} is shared by the examples: a query gives values of each example"
+            raise ValueError(msg)
 
 
 def _differs(

@@ -4,7 +4,7 @@ import pytest
 
 from startorch.core import Constant, Ref
 from startorch.core.graph import (
-    _has_step,
+    _has_places,
     _mark_random,
     check_one_value,
     find_reads,
@@ -173,14 +173,14 @@ def test_check_one_value_two_recurrences() -> None:
 
 
 ###############################
-#     Tests for _has_step     #
+#     Tests for _has_places   #
 ###############################
 
 
-def test_has_step_true() -> None:
+def test_has_places_true() -> None:
     scan = Scan(init={"x": 0.0}, step={"x": prev("x") + 1.0}, output="x")
-    assert _has_step([scan + 1.0])
+    assert _has_places([scan + 1.0])
 
 
-def test_has_step_false() -> None:
-    assert not _has_step([Uniform() + 1.0, Constant(1.0)])
+def test_has_places_false() -> None:
+    assert not _has_places([Uniform() + 1.0, Constant(1.0)])
