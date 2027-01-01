@@ -1854,4 +1854,4 @@ def test_assign_model_paths_nested_names() -> None:
     flat = _flatten(Model({"user": Model({"age": law})}))
     nodes = {key: (item, {}) for key, item in flat.variables.items()}
     paths = _assign_model_paths(flat, ["user/age"], nodes)
-    assert paths["user/"][id(law)] == ("user", "age")
+    assert paths["user/"][id(law)].names() == ("user", "age")

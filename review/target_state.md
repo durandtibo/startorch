@@ -381,22 +381,22 @@ whole `sample` is expected to be about 2 times faster, not 40.
 One branch and one pull request per step, stacked where they touch the same files. `main` works
 after each step, and each step updates the guide pages it changes.
 
-| Step | Branch                          | Change                                                                                                         | Fixes      | Breaking |
-| ---- | ------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------- | -------- |
-| 1    | `bugfix/walk-deep-expressions`  | One iterative walk for compile, `repr` and `to_config`.                                                          | F10        | no       |
-| 2    | `bugfix/share-across-scopes`    | Raise for an object that cannot be one value.                                                                    | F7         | yes      |
-| 3    | `refactor/describe-randomness`  | `Var.random`; remove `_NoDraw`.                                                                                   | F3         | no       |
-| 4    | `refactor/add-queries-package`  | `log_density` hook; move densities, posterior and conditioning out of `Model`. No change of results.              | F3, F4     | no       |
-| 5    | `feat/add-recurrence-density`   | Densities of observed recurrences; `Cumsum.invert`.                                                               | F1, F2     | no       |
-| 6    | `feat/keep-gradients`           | `Constant` keeps the graph.                                                                                       | F8         | yes      |
-| 7    | `perf/fuse-noise`               | One Threefry call per plan; one read of the checks; hoisting in `Scan`. Bit-identical values.                     | F9, F12    | no       |
-| 8    | `feat/add-shared-values`        | `st.shared`, `tasks`, `split`, addresses.                                                                         | F5         | yes      |
-| 9    | `refactor/draw-weights-in-graph` | `Affine`, `MLP`, datasets and priors use shared variables; remove `torch.Generator` from `src`.                  | F5, F6     | yes      |
-| 10   | `feat/add-roles`                | `roles`; generic `bayes_accuracy` and scores.                                                                     | F13        | yes      |
-| 11   | `refactor/add-recipes`          | `recipe` and `op`; one pull request per dataset domain, stacked.                                                  | F14        | yes      |
-| 12   | `refactor/unify-names`          | `Hold`, `Expr.sample`, `plot` arguments.                                                                          | F11        | yes      |
-| 13   | `feat/add-chain-inference`      | Forward-backward, `filter`, Kalman, particle filter, `effect`.                                                    | F1         | no       |
-| 14+  | `feat/add-<item>`               | The items of section 5, by priority.                                                                              |            | no       |
+| Step | Branch                          | Change                                                                                                         | Fixes      | Breaking | PR    |
+| ---- | ------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------- | -------- | ----- |
+| 1    | `bugfix/walk-deep-expressions`  | One iterative walk for compile, `repr` and `to_config`.                                                          | F10        | no       | #1302|
+| 2    | `bugfix/share-across-scopes`    | Raise for an object that cannot be one value.                                                                    | F7         | yes      |       |
+| 3    | `refactor/describe-randomness`  | `Var.random`; remove `_NoDraw`.                                                                                   | F3         | no       |       |
+| 4    | `refactor/add-queries-package`  | `log_density` hook; move densities, posterior and conditioning out of `Model`. No change of results.              | F3, F4     | no       |       |
+| 5    | `feat/add-recurrence-density`   | Densities of observed recurrences; `Cumsum.invert`.                                                               | F1, F2     | no       |       |
+| 6    | `feat/keep-gradients`           | `Constant` keeps the graph.                                                                                       | F8         | yes      |       |
+| 7    | `perf/fuse-noise`               | One Threefry call per plan; one read of the checks; hoisting in `Scan`. Bit-identical values.                     | F9, F12    | no       |       |
+| 8    | `feat/add-shared-values`        | `st.shared`, `tasks`, `split`, addresses.                                                                         | F5         | yes      |       |
+| 9    | `refactor/draw-weights-in-graph` | `Affine`, `MLP`, datasets and priors use shared variables; remove `torch.Generator` from `src`.                  | F5, F6     | yes      |       |
+| 10   | `feat/add-roles`                | `roles`; generic `bayes_accuracy` and scores.                                                                     | F13        | yes      |       |
+| 11   | `refactor/add-recipes`          | `recipe` and `op`; one pull request per dataset domain, stacked.                                                  | F14        | yes      |       |
+| 12   | `refactor/unify-names`          | `Hold`, `Expr.sample`, `plot` arguments.                                                                          | F11        | yes      |       |
+| 13   | `feat/add-chain-inference`      | Forward-backward, `filter`, Kalman, particle filter, `effect`.                                                    | F1         | no       |       |
+| 14+  | `feat/add-<item>`               | The items of section 5, by priority.                                                                              |            | no       |       |
 
 Steps 1 to 7 are worth doing even if the rest is rejected. Steps 2, 8, 9, 11 and 12 change the values
 of a seed or the API, so they are best released together as `0.3.0`.

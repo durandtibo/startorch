@@ -37,6 +37,7 @@ from startorch.core.graph import find_reads, sort_variables
 from startorch.core.law import Law
 from startorch.core.op import Apply, Op
 from startorch.core.plan import (
+    NamePath,
     Plan,
     assign_paths,
     compute_node,
@@ -1810,7 +1811,7 @@ def _compile(flat: _Flat) -> _Graph:
 
 def _assign_model_paths(
     flat: _Flat, order: Sequence[str], nodes: Mapping[str, tuple[_Definition, dict[str, str]]]
-) -> dict[str, dict[int, tuple[str, ...]]]:
+) -> dict[str, dict[int, NamePath | None]]:
     r"""Find the random stream of each expression of a model.
 
     Args:
@@ -1822,12 +1823,12 @@ def _assign_model_paths(
     Returns:
         The streams by scope, then by the ``id`` of the expression.
     """
-    paths: dict[str, dict[int, tuple[str, ...]]] = {}
+    paths: dict[str, dict[int, NamePath | None]] = {}
 
-    def root(key: str, item: _Definition) -> tuple[str, ...]:
+    def root(key: str, item: _Definition) -> NamePath | None:
         r"""Get the stream of a version, and seed the one of its
         expression."""
-        path = tuple(key.split(NAMESPACE))
+        path = NamePath.from_names(key.split(NAMESPACE))
         table = paths.setdefault(item.scope, {})
         if item.expr.shareable:
             table.setdefault(id(item.expr), path)

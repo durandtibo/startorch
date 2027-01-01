@@ -58,22 +58,23 @@ class Stream:
         for name in path:
             validate_isinstance(name, str, name="path")
         self._source = _Seed(int(seed))
-        self._path = tuple(path)
+        self._names = tuple(path)
+        self._parent: Stream | None = None
         self._children: dict[str, Stream] = {}
         self._hash: int | None = None
 
     def __repr__(self) -> str:
-        return f"{type(self).__qualname__}(seed={self.seed}, path={self._path})"
+        return f"{type(self).__qualname__}(seed={self.seed}, path={self.path})"
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Stream):
             return NotImplemented
-        return (self.seed, self._path) == (other.seed, other._path)
+        return (self.seed, self.path) == (other.seed, other.path)
 
     def __hash__(self) -> int:
         if self._hash is None:
             # made once: the generators of a recurrence are found by their stream
-            self._hash = hash((self.seed, self._path))
+            self._hash = hash((self.seed, self.path))
         return self._hash
 
     @property
@@ -89,7 +90,14 @@ class Stream:
     @property
     def path(self) -> tuple[str, ...]:
         r"""The names from the root to this stream."""
-        return self._path
+        # made on demand: storing it in each stream of a deep expression would
+        # take a memory that is quadratic in its depth
+        names = []
+        stream = self
+        while stream._parent is not None:
+            names.append(stream._names[0])
+            stream = stream._parent
+        return (*stream._names, *reversed(names))
 
     @classmethod
     def from_rng(cls, rng: _Generator | Stream | int | None) -> Stream:
@@ -120,7 +128,7 @@ class Stream:
         if isinstance(rng, Stream):
             return rng
         if rng is None or isinstance(rng, torch.Generator):
-            return _make_stream(_Seed(rng), ())
+            return _make_stream(_Seed(rng))
         validate_int(rng, name="rng")
         return cls(rng)
 
@@ -150,7 +158,7 @@ class Stream:
         if child is None:
             # made once: a recurrence asks for the same child at each step
             validate_isinstance(name, str, name="name")
-            child = _make_stream(self._source, (*self._path, name))
+            child = _make_stream(self._source, parent=self, name=name)
             self._children[name] = child
         return child
 
@@ -209,7 +217,7 @@ class Stream:
             The SHA-256 digest.
         """
         # the path is hashed as a list, so ("a", "b") and ("a/b",) differ
-        return hashlib.sha256(json.dumps([self.seed, *self._path]).encode()).digest()
+        return hashlib.sha256(json.dumps([self.seed, *self.path]).encode()).digest()
 
 
 class _Seed:
@@ -240,19 +248,22 @@ class _Seed:
         return self._value
 
 
-def _make_stream(source: _Seed, path: tuple[str, ...]) -> Stream:
+def _make_stream(source: _Seed, *, parent: Stream | None = None, name: str = "") -> Stream:
     r"""Make a stream that shares a seed.
 
     Args:
         source: The seed.
-        path: The path of the stream.
+        parent: The stream that this stream is a child of, or ``None``
+            for a root.
+        name: The name of the child, if there is a parent.
 
     Returns:
         The stream.
     """
     stream = Stream.__new__(Stream)
     stream._source = source
-    stream._path = path
+    stream._names = () if parent is None else (name,)
+    stream._parent = parent
     stream._children = {}
     stream._hash = None
     return stream

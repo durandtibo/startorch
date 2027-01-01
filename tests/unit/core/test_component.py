@@ -19,21 +19,26 @@ from startorch import datasets, laws, ops, processes
 from startorch.core import Component, Constant, Expr, Ref
 from startorch.core.component import (
     _build_shared,
-    _component_to_config,
     _decode_arguments,
     _decode_tensors,
     _encode_tensor_data,
     _find_definitions,
     _find_target,
-    _format_value,
     _has_configurable,
+    _leaf_to_config,
     _name_shared,
+    _new_line,
     _scalar_to_config,
     _to_config_value,
+    _write_component,
+    _write_component_config,
+    _write_config,
+    _write_value,
 )
 from startorch.laws import Uniform
 from startorch.laws.kernels import RBF
 from startorch.ops import Add
+from startorch.utils.recursion import run_recursion
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -307,20 +312,62 @@ def test_has_configurable_false(value: Any) -> None:
 
 
 ###################################
-#     Tests for _format_value     #
+#     Tests for _write_value      #
 ###################################
 
 
-def test_format_value_scalar() -> None:
-    assert _format_value("abc") == "'abc'"
+def test_write_value_scalar() -> None:
+    parts: list[str] = []
+    run_recursion(_write_value("abc", 0, parts))
+    assert "".join(parts) == "'abc'"
 
 
-def test_format_value_configurable() -> None:
-    assert _format_value(Point(1)) == "Point(x=1, y=0.0)"
+def test_write_value_configurable() -> None:
+    parts: list[str] = []
+    run_recursion(_write_value(Point(1), 0, parts))
+    assert "".join(parts) == "Point(x=1, y=0.0)"
 
 
-def test_format_value_dict() -> None:
-    assert _format_value({"a": Point(1)}) == "{\n    (a): Point(x=1, y=0.0)\n  }"
+def test_write_value_dict() -> None:
+    parts: list[str] = []
+    run_recursion(_write_value({"a": Point(1)}, 0, parts))
+    assert "".join(parts) == "{\n    (a): Point(x=1, y=0.0)\n  }"
+
+
+def test_write_value_indents_a_value_of_several_lines() -> None:
+    parts: list[str] = []
+    run_recursion(_write_value(torch.zeros(2, 2), 2, parts))
+    assert "".join(parts) == "tensor([[0., 0.],\n            [0., 0.]])"
+
+
+#####################################
+#     Tests for _write_component    #
+#####################################
+
+
+def test_write_component_inline() -> None:
+    parts: list[str] = []
+    run_recursion(_write_component(Point(1), 4, parts))
+    assert "".join(parts) == "Point(x=1, y=0.0)"
+
+
+def test_write_component_indented() -> None:
+    parts: list[str] = []
+    run_recursion(_write_component(Point(Point(1)), 2, parts))
+    assert "".join(parts) == "Point(\n    (x): Point(x=1, y=0.0)\n    (y): 0.0\n  )"
+
+
+###############################
+#     Tests for _new_line     #
+###############################
+
+
+def test_new_line() -> None:
+    assert _new_line(3) == "\n   "
+
+
+def test_new_line_maximum() -> None:
+    assert _new_line(10_000) == "\n" + " " * 200
 
 
 ##############################################
@@ -669,13 +716,13 @@ def test_find_definitions() -> None:
     assert definitions == {"s": {"_target_": "t", "_shared_": "s"}}
 
 
-##########################################
-#     Tests for _component_to_config     #
-##########################################
+###########################################################
+#     Tests for the shared objects of _to_config_value     #
+###########################################################
 
 
-def test_component_to_config_not_shared() -> None:
-    assert _component_to_config(Uniform(), {}, set()) == {
+def test_to_config_value_not_shared() -> None:
+    assert _to_config_value(Uniform(), {}, set()) == {
         "_target_": "startorch.laws.Uniform",
         "low": 0.0,
         "high": 1.0,
@@ -684,13 +731,67 @@ def test_component_to_config_not_shared() -> None:
     }
 
 
-def test_component_to_config_first_use_of_shared_object() -> None:
+def test_to_config_value_first_use_of_shared_object() -> None:
     law = Uniform()
     written: set[int] = set()
-    config = _component_to_config(law, {id(law): "shared0"}, written)
+    config = _to_config_value(law, {id(law): "shared0"}, written)
     assert (config["_shared_"], written) == ("shared0", {id(law)})
 
 
-def test_component_to_config_written_shared_object() -> None:
+def test_to_config_value_written_shared_object() -> None:
     law = Uniform()
-    assert _component_to_config(law, {id(law): "shared0"}, {id(law)}) == {"_shared_": "shared0"}
+    assert _to_config_value(law, {id(law): "shared0"}, {id(law)}) == {"_shared_": "shared0"}
+
+
+###################################
+#     Tests for _write_config     #
+###################################
+
+
+def test_write_config() -> None:
+    assert run_recursion(_write_config([1, {"a": torch.float32}], {}, set())) == [
+        1,
+        {"a": "float32"},
+    ]
+
+
+def test_write_config_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"cannot be written in a configuration"):
+        run_recursion(_write_config([object()], {}, set()))
+
+
+#############################################
+#     Tests for _write_component_config     #
+#############################################
+
+
+def test_write_component_config() -> None:
+    assert run_recursion(_write_component_config(Point(1), {}, set())) == {
+        "_target_": f"{__name__}.Point",
+        "x": 1,
+        "y": 0.0,
+    }
+
+
+def test_write_component_config_written_shared_object() -> None:
+    point = Point(1)
+    call = _write_component_config(point, {id(point): "shared0"}, {id(point)})
+    assert run_recursion(call) == {"_shared_": "shared0"}
+
+
+#####################################
+#     Tests for _leaf_to_config     #
+#####################################
+
+
+def test_leaf_to_config_dtype() -> None:
+    assert _leaf_to_config(torch.int64) == "int64"
+
+
+def test_leaf_to_config_tensor() -> None:
+    assert _leaf_to_config(torch.ones(1))["dtype"] == "float32"
+
+
+def test_leaf_to_config_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"cannot be written in a configuration"):
+        _leaf_to_config(object())

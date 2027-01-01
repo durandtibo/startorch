@@ -21,7 +21,7 @@ from typing_extensions import override
 
 from startorch.core.expr import Expr, Ref, as_expr, unwrap
 from startorch.core.graph import find_reads, find_references, sort_variables
-from startorch.core.plan import Plan, assign_paths
+from startorch.core.plan import NamePath, Plan, assign_paths
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -424,9 +424,9 @@ class Scan(Expr):
         paths: dict = {}
         for name in self._order:
             if self._step[name].shareable:
-                paths.setdefault(id(self._step[name]), (name,))
+                paths.setdefault(id(self._step[name]), NamePath(None, name))
         for name in self._order:
-            assign_paths(self._step[name], paths, path=(name,))
+            assign_paths(self._step[name], paths, path=NamePath(None, name))
         described: dict[str, Var] = {}
         outputs: dict[str, int] = {}
         for name in self._order:

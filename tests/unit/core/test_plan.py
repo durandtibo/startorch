@@ -7,6 +7,7 @@ from coola.equality import objects_are_equal
 from startorch.core import Constant, Model, Ref, Stream, Var
 from startorch.core.expr import Context, make_context
 from startorch.core.plan import (
+    NamePath,
     Node,
     Plan,
     _child,
@@ -39,14 +40,14 @@ def test_assign_paths_first_use() -> None:
     expr = Normal(mean=u, std=u)
     paths: dict = {}
     assign_paths(expr, paths)
-    assert paths[id(u)] == ("mean",)
+    assert paths[id(u)].names() == ("mean",)
 
 
 def test_assign_paths_keeps_the_known_path() -> None:
     u = Uniform()
-    paths = {id(u): ("x",)}
-    assign_paths(Normal(mean=u), paths, path=("y",))
-    assert paths[id(u)] == ("x",)
+    paths = {id(u): NamePath(None, "x")}
+    assign_paths(Normal(mean=u), paths, path=NamePath(None, "y"))
+    assert paths[id(u)].names() == ("x",)
 
 
 def test_assign_paths_skips_references() -> None:
@@ -54,6 +55,16 @@ def test_assign_paths_skips_references() -> None:
     paths: dict = {}
     assign_paths(ref, paths)
     assert paths == {}
+
+
+def test_assign_paths_deep_expression() -> None:
+    u = Uniform()
+    expr = u
+    for _ in range(5000):
+        expr = expr + 1.0
+    paths: dict = {}
+    assign_paths(expr, paths)
+    assert len(paths[id(u)].names()) == 5000
 
 
 ##########################
@@ -163,11 +174,46 @@ def test_compute_node_no_check() -> None:
 
 
 def test_child() -> None:
-    assert _child(Stream(1), ("a", "b")) == Stream(1, ("a", "b"))
+    path = NamePath.from_names(["a", "b"])
+    assert _child(Stream(1), path, {}) == Stream(1, ("a", "b"))
 
 
 def test_child_empty_path() -> None:
-    assert _child(Stream(1), ()) == Stream(1)
+    assert _child(Stream(1), None, {}) == Stream(1)
+
+
+def test_child_keeps_the_found_streams() -> None:
+    parent = NamePath(None, "a")
+    found: dict = {}
+    _child(Stream(1), NamePath(parent, "b"), found)
+    assert found[id(parent)] == Stream(1, ("a",))
+
+
+def test_child_starts_from_a_found_stream() -> None:
+    parent = NamePath(None, "a")
+    found = {id(parent): Stream(2, ("c",))}
+    assert _child(Stream(1), NamePath(parent, "b"), found) == Stream(2, ("c", "b"))
+
+
+##############################
+#     Tests for NamePath     #
+##############################
+
+
+def test_name_path_names() -> None:
+    assert NamePath(NamePath(None, "a"), "b").names() == ("a", "b")
+
+
+def test_name_path_from_names() -> None:
+    assert NamePath.from_names(["a", "b"]).names() == ("a", "b")
+
+
+def test_name_path_from_names_empty() -> None:
+    assert NamePath.from_names([]) is None
+
+
+def test_name_path_repr() -> None:
+    assert repr(NamePath(None, "a")) == "NamePath('a',)"
 
 
 ##################################

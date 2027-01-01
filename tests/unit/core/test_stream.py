@@ -181,7 +181,12 @@ def test_seed_value_is_drawn_once() -> None:
 
 
 def test_make_stream() -> None:
-    assert _make_stream(_Seed(1), ("a",)) == Stream(1, ("a",))
+    assert _make_stream(_Seed(1)) == Stream(1)
+
+
+def test_make_stream_child() -> None:
+    parent = Stream(1, ("a",))
+    assert _make_stream(_Seed(1), parent=parent, name="b") == Stream(1, ("a", "b"))
 
 
 ####################################

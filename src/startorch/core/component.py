@@ -7,15 +7,22 @@ __all__ = ["Component"]
 import inspect
 import math
 import sys
-from typing import Any, ClassVar, Self
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 import torch
 from coola.factory import resolve_object
 from coola.formatting.structure import str_indent
 
 from startorch.utils.number import make_float
+from startorch.utils.recursion import gather_calls, run_recursion
 from startorch.utils.tensor import make_tensor
 
+if TYPE_CHECKING:
+    from startorch.utils.recursion import Call
+
+# the largest indentation of a representation: without a limit, the size of
+# the one of a deep object is quadratic in its depth
+_MAX_INDENT = 200
 # the key of the name of an object that is used several times
 _SHARED = "_shared_"
 # the target of the configuration of a tensor
@@ -39,6 +46,10 @@ class Component:
     under ``_shared_``, and the other uses give this name, so it is still
     one object after ``resolve``.
 
+    Objects can be nested to any depth: none of these methods is limited
+    by the recursion limit of Python. The representation stops indenting
+    after 200 spaces.
+
     Example usage:
 
     ```pycon
@@ -61,14 +72,9 @@ class Component:
     shareable: ClassVar[bool] = False
 
     def __repr__(self) -> str:
-        args = self._get_repr_args()
-        name = type(self).__qualname__
-        if not any(_has_configurable(value) for value in args.values()):
-            inline = ", ".join(f"{key}={value!r}" for key, value in args.items())
-            if "\n" not in inline:
-                return f"{name}({inline})"
-        lines = "\n".join(f"({key}): {_format_value(value)}" for key, value in args.items())
-        return f"{name}(\n  {str_indent(lines)}\n)"
+        parts: list[str] = []
+        run_recursion(_write_component(self, 0, parts))
+        return "".join(parts)
 
     def _get_repr_args(self) -> dict[str, Any]:
         r"""Get the constructor arguments to show in the representation.
@@ -116,7 +122,7 @@ class Component:
 
         ```
         """
-        return _component_to_config(self, _name_shared(self), set())
+        return _to_config_value(self, _name_shared(self), set())
 
     @classmethod
     def resolve(cls, value: Any) -> Self:
@@ -152,8 +158,13 @@ class Component:
         """
         definitions: dict[str, dict] = {}
         _find_definitions(value, definitions)
-        if definitions:
-            value = _build_shared(value, definitions, {})
+        built: dict[str, object] = {}
+        # the arguments are built first, so a constructor has no nested
+        # configuration to resolve, which would take one call per level
+        if isinstance(value, dict) and "_target_" in value and _SHARED not in value:
+            value = {key: _build_shared(item, definitions, built) for key, item in value.items()}
+        else:
+            value = _build_shared(value, definitions, built)
         return resolve_object(_decode_arguments(value), cls, strict=True)
 
 
@@ -169,7 +180,7 @@ def _name_shared(root: Component) -> dict[int, str]:
     counts: dict[int, int] = {}
     order: list[int] = []
 
-    def visit(value: object) -> None:
+    def visit(value: object) -> Call:
         r"""Count the uses of the objects of a value."""
         if isinstance(value, Component):
             if value.shareable:
@@ -177,44 +188,17 @@ def _name_shared(root: Component) -> dict[int, str]:
                 if counts[id(value)] > 1:
                     return
                 order.append(id(value))
-            visit(value._get_repr_args())
+            yield visit(value._get_repr_args())
         elif isinstance(value, dict):
             for item in value.values():
-                visit(item)
+                yield visit(item)
         elif isinstance(value, (list, tuple)):
             for item in value:
-                visit(item)
+                yield visit(item)
 
-    visit(root)
+    run_recursion(visit(root))
     shared = (key for key in order if counts[key] > 1)
     return {key: f"shared{i}" for i, key in enumerate(shared)}
-
-
-def _component_to_config(
-    component: Component, names: dict[int, str], written: set[int]
-) -> dict[str, Any]:
-    r"""Get the configuration of an object.
-
-    Args:
-        component: The object.
-        names: The names of the shared objects, by ``id``.
-        written: The shared objects already written. The new ones are
-            added.
-
-    Returns:
-        The configuration, or the name of a shared object that is
-            already written.
-    """
-    name = names.get(id(component))
-    if name is not None and id(component) in written:
-        return {_SHARED: name}
-    config = {"_target_": _find_target(type(component))}
-    if name is not None:
-        written.add(id(component))
-        config[_SHARED] = name
-    for key, value in component._get_repr_args().items():
-        config[key] = _to_config_value(value, names, written)
-    return config
 
 
 def _find_definitions(value: object, definitions: dict[str, dict]) -> None:
@@ -225,19 +209,20 @@ def _find_definitions(value: object, definitions: dict[str, dict]) -> None:
         definitions: The configuration of each name. The found ones are
             added.
     """
-    if isinstance(value, dict):
-        if _SHARED in value and "_target_" in value:
-            definitions[value[_SHARED]] = value
-        for item in value.values():
-            _find_definitions(item, definitions)
-    elif isinstance(value, list):
-        for item in value:
-            _find_definitions(item, definitions)
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, dict):
+            if _SHARED in item and "_target_" in item:
+                definitions[item[_SHARED]] = item
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
 
 
 def _build_shared(value: Any, definitions: dict[str, dict], built: dict[str, object]) -> Any:
-    r"""Build the objects of a configuration with shared objects, from
-    the inner ones to the outer ones.
+    r"""Build the objects of a configuration, from the inner ones to the
+    outer ones.
 
     Args:
         value: A value of a configuration.
@@ -252,23 +237,29 @@ def _build_shared(value: Any, definitions: dict[str, dict], built: dict[str, obj
     Raises:
         ValueError: if a name has no configuration.
     """
-    if isinstance(value, list):
-        return [_build_shared(item, definitions, built) for item in value]
-    if not isinstance(value, dict):
-        return value
-    name = value.get(_SHARED)
-    if name is not None:
-        if name not in built:
-            if name not in definitions:
-                msg = f"The configuration of the shared object {name!r} is missing"
-                raise ValueError(msg)
-            config = {key: item for key, item in definitions[name].items() if key != _SHARED}
-            built[name] = _build_shared(config, definitions, built)
-        return built[name]
-    items = {key: _build_shared(item, definitions, built) for key, item in value.items()}
-    if "_target_" not in value or value["_target_"] in (_TENSOR_TARGET, _FLOAT_TARGET):
-        return items
-    return resolve_object(_decode_arguments(items), Component, strict=True)
+
+    def visit(value: Any) -> Call:
+        r"""Build the objects of a value."""
+        if isinstance(value, list):
+            return (yield gather_calls(map(visit, value)))
+        if not isinstance(value, dict):
+            return value
+        name = value.get(_SHARED)
+        if name is not None:
+            if name not in built:
+                if name not in definitions:
+                    msg = f"The configuration of the shared object {name!r} is missing"
+                    raise ValueError(msg)
+                config = {k: item for k, item in definitions[name].items() if k != _SHARED}
+                built[name] = yield visit(config)
+            return built[name]
+        values = yield gather_calls(map(visit, value.values()))
+        items = dict(zip(value, values, strict=True))
+        if "_target_" not in value or value["_target_"] in (_TENSOR_TARGET, _FLOAT_TARGET):
+            return items
+        return resolve_object(_decode_arguments(items), Component, strict=True)
+
+    return run_recursion(visit(value))
 
 
 def _has_configurable(value: object) -> bool:
@@ -291,23 +282,70 @@ def _has_configurable(value: object) -> bool:
     return False
 
 
-def _format_value(value: Any) -> str:
-    r"""Format a value for a multi-line representation.
+def _write_component(component: Component, indent: int, parts: list[str]) -> Call:
+    r"""Write the representation of an object.
 
     Args:
-        value: The value to format. A container of ``Component``
-            objects is shown with one item per line.
+        component: The object.
+        indent: The number of spaces before the lines that follow the
+            first one.
+        parts: The parts of the representation. The new ones are added.
 
     Returns:
-        The formatted value, whose lines after the first one are not
-            indented relative to the first one.
+        The recursive call, see ``startorch.utils.recursion``.
     """
-    if isinstance(value, Component) or not _has_configurable(value):
-        return str_indent(repr(value))
+    args = component._get_repr_args()
+    name = type(component).__qualname__
+    if not any(_has_configurable(value) for value in args.values()):
+        inline = ", ".join(f"{key}={value!r}" for key, value in args.items())
+        if "\n" not in inline:
+            parts.append(f"{name}({inline})")
+            return
+    parts.append(f"{name}(")
+    for key, value in args.items():
+        parts.append(f"{_new_line(indent + 2)}({key}): ")
+        yield _write_value(value, indent + 2, parts)
+    parts.append(f"{_new_line(indent)})")
+
+
+def _write_value(value: Any, indent: int, parts: list[str]) -> Call:
+    r"""Write the representation of the value of an argument.
+
+    Args:
+        value: The value. A container of ``Component`` objects is shown
+            with one item per line.
+        indent: The number of spaces before the line where the value
+            starts.
+        parts: The parts of the representation. The new ones are added.
+
+    Returns:
+        The recursive call, see ``startorch.utils.recursion``.
+    """
+    if isinstance(value, Component):
+        yield _write_component(value, indent + 2, parts)
+        return
+    if not _has_configurable(value):
+        parts.append(str_indent(repr(value), num_spaces=min(indent + 2, _MAX_INDENT)))
+        return
     items = value.items() if isinstance(value, dict) else enumerate(value)
-    lines = "\n".join(f"({key}): {_format_value(item)}" for key, item in items)
     opening, closing = ("{", "}") if isinstance(value, dict) else ("(", ")")
-    return str_indent(f"{opening}\n  {str_indent(lines)}\n{closing}")
+    parts.append(opening)
+    for key, item in items:
+        parts.append(f"{_new_line(indent + 4)}({key}): ")
+        yield _write_value(item, indent + 4, parts)
+    parts.append(f"{_new_line(indent + 2)}{closing}")
+
+
+def _new_line(indent: int) -> str:
+    r"""Start a line of a representation.
+
+    Args:
+        indent: The number of spaces, at most ``_MAX_INDENT``.
+
+    Returns:
+        The line break and the indentation.
+    """
+    return "\n" + " " * min(indent, _MAX_INDENT)
 
 
 def _find_target(cls: type) -> str:
@@ -341,9 +379,10 @@ def _to_config_value(
 
     Args:
         value: The value. Lists, tuples and dictionaries are converted
-            item by item.
+            item by item, and an object is written with its arguments.
         names: The names of the shared objects, by ``id``.
-        written: The shared objects already written.
+        written: The shared objects already written. The new ones are
+            added.
 
     Returns:
         The value written with dictionaries, lists, strings, numbers,
@@ -354,23 +393,83 @@ def _to_config_value(
     """
     names = {} if names is None else names
     written = set() if written is None else written
+    return run_recursion(_write_config(value, names, written))
+
+
+def _write_config(value: Any, names: dict[int, str], written: set[int]) -> Call:
+    r"""Convert a value to its configuration, see ``_to_config_value``.
+
+    Args:
+        value: The value.
+        names: The names of the shared objects, by ``id``.
+        written: The shared objects already written. The new ones are
+            added.
+
+    Returns:
+        The recursive call, see ``startorch.utils.recursion``, which
+            gives the configuration.
+
+    Raises:
+        TypeError: if the value cannot be written in a configuration.
+    """
     if value is None or isinstance(value, (bool, int, float, str)):
         return _scalar_to_config(value)
     if isinstance(value, Component):
-        return _component_to_config(value, names, written)
+        return (yield _write_component_config(value, names, written))
+    if isinstance(value, dict):
+        calls = (_write_config(item, names, written) for item in value.values())
+        return dict(zip(value, (yield gather_calls(calls)), strict=True))
+    if isinstance(value, (list, tuple)):
+        return (yield gather_calls(_write_config(item, names, written) for item in value))
+    return _leaf_to_config(value)
+
+
+def _write_component_config(component: Component, names: dict[int, str], written: set[int]) -> Call:
+    r"""Get the configuration of an object.
+
+    Args:
+        component: The object.
+        names: The names of the shared objects, by ``id``.
+        written: The shared objects already written. The new ones are
+            added.
+
+    Returns:
+        The recursive call, which gives the configuration, or the name
+            of a shared object that is already written.
+    """
+    name = names.get(id(component))
+    if name is not None and id(component) in written:
+        return {_SHARED: name}
+    config = {"_target_": _find_target(type(component))}
+    if name is not None:
+        written.add(id(component))
+        config[_SHARED] = name
+    for key, value in component._get_repr_args().items():
+        config[key] = yield _write_config(value, names, written)
+    return config
+
+
+def _leaf_to_config(value: object) -> Any:
+    r"""Convert a tensor or a data type to its configuration.
+
+    Args:
+        value: The value.
+
+    Returns:
+        The configuration.
+
+    Raises:
+        TypeError: if the value cannot be written in a configuration.
+    """
     if isinstance(value, torch.Tensor):
         return {
             "_target_": _TENSOR_TARGET,
             "data": _encode_tensor_data(value.tolist()),
-            "dtype": _to_config_value(value.dtype),
+            "dtype": _leaf_to_config(value.dtype),
             "shape": list(value.shape),
         }
     if isinstance(value, torch.dtype):
         return str(value).removeprefix("torch.")
-    if isinstance(value, dict):
-        return {key: _to_config_value(item, names, written) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_to_config_value(item, names, written) for item in value]
     msg = f"A value of type {type(value).__name__} cannot be written in a configuration"
     raise TypeError(msg)
 
