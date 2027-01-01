@@ -97,6 +97,7 @@ LAWS: dict[str, Callable[[], Expr]] = {
     "ZeroInflated": lambda: laws.ZeroInflated(laws.Poisson(2.0), 0.3),
     "VonMises": lambda: laws.VonMises(1.0, 2.0),
     "Zipf": lambda: laws.Zipf(2.0),
+    "LKJCorrelation": partial(laws.LKJCorrelation, 3, 2.0),
     "BetaBinomial": partial(laws.BetaBinomial, 5, 2.0, 3.0),
     "Multinomial": partial(laws.Multinomial, 5, [1.0, 2.0, 1.0]),
     "SkewNormal": partial(laws.SkewNormal, skewness=3.0),

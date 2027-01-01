@@ -21,6 +21,7 @@ __all__ = [
     "HalfNormal",
     "Integer",
     "InverseGamma",
+    "LKJCorrelation",
     "Laplace",
     "LogNormal",
     "LogUniform",
@@ -62,6 +63,7 @@ from startorch.laws.half_normal import HalfNormal
 from startorch.laws.integer import Integer
 from startorch.laws.inverse_gamma import InverseGamma
 from startorch.laws.laplace import Laplace
+from startorch.laws.lkj import LKJCorrelation
 from startorch.laws.log_normal import LogNormal
 from startorch.laws.log_uniform import LogUniform
 from startorch.laws.logistic import Logistic

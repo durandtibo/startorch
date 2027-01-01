@@ -392,6 +392,7 @@ def _make_children(annotation: str) -> Any:
 
 # The arguments that cannot be guessed from the annotations.
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
+    "LKJCorrelation": {"size": 2},
     "AddOutliers": {"scale": 2.0},
     "BlockMask": {"num_blocks": 1, "length": 2},
     "CleanLabels": {"num_classes": 3},
