@@ -1,0 +1,118 @@
+from __future__ import annotations
+
+import pytest
+import torch
+from coola.equality import objects_are_equal
+
+from startorch.datasets.sequence import ContextFreeGrammar
+from startorch.datasets.sequence.grammar import GrammarTokens
+
+###################################
+#     Tests for GrammarTokens     #
+###################################
+
+
+def test_grammar_tokens_apply() -> None:
+    # S -> a b
+    op = GrammarTokens(torch.tensor([[1, 2]]), torch.ones(1, 1), num_terminals=2)
+    assert objects_are_equal(
+        op.apply(torch.zeros(1, 3, 4)), torch.tensor([[[1, 2, 1], [2, 0, 1], [0, 0, 0]]])
+    )
+
+
+########################################
+#     Tests for ContextFreeGrammar     #
+########################################
+
+
+def strings(batch: dict[str, torch.Tensor], symbols: str) -> list[str]:
+    return [
+        "".join(symbols[token - 1] for token in row if token) for row in batch["input"].tolist()
+    ]
+
+
+def is_expression(text: str) -> bool:
+    depth = 0
+    expect_value = True
+    for character in text:
+        if expect_value and character == "(":
+            depth += 1
+        elif expect_value and character == "x":
+            expect_value = False
+        elif not expect_value and character == "+":
+            expect_value = True
+        elif not expect_value and character == ")" and depth:
+            depth -= 1
+        else:
+            return False
+    return not expect_value and depth == 0
+
+
+def test_context_free_grammar_default_strings_are_expressions() -> None:
+    batch = ContextFreeGrammar().sample(100, length=200, rng=1)
+    # the order of the first occurrence of the terminals in the rules
+    assert all(is_expression(text) for text in strings(batch, "+()x"))
+
+
+def test_context_free_grammar_balanced_strings() -> None:
+    grammar = ContextFreeGrammar([("S", ["a", "S", "b"], 1.0), ("S", ["a", "b"], 1.0)])
+    batch = grammar.sample(50, length=100, rng=1)
+    assert all(
+        text == "a" * (len(text) // 2) + "b" * (len(text) // 2) for text in strings(batch, "ab")
+    )
+
+
+def test_context_free_grammar_weights() -> None:
+    grammar = ContextFreeGrammar([("S", ["a"], 3.0), ("S", ["b"], 1.0)])
+    batch = grammar.sample(4000, length=1, rng=1)
+    assert (batch["input"] == 1).float().mean().item() == pytest.approx(0.75, abs=0.02)
+
+
+def test_context_free_grammar_target_is_the_next_token() -> None:
+    batch = ContextFreeGrammar().sample(20, length=10, rng=1)
+    assert objects_are_equal(batch["target"][:, :-1], batch["input"][:, 1:])
+
+
+def test_context_free_grammar_mask() -> None:
+    batch = ContextFreeGrammar().sample(20, length=10, rng=1)
+    assert objects_are_equal(batch["mask"], batch["input"] > 0)
+
+
+def test_context_free_grammar_cut_at_length() -> None:
+    batch = ContextFreeGrammar([("S", ["a", "S"], 1.0)]).sample(2, length=5, rng=1)
+    assert objects_are_equal(batch["input"], torch.ones(2, 5, dtype=torch.long))
+
+
+def test_context_free_grammar_cut_when_the_stack_is_full() -> None:
+    # each derivation adds a symbol that remains to derive, and gives no token
+    batch = ContextFreeGrammar([("S", ["S", "a"], 1.0)]).sample(2, length=3, rng=1)
+    assert objects_are_equal(batch["input"], torch.zeros(2, 3, dtype=torch.long))
+
+
+def test_context_free_grammar_cut_when_the_derivation_is_too_long() -> None:
+    batch = ContextFreeGrammar([("S", ["S"], 1.0)]).sample(2, length=3, rng=1)
+    assert objects_are_equal(batch["input"], torch.zeros(2, 3, dtype=torch.long))
+
+
+def test_context_free_grammar_empty() -> None:
+    assert ContextFreeGrammar().sample(0, length=4)["input"].shape == (0, 4)
+
+
+@pytest.mark.parametrize(
+    ("rules", "message"),
+    [
+        ([], r"at least one rule"),
+        ([("S", ["a"])], r"A rule has to be"),
+        ([("S", [], 1.0)], r"non-empty list"),
+        ([("S", "a", 1.0)], r"non-empty list"),
+        ([("S", ["a"], 0.0)], r"weight"),
+    ],
+)
+def test_context_free_grammar_incorrect_rules(rules: list, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        ContextFreeGrammar(rules)
+
+
+def test_context_free_grammar_incorrect_symbol() -> None:
+    with pytest.raises(TypeError, match=r"symbols of a rule have to be strings"):
+        ContextFreeGrammar([("S", [1], 1.0)])
