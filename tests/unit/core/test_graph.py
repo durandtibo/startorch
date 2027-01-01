@@ -4,6 +4,7 @@ import pytest
 
 from startorch.core import Constant, Ref
 from startorch.core.graph import (
+    _has_step,
     _mark_random,
     check_one_value,
     find_reads,
@@ -13,7 +14,6 @@ from startorch.core.graph import (
 )
 from startorch.laws import Normal, Uniform
 from startorch.processes import Scan, lags, prev
-from startorch.utils.recursion import run_recursion
 
 #####################################
 #     Tests for find_references     #
@@ -125,13 +125,15 @@ def test_is_random_false(expr: object) -> None:
 def test_mark_random() -> None:
     constant, law = Constant(1.0), Uniform()
     found: dict = {}
-    run_recursion(_mark_random(law + constant, found))
+    _mark_random(law + constant, found)
     assert (found[id(constant)], found[id(law)]) == (False, True)
 
 
 def test_mark_random_keeps_the_known_expressions() -> None:
     expr = Constant(1.0)
-    assert run_recursion(_mark_random(expr, {id(expr): True}))
+    found = {id(expr): True}
+    _mark_random(expr, found)
+    assert found == {id(expr): True}
 
 
 #####################################
@@ -168,3 +170,17 @@ def test_check_one_value_two_recurrences() -> None:
     second = Scan(init={"x": 0.0}, step={"x": prev("x") + law}, output="x")
     with pytest.raises(ValueError, match=r"cannot be one value"):
         check_one_value([("a", first + second)])
+
+
+###############################
+#     Tests for _has_step     #
+###############################
+
+
+def test_has_step_true() -> None:
+    scan = Scan(init={"x": 0.0}, step={"x": prev("x") + 1.0}, output="x")
+    assert _has_step([scan + 1.0])
+
+
+def test_has_step_false() -> None:
+    assert not _has_step([Uniform() + 1.0, Constant(1.0)])
