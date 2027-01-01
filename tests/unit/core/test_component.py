@@ -448,6 +448,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "MissingValues": {"rate": 0.5},
     "Outliers": {"rate": 0.5, "scale": 2.0},
     "Quantize": {"step": 0.5},
+    "StackTokens": {"num_symbols": 2, "push_prob": 0.5},
     "GrammarTokens": {
         "rules": torch.tensor([[1]]),
         "probabilities": torch.ones(1, 1),

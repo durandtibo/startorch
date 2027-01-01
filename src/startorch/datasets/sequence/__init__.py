@@ -17,6 +17,7 @@ __all__ = [
     "RegularGrammar",
     "Reverse",
     "SortTask",
+    "StackOperations",
 ]
 
 from startorch.datasets.sequence.adding import Adding
@@ -30,3 +31,4 @@ from startorch.datasets.sequence.ngram import NGram
 from startorch.datasets.sequence.palindrome import Palindromes
 from startorch.datasets.sequence.parentheses import Parentheses
 from startorch.datasets.sequence.regular import RegularGrammar
+from startorch.datasets.sequence.stack import StackOperations
