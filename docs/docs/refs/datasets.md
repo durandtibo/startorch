@@ -61,3 +61,5 @@
 ::: startorch.datasets.causal
 
 ::: startorch.datasets.causal.instrument
+
+::: startorch.datasets.causal.fairness
