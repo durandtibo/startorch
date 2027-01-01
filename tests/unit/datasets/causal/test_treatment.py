@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
-import torch
 from coola.equality import objects_are_allclose
 
 from startorch.datasets.causal import TreatmentEffect
+
+if TYPE_CHECKING:
+    import torch
 
 #####################################
 #     Tests for TreatmentEffect     #
