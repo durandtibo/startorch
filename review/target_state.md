@@ -333,7 +333,7 @@ Status of the items:
 | Dynamics | queues and inventory | #1201 |
 | Events | renewal processes | #1202 |
 | Events | marked multivariate Hawkes process | #1203 |
-| Events | competing risks | <!-- competing-risks --> |
+| Events | competing risks | #1204 |
 | Events | irregular sampling of a series | <!-- irregular-sampling --> |
 | Tabular | mixed numerical and categorical tables | <!-- mixed-table --> |
 | Tabular | high-cardinality features | <!-- high-cardinality --> |
