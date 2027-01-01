@@ -11,7 +11,7 @@ from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.core.var import Var, kind_of
-from startorch.op.utils import check_feature_size, validate_has_dimension
+from startorch.op.utils import check_categories, check_feature_size, validate_has_dimension
 from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim
 
@@ -34,7 +34,8 @@ class Lookup(Op):
             or nested lists.
 
     Raises:
-        ValueError: if ``table`` is not a finite matrix. At
+        ValueError: if ``table`` is not a finite matrix, or the states
+            of a model have more categories than it has rows. At
             application, if the last dimension of the inputs is not 1
             or a state is not in ``[0, num_states)``.
         TypeError: at application, if the states are not integers.
@@ -84,6 +85,7 @@ class Lookup(Op):
             msg = f"The states have to be integers (received the kind {var.kind!r})"
             raise TypeError(msg)
         check_feature_size(var, 1)
+        check_categories(var, self._table.shape[0])
         return Var(kind_of(self._table.dtype), (*var.shape[:-1], self._table.shape[1]))
 
 
@@ -98,7 +100,8 @@ class Lut(Op):
         weights: The lookup table.
 
     Raises:
-        ValueError: if ``weights`` is a scalar, or at application
+        ValueError: if ``weights`` is a scalar, the indices of a model
+            have more categories than it has values, or at application
             if an index is not in ``[0, len(weights))``.
         TypeError: at application, if the indices are not integers.
 
@@ -141,4 +144,5 @@ class Lut(Op):
         if var.kind != "int":
             msg = f"The indices have to be integers (received the kind {var.kind!r})"
             raise TypeError(msg)
+        check_categories(var, self._weights.shape[0])
         return Var(kind_of(self._weights.dtype), (*var.shape, *self._weights.shape[1:]))

@@ -6,6 +6,7 @@ import torch
 from startorch.core import Var
 from startorch.op import Sort
 from startorch.op.utils import (
+    check_categories,
     check_feature_size,
     check_value_and_mask,
     validate_has_dimension,
@@ -24,6 +25,21 @@ def test_validate_has_dimension(size: tuple[int, ...]) -> None:
 def test_validate_has_dimension_scalar() -> None:
     with pytest.raises(ValueError, match=r"at least 1 dimension"):
         validate_has_dimension(torch.tensor(1.0))
+
+
+######################################
+#     Tests for check_categories     #
+######################################
+
+
+@pytest.mark.parametrize("categories", [None, 1, 4])
+def test_check_categories_valid(categories: int | None) -> None:
+    check_categories(Var("int", categories=categories), 4)
+
+
+def test_check_categories_incorrect() -> None:
+    with pytest.raises(ValueError, match=r"at most 4 categories \(received 5\)"):
+        check_categories(Var("int", categories=5), 4)
 
 
 ########################################

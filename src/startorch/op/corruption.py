@@ -24,7 +24,7 @@ from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.core.var import Var
-from startorch.op.utils import check_value_and_mask
+from startorch.op.utils import check_categories, check_value_and_mask
 from startorch.utils.mask import find_real_steps
 
 if TYPE_CHECKING:
@@ -252,7 +252,8 @@ class LabelNoise(Op):
             not a number, or at application, if the labels are not
             integers.
         ValueError: if ``num_classes`` is lower than 2 or ``rate`` is
-            not in ``[0, 1]``, or at application, if a label is not in
+            not in ``[0, 1]``, the labels of a model have more categories
+            than ``num_classes``, or at application, if a label is not in
             ``[0, num_classes)`` or the data type of the labels cannot
             hold ``num_classes`` classes.
 
@@ -313,6 +314,7 @@ class LabelNoise(Op):
         if var.kind != "int":
             msg = f"The labels have to be integers (received the kind {var.kind!r})"
             raise TypeError(msg)
+        check_categories(var, self._num_classes)
         output = Var("int", var.shape, categories=self._num_classes)
         return output, output
 
