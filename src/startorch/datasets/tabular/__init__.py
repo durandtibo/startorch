@@ -19,6 +19,7 @@ __all__ = [
     "MoonsClassification",
     "MultiLabel",
     "Ranking",
+    "RecommenderLogs",
     "SCurve",
     "SparseParity",
     "SparseUncorrelated",
@@ -48,6 +49,7 @@ from startorch.datasets.tabular.geometry import (
 from startorch.datasets.tabular.hierarchical import Hierarchical
 from startorch.datasets.tabular.mixed import MixedTable
 from startorch.datasets.tabular.other import Anomaly, Interactions, Ranking, Survival
+from startorch.datasets.tabular.recommendation import RecommenderLogs
 from startorch.datasets.tabular.regression import (
     Friedman1Regression,
     Friedman2Regression,
