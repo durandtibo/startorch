@@ -174,3 +174,25 @@ types follow a Markov chain and each type has its mean amount:
 ```
 
 Use `datasets.events.MarkedHawkes` if an event changes the rate of the next ones.
+
+## Selection bias and collider bias
+
+`condition` samples the variables given observed values. Observing a common effect of two
+independent causes, or being selected on them, makes them dependent. Here the sum of `x` and `y` is
+observed, so a large `x` means a small `y`:
+
+```pycon
+>>> model = Model({"x": Normal(), "y": Normal(), "total": Normal(Ref("x") + Ref("y"), 0.1)})
+>>> particles = model.condition({"total": 1.0}, rng=1)
+>>> x, y = particles.values["x"], particles.values["y"]
+>>> mean_x = (particles.weights * x).sum()
+>>> mean_y = (particles.weights * y).sum()
+>>> bool((particles.weights * (x - mean_x) * (y - mean_y)).sum() < -0.4)
+True
+
+```
+
+For a selection, add the variable that says which units are in the study and observe it, for
+example `"selected": Bernoulli(Sigmoid()(Ref("x") + Ref("y")))` then
+`model.condition({"selected": 1})`. The particles are weighted: check
+`particles.effective_sample_size` before using them.

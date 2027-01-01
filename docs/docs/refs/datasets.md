@@ -72,6 +72,10 @@
 
 ::: startorch.datasets.causal.fairness
 
+::: startorch.datasets.causal.mediation
+
+::: startorch.datasets.causal.panel
+
 ::: startorch.datasets.sequence.modular
 
 ::: startorch.datasets.sequence.induction
