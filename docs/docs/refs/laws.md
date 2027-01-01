@@ -81,3 +81,5 @@
 ::: startorch.laws.lkj
 
 ::: startorch.laws.empirical
+
+::: startorch.laws.alpha_stable

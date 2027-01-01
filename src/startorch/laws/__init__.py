@@ -3,6 +3,7 @@ r"""Contain the laws of the random variables."""
 from __future__ import annotations
 
 __all__ = [
+    "AlphaStable",
     "AsinhUniform",
     "Bernoulli",
     "Beta",
@@ -45,6 +46,7 @@ __all__ = [
     "Zipf",
 ]
 
+from startorch.laws.alpha_stable import AlphaStable
 from startorch.laws.asinh_uniform import AsinhUniform
 from startorch.laws.bernoulli import Bernoulli
 from startorch.laws.beta import Beta
