@@ -16,7 +16,7 @@ from typing_extensions import override
 
 from startorch.core.component import Component
 from startorch.core.expr import check_length
-from startorch.core.model import Model
+from startorch.core.model import Model, check_min_length
 from startorch.core.stream import Stream
 
 if TYPE_CHECKING:
@@ -55,8 +55,9 @@ class Dataset(Component, data.Dataset):
             ``seed`` is not an integer, ``split`` is not a string or
             ``model`` is not a model.
         ValueError: if ``num_examples`` or ``length`` is negative,
-            ``length`` does not match the time axis or ``block_size`` is
-            lower than 1.
+            ``length`` does not match the time axis, ``block_size`` is
+            lower than 1 or ``min_length`` is not valid, see
+            ``Model.sample``.
         IndexError: when an example is read, if the index is not in
             ``[-num_examples, num_examples)``.
 
@@ -238,8 +239,8 @@ class IterableDataset(Component, data.IterableDataset):
             is not an integer, ``split`` is not a string or ``model`` is
             not a model.
         ValueError: if ``batch_size`` is lower than 1, ``start`` or
-            ``length`` is negative or ``length`` does not match the time
-            axis.
+            ``length`` is negative, ``length`` does not match the time
+            axis or ``min_length`` is not valid, see ``Model.sample``.
 
     Example usage:
 
@@ -358,7 +359,7 @@ def _validate_lengths(
         length = int(length)
     check_length(length, model.has_time)
     if min_length is not None:
-        validate_int(min_length, name="min_length")
+        check_min_length(min_length, length, model.variable_names)
         min_length = int(min_length)
     return length, min_length
 

@@ -2,7 +2,7 @@ r"""Contain the model, a graph of named random variables."""
 
 from __future__ import annotations
 
-__all__ = ["MASK", "Model"]
+__all__ = ["MASK", "Model", "check_min_length"]
 
 import heapq
 import math
@@ -155,6 +155,11 @@ class Model(Component):
         r"""``True`` if a variable has a time axis, so ``sample`` needs a
         ``length``."""
         return self._time
+
+    @property
+    def variable_names(self) -> tuple[str, ...]:
+        r"""The names of the variables, the latent ones included."""
+        return tuple(self._current)
 
     @property
     def schema(self) -> Schema:
@@ -544,15 +549,7 @@ class Model(Component):
                 named ``'mask'``, or ``min_length`` is not in
                 ``[0, length]``.
         """
-        validate_int(min_length, name="min_length")
-        length = context.length
-        if not self._time or length is None:
-            msg = "`min_length` cannot be given: no variable has a time axis"
-            raise ValueError(msg)
-        validate_range(min_length, 0, length, name="min_length")
-        if MASK in self._variables:
-            msg = f"`min_length` adds {MASK!r} to the batch, which is already a variable"
-            raise ValueError(msg)
+        length = check_min_length(min_length, context.length, self.variable_names)
         lengths = torch.randint(
             min_length,
             length + 1,
@@ -561,6 +558,44 @@ class Model(Component):
             device=context.device,
         )
         return make_mask(lengths, length)
+
+
+def check_min_length(min_length: int, length: int | None, names: Iterable[str]) -> int:
+    r"""Check the minimum length of the sequences of a model.
+
+    Args:
+        min_length: The minimum length.
+        length: The number of time steps, or ``None`` if no variable has
+            a time axis.
+        names: The names of the variables of the model.
+
+    Returns:
+        The number of time steps.
+
+    Raises:
+        TypeError: if ``min_length`` is not an integer.
+        ValueError: if there is no time axis, a variable is named
+            ``'mask'`` or ``min_length`` is not in ``[0, length]``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.model import check_min_length
+    >>> check_min_length(2, length=5, names=["value"])
+    5
+
+    ```
+    """
+    validate_int(min_length, name="min_length")
+    if length is None:
+        msg = "`min_length` cannot be given: no variable has a time axis"
+        raise ValueError(msg)
+    validate_range(min_length, 0, length, name="min_length")
+    if MASK in names:
+        msg = f"`min_length` adds {MASK!r} to the batch, which is already a variable"
+        raise ValueError(msg)
+    return length
 
 
 class _Node(NamedTuple):

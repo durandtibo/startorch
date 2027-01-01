@@ -23,6 +23,7 @@ from startorch.core.model import (
     _NoDraw,
     _sort_variables,
     _validate_outputs,
+    check_min_length,
 )
 from startorch.laws import Bernoulli, Categorical, Normal, Permutation, Poisson, Uniform
 from startorch.ops import MissingValues, Quantize, Sort
@@ -687,3 +688,39 @@ def test_check_mask_incorrect_shape() -> None:
     context = make_context(2, length=3, rng=1, device="cpu")
     with pytest.raises(ValueError, match=r"has to have the shape"):
         _check_mask(torch.ones(3, 2, dtype=torch.bool), context)
+
+
+def test_model_variable_names() -> None:
+    model = Model({"x": Normal(), "y": "x"}, outputs=["y"]).update(z=Normal())
+    assert model.variable_names == ("x", "y", "z")
+
+
+######################################
+#     Tests for check_min_length     #
+######################################
+
+
+@pytest.mark.parametrize("min_length", [0, 5])
+def test_check_min_length_valid(min_length: int) -> None:
+    assert check_min_length(min_length, length=5, names=["x"]) == 5
+
+
+def test_check_min_length_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"min_length must be an int"):
+        check_min_length(1.5, length=5, names=["x"])
+
+
+@pytest.mark.parametrize("min_length", [-1, 6])
+def test_check_min_length_out_of_range(min_length: int) -> None:
+    with pytest.raises(ValueError, match=r"min_length"):
+        check_min_length(min_length, length=5, names=["x"])
+
+
+def test_check_min_length_without_time_axis() -> None:
+    with pytest.raises(ValueError, match=r"no variable has a time axis"):
+        check_min_length(1, length=None, names=["x"])
+
+
+def test_check_min_length_mask_variable() -> None:
+    with pytest.raises(ValueError, match=r"already a variable"):
+        check_min_length(1, length=5, names=["x", "mask"])
