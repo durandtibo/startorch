@@ -35,6 +35,8 @@ from startorch.utils.tensor import to_data_tensor
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    from startorch.core.density import DensityInputs
+
 
 # the class of the operation of each operator of the expressions, filled by
 # ``startorch.core.arithmetic``, which imports this module
@@ -265,14 +267,43 @@ class Expr(Component, ABC):
         return {}
 
     @property
-    def selection(self) -> tuple[str, tuple[str, ...]] | None:
-        r"""For an expression that takes the value of one of its inputs,
-        such as a mixture: the name of the input that selects and the
-        names of the inputs it selects from. ``None`` otherwise.
+    def has_density(self) -> bool:
+        r"""``True`` if the expression can have a density, that is it
+        overrides ``log_density``."""
+        return type(self).log_density is not Expr.log_density
 
-        ``Model.log_prob`` uses it to compute the density of such an
-        expression.
+    def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor | None:
+        r"""Compute the log density of values of the expression, from
+        the values and densities of its inputs.
+
+        Args:
+            value: The values, of shape
+                ``(num_examples, *axes, *event)``.
+            inputs: The values and densities of the inputs.
+
+        Returns:
+            The log density of each example, or of each step if the
+                steps are independent, of shape
+                ``(num_examples, *axes)``, or ``None`` if there is no
+                closed form.
+
+        Raises:
+            ValueError: if a parameter is not valid.
+            NotImplementedError: if there is no density for these values
+                of the inputs.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch.core import Constant
+        >>> Constant(1.0).log_density(torch.ones(2), None) is None
+        True
+
+        ```
         """
+        del value, inputs  # no closed form by default
         return None
 
     @abstractmethod

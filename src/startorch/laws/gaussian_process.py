@@ -120,7 +120,7 @@ class GaussianProcess(Law):
         return self.transform(noise, mean)
 
     @override
-    def log_density(
+    def batch_log_prob(
         self,
         value: torch.Tensor,
         values: Mapping[str, torch.Tensor],

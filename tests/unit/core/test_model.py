@@ -4,7 +4,6 @@ import copy
 import json
 import math
 import pickle
-from dataclasses import replace
 
 import pytest
 import torch
@@ -13,21 +12,15 @@ from coola.random import make_torch_generator
 
 from startorch import Model
 from startorch.core import Constant, Expr, Ref, Stream, Var
-from startorch.core.expr import Context, make_context
+from startorch.core.expr import make_context
 from startorch.core.keys import Keys
 from startorch.core.model import (
-    Particles,
-    _apply_masks,
-    _as_kind,
     _as_variable,
     _assign_model_paths,
-    _check_mask,
     _check_name,
     _compile,
-    _differs,
     _expand,
     _flatten,
-    _has_density,
     _make_intervention,
     _place,
     _read_versions,
@@ -39,15 +32,14 @@ from startorch.corruptions import missing_values
 from startorch.laws import (
     Bernoulli,
     Categorical,
-    Integer,
     Mixture,
     Normal,
     Permutation,
     Poisson,
     Uniform,
 )
-from startorch.ops import Cast, Concat, Cumsum, Exp, Log, Quantize, Sort
-from startorch.processes import Arange, Periodic, Scan, prev
+from startorch.ops import Cast, Cumsum, Exp, Log, Quantize, Sort
+from startorch.processes import Periodic, Scan, prev
 
 ###########################
 #     Tests for Model     #
@@ -585,11 +577,6 @@ def test_model_log_prob_with_update_without_density() -> None:
         model.log_prob({"x": torch.zeros(1)})
 
 
-##################################
-#     Tests for _build_nodes     #
-##################################
-
-
 ########################################
 #     Tests for _make_intervention     #
 ########################################
@@ -670,28 +657,6 @@ def test_log_prob_variable_named_mask() -> None:
 #################################
 #     Tests for _check_mask     #
 #################################
-
-
-def test_check_mask_valid() -> None:
-    context = make_context(2, sizes={"time": 3}, rng=1, device="cpu")
-    _check_mask(torch.ones(2, 3, dtype=torch.bool), "time", context)
-
-
-def test_check_mask_not_boolean() -> None:
-    context = make_context(2, sizes={"time": 3}, rng=1, device="cpu")
-    with pytest.raises(TypeError, match=r"'time_mask' has to be boolean"):
-        _check_mask(torch.ones(2, 3), "time", context)
-
-
-def test_check_mask_of_another_axis() -> None:
-    context = make_context(2, sizes={"node": 3}, rng=1, device="cpu")
-    _check_mask(torch.ones(2, 3, dtype=torch.bool), "node", context)
-
-
-def test_check_mask_incorrect_shape() -> None:
-    context = make_context(2, sizes={"time": 3}, rng=1, device="cpu")
-    with pytest.raises(ValueError, match=r"has to have the shape"):
-        _check_mask(torch.ones(3, 2, dtype=torch.bool), "time", context)
 
 
 def test_model_variable_names() -> None:
@@ -1112,13 +1077,6 @@ def test_log_prob_mixture_index_out_of_range() -> None:
         model.log_prob({"x": torch.zeros(1), "z": torch.tensor([2])})
 
 
-@pytest.mark.parametrize(
-    ("expr", "expected"), [(Normal(), True), (two_normals(), True), (Constant(1.0), False)]
-)
-def test_has_density(expr: Expr, expected: bool) -> None:
-    assert _has_density(expr) is expected
-
-
 def test_log_prob_mixture_choice_of_each_step() -> None:
     x = torch.tensor([[0.0, 1.0]])
     expected = (0.5 * normal(x, -1.0).exp() + 0.5 * normal(x, 2.0).exp()).log().sum(dim=1)
@@ -1161,28 +1119,6 @@ def test_log_prob_mixture_one_given_choice_for_all_steps() -> None:
     x = torch.tensor([[0.0, 1.0]])
     out = Model({"x": mixture}).log_prob({"x": x})
     assert objects_are_allclose(out, normal(x, 2.0).sum(dim=1))
-
-
-##################################
-#     Tests for _apply_masks     #
-##################################
-
-
-def test_apply_masks_no_mask() -> None:
-    value = torch.ones(2, 3)
-    assert _apply_masks(value, ("time",), {}) is value
-
-
-def test_apply_masks_repeated_axis() -> None:
-    masks = {"node": torch.tensor([[True, False]])}
-    out = _apply_masks(torch.ones(1, 2, 2), ("node", "node"), masks)
-    assert out.tolist() == [[[1.0, 0.0], [0.0, 0.0]]]
-
-
-def test_apply_masks_does_not_modify_the_value() -> None:
-    value = torch.ones(1, 2)
-    _apply_masks(value, ("time",), {"time": torch.tensor([[True, False]])})
-    assert value.tolist() == [[1.0, 1.0]]
 
 
 ################################
@@ -1395,34 +1331,9 @@ def test_log_prob_transformation_used_elsewhere() -> None:
         model.log_prob({"x": torch.zeros(1), "y": torch.zeros(1)})
 
 
-def test_needs_draw() -> None:
-    model = Model({"x": Normal() + 1.0})
-    assert model._needs_draw(model._current["x"], {})
-
-
-def test_needs_draw_known_input() -> None:
-    model = Model({"x": Normal(), "y": Ref("x") + 1.0})
-    assert not model._needs_draw(model._current["y"], {model._current["x"]: torch.zeros(1)})
-
-
-def test_needs_draw_deterministic() -> None:
-    model = Model({"x": Constant(1.0) + 1.0})
-    assert not model._needs_draw(model._current["x"], {})
-
-
-def test_needs_draw_signal_without_noise() -> None:
-    model = Model({"x": Arange() + 1})
-    assert not model._needs_draw(model._current["x"], {})
-
-
 def test_schema_random() -> None:
     model = Model({"x": Normal(), "y": Ref("x") + 1.0, "z": 2.0})
     assert [var.random for var in model.schema.values()] == [True, True, False]
-
-
-@pytest.mark.parametrize(("expr", "expected"), [(2.0 * Normal(), True), (abs(Normal()), False)])
-def test_has_density_operation(expr: Expr, expected: bool) -> None:
-    assert _has_density(expr) is expected
 
 
 ###############################
@@ -1603,106 +1514,9 @@ def test_condition_range_of_sizes() -> None:
         model.condition({"x": 1.0}, sizes={"time": (1, 2)})
 
 
-def test_particles() -> None:
-    particles = Particles({}, torch.ones(1), 1.0)
-    assert (particles.values, particles.effective_sample_size) == ({}, 1.0)
-
-
-def test_read_observed() -> None:
-    model = pair_model()
-    context, given = model._read_observed(
-        {"y": 2.0}, num_particles=2, sizes=None, rng=1, device=None
-    )
-    assert context.num_examples == 2
-    assert objects_are_equal(given, {model._current["y"]: torch.tensor([2.0, 2.0])})
-
-
-def test_read_values() -> None:
-    mask = torch.tensor([[True, False]])
-    given, context = Model({"x": Normal(axes="time")})._read_values(
-        {"x": torch.zeros(1, 2), "time_mask": mask}
-    )
-    assert list(given) == ["x"]
-    assert objects_are_equal(context.masks, {"time": mask})
-
-
-def test_log_joint_verify() -> None:
-    model = Model({"x": Normal(), "y": Ref("x") * 2.0})
-    given, context = model._read_values({"x": torch.zeros(2), "y": torch.tensor([0.0, 1.0])})
-    assert model._log_joint(given, context, verify=True)[1].item() == -torch.inf
-
-
-def test_find_ancestors() -> None:
-    model = Model({"x": Normal(), "y": Normal(mean="x"), "z": Normal()})
-    ancestors = model._find_ancestors(["y"])
-    assert (model._current["x"] in ancestors, model._current["z"] in ancestors) == (True, False)
-
-
-def test_split_values() -> None:
-    model = Model(
-        {"a": Normal(shape=(2,)), "b": Integer(0, 3, shape=(1,)), "c": Concat()("a", "b")}
-    )
-    values = model._split_values({"c": torch.tensor([[1.0, 2.0, 1.0]])})
-    assert objects_are_equal(
-        values,
-        {
-            "c": torch.tensor([[1.0, 2.0, 1.0]]),
-            "a": torch.tensor([[1.0, 2.0]]),
-            "b": torch.tensor([[1]]),
-        },
-    )
-
-
-def test_split_values_keeps_given_values() -> None:
-    model = Model({"a": Normal(shape=(1,)), "c": Concat()("a", "a")})
-    values = model._split_values({"a": torch.zeros(1, 1), "c": torch.ones(1, 2)})
-    assert values["a"].tolist() == [[0.0]]
-
-
-def test_split_values_unnamed_input() -> None:
-    model = Model({"c": Concat()(Normal(shape=(1,)), Normal(shape=(1,)))})
-    assert list(model._split_values({"c": torch.ones(1, 2)})) == ["c"]
-
-
-@pytest.mark.parametrize(
-    ("value", "kind", "expected"),
-    [
-        (torch.tensor([1.0]), "int", torch.tensor([1])),
-        (torch.tensor([1]), "float", torch.tensor([1.0])),
-        (torch.tensor([1.0]), "bool", torch.tensor([True])),
-        (
-            torch.tensor([1.0], dtype=torch.float64),
-            "float",
-            torch.tensor([1.0], dtype=torch.float64),
-        ),
-    ],
-)
-def test_as_kind(value: torch.Tensor, kind: str, expected: torch.Tensor) -> None:
-    assert objects_are_equal(_as_kind(value, kind), expected)
-
-
-def test_differs() -> None:
-    context = make_context(2, rng=0, device="cpu")
-    computed = torch.tensor([[1.0, 2.0], [1.0, 2.0]])
-    value = torch.tensor([[1.0, 2.0], [1.0, 3.0]])
-    assert _differs(computed, value, (), context).tolist() == [False, True]
-
-
-def test_differs_ignores_padded_steps() -> None:
-    mask = torch.tensor([[True, False]])
-    context = replace(make_context(1, sizes={"time": 2}, rng=0, device="cpu"), masks={"time": mask})
-    assert _differs(
-        torch.tensor([[1, 2]]), torch.tensor([[1, 3]]), ("time",), context
-    ).tolist() == [False]
-
-
 ##################################################
 #     Tests for the private methods of Model     #
 ##################################################
-
-
-def query_context(**sizes: int) -> Context:
-    return make_context(2, sizes=sizes, rng=0, device="cpu")
 
 
 def walk() -> Scan:
@@ -1712,144 +1526,6 @@ def walk() -> Scan:
 def test_names_include_nested_models() -> None:
     model = Model({"user": Model({"age": Normal()}), "z": Normal()})
     assert sorted(model._names) == ["user", "user/age", "z"]
-
-
-def test_check_names_known() -> None:
-    assert Model({"x": Normal()})._check_names(["x"]) is None
-
-
-def test_check_names_unknown() -> None:
-    with pytest.raises(ValueError, match=r"Unknown variables: \['b'\]"):
-        Model({"x": Normal()})._check_names(["x", "b"])
-
-
-def test_evaluate_computes_the_inputs() -> None:
-    model = Model({"x": 2.0, "y": Ref("x") * 3.0})
-    known = {}
-    model._evaluate(model._current["y"], known, query_context())
-    assert known[model._current["y"]].tolist() == [6.0, 6.0]
-
-
-def test_evaluate_keeps_a_known_value() -> None:
-    model = Model({"x": Normal()})
-    value = torch.tensor([1.0, 2.0])
-    index = model._current["x"]
-    assert model._evaluate(index, {index: value}, query_context()) is value
-
-
-def test_compute_deterministic() -> None:
-    model = Model({"y": Constant(1.5) * 2.0})
-    value = model._compute_deterministic("y", model._current["y"], {}, query_context())
-    assert value.tolist() == [3.0, 3.0]
-
-
-def test_compute_deterministic_missing_law() -> None:
-    model = Model({"x": Normal()})
-    with pytest.raises(ValueError, match=r"cannot compute 'x': give its value"):
-        model._compute_deterministic("x", model._current["x"], {}, query_context())
-
-
-def test_compute_deterministic_random_without_density() -> None:
-    model = Model({"x": walk()})
-    with pytest.raises(NotImplementedError, match=r"'x' has no density: it is random"):
-        model._compute_deterministic("x", model._current["x"], {}, query_context(time=3))
-
-
-def test_log_density_law() -> None:
-    model = Model({"x": Normal()})
-    density = model._log_density(
-        "x", model._current["x"], value=torch.zeros(2), known={}, context=query_context()
-    )
-    assert objects_are_allclose(density, torch.tensor([-0.9189385, -0.9189385]))
-
-
-def test_log_density_not_a_law() -> None:
-    model = Model({"x": walk()})
-    with pytest.raises(NotImplementedError, match=r"a part of it is not a law"):
-        model._log_density(
-            "x",
-            model._current["x"],
-            value=torch.zeros(2, 3),
-            known={},
-            context=query_context(time=3),
-        )
-
-
-def test_transformed_density() -> None:
-    model = Model({"y": Normal() * 2.0})
-    index = model._current["y"]
-    expr = model._plan.nodes[index].expr
-    density = model._transformed_density(
-        "y", expr.op, index, value=torch.zeros(2), known={}, context=query_context()
-    )
-    # log N(0; 0, 1) - log(2)
-    assert objects_are_allclose(density, torch.tensor([-1.6120857, -1.6120857]))
-
-
-def test_transformed_density_two_random_inputs() -> None:
-    model = Model({"y": Normal() + Normal()})
-    index = model._current["y"]
-    expr = model._plan.nodes[index].expr
-    with pytest.raises(NotImplementedError, match=r"an operation has 2 random inputs"):
-        model._transformed_density(
-            "y", expr.op, index, value=torch.zeros(2), known={}, context=query_context()
-        )
-
-
-def test_selection_density_given_selector() -> None:
-    model = Model({"k": Integer(0, 2), "x": Mixture([Normal(0.0), Normal(2.0)], index="k")})
-    index = model._current["x"]
-    density = model._selection_density(
-        "x",
-        index,
-        model._plan.nodes[index].expr.selection,
-        value=torch.zeros(2),
-        known={model._current["k"]: torch.tensor([0, 1])},
-        context=query_context(),
-    )
-    assert objects_are_allclose(density, torch.tensor([-0.9189385, -2.9189386]))
-
-
-def test_selection_density_incorrect_selector() -> None:
-    model = Model({"k": Integer(0, 2), "x": Mixture([Normal(0.0), Normal(2.0)], index="k")})
-    index = model._current["x"]
-    with pytest.raises(ValueError, match=r"The selector of 'x' has to be in \[0, 2\)"):
-        model._selection_density(
-            "x",
-            index,
-            model._plan.nodes[index].expr.selection,
-            value=torch.zeros(2),
-            known={model._current["k"]: torch.tensor([0, 2])},
-            context=query_context(),
-        )
-
-
-def test_summed_density() -> None:
-    model = Model({"x": Mixture([Normal(0.0), Normal(2.0)], weights=[1.0, 3.0])})
-    node = model._plan.nodes[model._current["x"]]
-    selector, _ = node.expr.selection
-    density = model._summed_density(
-        "x",
-        node.inputs[selector],
-        densities=torch.tensor([[1.0, 2.0], [1.0, 2.0]]).log(),
-        axes=(),
-        known={},
-        context=query_context(),
-    )
-    # the two components have the same densities, so the weights sum to 1
-    assert objects_are_allclose(density, torch.tensor([0.0, 0.6931472]), atol=1e-6)
-
-
-def test_check_summed_out_anonymous_node() -> None:
-    model = Model({"y": Normal() * 2.0})
-    child = next(iter(model._plan.nodes[model._current["y"]].inputs.values()))
-    assert model._check_summed_out("y", child) is None
-
-
-def test_check_summed_out_variable() -> None:
-    model = Model({"x": Normal(), "y": Ref("x") * 2.0})
-    with pytest.raises(NotImplementedError, match=r"a part of it is used elsewhere"):
-        model._check_summed_out("y", model._current["x"])
 
 
 ################################################
@@ -1900,3 +1576,22 @@ def test_assign_model_paths_nested_names() -> None:
     nodes = {key: (item, {}) for key, item in flat.variables.items()}
     paths = _assign_model_paths(flat, ["user/age"], nodes)
     assert paths["user/"][id(law)].names() == ("user", "age")
+
+
+################################
+#     Tests for ModelGraph     #
+################################
+
+
+def test_model_graph() -> None:
+    graph = Model({"x": Normal(), "y": Ref("x")}).graph
+    assert (graph.order, graph.defined, graph.axes) == (["x", "y"], {"x": True, "y": False}, ())
+
+
+def test_model_graph_check_names_known() -> None:
+    Model({"x": Normal()}).graph.check_names(["x"])
+
+
+def test_model_graph_check_names_unknown() -> None:
+    with pytest.raises(ValueError, match=r"Unknown variables: \['b'\]"):
+        Model({"x": Normal()}).graph.check_names(["x", "b"])

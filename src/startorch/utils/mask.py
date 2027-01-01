@@ -9,7 +9,12 @@ from __future__ import annotations
 
 __all__ = ["find_real_steps", "make_mask"]
 
+from typing import TYPE_CHECKING
+
 import torch
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
 
 from startorch.utils.domain import NON_NEGATIVE_INTEGER
 
@@ -94,3 +99,37 @@ def find_real_steps(mask: torch.Tensor, value: torch.Tensor, key: str) -> torch.
         )
         raise ValueError(msg)
     return mask.to(value.device).view(*mask.shape, *[1] * (value.ndim - 2))
+
+
+def apply_masks(
+    value: torch.Tensor, axes: Sequence[str], masks: Mapping[str, torch.Tensor]
+) -> torch.Tensor:
+    r"""Set the padded steps of a value to zero.
+
+    Args:
+        value: The value, of shape ``(num_examples, *axes, *event)``.
+        axes: The names of the axes of the value.
+        masks: The padding mask of each axis of variable size, of shape
+            ``(num_examples, size)``.
+
+    Returns:
+        The value, a new tensor if a step can be padded.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.mask import apply_masks
+    >>> apply_masks(torch.ones(1, 3), ("time",), {"time": torch.tensor([[True, True, False]])})
+    tensor([[1., 1., 0.]])
+
+    ```
+    """
+    for i, axis in enumerate(axes):
+        if axis in masks:
+            mask = masks[axis]
+            shape = [len(mask), *[1] * (value.ndim - 1)]
+            shape[1 + i] = mask.shape[1]
+            value = value.masked_fill(~mask.reshape(shape), 0)
+    return value

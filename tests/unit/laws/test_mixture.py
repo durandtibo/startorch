@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 
 from startorch.core import Model, Var
+from startorch.core.expr import make_context
 from startorch.laws import Categorical, Mixture, Normal
+from startorch.queries.inputs import NodeInputs
 
 #############################
 #     Tests for Mixture     #
@@ -105,5 +107,15 @@ def test_mixture_configuration() -> None:
     assert objects_are_equal(resolved.sample(5, rng=1), law.sample(5, rng=1))
 
 
-def test_mixture_selection() -> None:
-    assert Mixture([0.0, 1.0]).selection == ("index", ("0", "1"))
+def test_mixture_summed_log_density() -> None:
+    graph = Model({"x": Mixture([Normal(0.0), Normal(2.0)], weights=[1.0, 3.0])}).graph
+    context = make_context(2, rng=0, device="cpu")
+    inputs = NodeInputs(graph, "x", graph.current["x"], {}, context)
+    law = graph.plan.nodes[graph.current["x"]].expr
+    # the two components have the same densities, so the weights sum to 1
+    out = law._summed_log_density(torch.tensor([[1.0, 2.0], [1.0, 2.0]]).log(), inputs)
+    assert objects_are_allclose(out, torch.tensor([0.0, 0.6931472]), atol=1e-6)
+
+
+def test_mixture_has_density() -> None:
+    assert Mixture([0.0, 1.0]).has_density

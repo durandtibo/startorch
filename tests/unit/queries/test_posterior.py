@@ -1,0 +1,35 @@
+from __future__ import annotations
+
+import pytest
+import torch
+from coola.equality import objects_are_equal
+
+from startorch import Model, laws
+from startorch.queries.posterior import _find_ancestors, posterior
+
+###############################
+#     Tests for posterior     #
+###############################
+
+
+def test_posterior() -> None:
+    model = Model({"y": laws.Categorical(torch.ones(2)), "x": "y"})
+    out = posterior(model, "y", {"x": torch.tensor([1])})
+    assert objects_are_equal(out, torch.tensor([[0.0, 1.0]]))
+
+
+def test_posterior_impossible_values() -> None:
+    model = Model({"y": laws.Categorical(torch.ones(2)), "x": "y"})
+    with pytest.raises(ValueError, match=r"impossible for every category"):
+        posterior(model, "y", {"x": torch.tensor([2])})
+
+
+#####################################
+#     Tests for _find_ancestors     #
+#####################################
+
+
+def test_find_ancestors() -> None:
+    graph = Model({"x": laws.Normal(), "y": laws.Normal(mean="x"), "z": laws.Normal()}).graph
+    ancestors = _find_ancestors(graph, ["y"])
+    assert (graph.current["x"] in ancestors, graph.current["z"] in ancestors) == (True, False)
