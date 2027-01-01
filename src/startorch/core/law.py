@@ -7,6 +7,7 @@ __all__ = ["Law", "RejectionLaw", "Truncation"]
 import functools
 import math
 from abc import ABC, abstractmethod
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 
 import torch
@@ -14,6 +15,7 @@ from typing_extensions import override
 
 from startorch.core.axes import normalize_axes
 from startorch.core.expr import Constant, Expr, as_expr
+from startorch.core.keys import NoiseRequest
 from startorch.core.plan import flatten_inputs
 from startorch.core.var import Var, kind_of
 from startorch.utils.mask import apply_masks
@@ -154,6 +156,18 @@ class Law(Expr, ABC):
     reparameterized: ClassVar[bool] = True
     r"""``True`` if the law is written as noise then transform."""
 
+    noise_kind: ClassVar[str | None] = None
+    r"""``'uniform'`` or ``'normal'`` if ``noise`` is one call of this
+    method of ``Keys`` for values of the shape of the law.
+
+    The noise of such laws is computed together, and once for all the
+    steps of a recurrence. A class has to declare it itself: it is not
+    inherited, because a child can draw another noise.
+    """
+
+    noise_dtype: ClassVar[torch.dtype | None] = None
+    r"""The data type of this noise, ``None`` for the default one."""
+
     core_ndim: ClassVar[dict[str, int]] = {}
     r"""The number of dimensions of a parameter that are not event
     dimensions, 0 for the parameters that are not listed."""
@@ -277,7 +291,7 @@ class Law(Expr, ABC):
         parameters = [
             self.cast(self._align(name, values[name], event)) for name in self.parameter_domains
         ]
-        self._check_values(parameters)
+        self._check_values(parameters, context.checks)
         return self.draw(
             (context.num_examples, *event, *self.core_shape(variables)),
             parameters,
@@ -369,6 +383,102 @@ class Law(Expr, ABC):
         ]
         self._check_values(parameters)
         return self.log_prob(value, *parameters)
+
+    @override
+    def noise_request(self, var: Var, *, context: Context, stream: Stream) -> NoiseRequest | None:
+        r"""Describe the noise that the law will draw, to compute it in
+        advance.
+
+        Args:
+            var: The description of the values.
+            context: The context of the law.
+            stream: The random stream of the law.
+
+        Returns:
+            The description, or ``None`` if the noise is not one call, see
+                ``noise_kind``.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch.core import Stream, Var
+        >>> from startorch.core.expr import Context
+        >>> from startorch.laws import Normal
+        >>> context = Context(2, torch.device("cpu"), Stream(1))
+        >>> Normal().noise_request(Var("float", (3,)), context=context, stream=Stream(1)).count
+        3
+
+        ```
+        """
+        # a child of a class that declares its noise can draw another one
+        kind = self.noise_kind if "noise_kind" in type(self).__dict__ else None
+        if kind is None:
+            return None
+        if var.axes:
+            # the steps that are not the positions of an example are examples
+            context = flatten_inputs({}, {}, axes=var.axes, axis=self.axis, context=context).context
+        indices = context.indices
+        if indices is None:
+            indices = torch.arange(context.num_examples, device=context.device)
+        if not len(indices):
+            return None
+        # the first of the flattened dimensions is shared by the values of an index
+        count = math.prod(var.shape) * (context.num_examples // len(indices))
+        dtype = self.noise_dtype or torch.get_default_dtype()
+        return NoiseRequest(stream.key(), indices, kind, count, dtype)
+
+    def draw_steps(
+        self,
+        values: Mapping[str, torch.Tensor],
+        variables: Mapping[str, Var],
+        num_steps: int,
+        *,
+        context: Context,
+        stream: Stream,
+    ) -> torch.Tensor:
+        r"""Draw at once the values of the steps of a loop, for a law
+        that declares ``noise_kind`` and has constant parameters.
+
+        Args:
+            values: The value of each parameter.
+            variables: The description of each parameter.
+            num_steps: The number of steps.
+            context: The context of a step.
+            stream: The random stream of the law.
+
+        Returns:
+            The values, of shape ``(num_examples, num_steps, *event)``:
+                the ones that the steps of the loop would draw.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch.core import Stream, Var
+        >>> from startorch.core.expr import Context
+        >>> from startorch.laws import Normal
+        >>> context = Context(2, torch.device("cpu"), Stream(1))
+        >>> values = {"mean": torch.zeros(2), "std": torch.ones(2)}
+        >>> variables = {"mean": Var("float"), "std": Var("float")}
+        >>> Normal().draw_steps(values, variables, 5, context=context, stream=Stream(1)).shape
+        torch.Size([2, 5])
+
+        ```
+        """
+        event = self.event_shape(variables)
+        parameters = [
+            self.cast(self._align(name, values[name], event)) for name in self.parameter_domains
+        ]
+        parameters = [
+            value.unsqueeze(1).expand(len(value), num_steps, *value.shape[1:])
+            for value in parameters
+        ]
+        shape = (context.num_examples, num_steps, *event, *self.core_shape(variables))
+        keys = replace(context, loop=None).keys(stream)
+        return self.draw(shape, parameters, keys=keys)
 
     def cast(self, value: torch.Tensor) -> torch.Tensor:
         r"""Convert the value of a parameter to the data type that the
@@ -600,7 +710,9 @@ class Law(Expr, ABC):
             )
             raise ValueError(msg)
 
-    def _check_values(self, parameters: list[torch.Tensor]) -> None:
+    def _check_values(
+        self, parameters: list[torch.Tensor], deferred: list[torch.Tensor] | None = None
+    ) -> None:
         r"""Check the values of the parameters that are not constant.
 
         All the checks are combined, so there is at most one
@@ -609,6 +721,8 @@ class Law(Expr, ABC):
 
         Args:
             parameters: The value of each parameter.
+            deferred: If given, the condition is added to it instead of
+                being read, see ``run_checked``.
 
         Raises:
             ValueError: if a parameter is not in its domain or the
@@ -623,7 +737,11 @@ class Law(Expr, ABC):
             return
         relations = self.relations(*parameters)
         checks = [self.parameter_domains[name].contains(value) for name, value in generated]
-        if torch.stack(checks + [condition for condition, _ in relations]).all():
+        holds = torch.stack(checks + [condition for condition, _ in relations]).all()
+        if deferred is not None:
+            deferred.append(holds)
+            return
+        if holds:
             return
         for name, value in generated:
             self.parameter_domains[name].check(value, name)
@@ -693,6 +811,14 @@ class RejectionLaw(Law, ABC):
         Returns:
             The values.
         """
+
+    @override
+    def _check_values(
+        self, parameters: list[torch.Tensor], deferred: list[torch.Tensor] | None = None
+    ) -> None:
+        # the attempts of an invalid parameter may never end, so it is read now
+        del deferred
+        super()._check_values(parameters)
 
     @override
     def noise(self, shape: tuple[int, ...], *, keys: Keys) -> torch.Tensor:

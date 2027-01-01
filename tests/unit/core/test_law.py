@@ -7,11 +7,11 @@ import torch
 from coola.equality import objects_are_equal
 from typing_extensions import override
 
-from startorch.core import Law, Model, RejectionLaw, Stream, Truncation, Var
+from startorch.core import Law, Model, Ref, RejectionLaw, Stream, Truncation, Var
 from startorch.core.expr import Context
 from startorch.core.keys import Keys
 from startorch.core.law import _broadcast_shapes
-from startorch.laws import Categorical, Uniform
+from startorch.laws import Categorical, Normal, Poisson, Uniform
 from startorch.utils.domain import REAL, Domain
 from startorch.utils.standard import NORMAL
 
@@ -281,3 +281,61 @@ def test_law_draws() -> None:
 
 def test_law_has_density() -> None:
     assert Uniform().has_density
+
+
+################################################
+#     Tests for the noise computed in advance  #
+################################################
+
+
+def noise_context(num_examples: int = 2, **kwargs: object) -> Context:
+    return Context(num_examples, torch.device("cpu"), Stream(1), **kwargs)
+
+
+@pytest.mark.parametrize(
+    ("var", "sizes", "count"),
+    [
+        (Var("float"), {}, 1),
+        (Var("float", (3,)), {}, 3),
+        # with one axis, each step is an example
+        (Var("float", axes=("time",)), {"time": 5}, 1),
+        (Var("float", (3,), axes=("time", "node")), {"time": 5, "node": 4}, 15),
+    ],
+)
+def test_law_noise_request_count(var: Var, sizes: dict, count: int) -> None:
+    request = Normal().noise_request(var, context=noise_context(sizes=sizes), stream=Stream(1))
+    assert request.count == count
+
+
+def test_law_noise_request_no_example() -> None:
+    context = noise_context(0)
+    assert Normal().noise_request(Var("float"), context=context, stream=Stream(1)) is None
+
+
+class WiderNormal(Normal):
+    pass
+
+
+def test_law_noise_request_of_child_class() -> None:
+    context = noise_context()
+    assert WiderNormal().noise_request(Var("float"), context=context, stream=Stream(1)) is None
+
+
+def test_law_draw_steps() -> None:
+    values = {"mean": torch.zeros(2), "std": torch.ones(2)}
+    variables = {"mean": Var("float"), "std": Var("float")}
+    drawn = Normal().draw_steps(values, variables, 5, context=noise_context(), stream=Stream(1))
+    assert objects_are_equal(drawn, noise_context().keys(Stream(1)).normal((2, 5)))
+
+
+def test_law_check_values_deferred() -> None:
+    law = Normal(std=Ref("std"))
+    deferred: list = []
+    law._check_values([torch.zeros(1), -torch.ones(1)], deferred)
+    assert objects_are_equal(deferred, [torch.tensor(False)])
+
+
+def test_rejection_law_check_values_is_not_deferred() -> None:
+    law = Poisson(Ref("rate"))
+    with pytest.raises(ValueError, match=r"rate"):
+        law._check_values([-torch.ones(1)], [])

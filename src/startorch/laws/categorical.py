@@ -57,6 +57,8 @@ class Categorical(Law):
     domains: ClassVar[dict[str, Domain]] = {"weights": Domain(low=0.0)}
     core_ndim: ClassVar[dict[str, int]] = {"weights": 1}
 
+    noise_kind = "uniform"
+
     def __init__(
         self,
         weights: Expr | str | torch.Tensor | dict,

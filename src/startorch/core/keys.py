@@ -11,12 +11,16 @@ of examples.
 
 from __future__ import annotations
 
-__all__ = ["Keys", "Site", "sampling_dtype", "threefry"]
+__all__ = ["Keys", "NoiseRequest", "Site", "fill_noise", "sampling_dtype", "threefry"]
 
 import hashlib
 import math
+from typing import TYPE_CHECKING, NamedTuple
 
 import torch
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 # the constant of the key schedule and the rotations of Threefry-2x64,
 # as signed integers of 64 bits
@@ -32,7 +36,11 @@ _BUFFER = 64
 
 
 def threefry(
-    counter0: torch.Tensor, counter1: torch.Tensor, key: tuple[int, int], *, rounds: int = _ROUNDS
+    counter0: torch.Tensor,
+    counter1: torch.Tensor,
+    key: tuple[int, int] | torch.Tensor,
+    *,
+    rounds: int = _ROUNDS,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     r"""Compute blocks of Threefry-2x64.
 
@@ -40,7 +48,9 @@ def threefry(
         counter0: The first word of each counter, ``int64``.
         counter1: The second word of each counter, ``int64``, of the
             same shape.
-        key: The two words of the key, as signed integers of 64 bits.
+        key: The two words of the key, as signed integers of 64 bits,
+            or a tensor of shape ``(2, *counter0.shape)`` with a key
+            for each counter.
         rounds: The number of rounds. 13 rounds pass the statistical
             tests of TestU01.
 
@@ -59,7 +69,10 @@ def threefry(
 
     ```
     """
-    schedule = (key[0], key[1], _signed(_PARITY ^ key[0] ^ key[1]))
+    if isinstance(key, torch.Tensor):
+        schedule = (key[0], key[1], key[0] ^ key[1] ^ _PARITY)
+    else:
+        schedule = (key[0], key[1], _signed(_PARITY ^ key[0] ^ key[1]))
     x0, x1 = counter0 + schedule[0], counter1 + schedule[1]
     buffer = torch.empty_like(x0)
     for i in range(rounds):
@@ -72,7 +85,11 @@ def threefry(
         if i % 4 == 3:
             injection = i // 4 + 1
             x0.add_(schedule[injection % 3])
-            x1.add_(_signed(schedule[(injection + 1) % 3] + injection))
+            word = schedule[(injection + 1) % 3]
+            # the sum of tensors wraps, the one of integers does not
+            x1.add_(
+                word + injection if isinstance(word, torch.Tensor) else _signed(word + injection)
+            )
     return x0, x1
 
 
@@ -98,6 +115,76 @@ def sampling_dtype(device: torch.device) -> torch.dtype:
     ```
     """
     return torch.float32 if device.type == "mps" else torch.float64
+
+
+class NoiseRequest(NamedTuple):
+    r"""Describe the noise of the first call of a stream, to compute it
+    with the one of other streams, see ``fill_noise``.
+
+    Args:
+        key: The two words of the key of the stream.
+        indices: The index of each example.
+        kind: ``'uniform'`` or ``'normal'``.
+        count: The number of values of each example.
+        dtype: The floating data type.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core.keys import NoiseRequest
+    >>> NoiseRequest((1, 2), torch.arange(4), "normal", 3, torch.float32).count
+    3
+
+    ```
+    """
+
+    key: tuple[int, int]
+    indices: torch.Tensor
+    kind: str
+    count: int
+    dtype: torch.dtype
+
+
+def fill_noise(requests: Sequence[NoiseRequest]) -> list[torch.Tensor]:
+    r"""Compute the noise of several streams, with one call of Threefry
+    for each data type and device.
+
+    The values are the ones of one call per stream.
+
+    Args:
+        requests: The noise to compute.
+
+    Returns:
+        The values of each request, of shape
+            ``(num_examples, count)``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core.keys import Keys, NoiseRequest, fill_noise
+    >>> request = NoiseRequest((1, 2), torch.arange(4), "normal", 3, torch.float32)
+    >>> values = fill_noise([request])[0]
+    >>> torch.equal(values, Keys((1, 2), torch.arange(4)).normal((4, 3)))
+    True
+
+    ```
+    """
+    groups: dict[tuple[torch.dtype, torch.device], list[int]] = {}
+    for i, request in enumerate(requests):
+        groups.setdefault((request.dtype, request.indices.device), []).append(i)
+    output: list = [None] * len(requests)
+    for (dtype, device), group in groups.items():
+        # the normal values are contiguous, so they are transformed at once
+        ordered = sorted(group, key=lambda i: requests[i].kind == "normal")
+        for i, values in zip(
+            ordered, _fill_group([requests[i] for i in ordered], dtype, device), strict=True
+        ):
+            output[i] = values
+    return output
 
 
 class Keys:
@@ -140,6 +227,35 @@ class Keys:
         self._positions: dict[int, int] = {}
         self._forks: dict[str, Keys] = {}
         self._buffers: dict[tuple[int, torch.dtype], tuple[int, torch.Tensor]] = {}
+        self._prefetched: dict[tuple[int, int, torch.dtype], torch.Tensor] = {}
+
+    def prefetch(self, request: NoiseRequest, values: torch.Tensor) -> None:
+        r"""Keep values computed in advance, which the call that asks for
+        them gets.
+
+        It is not used in a loop, and a call that asks for other values
+        computes them.
+
+        Args:
+            request: The description of the values.
+            values: The values, see ``fill_noise``.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch.core.keys import Keys, NoiseRequest
+        >>> keys = Keys((1, 2), torch.arange(2))
+        >>> request = NoiseRequest((1, 2), torch.arange(2), "uniform", 1, torch.float32)
+        >>> keys.prefetch(request, torch.zeros(2, 1))
+        >>> keys.uniform((2,))
+        tensor([0., 0.])
+
+        ```
+        """
+        kind = _NORMAL if request.kind == "normal" else _UNIFORM
+        self._prefetched[kind, request.count, request.dtype] = values
 
     @property
     def device(self) -> torch.device:
@@ -318,7 +434,11 @@ class Keys:
         count = self._per_example(shape)
         start = self._reserve(kind, count)
         if not self._loop:
-            return self._fill(kind, start, count, dtype).reshape(shape)
+            values = self._prefetched.pop((kind, count, dtype), None)
+            if values is None:
+                return self._fill(kind, start, count, dtype).reshape(shape)
+            # a copy, so the values do not share the memory of other streams
+            return values.reshape(shape).clone()
         first, values = self._buffers.get((kind, dtype), (0, None))
         if values is None or start < first or start + count > first + values.shape[1]:
             # the following steps of the loop are computed at once
@@ -432,6 +552,55 @@ class Site:
                 for word in words
             )
         return torch.stack(values[:num])
+
+
+def _fill_group(
+    requests: Sequence[NoiseRequest], dtype: torch.dtype, device: torch.device
+) -> list[torch.Tensor]:
+    r"""Compute the noise of requests of the same data type and device.
+
+    Args:
+        requests: The requests, the uniform ones first.
+        dtype: Their data type.
+        device: Their device.
+
+    Returns:
+        The values of each request.
+    """
+    bits = _num_bits(dtype)
+    size = 4 if bits <= 32 else 2
+    counters: dict[tuple[int, int, int], tuple[torch.Tensor, torch.Tensor]] = {}
+    firsts, seconds, shapes = [], [], []
+    num_uniform = 0
+    for request in requests:
+        kind = _NORMAL if request.kind == "normal" else _UNIFORM
+        num_examples, num_blocks = len(request.indices), -(-request.count // size)
+        found = counters.get((id(request.indices), num_blocks, kind))
+        if found is None:
+            blocks = torch.arange(num_blocks, device=device) + (kind << _DRAW_SHIFT)
+            found = counters[id(request.indices), num_blocks, kind] = (
+                request.indices.repeat_interleave(num_blocks),
+                blocks.repeat(num_examples),
+            )
+        firsts.append(found[0])
+        seconds.append(found[1])
+        shapes.append((num_examples, num_blocks))
+        if kind == _UNIFORM:
+            num_uniform += num_examples * num_blocks
+    lengths = [num_examples * num_blocks for num_examples, num_blocks in shapes]
+    keys = torch.tensor([request.key for request in requests], device=device).T
+    repeats = torch.tensor(lengths, device=device)
+    keys = keys.repeat_interleave(repeats, dim=1, output_size=sum(lengths))
+    words = threefry(torch.cat(firsts), torch.cat(seconds), keys)
+    values = _to_uniform((words[0].unsqueeze(0), words[1].unsqueeze(0)), bits, dtype)[0]
+    normal = num_uniform * size
+    if normal < len(values):
+        values[normal:] = _box_muller(values[normal:])
+    parts = values.split([length * size for length in lengths])
+    return [
+        part.reshape(num_examples, num_blocks * size)[:, : request.count]
+        for part, request, (num_examples, num_blocks) in zip(parts, requests, shapes, strict=True)
+    ]
 
 
 def _signed(value: int) -> int:

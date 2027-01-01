@@ -12,9 +12,11 @@ from startorch.core.plan import (
     Plan,
     _child,
     _compute_over_axes,
+    _find_fused,
     _find_sizes,
     _intersect_axes,
     _keep_axis,
+    _prefetch_noise,
     assign_paths,
     compute_node,
     flatten_inputs,
@@ -354,3 +356,43 @@ def test_plan_bind_given_node_is_not_computed() -> None:
     index = model._current["x"]
     values = model._plan.bind(context, context.stream)({index: torch.tensor([1.0, 2.0])})
     assert values[index].tolist() == [1.0, 2.0]
+
+
+#######################################
+#     Tests for the fused noise       #
+#######################################
+
+
+def noise_plan() -> tuple[Plan, int, int]:
+    plan, paths = Plan(), {}
+    first, second = Normal(), Uniform()
+    assign_paths(first, paths)
+    x = plan.add(first, inputs={}, paths=paths)
+    assign_paths(second, paths)
+    return plan, x, plan.add(second, inputs={}, paths=paths)
+
+
+def test_find_fused() -> None:
+    plan, x, y = noise_plan()
+    streams = [Stream(i) for i in range(len(plan.nodes))]
+    context = Context(1, torch.device("cpu"), Stream(1))
+    found = _find_fused(plan.nodes, streams, [context] * len(plan.nodes))
+    assert [item[0] for item in found] == [x, y]
+
+
+def test_prefetch_noise() -> None:
+    plan, x, y = noise_plan()
+    context = Context(1, torch.device("cpu"), Stream(1))
+    noise: dict = {}
+    _prefetch_noise(
+        [(x, Stream(1), context, plan.nodes[x]), (y, Stream(2), context, plan.nodes[y])], noise
+    )
+    assert list(noise) == [Stream(1), Stream(2)]
+
+
+def test_prefetch_noise_single_law() -> None:
+    plan, x, _ = noise_plan()
+    context = Context(1, torch.device("cpu"), Stream(1))
+    noise: dict = {}
+    _prefetch_noise([(x, Stream(1), context, plan.nodes[x])], noise)
+    assert noise == {}

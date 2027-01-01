@@ -48,6 +48,8 @@ class Uniform(Law):
 
     domains: ClassVar[dict[str, Domain]] = {"low": REAL, "high": REAL}
 
+    noise_kind = "uniform"
+
     def __init__(
         self,
         low: Expr | str | float | torch.Tensor | dict = 0.0,

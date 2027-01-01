@@ -48,6 +48,8 @@ class Gumbel(Law):
 
     domains: ClassVar[dict[str, Domain]] = {"loc": REAL, "scale": POSITIVE}
 
+    noise_kind = "uniform"
+
     def __init__(
         self,
         loc: Parameter = 0.0,

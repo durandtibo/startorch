@@ -64,6 +64,9 @@ class Truncated(Law):
 
     _law: Law
 
+    noise_kind = "uniform"
+    noise_dtype = torch.float64
+
     def __init__(
         self,
         law: Law | dict,

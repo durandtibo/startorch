@@ -48,6 +48,8 @@ class Bernoulli(Law):
     kind: ClassVar[Kind] = "int"
     domains: ClassVar[dict[str, Domain]] = {"prob": PROBABILITY}
 
+    noise_kind = "uniform"
+
     def __init__(
         self,
         prob: Expr | str | float | torch.Tensor | list | dict = 0.5,
