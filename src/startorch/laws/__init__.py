@@ -11,6 +11,7 @@ __all__ = [
     "Categorical",
     "Cauchy",
     "Dirichlet",
+    "Empirical",
     "Exponential",
     "Gamma",
     "GaussianCopula",
@@ -53,6 +54,7 @@ from startorch.laws.categorical import Categorical
 from startorch.laws.cauchy import Cauchy
 from startorch.laws.copula import GaussianCopula
 from startorch.laws.dirichlet import Dirichlet
+from startorch.laws.empirical import Empirical
 from startorch.laws.exponential import Exponential
 from startorch.laws.gamma import Gamma
 from startorch.laws.gaussian_process import GaussianProcess
