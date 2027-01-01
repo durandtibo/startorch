@@ -91,8 +91,13 @@ class GaussianProcess(Law):
         self._step = float(step)
         super().__init__(shape=shape, time=True, mean=mean)
 
+    @property
     @override
-    def compute_over_time(
+    def over_time(self) -> bool:
+        return True
+
+    @override
+    def compute(
         self,
         values: Mapping[str, torch.Tensor],
         variables: Mapping[str, Var],

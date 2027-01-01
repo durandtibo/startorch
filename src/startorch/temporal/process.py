@@ -108,24 +108,17 @@ class Signal(Expr, ABC):
             The values.
         """
 
+    @property
+    @override
+    def over_time(self) -> bool:
+        return True
+
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         return Var(self.kind, self._shape, time=True)
 
     @override
     def compute(
-        self,
-        values: Mapping[str, torch.Tensor],
-        variables: Mapping[str, Var],
-        *,
-        context: Context,
-        stream: Stream,
-    ) -> torch.Tensor:
-        msg = f"{type(self).__qualname__} has a time axis: it is computed with compute_over_time"
-        raise ValueError(msg)
-
-    @override
-    def compute_over_time(
         self,
         values: Mapping[str, torch.Tensor],
         variables: Mapping[str, Var],

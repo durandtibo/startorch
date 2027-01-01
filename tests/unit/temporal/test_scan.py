@@ -187,14 +187,9 @@ def test_scan_infer() -> None:
     assert scan.infer({"init.x": Var("int")}) == Var("int", time=True)
 
 
-def test_scan_compute() -> None:
-    with pytest.raises(ValueError, match=r"compute_over_time"):
-        counter().compute({}, {}, context=Context(1, CPU, Stream(1)), stream=Stream(1))
-
-
-def test_scan_compute_over_time_without_length() -> None:
+def test_scan_compute_without_length() -> None:
     with pytest.raises(ValueError, match=r"`length` is required"):
-        counter().compute_over_time({}, {}, context=Context(1, CPU, Stream(1)), stream=Stream(1))
+        counter().compute({}, {}, context=Context(1, CPU, Stream(1)), stream=Stream(1))
 
 
 def test_scan_describe() -> None:
@@ -279,3 +274,29 @@ def test_scan_warmup_with_temporal_external_variable() -> None:
 )
 def test_broadcasts_to(shape: tuple[int, ...], target: tuple[int, ...], expected: bool) -> None:
     assert _broadcasts_to(shape, target) is expected
+
+
+def test_scan_over_time() -> None:
+    assert counter().over_time
+
+
+def test_scan_sample_shared_object_of_the_step_is_one_value() -> None:
+    noise = Normal()
+    scan = Scan(init={"x": 0.0}, step={"x": noise - noise + prev("x") * 0}, output="x")
+    assert scan.sample(2, length=3, rng=1).tolist() == [[0.0] * 3, [0.0] * 3]
+
+
+def test_scan_sample_step_variable_used_by_its_object() -> None:
+    noise = Normal()
+    scan = Scan(
+        init={"x": 0.0},
+        step={"y": noise - noise.resolve(noise), "z": noise, "x": noise + prev("x") * 0 - Ref("z")},
+        output="x",
+    )
+    assert scan.sample(2, length=3, rng=1).tolist() == [[0.0] * 3, [0.0] * 3]
+
+
+def test_scan_step_variables_of_one_object() -> None:
+    noise = Normal()
+    scan = Scan(init={}, step={"z": noise, "y": noise, "x": Ref("y") - Ref("z")}, output="x")
+    assert scan.sample(2, length=3, rng=1).tolist() == [[0.0] * 3, [0.0] * 3]

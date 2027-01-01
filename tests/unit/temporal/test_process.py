@@ -52,15 +52,9 @@ def test_signal_without_length() -> None:
         Arange().sample(2)
 
 
-def test_signal_compute_over_time_without_length() -> None:
+def test_signal_compute_without_length() -> None:
     context = make_context(2, length=None, rng=1, device="cpu")
     with pytest.raises(ValueError, match=r"`length` is required"):
-        Arange().compute_over_time({}, {}, context=context, stream=context.stream)
-
-
-def test_signal_compute() -> None:
-    context = make_context(2, length=3, rng=1, device="cpu")
-    with pytest.raises(ValueError, match=r"computed with compute_over_time"):
         Arange().compute({}, {}, context=context, stream=context.stream)
 
 
