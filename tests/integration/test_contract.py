@@ -147,6 +147,8 @@ SERIES: dict[str, Callable[[], Model]] = {
     "LinearGaussianStateSpace": partial(
         timeseries.LinearGaussianStateSpace, [[0.5]], [[1.0], [2.0]]
     ),
+    "LotkaVolterra": timeseries.LotkaVolterra,
+    "SIR": timeseries.SIR,
 }
 
 
