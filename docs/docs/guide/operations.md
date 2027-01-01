@@ -36,6 +36,8 @@ True
 
 An operation implements `forward`, which computes the values, and `infer`, which describes them.
 It draws random numbers from `stream` only, and never changes its inputs.
+`infer` raises a `TypeError` for a kind that `forward` does not support, so a model with a wrong
+kind cannot be built.
 
 ```pycon
 >>> from startorch.core import Op, Var

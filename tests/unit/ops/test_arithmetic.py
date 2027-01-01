@@ -88,3 +88,13 @@ def test_sine_wave_apply_one_input() -> None:
 )
 def test_arithmetic_infer(operation: Op, inputs: list[Var], output: Var) -> None:
     assert operation.infer(*inputs) == output
+
+
+def test_fmod_infer_bool() -> None:
+    with pytest.raises(TypeError, match=r"Fmod does not support values of kind 'bool'"):
+        Fmod().infer(Var("bool"), Var("bool"))
+
+
+def test_fmod_infer_bool_divisor() -> None:
+    with pytest.raises(TypeError, match=r"Fmod does not support values of kind 'bool'"):
+        Fmod().infer(Var("int"), Var("bool"))

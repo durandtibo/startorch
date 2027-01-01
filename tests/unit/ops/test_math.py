@@ -1,16 +1,12 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
 
 import pytest
 import torch
 
 from startorch.core import Op, Var
 from startorch.ops import Cast, Clamp, Logit, Round
-
-if TYPE_CHECKING:
-    from startorch.core import Op
 
 ###########################
 #     Tests for Clamp     #
@@ -104,10 +100,19 @@ def test_logit_bool_eps() -> None:
     [
         (Clamp(min_value=0), [Var("int", (3,))], Var("int", (3,))),
         (Clamp(min_value=0.5), [Var("int", (3,))], Var("float", (3,))),
-        (Round(), [Var("int", (3,))], Var("int", (3,))),
+        (Round(), [Var("float", (3,))], Var("float", (3,))),
         (Logit(), [Var("int", (3,))], Var("float", (3,))),
         (Cast(torch.long), [Var("float", (3,))], Var("int", (3,))),
     ],
 )
 def test_math_infer(operation: Op, inputs: list[Var], output: Var) -> None:
     assert operation.infer(*inputs) == output
+
+
+@pytest.mark.parametrize(
+    ("operation", "kind"),
+    [(Clamp(min_value=0), "bool"), (Round(), "bool"), (Round(), "int")],
+)
+def test_math_infer_unsupported_kind(operation: Op, kind: str) -> None:
+    with pytest.raises(TypeError, match=rf"does not support values of kind '{kind}'"):
+        operation.infer(Var(kind))

@@ -11,11 +11,10 @@ from coola.validation import validate_int
 from typing_extensions import override
 
 from startorch.core.op import Op
-from startorch.core.var import Var
+from startorch.core.var import Var, combine_kinds
 
 if TYPE_CHECKING:
     from startorch.core.stream import Stream
-    from startorch.core.var import Kind
 
 
 class Atan(Op):
@@ -73,7 +72,7 @@ class Concat(Op):
             msg = f"The inputs can only differ in their last dimension (received {shapes})"
             raise ValueError(msg)
         shape = (*shapes[0][:-1], sum(shape[-1] for shape in shapes))
-        return Var(_common_kind(variables), shape)
+        return Var(combine_kinds(variables), shape)
 
 
 class LessEqual(Op):
@@ -204,7 +203,7 @@ class Stack(Op):
         if len(set(shapes)) > 1:
             msg = f"The inputs have to have the same shape (received {shapes})"
             raise ValueError(msg)
-        return Var(_common_kind(variables), (*shapes[0], len(variables)))
+        return Var(combine_kinds(variables), (*shapes[0], len(variables)))
 
 
 class Sum(Op):
@@ -273,17 +272,4 @@ class Where(Op):
                 f"of the values {shape}"
             )
             raise ValueError(msg)
-        return Var(_common_kind((first, second)), shape)
-
-
-def _common_kind(variables: tuple[Var, ...]) -> Kind:
-    r"""Get the kind of values that combine several ones.
-
-    Args:
-        variables: The descriptions, at least one.
-
-    Returns:
-        Their kind if it is the same, else ``'float'``.
-    """
-    kinds = {var.kind for var in variables}
-    return kinds.pop() if len(kinds) == 1 else "float"
+        return Var(combine_kinds((first, second)), shape)

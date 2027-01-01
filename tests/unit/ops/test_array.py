@@ -3,9 +3,8 @@ from __future__ import annotations
 import pytest
 import torch
 
-from startorch.core import Var
+from startorch.core import Op, Var
 from startorch.ops import Atan, Concat, LessEqual, Ndtr, Select, Stack, Sum, Where
-from startorch.ops.array import _common_kind
 
 ##########################
 #     Tests for Atan     #
@@ -157,14 +156,13 @@ def test_where_infer_incorrect_condition() -> None:
         Where().infer(*fields)
 
 
-##################################
-#     Tests for _common_kind     #
-##################################
-
-
-def test_common_kind_same() -> None:
-    assert _common_kind((Var("int"), Var("int"))) == "int"
-
-
-def test_common_kind_different() -> None:
-    assert _common_kind((Var("int"), Var("bool"))) == "float"
+@pytest.mark.parametrize(
+    ("operation", "inputs", "output"),
+    [
+        (Concat(), [Var("int", (1,)), Var("bool", (1,))], Var("int", (2,))),
+        (Stack(), [Var("int"), Var("bool")], Var("int", (2,))),
+        (Where(), [Var("bool"), Var("int"), Var("bool")], Var("int")),
+    ],
+)
+def test_combined_kind_infer(operation: Op, inputs: list[Var], output: Var) -> None:
+    assert operation.infer(*inputs) == output

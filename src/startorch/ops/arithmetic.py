@@ -11,6 +11,7 @@ from typing_extensions import override
 
 from startorch.core.arithmetic import BroadcastOp
 from startorch.core.var import Var, combine_kinds
+from startorch.ops.utils import check_kind
 from startorch.utils.tensor import linear, sine_wave
 
 if TYPE_CHECKING:
@@ -41,6 +42,8 @@ class Fmod(BroadcastOp):
 
     @override
     def infer(self, *variables: Var) -> Var:
+        for var in variables:
+            check_kind(self, var, ("float", "int"))
         return Var(combine_kinds(variables), variables[0].shape)
 
 

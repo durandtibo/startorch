@@ -33,11 +33,13 @@ from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.core.var import Var
+from startorch.ops.utils import check_kind
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from startorch.core.stream import Stream
+    from startorch.core.var import Kind
 
 
 class _Elementwise(Op):
@@ -50,6 +52,9 @@ class _Elementwise(Op):
     # ``True`` if the output has the kind of the input, not always floating
     _keeps_kind: ClassVar[bool] = False
 
+    # the kinds of the inputs that ``_function`` accepts
+    _kinds: ClassVar[tuple[Kind, ...]] = ("float", "int", "bool")
+
     _function: ClassVar[Callable[[torch.Tensor], torch.Tensor]]
 
     @override
@@ -60,6 +65,7 @@ class _Elementwise(Op):
     @override
     def infer(self, *variables: Var) -> Var:
         (var,) = variables
+        check_kind(self, var, self._kinds)
         return Var(var.kind if self._keeps_kind else "float", var.shape)
 
 
@@ -80,6 +86,7 @@ class Abs(_Elementwise):
     """
 
     _keeps_kind = True
+    _kinds = ("float", "int")
 
     _function = staticmethod(torch.abs)
 
@@ -157,6 +164,7 @@ class Ceil(_Elementwise):
     """
 
     _keeps_kind = True
+    _kinds = ("float", "int")
 
     _function = staticmethod(torch.ceil)
 
@@ -251,6 +259,7 @@ class Floor(_Elementwise):
     """
 
     _keeps_kind = True
+    _kinds = ("float", "int")
 
     _function = staticmethod(torch.floor)
 
@@ -272,6 +281,8 @@ class Frac(_Elementwise):
     """
 
     _keeps_kind = True
+
+    _kinds = ("float",)
 
     _function = staticmethod(torch.frac)
 

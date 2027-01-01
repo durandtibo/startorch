@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from startorch.core.stream import Stream
+    from startorch.core.var import Kind
 
 
 class BroadcastOp(Op, ABC):
@@ -65,6 +66,21 @@ class BroadcastOp(Op, ABC):
         # ``torch`` broadcasts the values once they have the same number of dimensions
         aligned = [value if value.ndim == ndim else _insert_dims(value, ndim) for value in values]
         return super().compute_batch(aligned, rng=rng)
+
+
+def _check_not_bool(op: Op, kind: Kind) -> None:
+    r"""Check that the values of an arithmetic operation are not boolean.
+
+    Args:
+        op: The operation.
+        kind: The kind of the values.
+
+    Raises:
+        TypeError: if the kind is ``'bool'``.
+    """
+    if kind == "bool":
+        msg = f"{type(op).__qualname__} does not support values of kind 'bool'"
+        raise TypeError(msg)
 
 
 def _insert_dims(value: torch.Tensor, ndim: int) -> torch.Tensor:
@@ -160,6 +176,8 @@ class Sub(BroadcastOp):
 
     @override
     def infer(self, *variables: Var) -> Var:
+        for var in variables:
+            _check_not_bool(self, var.kind)
         return Var(combine_kinds(variables), variables[0].shape)
 
 
@@ -198,7 +216,10 @@ class Div(BroadcastOp):
 
     @override
     def infer(self, *variables: Var) -> Var:
-        kind = "float" if self._rounding_mode is None else combine_kinds(variables)
+        kind = "float"
+        if self._rounding_mode is not None:
+            kind = combine_kinds(variables)
+            _check_not_bool(self, kind)
         return Var(kind, variables[0].shape)
 
 
@@ -238,7 +259,11 @@ class Pow(Op):
     @override
     def infer(self, *variables: Var) -> Var:
         (var,) = variables
+        _check_not_bool(self, var.kind)
         kind = "float" if isinstance(self._exponent, float) else var.kind
+        if kind == "int" and self._exponent < 0:
+            msg = f"Integers cannot be raised to a negative integer power ({self._exponent})"
+            raise ValueError(msg)
         return Var(kind, var.shape)
 
 
@@ -265,6 +290,7 @@ class Neg(Op):
     @override
     def infer(self, *variables: Var) -> Var:
         (var,) = variables
+        _check_not_bool(self, var.kind)
         return Var(var.kind, var.shape)
 
 
@@ -310,8 +336,8 @@ class MatMul(Op):
         except RuntimeError as exc:
             msg = f"The matrices cannot be multiplied (received {left.shape} and {right.shape})"
             raise ValueError(msg) from exc
-        kinds = {left.kind, right.kind}
-        kind = "float" if "float" in kinds else "int" if "int" in kinds else "bool"
+        kind = combine_kinds(variables)
+        _check_not_bool(self, kind)
         return Var(kind, tuple(shape))
 
     @override
@@ -319,6 +345,9 @@ class MatMul(Op):
         self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
     ) -> torch.Tensor:
         left, right = values
+        # ``torch.matmul`` does not promote the data types
+        dtype = torch.promote_types(left.dtype, right.dtype)
+        left, right = left.to(dtype), right.to(dtype)
         row, column = left.ndim == 2, right.ndim == 2
         if row:
             left = left.unsqueeze(1)
