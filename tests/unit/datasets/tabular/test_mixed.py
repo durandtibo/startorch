@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import pytest
+import torch
+from coola.equality import objects_are_equal
+
+from startorch.core import Var
+from startorch.datasets.tabular import MixedTable
+from startorch.datasets.tabular.mixed import CategoryEffects
+
+#####################################
+#     Tests for CategoryEffects     #
+#####################################
+
+
+def test_category_effects_apply() -> None:
+    op = CategoryEffects(torch.tensor([[[1.0, 2.0], [3.0, 4.0]], [[10.0, 20.0], [30.0, 40.0]]]))
+    assert objects_are_equal(
+        op.apply(torch.tensor([[0, 1], [1, 0]])), torch.tensor([[31.0, 42.0], [13.0, 24.0]])
+    )
+
+
+def test_category_effects_infer() -> None:
+    op = CategoryEffects(torch.zeros(3, 4, 2))
+    assert op.infer(Var("int", (3,))) == Var("float", (2,))
+
+
+################################
+#     Tests for MixedTable     #
+################################
+
+
+def test_mixed_table_schema() -> None:
+    assert MixedTable(num_categories=7, seed=1).schema == {
+        "numerical": Var("float", (5,)),
+        "categorical": Var("int", (3,), categories=7),
+        "target": Var("int", (), categories=2),
+    }
+
+
+def test_mixed_table_target_depends_on_categories() -> None:
+    dataset = MixedTable(num_numerical=1, num_categorical=1, num_categories=2, seed=3)
+    batch = dataset.sample(20000, rng=1)
+    rates = [
+        batch["target"][batch["categorical"][:, 0] == category].float().mean().item()
+        for category in range(2)
+    ]
+    assert abs(rates[0] - rates[1]) > 0.1
+
+
+def test_mixed_table_seed() -> None:
+    first = MixedTable(seed=1).sample(100, rng=1)
+    second = MixedTable(seed=2).sample(100, rng=1)
+    assert not torch.equal(first["target"], second["target"])
+
+
+def test_mixed_table_log_prob() -> None:
+    dataset = MixedTable(seed=1)
+    assert torch.isfinite(dataset.log_prob(dataset.sample(8, rng=1))).all()
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [("num_numerical", 0), ("num_categorical", 0), ("num_categories", 1), ("num_classes", 1)],
+)
+def test_mixed_table_incorrect_argument(name: str, value: int) -> None:
+    with pytest.raises(ValueError, match=name):
+        MixedTable(seed=1, **{name: value})
