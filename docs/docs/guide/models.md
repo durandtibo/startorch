@@ -55,6 +55,11 @@ tensor([0., 0., 0.])
 
 ```
 
+A random expression object cannot be used in two models, such as a model and its nested model or
+the same nested model twice, or both inside and outside the step of a `Scan`: it would give two
+values, so building the model raises. To use one value, make it a variable and read it by its name.
+For independent values, create one object for each use.
+
 A variable can be a model. Its variables are named `name/variable`: its own expressions read them
 by their short name, and the other expressions by their full name.
 

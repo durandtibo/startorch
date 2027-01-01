@@ -163,3 +163,7 @@ def test_make_cdf_incorrect_value(value: float) -> None:
 def test_make_cdf_zero_row() -> None:
     with pytest.raises(ValueError, match=r"positive weight"):
         _make_cdf(torch.tensor([[1.0, 0.0], [0.0, 0.0]]), "w")
+
+
+def test_markov_draws() -> None:
+    assert Markov(torch.ones(2, 2)).draws

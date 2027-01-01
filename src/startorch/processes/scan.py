@@ -20,7 +20,7 @@ from coola.validation import (
 from typing_extensions import override
 
 from startorch.core.expr import Expr, Ref, as_expr, unwrap
-from startorch.core.graph import find_reads, find_references, sort_variables
+from startorch.core.graph import find_reads, find_references, is_random, sort_variables
 from startorch.core.plan import NamePath, Plan, assign_paths
 
 if TYPE_CHECKING:
@@ -259,6 +259,8 @@ class Scan(Expr):
         validate_ge(warmup, 0, name="warmup")
         self._warmup = int(warmup)
 
+        self._draws = any(is_random(expr) for expr in self._step.values())
+
         references = [ref for expr in self._step.values() for ref in find_references(expr)]
         self._lags: dict[str, int] = {}
         for ref in references:
@@ -300,6 +302,16 @@ class Scan(Expr):
     @override
     def inputs(self) -> dict[str, Expr]:
         return dict(self._inputs)
+
+    @property
+    @override
+    def draws(self) -> bool:
+        return self._draws
+
+    @property
+    @override
+    def step(self) -> dict[str, Expr]:
+        return dict(self._step)
 
     @override
     def _get_repr_args(self) -> dict[str, Any]:

@@ -33,7 +33,7 @@ from startorch.core.expr import (
     make_context,
     unwrap,
 )
-from startorch.core.graph import find_reads, sort_variables
+from startorch.core.graph import check_one_value, find_reads, sort_variables
 from startorch.core.law import Law
 from startorch.core.op import Apply, Op
 from startorch.core.plan import (
@@ -112,7 +112,9 @@ class Model(Component):
     An expression object used twice is one value: using the object of a
     variable in another expression reads the variable, and an object
     that is not a variable is drawn once, with the random stream of its
-    first use.
+    first use. A random expression object cannot be used in two models,
+    such as a model and its nested model, or both inside and outside the
+    step of a ``Scan``, because it would give two values.
 
     A variable can be a model. Its variables are variables of this model,
     named ``name/variable``, which its expressions read by their short
@@ -138,8 +140,9 @@ class Model(Component):
             kind of its inputs.
         ValueError: if there is no variable, a name is unknown or
             contains ``'@'`` or, for a variable, ``'/'``, the variables
-            have a cycle, an output is repeated or an expression does
-            not support its inputs.
+            have a cycle, an output is repeated, an expression does not
+            support its inputs or a random expression object is used in
+            two places.
 
     Example usage:
 
@@ -1746,6 +1749,18 @@ def _read_versions(
     return current, nodes
 
 
+def _place(scope: str) -> str:
+    r"""Describe the model of a scope, for the error messages.
+
+    Args:
+        scope: The prefix of the names of the model.
+
+    Returns:
+        The description.
+    """
+    return f"the nested model {scope.removesuffix(NAMESPACE)!r}" if scope else "the model"
+
+
 def _compile(flat: _Flat) -> _Graph:
     r"""Compile the expressions of a model into a plan.
 
@@ -1762,7 +1777,8 @@ def _compile(flat: _Flat) -> _Graph:
     Raises:
         TypeError: if a kind is not supported.
         ValueError: if an expression reads an unknown name or does not
-            support its inputs, or the variables have a cycle.
+            support its inputs, a random expression object is used in
+            two places, or the variables have a cycle.
     """
     # the variable of each expression object that is the one of a variable
     owners: dict[str, dict[int, str]] = {}
@@ -1770,6 +1786,9 @@ def _compile(flat: _Flat) -> _Graph:
         if item.expr.shareable:
             local = name[len(item.scope) :]
             owners.setdefault(item.scope, {}).setdefault(id(item.expr), local)
+    definitions = [*flat.variables.items(), *flat.interventions.items()]
+    definitions.extend(item for update in flat.updates for item in update.items())
+    check_one_value((_place(item.scope), item.expr) for _, item in definitions)
     base = {**flat.variables, **flat.interventions}
     for update in flat.updates:
         base.update({name: item for name, item in update.items() if name not in base})

@@ -84,6 +84,11 @@ class Markov(Expr):
 
     @property
     @override
+    def draws(self) -> bool:
+        return True
+
+    @property
+    @override
     def inputs(self) -> dict[str, Expr]:
         inputs = {"transition": self._transition}
         if self._init is not None:

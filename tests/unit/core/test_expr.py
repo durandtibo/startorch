@@ -617,3 +617,16 @@ def test_check_value_incorrect_shape() -> None:
     context = make_context(2, rng=0, device="cpu")
     with pytest.raises(ValueError, match=r"Constant has to give values of shape \(2,\)"):
         check_value(torch.zeros(3), Var("float"), context, Constant(1.0))
+
+
+##################################
+#     Tests for draws, step      #
+##################################
+
+
+def test_expr_draws() -> None:
+    assert not Constant(1.0).draws
+
+
+def test_expr_step() -> None:
+    assert Constant(1.0).step == {}

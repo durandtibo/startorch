@@ -67,7 +67,8 @@ class Signal(Expr, ABC):
     r"""Define the base class of the time series that are computed for
     all the steps at once.
 
-    A child class implements ``generate``, and sets ``kind``.
+    A child class implements ``generate``, and sets ``kind``. A child
+    class whose ``generate`` draws no random number overrides ``draws``.
 
     Args:
         shape: The event shape of the values of a step.
@@ -105,6 +106,11 @@ class Signal(Expr, ABC):
         Returns:
             The values.
         """
+
+    @property
+    @override
+    def draws(self) -> bool:
+        return True
 
     @property
     @override

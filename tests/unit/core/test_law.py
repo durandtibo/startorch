@@ -273,3 +273,7 @@ def test_broadcast_shapes_none() -> None:
 def test_broadcast_shapes_incompatible() -> None:
     with pytest.raises(RuntimeError, match=r"[Ss]hape"):
         _broadcast_shapes((2,), (3,))
+
+
+def test_law_draws() -> None:
+    assert Uniform().draws
