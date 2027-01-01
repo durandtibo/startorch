@@ -21,6 +21,7 @@ __all__ = [
     "Laplace",
     "LogNormal",
     "LogUniform",
+    "Logistic",
     "Mixture",
     "MultivariateNormal",
     "NegativeBinomial",
@@ -55,6 +56,7 @@ from startorch.laws.inverse_gamma import InverseGamma
 from startorch.laws.laplace import Laplace
 from startorch.laws.log_normal import LogNormal
 from startorch.laws.log_uniform import LogUniform
+from startorch.laws.logistic import Logistic
 from startorch.laws.mixture import Mixture
 from startorch.laws.multivariate import MultivariateNormal
 from startorch.laws.negative_binomial import NegativeBinomial
