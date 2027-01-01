@@ -99,5 +99,5 @@ Every object can be written as plain data and built back.
 - [Expressions and models](models.md): shapes, time, randomness.
 - [Time series](time_series.md) and recurrences.
 - [Operations](operations.md), corruptions and how to write an operation or a law.
-- [Querying a model](queries.md): interventions, updates and densities.
+- [Querying a model](queries.md): interventions, updates, densities, posteriors and conditioning.
 - [Datasets](datasets.md): ready-made datasets, data loading and recipes.
