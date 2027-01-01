@@ -24,7 +24,8 @@ if TYPE_CHECKING:
 
 
 class Dirichlet(RejectionLaw):
-    r"""Implement the Dirichlet law: each value is a vector of probabilities.
+    r"""Implement the Dirichlet law: each value is a vector of
+    probabilities.
 
     Args:
         concentration: The concentration of each category, greater than

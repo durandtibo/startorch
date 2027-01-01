@@ -17,6 +17,7 @@ from startorch.ops.time import _validate_time_axis
 
 MASK = torch.tensor([[True, True, True, False], [True, True, False, False]])
 
+
 ############################
 #     Tests for Cumsum     #
 ############################
@@ -294,3 +295,23 @@ def test_fractional_integration_axis() -> None:
 def test_fractional_integration_incorrect_d() -> None:
     with pytest.raises(ValueError, match=r"d"):
         FractionalIntegration(1.5)
+
+
+############################
+#     Tests for _order     #
+############################
+
+
+def test_order_moves_observed_steps_to_the_start() -> None:
+    order, observed = ObservedSteps()._order([torch.tensor([[False, True, False, True]])])
+    assert (order.tolist(), observed.tolist()) == (
+        [[1, 3, 0, 2]],
+        [[True, True, False, False]],
+    )
+
+
+def test_order_ignores_padded_steps() -> None:
+    _, observed = ObservedSteps()._order(
+        [torch.tensor([[True, True, True]]), torch.tensor([[True, True, False]])]
+    )
+    assert observed.tolist() == [[True, True, False]]

@@ -99,8 +99,9 @@ class KeyValueRecall(DatasetModel):
     and a value, then a key, and has to give its value.
 
     ``input`` is ``num_pairs`` pairs ``(key, value)``, then
-    ``num_distractors`` distractors, then the query key, then blanks. ``target`` is blanks, except at the step of the query,
-    where it is the value of the queried key. The keys of a sequence are
+    ``num_distractors`` distractors, then the query key, then
+    blanks. ``target`` is blanks, except at the step of the query, where
+    it is the value of the queried key. The keys of a sequence are
     distinct.
 
     The token 0 is the blank, the keys are ``1 .. num_keys`` and the

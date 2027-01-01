@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 from typing import TYPE_CHECKING
 from unittest.mock import Mock, patch
 
@@ -11,7 +12,7 @@ from coola.random import make_torch_generator
 from coola.utils.imports import module_available
 
 from startorch.laws import Normal, Uniform
-from startorch.plot import hist_sequence, plot_sequence
+from startorch.plot import hist_sequence, plot_sequence, sequence
 from startorch.plot.sequence import (
     _prepare_lines,
     _prepare_values,
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from startorch.core import Expr
+
 
 ###################################
 #     Tests for hist_sequence     #
@@ -378,3 +380,16 @@ def test_validate_sizes_not_integer() -> None:
 def test_prepare_lines_no_time_axis() -> None:
     with pytest.raises(ValueError, match=r"no value has such an axis"):
         _prepare_lines(Uniform(), seq_len=4, batch_size=1, num_batches=1, rng=None)
+
+
+#########################################
+#     Tests for the optional import     #
+#########################################
+
+
+def test_import_without_matplotlib() -> None:
+    spec = importlib.util.spec_from_file_location("_plot_without_matplotlib", sequence.__file__)
+    module = importlib.util.module_from_spec(spec)
+    with patch("coola.utils.imports.module_available", return_value=False):
+        spec.loader.exec_module(module)
+    assert not hasattr(module, "plt")

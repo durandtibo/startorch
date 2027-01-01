@@ -14,3 +14,7 @@
 ::: startorch.utils.standard
 
 ::: startorch.utils.linalg
+
+::: startorch.constants
+
+::: startorch.testing

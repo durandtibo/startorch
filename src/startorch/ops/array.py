@@ -46,7 +46,13 @@ class Atan(Op):
 
 
 class Concat(Op):
-    r"""Implement the concatenation of tensors along their last dimension.
+    r"""Implement the concatenation of tensors along their last
+    dimension.
+
+    Raises:
+        ValueError: when a model is built, if an input has no event
+            dimension or the inputs differ in another dimension than the
+            last one.
 
     Example usage:
 
@@ -193,6 +199,9 @@ class Select(Op):
 
     Raises:
         TypeError: if ``index`` is not an integer.
+        ValueError: when a model is built, if the input has no event
+            dimension or ``index`` is not in ``[0, size)`` for the length
+            ``size`` of its last dimension.
 
     Example usage:
 
@@ -231,6 +240,10 @@ class Stack(Op):
     r"""Implement the stack of tensors of the same shape along a new last
     dimension.
 
+    Raises:
+        ValueError: when a model is built, if the inputs do not have
+            the same shape.
+
     Example usage:
 
     ```pycon
@@ -265,6 +278,10 @@ class Stack(Op):
 
 class Sum(Op):
     r"""Implement the sum over the last dimension.
+
+    Raises:
+        ValueError: when a model is built, if the input has no event
+            dimension.
 
     Example usage:
 

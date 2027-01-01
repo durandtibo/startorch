@@ -19,6 +19,7 @@ from startorch.laws import Normal
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+
 ##################################
 #     Tests for Dataset     #
 ##################################
@@ -408,3 +409,21 @@ def test_minimum_size_too_large(factory: Callable) -> None:
 def test_sizes_without_axis(factory: Callable) -> None:
     with pytest.raises(ValueError, match=r"no value has such an axis"):
         factory(Model({"x": Normal()}), sizes={"time": 1})
+
+
+################################################
+#     Tests for the batches of an iterator     #
+################################################
+
+
+def test_iterable_dataset_gives_the_batches_of_the_consumer() -> None:
+    dataset = IterableDataset(Model({"x": Normal()}), batch_size=2, seed=1)
+    with (
+        patch("startorch.data.dataset._get_rank", return_value=(1, 2)),
+        patch("startorch.data.dataset.itertools.count", return_value=range(1, 5, 2)) as count,
+    ):
+        batches = list(dataset)
+    assert (count.call_args.args, objects_are_equal(batches[1], dataset.generate_batch(3))) == (
+        (1, 2),
+        True,
+    )
