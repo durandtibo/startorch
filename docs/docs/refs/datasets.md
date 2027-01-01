@@ -45,3 +45,9 @@
 ::: startorch.datasets.timeseries.pendulum
 
 ::: startorch.datasets.timeseries.operations
+
+::: startorch.datasets.events
+
+::: startorch.datasets.events.utils
+
+::: startorch.datasets.events.hawkes
