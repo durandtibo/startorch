@@ -340,7 +340,7 @@ Status of the items:
 | Tabular | imbalanced data | #1208 |
 | Tabular | hierarchical data | #1209 |
 | Causal | treatment effect, uplift, confounders | #1210 |
-| Causal | instruments | <!-- instruments --> |
+| Causal | instruments | #1211 |
 | Causal | sensitive attributes | <!-- fairness --> |
 | Shift | shift and drift, as pairs of models | <!-- shift --> |
 | Sequence tasks | modular arithmetic | <!-- modular --> |
