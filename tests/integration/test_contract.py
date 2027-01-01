@@ -22,7 +22,7 @@ from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch import laws, temporal
 from startorch.core import Expr, Model
-from startorch.datasets import causal, events, sequence, tabular, timeseries
+from startorch.datasets import causal, events, graphs, sequence, tabular, timeseries
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -56,6 +56,8 @@ MPS_UNSUPPORTED = {
     "RegularGrammar",
     "StackOperations",
     "MultiHopRecall",
+    "ErdosRenyi",
+    "StochasticBlockModel",
 }
 
 LAWS: dict[str, Callable[[], Expr]] = {
@@ -137,6 +139,12 @@ TABULAR: dict[str, Callable[[], Model]] = {
     "Hierarchical": partial(tabular.Hierarchical, seed=1),
 }
 
+GRAPHS: dict[str, Callable[[], Model]] = {
+    "ErdosRenyi": partial(graphs.ErdosRenyi, min_nodes=2),
+    "PreferentialAttachment": graphs.PreferentialAttachment,
+    "StochasticBlockModel": partial(graphs.StochasticBlockModel, seed=1),
+}
+
 SERIES: dict[str, Callable[[], Model]] = {
     "Adding": sequence.Adding,
     "Arithmetic": sequence.Arithmetic,
@@ -200,6 +208,7 @@ CASES: dict[str, Callable[[], Model]] = (
     | SERIES
     | EVENTS
     | CAUSAL
+    | GRAPHS
     | {"Interleave": make_interleave}
 )
 
@@ -230,6 +239,7 @@ def float64_default() -> Iterator[None]:
         (timeseries, SERIES),
         (events, EVENTS),
         (causal, CAUSAL),
+        (graphs, GRAPHS),
     ],
 )
 def test_every_class_has_a_case(module: object, cases: dict) -> None:
