@@ -92,6 +92,8 @@
 
 ::: startorch.datasets.graphs.models
 
+::: startorch.datasets.graphs.dynamics
+
 ::: startorch.datasets.graphs.ops
 
 ::: startorch.datasets.bayes

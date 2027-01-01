@@ -164,6 +164,9 @@ TABULAR: dict[str, Callable[[], Model]] = {
 
 GRAPHS: dict[str, Callable[[], Model]] = {
     "ErdosRenyi": graphs.ErdosRenyi,
+    "NetworkDiffusion": graphs.NetworkDiffusion,
+    "NetworkSCM": graphs.NetworkSCM,
+    "NetworkSIR": graphs.NetworkSIR,
     "PreferentialAttachment": graphs.PreferentialAttachment,
     "StochasticBlockModel": partial(graphs.StochasticBlockModel, seed=1),
 }
