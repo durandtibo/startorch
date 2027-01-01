@@ -14,7 +14,6 @@ from startorch.core.arithmetic import (
     Pow,
     Sub,
     _check_not_bool,
-    _insert_dims,
 )
 from startorch.core.expr import OPERATORS
 
@@ -35,14 +34,6 @@ def test_broadcast_op_infer_var_incompatible_shapes() -> None:
 def test_broadcast_op_compute_batch_aligns_the_examples() -> None:
     out = Add().compute_batch([torch.tensor([1.0, 2.0]), torch.zeros(2, 3)])
     assert objects_are_equal(out, torch.tensor([[1.0, 1.0, 1.0], [2.0, 2.0, 2.0]]))
-
-
-def test_insert_dims() -> None:
-    assert _insert_dims(torch.ones(2, 3), 4).shape == (2, 1, 1, 3)
-
-
-def test_insert_dims_same_ndim() -> None:
-    assert _insert_dims(torch.ones(2, 3), 2).shape == (2, 3)
 
 
 #########################

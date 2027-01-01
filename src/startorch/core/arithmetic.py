@@ -18,6 +18,7 @@ from startorch.core.expr import OPERATORS
 from startorch.core.op import Op
 from startorch.core.var import Var, combine_kinds
 from startorch.utils.number import to_python_number
+from startorch.utils.tensor import insert_dims
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -64,7 +65,7 @@ class BroadcastOp(Op, ABC):
     ) -> Any:
         ndim = max(value.ndim for value in values)
         # ``torch`` broadcasts the values once they have the same number of dimensions
-        aligned = [value if value.ndim == ndim else _insert_dims(value, ndim) for value in values]
+        aligned = [value if value.ndim == ndim else insert_dims(value, ndim) for value in values]
         return super().compute_batch(aligned, rng=rng)
 
 
@@ -81,20 +82,6 @@ def _check_not_bool(op: Op, kind: Kind) -> None:
     if kind == "bool":
         msg = f"{type(op).__qualname__} does not support values of kind 'bool'"
         raise TypeError(msg)
-
-
-def _insert_dims(value: torch.Tensor, ndim: int) -> torch.Tensor:
-    r"""Insert dimensions of length 1 after the dimension of the examples.
-
-    Args:
-        value: The values, of shape ``(num_examples, *event)``.
-        ndim: The number of dimensions of the result, at least
-            ``value.ndim``.
-
-    Returns:
-        The values with ``ndim`` dimensions.
-    """
-    return value.reshape(value.shape[0], *[1] * (ndim - value.ndim), *value.shape[1:])
 
 
 class Add(BroadcastOp):
@@ -354,7 +341,7 @@ class MatMul(Op):
         if column:
             right = right.unsqueeze(2)
         ndim = max(left.ndim, right.ndim)
-        output = self.apply(_insert_dims(left, ndim), _insert_dims(right, ndim), rng=rng)
+        output = self.apply(insert_dims(left, ndim), insert_dims(right, ndim), rng=rng)
         if column:
             output = output.squeeze(-1)
         return output.squeeze(-1 if column else -2) if row else output
