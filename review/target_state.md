@@ -335,7 +335,7 @@ Status of the items:
 | Events | marked multivariate Hawkes process | #1203 |
 | Events | competing risks | #1204 |
 | Events | irregular sampling of a series | #1205 |
-| Tabular | mixed numerical and categorical tables | <!-- mixed-table --> |
+| Tabular | mixed numerical and categorical tables | #1206 |
 | Tabular | high-cardinality features | <!-- high-cardinality --> |
 | Tabular | imbalanced data | <!-- imbalanced --> |
 | Tabular | hierarchical data | <!-- hierarchical --> |
