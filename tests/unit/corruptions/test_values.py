@@ -11,6 +11,8 @@ from startorch.corruptions import (
     block_missing,
     irregular_sampling,
     mask_square,
+    missing_at_random,
+    missing_not_at_random,
     missing_values,
     outliers,
 )
@@ -220,3 +222,60 @@ def test_irregular_sampling_features() -> None:
 def test_irregular_sampling_incorrect_prob(prob: float) -> None:
     with pytest.raises(ValueError, match=r"prob"):
         irregular_sampling("x", prob=prob)
+
+
+#######################################
+#     Tests for missing_at_random     #
+#######################################
+
+
+def missing_rate(driver: float, **kwargs: float) -> float:
+    _, missing = missing_at_random(torch.zeros(1), torch.tensor(driver), **kwargs)
+    return missing.sample(20000, rng=1).double().mean().item()
+
+
+@pytest.mark.parametrize(
+    ("driver", "kwargs", "expected"),
+    [
+        (0.0, {}, 0.5),
+        # sigmoid(2)
+        (1.0, {"slope": 2.0}, 0.8807970779778825),
+        (5.0, {"slope": 0.0, "bias": -2.0}, 0.11920292202211755),
+    ],
+)
+def test_missing_at_random_rate(driver: float, kwargs: dict, expected: float) -> None:
+    assert missing_rate(driver, **kwargs) == pytest.approx(expected, abs=0.01)
+
+
+def test_missing_at_random_values() -> None:
+    values, missing = missing_at_random("x", 0.0)
+    model = Model({"x": Normal(shape=(3,)), "y": values, "missing": missing})
+    batch = model.sample(50, rng=1)
+    assert torch.equal(batch["y"].isnan(), batch["missing"])
+
+
+def test_missing_at_random_driver_of_each_element() -> None:
+    values, _ = missing_at_random(torch.zeros(2), torch.tensor([-1.0, 1.0]), slope=100.0)
+    assert values.sample(1).isnan().tolist() == [[False, True]]
+
+
+@pytest.mark.parametrize("name", ["slope", "bias"])
+def test_missing_at_random_incorrect_argument(name: str) -> None:
+    with pytest.raises(ValueError, match=name):
+        missing_at_random(0.0, 0.0, **{name: float("inf")})
+
+
+###########################################
+#     Tests for missing_not_at_random     #
+###########################################
+
+
+def test_missing_not_at_random_biases_the_observed_values() -> None:
+    values, _ = missing_not_at_random(Normal(), slope=3.0)
+    sample = values.sample(20000, rng=1)
+    assert sample[~sample.isnan()].mean().item() < -0.5
+
+
+def test_missing_not_at_random_depends_on_the_value() -> None:
+    values, _ = missing_not_at_random(torch.tensor([-1.0, 1.0]), slope=100.0)
+    assert values.sample(1).isnan().tolist() == [[False, True]]
