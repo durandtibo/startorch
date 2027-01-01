@@ -374,7 +374,7 @@ One branch and one pull request per step, stacked. `main` works after each step.
 | 8a   | `feat/add-densities`            | Invertible operations, mixtures and observed recurrences.                              | F3, F4 | 1256 (mixtures), 1260 (transformations) |
 | 8b   | `feat/add-posterior`            | `posterior`, `condition`, generic `bayes_accuracy`.                                    | F5     | 1261   |
 | 9    | `perf/compile-scan-step`        | Dropped after the measurement: `torch.compile` does not pay (see 3.6).                 | F13    | 1262 |
-| 10   | `refactor/simplify-datasets`    | Replace the custom operations that axes and operators make useless.                    | F12    |    |
+| 10   | `refactor/simplify-datasets`    | Replace the custom operations that axes and operators make useless.                    | F12    | 1263 |
 | 11   | `docs/update-user-guide`        | Properties of section 1, guides, references, README, notebooks.                        |        |    |
 | 12+  | `feat/add-<item>`               | The items of section 5, by priority.                                                   |        |    |
 
