@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 
 from startorch.datasets.tabular import (
     BlobsClassification,
@@ -291,3 +291,47 @@ def test_make_uniform_blobs_range() -> None:
 def test_make_uniform_blobs_no_cluster() -> None:
     with pytest.raises(ValueError, match=r"num_clusters"):
         make_uniform_blobs(num_clusters=0, random_seed=1)
+
+
+#########################################
+#     Tests for class_probabilities     #
+#########################################
+
+
+def test_classification_draw_parameters_shapes() -> None:
+    centers, combinations = Classification(
+        num_classes=3, informative_size=4, redundant_size=2, seed=1
+    )._draw_parameters()
+    assert (centers.shape, combinations.shape) == ((3, 4), (4, 2))
+
+
+def test_multi_label_draw_parameters_shapes() -> None:
+    weights, bias = MultiLabel(num_labels=3, feature_size=4, seed=1)._draw_parameters()
+    assert (weights.shape, bias.shape) == ((4, 3), (3,))
+
+
+def test_classification_class_probabilities_at_a_center() -> None:
+    dataset = Classification(class_sep=100.0, feature_size=2, redundant_size=0, seed=1)
+    centers = dataset._draw_parameters()[0]
+    assert objects_are_allclose(dataset.class_probabilities(centers), torch.eye(2))
+
+
+def test_blobs_classification_class_probabilities_use_the_std() -> None:
+    dataset = BlobsClassification([[0.0], [0.0]], cluster_std=[[1.0], [3.0]])
+    # the densities at the center are proportional to 1 / std
+    assert objects_are_allclose(
+        dataset.class_probabilities(torch.tensor([[0.0]])), torch.tensor([[0.75, 0.25]])
+    )
+
+
+def test_hypercube_classification_class_probabilities_with_noise() -> None:
+    dataset = HypercubeClassification(num_classes=2, feature_size=2, noise_std=1.0)
+    assert objects_are_allclose(
+        dataset.class_probabilities(torch.tensor([[1.0, 1.0]])), torch.tensor([[0.5, 0.5]])
+    )
+
+
+def test_multi_label_class_probabilities_without_scale() -> None:
+    dataset = MultiLabel(num_labels=2, feature_size=3, scale=0.0, seed=1)
+    probabilities = dataset.class_probabilities(torch.ones(1, 3))
+    assert objects_are_allclose(probabilities, torch.sigmoid(dataset._draw_parameters()[1])[None])
