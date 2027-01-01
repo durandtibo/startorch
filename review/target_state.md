@@ -341,7 +341,7 @@ Status of the items:
 | Tabular | hierarchical data | #1209 |
 | Causal | treatment effect, uplift, confounders | #1210 |
 | Causal | instruments | #1211 |
-| Causal | sensitive attributes | <!-- fairness --> |
+| Causal | sensitive attributes | #1212 |
 | Shift | shift and drift, as pairs of models | <!-- shift --> |
 | Sequence tasks | modular arithmetic | <!-- modular --> |
 | Sequence tasks | induction heads | <!-- induction --> |
