@@ -1,22 +1,56 @@
 ::: startorch.laws
 
+::: startorch.laws.bernoulli
+
 ::: startorch.laws.categorical
+
+::: startorch.laws.permutation
 
 ::: startorch.laws.cauchy
 
-::: startorch.laws.counts
+::: startorch.laws.half_cauchy
+
+::: startorch.laws.binomial
+
+::: startorch.laws.negative_binomial
+
+::: startorch.laws.poisson
 
 ::: startorch.laws.exponential
 
+::: startorch.laws.laplace
+
+::: startorch.laws.pareto
+
+::: startorch.laws.weibull
+
+::: startorch.laws.beta
+
+::: startorch.laws.dirichlet
+
 ::: startorch.laws.gamma
+
+::: startorch.laws.inverse_gamma
+
+::: startorch.laws.student_t
 
 ::: startorch.laws.mixture
 
 ::: startorch.laws.multivariate
 
+::: startorch.laws.half_normal
+
+::: startorch.laws.log_normal
+
 ::: startorch.laws.normal
 
 ::: startorch.laws.truncated
+
+::: startorch.laws.asinh_uniform
+
+::: startorch.laws.integer
+
+::: startorch.laws.log_uniform
 
 ::: startorch.laws.uniform
 
