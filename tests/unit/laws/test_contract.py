@@ -55,6 +55,7 @@ LAWS: list[Expr] = [
     laws.BetaBinomial(5, 2.0, 3.0),
     laws.LKJCorrelation(3),
     laws.Empirical(torch.eye(3)),
+    laws.AlphaStable(1.5),
 ]
 
 

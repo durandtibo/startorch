@@ -97,6 +97,7 @@ LAWS: dict[str, Callable[[], Expr]] = {
     "ZeroInflated": lambda: laws.ZeroInflated(laws.Poisson(2.0), 0.3),
     "VonMises": lambda: laws.VonMises(1.0, 2.0),
     "Zipf": lambda: laws.Zipf(2.0),
+    "AlphaStable": partial(laws.AlphaStable, 1.5, 0.5),
     "Empirical": partial(laws.Empirical, [[1.0, 2.0], [3.0, 4.0]]),
     "LKJCorrelation": partial(laws.LKJCorrelation, 3, 2.0),
     "BetaBinomial": partial(laws.BetaBinomial, 5, 2.0, 3.0),
@@ -419,7 +420,7 @@ def test_nan_parameter_raises_at_construction(factory: Callable[[], object]) -> 
 
 
 # the laws without a density
-NO_DENSITY = {"Permutation"}
+NO_DENSITY = {"AlphaStable", "Permutation"}
 
 
 @pytest.mark.parametrize("name", sorted(set(LAWS) - NO_DENSITY - {"Mixture"}))
