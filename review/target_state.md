@@ -360,8 +360,8 @@ One branch and one pull request per step, stacked. `main` works after each step.
 | 4    | `feat/add-keyed-noise`          | `Keys`, every law and sampler on keys, `sample(index=...)`. Starts with the gate.      | F1     | 1253|
 | 5    | `refactor/make-ops-pure`        | `Op.forward` without stream; corruptions and dataset operations as compositions.       | F10    | 1252|
 | 6    | `refactor/simplify-data`        | Datasets read indices; remove blocks and `BlockSampler`; parallel `write_shards`.      | F2     | 1254|
-| 7    | `feat/add-named-axes`           | `Var.axes`, `sizes`, masks; graphs and in-context datasets on axes; rename `temporal`. | F11    |    |
-| 8a   | `feat/add-densities`            | Invertible operations, mixtures and observed recurrences.                              | F3, F4 |    |
+| 7    | `feat/add-named-axes`           | `Var.axes`, `sizes`, masks; graphs and in-context datasets on axes; rename `temporal`. | F11    | 1255 (rename only) |
+| 8a   | `feat/add-densities`            | Invertible operations, mixtures and observed recurrences.                              | F3, F4 | 1256 (mixtures only) |
 | 8b   | `feat/add-posterior`            | `posterior`, `condition`, generic `bayes_accuracy`.                                    | F5     |    |
 | 9    | `perf/compile-scan-step`        | Measure, then `torch.compile` of the step if it pays.                                  | F13    |    |
 | 10   | `refactor/simplify-datasets`    | Replace the custom operations that axes and operators make useless.                    | F12    |    |

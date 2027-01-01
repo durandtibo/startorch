@@ -103,3 +103,7 @@ def test_mixture_configuration() -> None:
     law = Mixture([Normal(), 1.0], weights=[1.0, 3.0])
     resolved = Mixture.resolve(law.to_config())
     assert objects_are_equal(resolved.sample(5, rng=1), law.sample(5, rng=1))
+
+
+def test_mixture_selection() -> None:
+    assert Mixture([0.0, 1.0]).selection == ("index", ("0", "1"))

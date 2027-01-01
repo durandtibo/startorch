@@ -95,6 +95,11 @@ class Mixture(Expr):
             **{str(i): component for i, component in enumerate(self._components)},
         }
 
+    @property
+    @override
+    def selection(self) -> tuple[str, tuple[str, ...]]:
+        return "index", tuple(str(i) for i in range(len(self._components)))
+
     @override
     def _get_repr_args(self) -> dict[str, Any]:
         args = super()._get_repr_args()

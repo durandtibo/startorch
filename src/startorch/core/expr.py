@@ -232,6 +232,17 @@ class Expr(Component, ABC):
         name."""
         return {}
 
+    @property
+    def selection(self) -> tuple[str, tuple[str, ...]] | None:
+        r"""For an expression that takes the value of one of its inputs,
+        such as a mixture: the name of the input that selects and the
+        names of the inputs it selects from. ``None`` otherwise.
+
+        ``Model.log_prob`` uses it to compute the density of such an
+        expression.
+        """
+        return None
+
     @abstractmethod
     def infer(self, variables: Mapping[str, Var]) -> Var:
         r"""Describe the values from the description of the inputs.

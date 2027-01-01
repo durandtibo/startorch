@@ -51,3 +51,16 @@ is missing or has no density, and for a model with updates.
 torch.Size([4])
 
 ```
+
+## Density of a mixture
+
+`log_prob` sums out the component of a `Mixture`, so the density of its values is exact:
+
+```pycon
+>>> from startorch import Model
+>>> from startorch.laws import Mixture, Normal
+>>> model = Model({"x": Mixture([Normal(-5.0), Normal(5.0)], weights=[1.0, 3.0])})
+>>> model.log_prob(model.sample(3, rng=1)).shape
+torch.Size([3])
+
+```

@@ -397,7 +397,9 @@ class Model(Component):
         r"""Compute the log density of examples.
 
         It is the sum of the log densities of the variables that are
-        laws. A deterministic variable adds nothing, and it is computed
+        laws or mixtures. A mixture sums out its index if it is random and
+        is not a variable: its components have to be laws that nothing else reads.
+        A deterministic variable adds nothing, and it is computed
         if it is not given. The padded steps of a batch with a ``'mask'``
         are ignored. In a model with a variable named ``'mask'``, it is
         the value of this variable, not a padding mask.
@@ -476,15 +478,14 @@ class Model(Component):
                 continue
             value = given[name]
             check_value(value, var, context, node.expr)
-            if not own or not isinstance(node.expr, Law):
+            if not own or not _has_density(node.expr):
                 # raises if the variable is random, so it has no density
                 self._compute_deterministic(name, index, dict(known), context)
                 known[index] = value if own else known.get(index, value)
                 continue
             known[index] = value
-            total = total + self._log_density(
-                node.expr, name, index, value=value, known=known, context=context
-            )
+            density = self._log_density(name, index, value=value, known=known, context=context)
+            total = total + density.reshape(len(total), math.prod(density.shape[1:])).sum(dim=1)
         return total
 
     def _check_names(self, names: Iterable[str]) -> None:
@@ -525,7 +526,7 @@ class Model(Component):
         try:
             return self._evaluate(index, known, context)
         except _DrawError as exc:
-            if not isinstance(self._plan.nodes[index].expr, Law):
+            if not _has_density(self._plan.nodes[index].expr):
                 msg = f"{name!r} has no density: it is random and is not a law"
                 raise NotImplementedError(msg) from exc
             msg = f"`log_prob` cannot compute {name!r}: give its value, see `sample(keep='all')`"
@@ -560,7 +561,6 @@ class Model(Component):
 
     def _log_density(
         self,
-        law: Law,
         name: str,
         index: int,
         *,
@@ -568,25 +568,35 @@ class Model(Component):
         known: dict[int, torch.Tensor],
         context: Context,
     ) -> torch.Tensor:
-        r"""Compute the log density of a variable that is a law.
+        r"""Compute the log density of the value of a node that is a law
+        or a selection, such as a mixture.
 
         Args:
-            law: The expression of the variable.
-            name: The name of the variable.
-            index: The index of its node.
+            name: The name of the variable, for the error messages.
+            index: The index of the node.
             value: Its value.
             known: The values of nodes, by index.
             context: The context, whose stream cannot draw.
 
         Returns:
-            The log density of each example.
+            The log density of each example, of shape
+                ``(num_examples,)``, or of each step, of shape
+                ``(num_examples, length)``, if the steps are
+                independent. The padded steps have a density of 0.
 
         Raises:
             ValueError: if a parameter is not valid.
-            NotImplementedError: if the law has no density or a parameter
-                is random.
+            NotImplementedError: if there is no density.
         """
         node = self._plan.nodes[index]
+        selection = node.expr.selection
+        if selection is not None:
+            return self._selection_density(
+                name, index, selection, value=value, known=known, context=context
+            )
+        if not isinstance(node.expr, Law):
+            msg = f"{name!r} has no density: a part of it is not a law"
+            raise NotImplementedError(msg)
         parameters, variables = {}, {}
         for key, i in node.inputs.items():
             try:
@@ -598,14 +608,111 @@ class Model(Component):
                 )
                 raise NotImplementedError(msg) from exc
             variables[key] = self._plan.nodes[i].var
-        var = self._full_schema[name]
-        if not var.time:
+        if not node.var.time:
             context = replace(context, length=None, mask=None)
-        density = law.log_density(value, parameters, variables, context=context)
-        if var.time and context.mask is not None:
-            padding = ~context.mask.view(*context.mask.shape, *[1] * (density.ndim - 2))
-            density = density.masked_fill(padding, 0)
-        return density.reshape(context.num_examples, math.prod(density.shape[1:])).sum(dim=1)
+        density = node.expr.log_density(value, parameters, variables, context=context)
+        leading = value.shape[: 1 + node.var.time]
+        density = density.reshape(*leading, math.prod(density.shape[len(leading) :])).sum(dim=-1)
+        if node.var.time and context.mask is not None:
+            density = density.masked_fill(~context.mask, 0)
+        return density
+
+    def _selection_density(
+        self,
+        name: str,
+        index: int,
+        selection: tuple[str, tuple[str, ...]],
+        *,
+        value: torch.Tensor,
+        known: dict[int, torch.Tensor],
+        context: Context,
+    ) -> torch.Tensor:
+        r"""Compute the log density of the value of a selection.
+
+        If the selector is given or deterministic, it is the density of
+        the selected input. Otherwise, the selector has to be a law, and
+        it is summed out.
+
+        Args:
+            name: The name of the variable, for the error messages.
+            index: The index of the node.
+            selection: Its selection, see ``Expr.selection``.
+            value: Its value.
+            known: The values of nodes, by index.
+            context: The context, whose stream cannot draw.
+
+        Returns:
+            The log densities, see ``_log_density``.
+
+        Raises:
+            ValueError: if the value of the selector is not valid.
+            NotImplementedError: if there is no density: an input is not
+                a law or is used elsewhere, or does not have the time
+                axis of the value.
+        """
+        node = self._plan.nodes[index]
+        selector, names = selection
+        components = [node.inputs[key] for key in names]
+        for i in components:
+            self._check_summed_out(name, i)
+            if self._plan.nodes[i].var.time != node.var.time:
+                msg = f"{name!r} has no density: a component does not have its time axis"
+                raise NotImplementedError(msg)
+        densities = torch.stack(
+            [
+                self._log_density(name, i, value=value, known=known, context=context)
+                for i in components
+            ]
+        )
+        selected = node.inputs[selector]
+        try:
+            choice = self._evaluate(selected, known, context)
+        except _DrawError:
+            self._check_summed_out(name, selected)
+            time = self._plan.nodes[selected].var.time
+            if time and densities.ndim == 2:
+                msg = f"{name!r} has no density: its components are not independent in time"
+                raise NotImplementedError(msg) from None
+            if not time and densities.ndim == 3:
+                # one choice for all the steps
+                densities = densities.sum(dim=2)
+            weights = [
+                self._log_density(
+                    name,
+                    selected,
+                    value=torch.full(densities.shape[1:], k, device=context.device),
+                    known=known,
+                    context=context,
+                )
+                for k in range(len(components))
+            ]
+            return torch.logsumexp(densities + torch.stack(weights), dim=0)
+        if ((choice < 0) | (choice >= len(components))).any():
+            msg = f"The selector of {name!r} has to be in [0, {len(components)})"
+            raise ValueError(msg)
+        if choice.ndim > densities.ndim - 1:
+            msg = f"{name!r} has no density: its components are not independent in time"
+            raise NotImplementedError(msg)
+        if choice.ndim < densities.ndim - 1:
+            choice = choice.unsqueeze(1).expand(densities.shape[1:])
+        return densities.gather(0, choice.unsqueeze(0)).squeeze(0)
+
+    def _check_summed_out(self, name: str, index: int) -> None:
+        r"""Check that the random values of a node can be summed out of
+        the density of one variable.
+
+        Args:
+            name: The name of the variable, for the error message.
+            index: The index of the node.
+
+        Raises:
+            NotImplementedError: if the node is a variable of the model
+                or is read several times.
+        """
+        readers = sum(i == index for node in self._plan.nodes for i in node.inputs.values())
+        if index in self._current.values() or readers > 1:
+            msg = f"{name!r} has no density: a part of it is used elsewhere in the model"
+            raise NotImplementedError(msg)
 
     def _sample_mask(self, min_length: int, context: Context) -> torch.Tensor:
         r"""Draw the length of each example and make the padding mask.
@@ -688,6 +795,18 @@ class _NoDraw(Stream):
     def key(self) -> tuple[int, int]:
         msg = "The value is random"
         raise _DrawError(msg)
+
+
+def _has_density(expr: Expr) -> bool:
+    r"""Indicate if an expression can have a density.
+
+    Args:
+        expr: The expression.
+
+    Returns:
+        ``True`` for a law or a selection, such as a mixture.
+    """
+    return isinstance(expr, Law) or expr.selection is not None
 
 
 def _check_name(name: str, reserved: str) -> None:
