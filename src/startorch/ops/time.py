@@ -3,18 +3,25 @@ r"""Contain the operations along the time axis, the second dimension of
 
 from __future__ import annotations
 
-__all__ = ["Cumsum", "ObservedMask", "ObservedSteps", "ObservedValues", "Sort"]
+__all__ = [
+    "Cumsum",
+    "FractionalIntegration",
+    "ObservedMask",
+    "ObservedSteps",
+    "ObservedValues",
+    "Sort",
+]
 
 from abc import ABC
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
-from coola.validation import validate_isinstance
+from coola.validation import validate_isinstance, validate_number, validate_range
 from typing_extensions import override
 
 from startorch.core.op import Op
 from startorch.core.var import Var
-from startorch.ops.utils import check_value_and_mask
+from startorch.ops.utils import check_kind, check_value_and_mask
 from startorch.utils.mask import find_real_steps
 
 if TYPE_CHECKING:
@@ -69,6 +76,79 @@ class Cumsum(Op):
         (var,) = variables
         # the sum of booleans counts them
         return Var("int" if var.kind == "bool" else var.kind, var.shape)
+
+
+class FractionalIntegration(Op):
+    r"""Implement the fractional integration of series, the filter
+    ``(1 - B) ** -d`` where ``B`` is the lag operator.
+
+    The value at step ``t`` is ``sum(w[k] * x[t - k] for k <= t)``, with
+    ``w[0] = 1`` and ``w[k] = w[k - 1] * (k - 1 + d) / k``. The input
+    before the first step is 0. White noise gives fractional noise, which
+    has long memory for ``0 < d < 0.5``, and an ARMA process gives an
+    ARFIMA process:
+    ``FractionalIntegration(0.3)(processes.Arma(ar=[0.5]))``.
+
+    A ``d`` of 0 keeps the series, 1 gives its cumulative sum.
+
+    Args:
+        d: The order of integration, in ``[-1, 1]``.
+        axis: The axis of the steps.
+
+    Raises:
+        TypeError: if ``d`` is not a number or ``axis`` is not a string,
+            or when a model is built, if the values are boolean.
+        ValueError: if ``d`` is not in ``[-1, 1]``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.ops import FractionalIntegration
+    >>> FractionalIntegration(0.5).apply(torch.tensor([[1.0, 0.0, 0.0]]))
+    tensor([[1.0000, 0.5000, 0.3750]])
+
+    ```
+    """
+
+    def __init__(self, d: float, *, axis: str = "time") -> None:
+        super().__init__()
+        validate_number(d, name="d")
+        validate_range(d, -1.0, 1.0, name="d")
+        validate_isinstance(axis, str, name="axis")
+        self._d = float(d)
+        self._axis = axis
+
+    @property
+    @override
+    def axis(self) -> str | None:
+        return self._axis
+
+    @override
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        (value,) = inputs
+        _validate_time_axis(value)
+        if not value.is_floating_point():
+            value = value.to(torch.get_default_dtype())
+        num_examples, num_steps = value.shape[:2]
+        if not value.numel():
+            return value.clone()
+        k = torch.arange(1, num_steps, dtype=torch.float64, device="cpu")
+        weights = torch.cat([k.new_ones(1), ((k - 1 + self._d) / k).cumprod(dim=0)])
+        # one convolution per feature of each example, which only reads the past
+        series = value.reshape(num_examples, num_steps, -1).movedim(1, 2)
+        flat = series.reshape(-1, 1, num_steps)
+        kernel = weights.flip(0).to(value).reshape(1, 1, -1)
+        output = torch.nn.functional.conv1d(flat, kernel, padding=num_steps - 1)
+        output = output[..., :num_steps].reshape(series.shape)
+        return output.movedim(2, 1).reshape(value.shape)
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        check_kind(self, var, ("float", "int"))
+        return Var("float", var.shape)
 
 
 class _Observed(Op, ABC):

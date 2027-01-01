@@ -41,6 +41,7 @@ CASES: list[tuple[Op, list[Expr]]] = [
     (ops.Cos(), [X]),
     (ops.Cosh(), [X]),
     (ops.Cumsum(), [INT_SERIES]),
+    (ops.FractionalIntegration(0.4), [INT_SERIES]),
     (ops.ObservedMask(), [OBSERVED]),
     (ops.ObservedSteps(), [OBSERVED]),
     (ops.ObservedValues(), [SERIES, OBSERVED]),
