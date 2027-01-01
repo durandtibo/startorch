@@ -97,6 +97,7 @@ LAWS: dict[str, Callable[[], Expr]] = {
     "ZeroInflated": lambda: laws.ZeroInflated(laws.Poisson(2.0), 0.3),
     "VonMises": lambda: laws.VonMises(1.0, 2.0),
     "Zipf": lambda: laws.Zipf(2.0),
+    "GeneralizedExtremeValue": partial(laws.GeneralizedExtremeValue, concentration=0.2),
     "Gumbel": laws.Gumbel,
     "Logistic": laws.Logistic,
     "InverseGamma": lambda: laws.InverseGamma(3.0, 2.0),
