@@ -11,6 +11,7 @@ from typing_extensions import override
 
 from startorch.core.law import Law
 from startorch.utils.domain import REAL, Domain
+from startorch.utils.linalg import cholesky_ex
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -86,7 +87,7 @@ class MultivariateNormal(Law):
     def transform(
         self, noise: torch.Tensor, mean: torch.Tensor, covariance: torch.Tensor
     ) -> torch.Tensor:
-        factor = _factorize(covariance)[0].to(noise.dtype).to(noise.device)
+        factor = cholesky_ex(covariance)[0].to(noise.dtype).to(noise.device)
         return mean + (factor @ noise.unsqueeze(-1)).squeeze(-1)
 
     @override
@@ -101,30 +102,8 @@ class MultivariateNormal(Law):
         self, mean: torch.Tensor, covariance: torch.Tensor
     ) -> list[tuple[torch.Tensor, str]]:
         symmetric = torch.isclose(covariance, covariance.mT).all()
-        positive = (_factorize(covariance)[1] == 0).all()
+        positive = (cholesky_ex(covariance)[1] == 0).all()
         return [
             (symmetric, "`covariance` has to be symmetric"),
             (positive.to(covariance.device), "`covariance` has to be positive definite"),
         ]
-
-
-def _factorize(covariance: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-    r"""Compute the Cholesky factors of covariance matrices.
-
-    The factors are computed on the CPU in ``float64``, which every
-    device and data type supports.
-
-    Args:
-        covariance: The matrices, of shape ``(..., d, d)``.
-
-    Returns:
-        The lower triangular factors and, for each matrix, an integer
-            that is 0 if the matrix is positive definite.
-    """
-    matrix = covariance.cpu().double()
-    # a matrix that is repeated for each example is factorized once
-    if matrix.ndim > 2 and covariance.stride(0) == 0 and covariance.shape[0] > 1:
-        factor, info = torch.linalg.cholesky_ex(matrix[:1])
-        return factor.expand(matrix.shape), info.expand(matrix.shape[:-2])
-    factor, info = torch.linalg.cholesky_ex(matrix)
-    return factor, info

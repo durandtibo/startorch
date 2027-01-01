@@ -82,6 +82,7 @@ LAWS: dict[str, Callable[[], Expr]] = {
     "VonMises": lambda: laws.VonMises(1.0, 2.0),
     "Zipf": lambda: laws.Zipf(2.0),
     "InverseGamma": lambda: laws.InverseGamma(3.0, 2.0),
+    "GaussianCopula": lambda: laws.GaussianCopula([[1.0, 0.5], [0.5, 1.0]]),
 }
 
 TEMPORAL: dict[str, Callable[[], Expr]] = {
