@@ -448,6 +448,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "NGramTokens": {"cdf": torch.ones(2, 2)},
     "ParenthesesTokens": {"num_types": 1, "min_pairs": None},
     "RecallTokens": {"num_pairs": 1, "num_keys": 2, "num_values": 2},
+    "TrackingTokens": {"num_objects": 2, "num_swaps": 1},
     "Select": {"index": 0},
     "Segments": {"components": [1.0, 2.0], "changepoints": [1]},
     "Scan": {"init": {}, "step": {"x": 1.0}, "output": "x"},
