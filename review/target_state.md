@@ -395,30 +395,30 @@ MPS or CUDA. The expression tree adds overhead in each step, so step 6 has a ben
 One branch and one pull request per step, stacked. The new packages are built beside the old ones,
 which are removed once nothing uses them, so `main` works after each step.
 
-| Step | Branch                       | Change                                                                   | Fixes  | PR    |
-| ---- | ---------------------------- | ------------------------------------------------------------------------ | ------ | ----- |
-| 1    | `bugfix/fix-map-event-shape` | `Map` of generators with a feature shape. Stands alone.                  | F2     | #1171 |
-| 2    | `feat/add-expressions`       | `Expr`, `Law`, `Model`, `Var`, `Schema`; Uniform, Normal, Categorical.   | F1, F3 | #1172 |
-| 3    | `feat/port-laws`             | All laws with domains and `log_prob`; `Truncated`, `Mixture`.            | F8     | #1173 |
-| 4    | `feat/port-ops`              | Ops as expressions, operators, event shapes in `infer`.                  | F5     | #1174 |
-| 5    | `feat/add-lengths`           | `length`, `min_length`, the mask rule.                                   | F6     | #1176 |
-| 6    | `feat/add-scan`              | `Scan`, `prev`, `lags`; benchmark against the current processes.         | F4     | #1177 |
-| 7    | `refactor/port-processes`    | `temporal` over `Scan`, `Periodic`, `Segments`, `Interleave`.            | F4     | #1178 |
-| 8a   | `refactor/port-datasets`     | `datasets.tabular` as models.                                            | F5     | #1179 |
-| 8b   | `refactor/port-sequences`    | `datasets.sequence` and `datasets.timeseries` as models.                 | F5     | #1180 |
-| 8c   | `refactor/remove-generators` | Remove `example`, `tensor`, `random`, `sequence`, `compose` and `Field`. | F5, F8 | #1181 |
-| 9    | `feat/add-model-queries`     | `do`, `update`, `keep`, `log_prob`.                                      | F7     | #1182 |
-| 10   | `feat/add-streaming-data`    | Splits, `IterableDataset`, device.                                       | F9     | #1183 |
-| 11   | `docs/rewrite-user-guide`    | Properties, guides, recipes, references, README, notebooks.              |        | #1184 |
-| 12   | `feat/add-priors`            | `priors`.                                                                |        | #1185 |
-| 13   | `docs/remove-roadmap`        | Move the lasting rules of `roadmap.md` to `docs/`, then delete it.       |        | #1186 |
-| 14 | `bugfix/check-categories-at-construction` | Categories of `Lut`, `Lookup` and `LabelNoise` checked at construction. | | #1226 |
-| 15 | `bugfix/build-hawkes-on-meta-device` | `HawkesProcess` can be built under the `meta` default device. | | #1227 |
-| 16 | `bugfix/handle-empty-induction-heads` | `InductionHeads` with a length of 0. | | #1229 |
-| 17 | `refactor/rename-op-to-ops` | `startorch.op` renamed to `startorch.ops`. | | #1230 |
-| 18 | `refactor/split-law-modules` | One module and one test module per law. | | #1231 |
-| 19 | `test/add-contract-tests` | Contract tests over every public class, found by walking the packages. | | #1232 |
-| 20 | `docs/update-properties` | Properties of the user guide updated from section 1. | | #1233 |
+| Step | Branch                                    | Change                                                                   | Fixes  | PR    |
+| ---- | ----------------------------------------- | ------------------------------------------------------------------------ | ------ | ----- |
+| 1    | `bugfix/fix-map-event-shape`              | `Map` of generators with a feature shape. Stands alone.                  | F2     | #1171 |
+| 2    | `feat/add-expressions`                    | `Expr`, `Law`, `Model`, `Var`, `Schema`; Uniform, Normal, Categorical.   | F1, F3 | #1172 |
+| 3    | `feat/port-laws`                          | All laws with domains and `log_prob`; `Truncated`, `Mixture`.            | F8     | #1173 |
+| 4    | `feat/port-ops`                           | Ops as expressions, operators, event shapes in `infer`.                  | F5     | #1174 |
+| 5    | `feat/add-lengths`                        | `length`, `min_length`, the mask rule.                                   | F6     | #1176 |
+| 6    | `feat/add-scan`                           | `Scan`, `prev`, `lags`; benchmark against the current processes.         | F4     | #1177 |
+| 7    | `refactor/port-processes`                 | `temporal` over `Scan`, `Periodic`, `Segments`, `Interleave`.            | F4     | #1178 |
+| 8a   | `refactor/port-datasets`                  | `datasets.tabular` as models.                                            | F5     | #1179 |
+| 8b   | `refactor/port-sequences`                 | `datasets.sequence` and `datasets.timeseries` as models.                 | F5     | #1180 |
+| 8c   | `refactor/remove-generators`              | Remove `example`, `tensor`, `random`, `sequence`, `compose` and `Field`. | F5, F8 | #1181 |
+| 9    | `feat/add-model-queries`                  | `do`, `update`, `keep`, `log_prob`.                                      | F7     | #1182 |
+| 10   | `feat/add-streaming-data`                 | Splits, `IterableDataset`, device.                                       | F9     | #1183 |
+| 11   | `docs/rewrite-user-guide`                 | Properties, guides, recipes, references, README, notebooks.              |        | #1184 |
+| 12   | `feat/add-priors`                         | `priors`.                                                                |        | #1185 |
+| 13   | `docs/remove-roadmap`                     | Move the lasting rules of `roadmap.md` to `docs/`, then delete it.       |        | #1186 |
+| 14   | `bugfix/check-categories-at-construction` | Categories of `Lut`, `Lookup` and `LabelNoise` checked at construction.  |        | #1226 |
+| 15   | `bugfix/build-hawkes-on-meta-device`      | `HawkesProcess` can be built under the `meta` default device.            |        | #1227 |
+| 16   | `bugfix/handle-empty-induction-heads`     | `InductionHeads` with a length of 0.                                     |        | #1229 |
+| 17   | `refactor/rename-op-to-ops`               | `startorch.op` renamed to `startorch.ops`.                               |        | #1230 |
+| 18   | `refactor/split-law-modules`              | One module and one test module per law.                                  |        | #1231 |
+| 19   | `test/add-contract-tests`                 | Contract tests over every public class, found by walking the packages.   |        | #1232 |
+| 20   | `docs/update-properties`                  | Properties of the user guide updated from section 1.                     |        | #1233 |
 
 Steps 1 and 13 are worth doing even if the redesign is rejected. Steps 3, 8 and 11 are large and are split
 by family. The items of section 5 follow step 11. F10 has no step: speed is measured, not promised.
