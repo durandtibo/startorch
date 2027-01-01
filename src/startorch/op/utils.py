@@ -3,6 +3,7 @@ r"""Contain the functions shared by the operations."""
 from __future__ import annotations
 
 __all__ = [
+    "check_categories",
     "check_feature_size",
     "check_value_and_mask",
     "validate_has_dimension",
@@ -38,6 +39,34 @@ def validate_has_dimension(inputs: torch.Tensor) -> None:
     """
     if inputs.ndim == 0:
         msg = "`inputs` has to have at least 1 dimension (received a scalar)"
+        raise ValueError(msg)
+
+
+def check_categories(var: Var, num_categories: int) -> None:
+    r"""Check that the categories of integer values are among the ones
+    that an operation supports.
+
+    Args:
+        var: The description of the input. Integers without a known number
+            of categories are only checked at application.
+        num_categories: The number of categories that the operation
+            supports.
+
+    Raises:
+        ValueError: if the input has more categories.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core import Var
+    >>> from startorch.op.utils import check_categories
+    >>> check_categories(Var("int", categories=3), 4)
+
+    ```
+    """
+    if var.categories is not None and var.categories > num_categories:
+        msg = f"`inputs` can have at most {num_categories} categories (received {var.categories})"
         raise ValueError(msg)
 
 

@@ -280,6 +280,11 @@ def test_label_noise_repr() -> None:
     assert str(LabelNoise(3, 0.1)).startswith("LabelNoise(")
 
 
+def test_label_noise_infer_too_many_categories() -> None:
+    with pytest.raises(ValueError, match=r"at most 2 categories"):
+        LabelNoise(num_classes=2, rate=0.5).infer(Var("int", categories=3))
+
+
 def test_label_noise_apply_rate_0() -> None:
     out, clean = LabelNoise(num_classes=3, rate=0.0).apply(torch.tensor([0, 1, 2]))
     assert objects_are_equal((out, clean), (torch.tensor([0, 1, 2]), torch.tensor([0, 1, 2])))

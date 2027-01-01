@@ -157,3 +157,13 @@ def test_lookup_infer_float_states() -> None:
 def test_lookup_infer_incorrect_shape() -> None:
     with pytest.raises(ValueError, match=r"`inputs` has to have 1 features"):
         Lookup([[1.0]]).infer(Var("int", (3,)))
+
+
+def test_lookup_infer_too_many_categories() -> None:
+    with pytest.raises(ValueError, match=r"at most 2 categories"):
+        Lookup([[1.0], [2.0]]).infer(Var("int", (1,), categories=3))
+
+
+def test_lut_infer_too_many_categories() -> None:
+    with pytest.raises(ValueError, match=r"at most 2 categories"):
+        Lut([1.0, 2.0]).infer(Var("int", categories=3))
