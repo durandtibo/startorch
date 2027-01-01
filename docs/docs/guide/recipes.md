@@ -124,3 +124,53 @@ Weekly effects, rare holidays and promotions that each change the level:
 torch.Size([4, 28])
 
 ```
+
+## Click-stream sessions
+
+A session is a walk over the pages of a site that ends with an exit. The exit is a state of the
+Markov chain that cannot be left, so the steps of a session are the ones before it:
+
+```pycon
+>>> from startorch.ops import Less
+>>> # home, search, product and exit
+>>> transition = [
+...     [0.1, 0.6, 0.2, 0.1],
+...     [0.1, 0.3, 0.4, 0.2],
+...     [0.2, 0.2, 0.3, 0.3],
+...     [0.0, 0.0, 0.0, 1.0],
+... ]
+>>> model = Model(
+...     {
+...         "page": Markov(transition, init=[1.0, 0.0, 0.0, 0.0]),
+...         "in_session": Less()("page", 3),
+...     }
+... )
+>>> batch = model.sample(4, sizes={"time": 20}, rng=1)
+>>> batch["page"].shape
+torch.Size([4, 20])
+
+```
+
+`init` gives the probabilities of the first page, here always the home page.
+
+## Marked event logs
+
+Events with a time, a type and a value. The times are the running sum of exponential gaps, the
+types follow a Markov chain and each type has its mean amount:
+
+```pycon
+>>> from startorch.laws import Exponential, LogNormal
+>>> model = Model(
+...     {
+...         "time": Cumsum()(Exponential(rate=2.0, axes="time")),
+...         "type": Markov([[0.8, 0.2], [0.5, 0.5]]),
+...         "amount": LogNormal(mean=Lut([1.0, 3.0])("type"), std=0.2),
+...     }
+... )
+>>> batch = model.sample(4, sizes={"time": (5, 20)}, rng=1)
+>>> sorted(batch)
+['amount', 'time', 'time_mask', 'type']
+
+```
+
+Use `datasets.events.MarkedHawkes` if an event changes the rate of the next ones.
