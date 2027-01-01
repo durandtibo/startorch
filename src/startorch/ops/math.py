@@ -16,6 +16,7 @@ __all__ = ["Cast", "Clamp", "Logit", "Round"]
 
 from typing_extensions import override
 
+from startorch.core.expr import check_in_categories
 from startorch.core.op import Op
 from startorch.core.var import Var, kind_of
 from startorch.ops.utils import check_kind
@@ -167,9 +168,17 @@ class Cast(Op):
     Args:
         dtype: The target data type: a ``torch.dtype`` or its name
             (for example ``"float32"`` or ``"long"``).
+        num_categories: The number of categories of the output, for an
+            integer data type: the values have to be in
+            ``[0, num_categories)``. ``None`` keeps the categories of
+            integer inputs.
 
     Raises:
-        TypeError: if ``dtype`` is not a data type.
+        TypeError: if ``dtype`` is not a data type or
+            ``num_categories`` is not an integer.
+        ValueError: if ``num_categories`` is lower than 1 or ``dtype``
+            is not an integer data type, or at application if a value is
+            not in ``[0, num_categories)``.
 
     Example usage:
 
@@ -184,15 +193,31 @@ class Cast(Op):
     ```
     """
 
-    def __init__(self, dtype: torch.dtype | str) -> None:
+    def __init__(self, dtype: torch.dtype | str, *, num_categories: int | None = None) -> None:
         super().__init__()
         self._dtype = resolve_dtype(dtype)
+        if num_categories is not None:
+            validate_int(num_categories, name="num_categories")
+            validate_ge(num_categories, 1, name="num_categories")
+            if kind_of(self._dtype) != "int":
+                msg = f"Only integer data types have categories (received {self._dtype})"
+                raise ValueError(msg)
+            num_categories = int(num_categories)
+        self._num_categories = num_categories
 
     @override
     def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
         (tensor,) = inputs
-        return tensor.to(self._dtype, copy=True)
+        output = tensor.to(self._dtype, copy=True)
+        if self._num_categories is not None:
+            check_in_categories(output, self._num_categories)
+        return output
 
     @override
     def infer(self, *variables: Var) -> Var:
-        return Var(kind_of(self._dtype), variables[0].shape)
+        (var,) = variables
+        kind = kind_of(self._dtype)
+        categories = self._num_categories
+        if categories is None and kind == "int":
+            categories = var.categories
+        return Var(kind, var.shape, categories=categories)

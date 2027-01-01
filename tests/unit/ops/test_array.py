@@ -6,6 +6,7 @@ from coola.equality import objects_are_equal
 
 from startorch.core import Constant, Expr, Model, Op, Var
 from startorch.ops import Atan, Concat, LessEqual, Ndtr, Select, Stack, Sum, Where
+from startorch.ops.array import _common_categories
 
 ##########################
 #     Tests for Atan     #
@@ -203,3 +204,22 @@ def test_where_compute_batch_aligns_the_examples() -> None:
 def test_concat_infer_scalar() -> None:
     with pytest.raises(ValueError, match=r"at least 1 event dimension"):
         Concat().infer(Var("float", (2,)), Var("float"))
+
+
+@pytest.mark.parametrize("operation", [Concat(), Stack()])
+def test_combined_categories(operation: Op) -> None:
+    inputs = (Var("int", (1,), categories=2), Var("int", (1,), categories=3))
+    assert operation.infer(*inputs).categories == 3
+
+
+def test_where_categories() -> None:
+    inputs = (Var("bool"), Var("int", categories=4), Var("int", categories=3))
+    assert Where().infer(*inputs).categories == 4
+
+
+@pytest.mark.parametrize(
+    ("categories", "expected"), [([2], 2), ([2, 5], 5), ([2, None], None), ([None], None)]
+)
+def test_common_categories(categories: list, expected: int | None) -> None:
+    variables = tuple(Var("int", categories=value) for value in categories)
+    assert _common_categories(variables) == expected

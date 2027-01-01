@@ -45,7 +45,7 @@ def dataset_card(dataset: Model) -> str:
     <BLANKLINE>
     | Name | Kind | Shape of one example | Categories |
     |---|---|---|---|
-    | `target` | int | () | - |
+    | `target` | int | () | 2 |
     | `feature` | float | (2,) | - |
     <BLANKLINE>
     ## Configuration

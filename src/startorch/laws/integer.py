@@ -5,21 +5,28 @@ from __future__ import annotations
 __all__ = ["Integer"]
 
 import math
+from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from typing_extensions import override
 
+from startorch.core.expr import Constant
 from startorch.core.law import Law
 from startorch.utils.domain import INTEGER, Domain
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from startorch.core.expr import Expr
-    from startorch.core.var import Kind
+    from startorch.core.var import Kind, Var
 
 
 class Integer(Law):
     r"""Implement the uniform law on the integers of ``[low, high)``.
+
+    With constant bounds and a ``low`` of at least 0, the values are
+    described as categories in ``[0, high)``.
 
     The noise has the data type ``float64``, which some devices do not
     support.
@@ -62,6 +69,18 @@ class Integer(Law):
         time: bool = False,
     ) -> None:
         super().__init__(shape=shape, time=time, low=low, high=high)
+
+    @override
+    def infer(self, variables: Mapping[str, Var]) -> Var:
+        var = super().infer(variables)
+        low, high = self.inputs["low"], self.inputs["high"]
+        if (
+            not isinstance(low, Constant)
+            or not isinstance(high, Constant)
+            or (low.tensor < 0).any()
+        ):
+            return var
+        return replace(var, categories=int(high.tensor.max()))
 
     @override
     def noise(

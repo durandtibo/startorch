@@ -28,7 +28,8 @@ def test_integer_sample_generated_bounds() -> None:
 
 
 def test_integer_infer() -> None:
-    assert Integer(0, 2).infer({"low": Var("int"), "high": Var("int")}) == Var("int")
+    variables = {"low": Var("int"), "high": Var("int")}
+    assert Integer(0, 2).infer(variables) == Var("int", categories=2)
 
 
 def test_integer_cast() -> None:
@@ -64,3 +65,17 @@ def test_integer_empty_range() -> None:
 def test_integer_too_wide() -> None:
     with pytest.raises(ValueError, match=r"at most 2"):
         Integer(0, 2**54)
+
+
+@pytest.mark.parametrize(
+    ("law", "categories"),
+    [
+        (Integer(2, 5), 5),
+        (Integer(torch.tensor([0, 1]), torch.tensor([3, 4])), 4),
+        (Integer(-1, 2), None),
+        (Integer(0, Integer(1, 3)), None),
+    ],
+)
+def test_integer_categories(law: Integer, categories: int | None) -> None:
+    variables = {name: Var("int") for name in ("low", "high")}
+    assert law.infer(variables).categories == categories

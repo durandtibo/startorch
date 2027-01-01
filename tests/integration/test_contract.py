@@ -552,3 +552,37 @@ def test_log_prob_outside_support(name: str, value: int) -> None:
     model = make_model(LAWS[name])
     sampled = model.sample(2, rng=1)["x"]
     assert torch.all(model.log_prob({"x": torch.full_like(sampled, value)}) == -torch.inf)
+
+
+# the outputs that are class labels, groups or identifiers, and their number
+LABELS = {
+    "BlobsClassification": {"target": 1},
+    "CheckerboardClassification": {"target": 2},
+    "HypercubeClassification": {"target": 50},
+    "Ranking": {"target": 5},
+    "Hierarchical": {"group": 10},
+    "Interactions": {"user": 1000, "item": 500},
+    "StochasticBlockModel": {"target": 4},
+}
+
+
+@pytest.mark.parametrize("name", LABELS)
+def test_labels_have_categories(name: str) -> None:
+    schema = CASES[name]().schema
+    assert {key: schema[key].categories for key in LABELS[name]} == LABELS[name]
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_dtype_and_categories_match_schema(name: str) -> None:
+    model = CASES[name]()
+    batch = sample(model, 64)
+    dtypes = {"float": torch.float32, "int": torch.int64, "bool": torch.bool}
+    assert [
+        key
+        for key, var in model.schema.items()
+        if batch[key].dtype != dtypes[var.kind]
+        or (
+            var.categories is not None
+            and not ((batch[key] >= 0) & (batch[key] < var.categories)).all()
+        )
+    ] == []

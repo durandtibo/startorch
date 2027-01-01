@@ -116,3 +116,30 @@ def test_math_infer(operation: Op, inputs: list[Var], output: Var) -> None:
 def test_math_infer_unsupported_kind(operation: Op, kind: str) -> None:
     with pytest.raises(TypeError, match=rf"does not support values of kind '{kind}'"):
         operation.infer(Var(kind))
+
+
+def test_cast_infer_num_categories() -> None:
+    assert Cast("long", num_categories=3).infer(Var("float")) == Var("int", categories=3)
+
+
+def test_cast_infer_keeps_the_categories() -> None:
+    assert Cast("int32").infer(Var("int", categories=3)) == Var("int", categories=3)
+
+
+def test_cast_infer_float_drops_the_categories() -> None:
+    assert Cast("float32").infer(Var("int", categories=3)) == Var("float")
+
+
+def test_cast_num_categories_of_floats() -> None:
+    with pytest.raises(ValueError, match=r"Only integer data types have categories"):
+        Cast("float32", num_categories=2)
+
+
+def test_cast_num_categories_incorrect() -> None:
+    with pytest.raises(ValueError, match=r"num_categories"):
+        Cast("long", num_categories=0)
+
+
+def test_cast_apply_not_a_category() -> None:
+    with pytest.raises(ValueError, match=r"have to be categories in \[0, 2\)"):
+        Cast("long", num_categories=2).apply(torch.tensor([2.0]))

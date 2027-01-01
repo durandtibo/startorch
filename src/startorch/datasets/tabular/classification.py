@@ -343,7 +343,7 @@ class CheckerboardClassification(DatasetModel):
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         variables = {
             "position": float(self._args["num_squares"]) * Uniform(shape=(2,)),
-            ct.TARGET: Cast("long")(Fmod()(Sum()(Floor()("position")), 2.0)),
+            ct.TARGET: Cast("long", num_categories=2)(Fmod()(Sum()(Floor()("position")), 2.0)),
             ct.FEATURE: add_noise(Ref("position"), self._args["noise_std"], (2,)),
         }
         return variables, [ct.TARGET, ct.FEATURE]
