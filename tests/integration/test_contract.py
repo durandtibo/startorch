@@ -149,6 +149,7 @@ SERIES: dict[str, Callable[[], Model]] = {
     ),
     "LotkaVolterra": timeseries.LotkaVolterra,
     "SIR": timeseries.SIR,
+    "MackeyGlass": timeseries.MackeyGlass,
 }
 
 
