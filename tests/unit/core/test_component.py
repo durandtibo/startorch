@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import importlib
 import inspect
 import json
@@ -15,18 +16,22 @@ from coola.factory import OBJECT_TARGET
 
 import startorch
 from startorch import datasets, laws, ops, temporal
-from startorch.core import Component, Constant, Expr
+from startorch.core import Component, Constant, Expr, Ref
 from startorch.core.component import (
+    _build_shared,
     _decode_arguments,
     _decode_tensors,
     _encode_tensor_data,
+    _find_definitions,
     _find_target,
     _format_value,
     _has_configurable,
+    _name_shared,
     _scalar_to_config,
     _to_config_value,
 )
 from startorch.laws import Uniform
+from startorch.ops import Add
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -599,3 +604,48 @@ def test_encode_tensor_data_unchanged(value: Any) -> None:
 def test_decode_tensors_float() -> None:
     value = {"a": [{"_target_": "startorch.utils.number.make_float", "value": "inf"}]}
     assert _decode_tensors(value) == {"a": [math.inf]}
+
+
+####################################
+#     Tests for shared objects     #
+####################################
+
+
+def test_to_config_shared_object() -> None:
+    u = Uniform()
+    assert (u - u).to_config()["inputs"][1] == {"_shared_": "shared0"}
+
+
+def test_resolve_shared_object() -> None:
+    u = Uniform()
+    expr = Expr.resolve((u - u).to_config())
+    assert expr.inputs["0"] is expr.inputs["1"]
+
+
+def test_resolve_shared_object_does_not_mutate_the_configuration() -> None:
+    u = Uniform()
+    config = (u - u).to_config()
+    expected = copy.deepcopy(config)
+    Expr.resolve(config)
+    assert config == expected
+
+
+def test_resolve_shared_object_missing() -> None:
+    with pytest.raises(ValueError, match=r"shared object 'a' is missing"):
+        _build_shared({"_shared_": "a"}, {}, {})
+
+
+def test_name_shared() -> None:
+    u = Uniform()
+    assert _name_shared(u * 2 - u) == {id(u): "shared0"}
+
+
+def test_name_shared_ignores_constants_and_references() -> None:
+    constant, ref = Constant(1.0), Ref("x")
+    assert _name_shared(Add()(constant, constant, ref, ref)) == {}
+
+
+def test_find_definitions() -> None:
+    definitions: dict = {}
+    _find_definitions([{"a": {"_target_": "t", "_shared_": "s"}}], definitions)
+    assert definitions == {"s": {"_target_": "t", "_shared_": "s"}}

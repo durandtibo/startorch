@@ -7,7 +7,7 @@ __all__ = ["Component"]
 import inspect
 import math
 import sys
-from typing import Any, Self
+from typing import Any, ClassVar, Self
 
 import torch
 from coola.factory import resolve_object
@@ -16,6 +16,8 @@ from coola.formatting.structure import str_indent
 from startorch.utils.number import make_float
 from startorch.utils.tensor import make_tensor
 
+# the key of the name of an object that is used several times
+_SHARED = "_shared_"
 # the target of the configuration of a tensor
 _TENSOR_TARGET = "startorch.utils.tensor.make_tensor"
 # the target of the configuration of a float that is not finite
@@ -32,7 +34,10 @@ class Component:
     configurable object or its representation has several lines.
 
     ``to_config`` returns the configuration of an object, and
-    ``resolve`` builds an equivalent object from it.
+    ``resolve`` builds an equivalent object from it. An object with
+    ``shareable`` that is used several times is written once, with a name
+    under ``_shared_``, and the other uses give this name, so it is still
+    one object after ``resolve``.
 
     Example usage:
 
@@ -51,6 +56,9 @@ class Component:
 
     ```
     """
+
+    # ``True`` if it matters that several uses are the same object
+    shareable: ClassVar[bool] = False
 
     def __repr__(self) -> str:
         args = self._get_repr_args()
@@ -108,10 +116,7 @@ class Component:
 
         ```
         """
-        config = {"_target_": _find_target(type(self))}
-        for name, value in self._get_repr_args().items():
-            config[name] = _to_config_value(value)
-        return config
+        return _component_to_config(self, _name_shared(self), set())
 
     @classmethod
     def resolve(cls, value: Any) -> Self:
@@ -143,7 +148,125 @@ class Component:
 
         ```
         """
+        definitions: dict[str, dict] = {}
+        _find_definitions(value, definitions)
+        if definitions:
+            value = _build_shared(value, definitions, {})
         return resolve_object(_decode_arguments(value), cls, strict=True)
+
+
+def _name_shared(root: Component) -> dict[int, str]:
+    r"""Name the shareable objects that an object uses several times.
+
+    Args:
+        root: The object.
+
+    Returns:
+        The name of each of these objects, by its ``id``.
+    """
+    counts: dict[int, int] = {}
+    order: list[int] = []
+
+    def visit(value: object) -> None:
+        r"""Count the uses of the objects of a value."""
+        if isinstance(value, Component):
+            if value.shareable:
+                counts[id(value)] = counts.get(id(value), 0) + 1
+                if counts[id(value)] > 1:
+                    return
+                order.append(id(value))
+            visit(value._get_repr_args())
+        elif isinstance(value, dict):
+            for item in value.values():
+                visit(item)
+        elif isinstance(value, (list, tuple)):
+            for item in value:
+                visit(item)
+
+    visit(root)
+    shared = (key for key in order if counts[key] > 1)
+    return {key: f"shared{i}" for i, key in enumerate(shared)}
+
+
+def _component_to_config(
+    component: Component, names: dict[int, str], written: set[int]
+) -> dict[str, Any]:
+    r"""Get the configuration of an object.
+
+    Args:
+        component: The object.
+        names: The names of the shared objects, by ``id``.
+        written: The shared objects already written. The new ones are
+            added.
+
+    Returns:
+        The configuration, or the name of a shared object that is
+            already written.
+    """
+    name = names.get(id(component))
+    if name is not None and id(component) in written:
+        return {_SHARED: name}
+    config = {"_target_": _find_target(type(component))}
+    if name is not None:
+        written.add(id(component))
+        config[_SHARED] = name
+    for key, value in component._get_repr_args().items():
+        config[key] = _to_config_value(value, names, written)
+    return config
+
+
+def _find_definitions(value: object, definitions: dict[str, dict]) -> None:
+    r"""Find the configurations of the shared objects.
+
+    Args:
+        value: A value of a configuration.
+        definitions: The configuration of each name. The found ones are
+            added.
+    """
+    if isinstance(value, dict):
+        if _SHARED in value and "_target_" in value:
+            definitions[value[_SHARED]] = value
+        for item in value.values():
+            _find_definitions(item, definitions)
+    elif isinstance(value, list):
+        for item in value:
+            _find_definitions(item, definitions)
+
+
+def _build_shared(value: Any, definitions: dict[str, dict], built: dict[str, object]) -> Any:
+    r"""Build the objects of a configuration with shared objects, from the
+    inner ones to the outer ones.
+
+    Args:
+        value: A value of a configuration.
+        definitions: The configuration of each shared name.
+        built: The shared objects already built, by name. The new ones
+            are added.
+
+    Returns:
+        The value with objects instead of their configurations. The
+            input is not modified.
+
+    Raises:
+        ValueError: if a name has no configuration.
+    """
+    if isinstance(value, list):
+        return [_build_shared(item, definitions, built) for item in value]
+    if not isinstance(value, dict):
+        return value
+    name = value.get(_SHARED)
+    if name is not None:
+        if name not in built:
+            if name not in definitions:
+                msg = f"The configuration of the shared object {name!r} is missing"
+                raise ValueError(msg)
+            config = {key: item for key, item in definitions[name].items() if key != _SHARED}
+            built[name] = _build_shared(config, definitions, built)
+        return built[name]
+    items = {key: _build_shared(item, definitions, built) for key, item in value.items()}
+    if "_target_" not in value or value["_target_"] in (_TENSOR_TARGET, _FLOAT_TARGET):
+        return items
+    return resolve_object(_decode_arguments(items), Component, strict=True)
 
 
 def _has_configurable(value: object) -> bool:
@@ -209,12 +332,16 @@ def _find_target(cls: type) -> str:
     raise ValueError(msg)
 
 
-def _to_config_value(value: Any) -> Any:
+def _to_config_value(
+    value: Any, names: dict[int, str] | None = None, written: set[int] | None = None
+) -> Any:
     r"""Convert the value of an argument to its configuration.
 
     Args:
         value: The value. Lists, tuples and dictionaries are converted
             item by item.
+        names: The names of the shared objects, by ``id``.
+        written: The shared objects already written.
 
     Returns:
         The value written with dictionaries, lists, strings, numbers,
@@ -223,10 +350,12 @@ def _to_config_value(value: Any) -> Any:
     Raises:
         TypeError: if the value cannot be written in a configuration.
     """
+    names = {} if names is None else names
+    written = set() if written is None else written
     if value is None or isinstance(value, (bool, int, float, str)):
         return _scalar_to_config(value)
     if isinstance(value, Component):
-        return value.to_config()
+        return _component_to_config(value, names, written)
     if isinstance(value, torch.Tensor):
         return {
             "_target_": _TENSOR_TARGET,
@@ -237,9 +366,9 @@ def _to_config_value(value: Any) -> Any:
     if isinstance(value, torch.dtype):
         return str(value).removeprefix("torch.")
     if isinstance(value, dict):
-        return {key: _to_config_value(item) for key, item in value.items()}
+        return {key: _to_config_value(item, names, written) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
-        return [_to_config_value(item) for item in value]
+        return [_to_config_value(item, names, written) for item in value]
     msg = f"A value of type {type(value).__name__} cannot be written in a configuration"
     raise TypeError(msg)
 

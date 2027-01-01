@@ -4,7 +4,6 @@ from __future__ import annotations
 
 __all__ = ["Periodic", "SegmentIndex", "Segments"]
 
-from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 import torch
@@ -63,9 +62,15 @@ class Periodic(Expr):
     def inputs(self) -> dict[str, Expr]:
         return {"value": self._value}
 
+    @property
     @override
-    def input_context(self, context: Context) -> Context:
-        return replace(context, length=self._period, mask=None)
+    def input_length(self) -> int:
+        return self._period
+
+    @property
+    @override
+    def over_time(self) -> bool:
+        return True
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
@@ -77,18 +82,6 @@ class Periodic(Expr):
 
     @override
     def compute(
-        self,
-        values: Mapping[str, torch.Tensor],
-        variables: Mapping[str, Var],
-        *,
-        context: Context,
-        stream: Stream,
-    ) -> torch.Tensor:
-        msg = "Periodic has a time axis: it is computed with compute_over_time"
-        raise ValueError(msg)
-
-    @override
-    def compute_over_time(
         self,
         values: Mapping[str, torch.Tensor],
         variables: Mapping[str, Var],
@@ -143,6 +136,11 @@ class SegmentIndex(Expr):
     def _get_repr_args(self) -> dict[str, Any]:
         return {"changepoints": unwrap(list(self._changepoints))}
 
+    @property
+    @override
+    def over_time(self) -> bool:
+        return True
+
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         for var in variables.values():
@@ -156,18 +154,6 @@ class SegmentIndex(Expr):
 
     @override
     def compute(
-        self,
-        values: Mapping[str, torch.Tensor],
-        variables: Mapping[str, Var],
-        *,
-        context: Context,
-        stream: Stream,
-    ) -> torch.Tensor:
-        msg = "SegmentIndex has a time axis: it is computed with compute_over_time"
-        raise ValueError(msg)
-
-    @override
-    def compute_over_time(
         self,
         values: Mapping[str, torch.Tensor],
         variables: Mapping[str, Var],

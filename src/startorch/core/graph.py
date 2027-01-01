@@ -3,7 +3,7 @@ variables form."""
 
 from __future__ import annotations
 
-__all__ = ["find_references", "sort_variables"]
+__all__ = ["find_reads", "find_references", "sort_variables"]
 
 import heapq
 from typing import TYPE_CHECKING
@@ -40,6 +40,41 @@ def find_references(expr: Expr) -> list[Ref]:
     if isinstance(expr, Ref):
         return [expr]
     return [ref for child in expr.inputs.values() for ref in find_references(child)]
+
+
+def find_reads(expr: Expr, aliases: Mapping[int, str], *, name: str) -> list[str]:
+    r"""Find the variables that the expression of a variable reads: by a
+    ``Ref``, or by using the expression object of another variable.
+
+    Args:
+        expr: The expression of the variable.
+        aliases: The name of the variable of each expression object, by
+            ``id``.
+        name: The name of the variable.
+
+    Returns:
+        The names, which can be repeated.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.graph import find_reads
+    >>> from startorch.laws import Uniform
+    >>> u = Uniform()
+    >>> find_reads(u - u, {id(u): "x"}, name="y")
+    ['x', 'x']
+
+    ```
+    """
+    owner = aliases.get(id(expr))
+    if owner is not None and owner != name:
+        return [owner]
+    if isinstance(expr, Ref):
+        return [expr.name] if type(expr) is Ref else []
+    return [
+        read for child in expr.inputs.values() for read in find_reads(child, aliases, name=name)
+    ]
 
 
 def sort_variables(references: Mapping[str, Sequence[str]]) -> list[str]:

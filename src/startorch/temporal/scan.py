@@ -19,8 +19,9 @@ from coola.validation import (
 )
 from typing_extensions import override
 
-from startorch.core.expr import Expr, Ref, as_expr, compile_tree, infer_tree, unwrap
-from startorch.core.graph import find_references, sort_variables
+from startorch.core.expr import Expr, Ref, as_expr, unwrap
+from startorch.core.graph import find_reads, find_references, sort_variables
+from startorch.core.plan import Plan, StreamPath, assign_paths
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -175,12 +176,15 @@ class _Graph(NamedTuple):
 
     Args:
         variables: The description of each variable of the step.
-        trees: The description of each expression of the step of each
-            variable, see ``infer_tree``.
+        plan: The plan of one step.
+        inputs: The index in the plan of each value that the step reads.
+        outputs: The index in the plan of each variable of the step.
     """
 
     variables: dict[str, Var]
-    trees: dict[str, dict[int, Var]]
+    plan: Plan
+    inputs: dict[str, int]
+    outputs: dict[str, int]
 
 
 class Scan(Expr):
@@ -280,10 +284,14 @@ class Scan(Expr):
             **{f"init.{name}": expr for name, expr in self._init.items()},
             **{f"external.{name}": Ref(name) for name in self._external},
         }
+        # a step variable whose expression is used in another one is read by it
+        self._aliases: dict[int, str] = {}
+        for name, expr in self._step.items():
+            if expr.shareable:
+                self._aliases.setdefault(id(expr), name)
         # the external variables are known before the variables of the step
         read = {
-            name: [ref.name for ref in find_references(expr) if type(ref) is Ref]
-            for name, expr in self._step.items()
+            name: find_reads(expr, self._aliases, name=name) for name, expr in self._step.items()
         }
         order = sort_variables({**{name: [] for name in self._external}, **read})
         self._order = [name for name in order if name in self._step]
@@ -302,6 +310,11 @@ class Scan(Expr):
             "warmup": self._warmup,
         }
 
+    @property
+    @override
+    def over_time(self) -> bool:
+        return True
+
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         graph = self._describe(variables)
@@ -309,18 +322,6 @@ class Scan(Expr):
 
     @override
     def compute(
-        self,
-        values: Mapping[str, torch.Tensor],
-        variables: Mapping[str, Var],
-        *,
-        context: Context,
-        stream: Stream,
-    ) -> torch.Tensor:
-        msg = "A Scan has a time axis: it is computed with compute_over_time"
-        raise ValueError(msg)
-
-    @override
-    def compute_over_time(
         self,
         values: Mapping[str, torch.Tensor],
         variables: Mapping[str, Var],
@@ -418,17 +419,30 @@ class Scan(Expr):
             elif kind is Lags:
                 num = int(key.split(":")[1])
                 env[key] = replace(past[name], shape=(num, *past[name].shape))
+        plan = Plan()
+        inputs = {key: plan.add_input(key, var) for key, var in env.items()}
+        paths: dict = {}
+        for name in self._order:
+            if self._step[name].shareable:
+                paths.setdefault(id(self._step[name]), StreamPath((name,)))
+        for name in self._order:
+            assign_paths(self._step[name], paths, path=StreamPath((name,)))
         described: dict[str, Var] = {}
-        trees: dict[str, dict[int, Var]] = {}
+        outputs: dict[str, int] = {}
         for name in self._order:
             expr = self._step[name]
-            trees[name] = infer_tree(expr, env)
-            var = trees[name][id(expr)]
+            owner = self._aliases.get(id(expr), name)
+            if owner != name:
+                outputs[name] = outputs[owner]
+            else:
+                outputs[name] = plan.add(expr, inputs=inputs, paths=paths, aliases=self._aliases)
+            var = plan.nodes[outputs[name]].var
             if var.time:
                 msg = f"The variable {name!r} of the step cannot have a time axis"
                 raise ValueError(msg)
-            env[name] = described[name] = var
-        return _Graph(described, trees)
+            inputs[name] = outputs[name]
+            described[name] = var
+        return _Graph(described, plan, inputs, outputs)
 
     def _run(
         self,
@@ -462,15 +476,10 @@ class Scan(Expr):
             missing = len(shape) - (value.ndim - 1)
             value = value.reshape(num_examples, *[1] * missing, *value.shape[1:])
             history[name] = deque([value.expand(num_examples, *shape)] * num, maxlen=num)
-        functions = {
-            name: compile_tree(
-                self._step[name], graph.trees[name], context=step_context, stream=stream.child(name)
-            )
-            for name in self._order
-        }
+        function = graph.plan.bind(step_context, stream, check=False)
         for t in range(num_steps):
             env = {
-                name: (
+                graph.inputs[name]: (
                     values[f"external.{name}"][:, t]
                     if variables[f"external.{name}"].time
                     else values[f"external.{name}"]
@@ -479,15 +488,14 @@ class Scan(Expr):
             }
             for kind, key, name in self._reads:
                 if kind is Prev:
-                    env[key] = history[name][0]
+                    env[graph.inputs[key]] = history[name][0]
                 elif kind is Lags:
                     num = int(key.split(":")[1])
-                    env[key] = torch.stack(list(history[name])[:num], dim=1)
-            for name in self._order:
-                env[name] = functions[name](env)
+                    env[graph.inputs[key]] = torch.stack(list(history[name])[:num], dim=1)
+            step = function(env)
             for name, past in history.items():
-                past.appendleft(env[name])
-            yield env[self._output]
+                past.appendleft(step[graph.outputs[name]])
+            yield step[graph.outputs[self._output]]
 
 
 def _broadcasts_to(shape: tuple[int, ...], target: tuple[int, ...]) -> bool:

@@ -17,9 +17,6 @@ from startorch.core.expr import (
     as_expr,
     check_in_categories,
     check_length,
-    compile_tree,
-    evaluate,
-    infer_tree,
     make_context,
     repeat_over_time,
     unwrap,
@@ -80,11 +77,11 @@ def test_expr_sample_torch_generator() -> None:
     )
 
 
-def test_expr_sample_shared_object_is_independent() -> None:
+def test_expr_sample_shared_object_of_variables_is_one_value() -> None:
     noise = Normal()
     model = Model({"a": Uniform(low=noise, high=10.0), "b": noise, "c": noise}, outputs=["b", "c"])
     batch = model.sample(4, rng=1)
-    assert not torch.equal(batch["b"], batch["c"])
+    assert torch.equal(batch["b"], batch["c"])
 
 
 def test_expr_sample_zero_examples() -> None:
@@ -262,22 +259,6 @@ def test_make_context_incorrect_type() -> None:
 ##############################################
 
 
-def test_infer_tree() -> None:
-    expr = Normal(mean="x")
-    found = infer_tree(expr, {"x": Var("float", (2,))})
-    assert found[id(expr)] == Var("float", (2,))
-
-
-def test_evaluate_reference() -> None:
-    expr = Ref("x")
-    env = {"x": torch.ones(2)}
-    value, var = evaluate(
-        expr, env, {id(expr): Var("float")}, context=Context(2, CPU, Stream(1)), stream=Stream(1)
-    )
-    assert value is env["x"]
-    assert var == Var("float")
-
-
 VALUES = torch.tensor([1.0, 2.0])
 
 
@@ -341,11 +322,6 @@ def test_make_context_negative_length() -> None:
         make_context(2, length=-1, rng=1, device="cpu")
 
 
-def test_infer_tree_time() -> None:
-    expr = Constant(1.0) + Normal(time=True)
-    assert infer_tree(expr, {})[id(expr)] == Var("float", time=True)
-
-
 ##################################
 #     Tests for check_length     #
 ##################################
@@ -389,18 +365,6 @@ def test_aligned_length() -> None:
     assert Aligned({}, 3).length == 3
 
 
-def test_expr_compute_over_time() -> None:
-    value = Constant(2.0).compute_over_time(
-        {}, {}, context=Context(2, CPU, Stream(1), length=3), stream=Stream(1)
-    )
-    assert objects_are_equal(value, torch.full((2, 3), 2.0))
-
-
-def test_expr_prepare() -> None:
-    function = Constant(2.0).prepare({}, context=Context(2, CPU, Stream(1)), stream=Stream(1))
-    assert objects_are_equal(function({}), torch.full((2,), 2.0))
-
-
 #############################
 #     Tests for Context     #
 #############################
@@ -428,33 +392,6 @@ def test_context_generator_in_a_loop() -> None:
 ##################################
 #     Tests for compile_tree     #
 ##################################
-
-
-def test_compile_tree_value() -> None:
-    expr = Ref("x") * 2 + 1
-    function = compile_tree(
-        expr,
-        infer_tree(expr, {"x": Var("float")}),
-        context=Context(1, CPU, Stream(1)),
-        stream=Stream(1),
-    )
-    assert objects_are_equal(function({"x": torch.tensor([3.0])}), torch.tensor([7.0]))
-
-
-def test_compile_tree_draws_new_values_in_a_loop() -> None:
-    expr = Normal()
-    function = compile_tree(
-        expr,
-        infer_tree(expr, {}),
-        context=Context(4, CPU, Stream(1), generators={}),
-        stream=Stream(1),
-    )
-    assert not torch.equal(function({}), function({}))
-
-
-def test_expr_input_context_is_the_context() -> None:
-    context = make_context(2, length=3, rng=1, device="cpu")
-    assert Constant(torch.tensor(1.0)).input_context(context) is context
 
 
 def test_constant_time() -> None:
@@ -560,3 +497,21 @@ def test_expr_chained_comparison() -> None:
 def test_expr_is_not_iterable() -> None:
     with pytest.raises(TypeError, match=r"not iterable"):
         iter(Ref("x"))
+
+
+def test_expr_over_time_is_false() -> None:
+    assert not Constant(1.0).over_time
+
+
+def test_expr_input_length_is_the_one_of_the_values() -> None:
+    assert Constant(1.0).input_length is None
+
+
+def test_expr_sample_shared_object_is_one_value() -> None:
+    u = Uniform()
+    assert (u - u).sample(4, rng=1).tolist() == [0.0, 0.0, 0.0, 0.0]
+
+
+def test_expr_sample_two_objects_are_independent() -> None:
+    expr = Uniform() - Uniform()
+    assert expr.sample(4, rng=1).ne(0).all()

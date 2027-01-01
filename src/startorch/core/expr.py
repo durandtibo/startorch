@@ -12,14 +12,13 @@ __all__ = [
     "as_expr",
     "check_in_categories",
     "check_length",
-    "evaluate",
     "repeat_over_time",
 ]
 
 import numbers
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, NamedTuple
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 
 import torch
 from coola.validation import validate_ge, validate_int, validate_isinstance
@@ -139,14 +138,14 @@ class Expr(Component, ABC):
     ``infer`` gives. An expression has a time axis if it declares one or
     if one of its inputs has one. An input without time axis is then
     repeated over time. An expression reads other expressions, its
-    ``inputs``, so expressions form a tree. A child class implements
-    ``infer`` and ``compute``, and ``inputs`` if it reads other
-    expressions.
+    ``inputs``, so expressions form a graph, which is compiled into a
+    ``Plan``. A child class implements ``infer`` and ``compute``, and
+    ``inputs`` if it reads other expressions.
 
-    Each expression of a tree has its own random stream, named by the
-    names of the arguments from the root. So an expression object that
-    is used twice gives two independent values: put it in a
-    ``Model`` and refer to it by its name to share its values.
+    Each expression of a graph has its own random stream, named by the
+    names of the arguments from the root. An expression object that is
+    used twice is one value, so ``u - u`` is zero. Two objects give two
+    independent values.
 
     ``+``, ``-``, ``*``, ``/``, ``**`` (with a number), ``@``, the
     unary ``-``, ``abs``, ``<``, ``<=``, ``>``, ``>=`` and ``[...]`` apply
@@ -165,6 +164,8 @@ class Expr(Component, ABC):
 
     ```
     """
+
+    shareable: ClassVar[bool] = True
 
     def __add__(self, other: object) -> Expr:
         return _operate("add", self, other)
@@ -229,6 +230,18 @@ class Expr(Component, ABC):
         raise TypeError(msg)
 
     @property
+    def over_time(self) -> bool:
+        r"""``True`` if ``compute`` handles the time axis itself, because
+        the expression combines the time steps."""
+        return False
+
+    @property
+    def input_length(self) -> int | None:
+        r"""The number of time steps of the inputs if it is not the one
+        of the values, otherwise ``None``."""
+        return None
+
+    @property
     def stream_key(self) -> str | None:
         r"""The name of the random stream of the expression and of its
         inputs, which replaces the one of its position, or ``None``."""
@@ -267,92 +280,23 @@ class Expr(Component, ABC):
     ) -> torch.Tensor:
         r"""Compute the values from the values of the inputs.
 
+        The executor computes the steps of an expression with a time axis
+        as examples, so only an expression with ``over_time`` sees the
+        time axis.
+
         Args:
             values: The value of each input, by argument name. They must
                 not be modified.
             variables: The description of each input.
-            context: The number of examples and the device.
+            context: The number of examples, the device, and the number
+                of time steps if ``over_time`` is ``True``.
             stream: The random stream of the expression.
 
         Returns:
-            A new tensor of shape ``(context.num_examples, *event)``, on
+            A new tensor of shape ``(context.num_examples, *event)``, or
+                ``(context.num_examples, context.length, *event)``, on
                 ``context.device``.
         """
-
-    def input_context(self, context: Context) -> Context:
-        r"""Get the context in which the inputs are computed.
-
-        A child class overrides this method if its inputs have another
-        length than its values.
-
-        Args:
-            context: The context of the call.
-
-        Returns:
-            The context of the inputs, the one of the call by default.
-        """
-        return context
-
-    def prepare(
-        self, variables: Mapping[str, Var], *, context: Context, stream: Stream
-    ) -> Callable[[Mapping[str, torch.Tensor]], torch.Tensor]:
-        r"""Make the function that computes the values, to call it many
-        times, see ``compile_tree``.
-
-        A child class overrides this method to do once the work that does
-        not depend on the values.
-
-        Args:
-            variables: The description of each input.
-            context: The context of the calls.
-            stream: The random stream of the expression.
-
-        Returns:
-            A function of the values of the inputs that gives the values
-                of ``compute``.
-        """
-        return lambda values: self.compute(values, variables, context=context, stream=stream)
-
-    def compute_over_time(
-        self,
-        values: Mapping[str, torch.Tensor],
-        variables: Mapping[str, Var],
-        *,
-        context: Context,
-        stream: Stream,
-    ) -> torch.Tensor:
-        r"""Compute the values of an expression with a time axis.
-
-        By default the inputs without time axis are repeated over time and
-        the steps are computed as examples with ``compute``, so no
-        expression has to handle time. An expression that combines the
-        time steps overrides this method.
-
-        Args:
-            values: The value of each input, by argument name.
-            variables: The description of each input.
-            context: The context of the call, with a ``length``.
-            stream: The random stream of the expression.
-
-        Returns:
-            A new tensor of shape ``(num_examples, length, *event)``.
-
-        Raises:
-            ValueError: if the context has no length.
-        """
-        aligned = repeat_over_time(values, variables, context)
-        num_examples, length = context.num_examples, aligned.length
-        num_steps = num_examples * length
-        output = self.compute(
-            {
-                name: value.reshape(num_steps, *value.shape[2:])
-                for name, value in aligned.values.items()
-            },
-            variables,
-            context=replace(context, num_examples=num_steps, length=None, mask=None),
-            stream=stream,
-        )
-        return output.reshape(num_examples, length, *output.shape[1:])
 
     def sample(
         self,
@@ -394,10 +338,16 @@ class Expr(Component, ABC):
 
         ```
         """
+        # the plan imports this module
+        from startorch.core.plan import Plan, assign_paths  # noqa: PLC0415
+
         context = make_context(num_examples, length=length, rng=rng, device=device)
-        variables = infer_tree(self, {})
-        check_length(length, variables[id(self)].time)
-        return evaluate(self, {}, variables, context=context, stream=context.stream)[0]
+        paths: dict = {}
+        assign_paths(self, paths)
+        plan = Plan()
+        index = plan.add(self, inputs={}, paths=paths)
+        check_length(length, plan.nodes[index].var.time)
+        return plan.bind(context, context.stream)({})[index]
 
     @classmethod
     def resolve(cls, value: object) -> Any:
@@ -458,6 +408,9 @@ class Ref(Expr):
 
     ```
     """
+
+    # two uses of a reference read the same variable anyway
+    shareable: ClassVar[bool] = False
 
     def __init__(self, name: str) -> None:
         super().__init__()
@@ -529,6 +482,9 @@ class Constant(Expr):
 
     ```
     """
+
+    # all the uses of a constant have the same value anyway
+    shareable: ClassVar[bool] = False
 
     def __init__(
         self,
@@ -717,122 +673,6 @@ def make_context(
     )
 
 
-def infer_tree(expr: Expr, env: Mapping[str, Var]) -> dict[int, Var]:
-    r"""Describe all the expressions of a tree.
-
-    Args:
-        expr: The root of the tree.
-        env: The description of the variables that a ``Ref`` can read.
-
-    Returns:
-        The description of each expression of the tree, by the ``id``
-            of the expression.
-
-    Raises:
-        TypeError: if an expression does not support the kind of its
-            inputs.
-        ValueError: if an expression does not support its inputs, or
-            refers to a variable that is not in ``env``.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.core import Constant
-    >>> from startorch.core.expr import infer_tree
-    >>> expr = Constant(1.0)
-    >>> infer_tree(expr, {})[id(expr)]
-    Var(kind='float', shape=(), time=False, categories=None)
-
-    ```
-    """
-    found: dict[int, Var] = {}
-
-    def visit(node: Expr) -> Var:
-        r"""Describe an expression after its inputs."""
-        if isinstance(node, Ref) and node.key in env:
-            var = env[node.key]
-        else:
-            inputs = {name: visit(child) for name, child in node.inputs.items()}
-            var = node.infer(inputs)
-            if any(item.time for item in inputs.values()):
-                var = replace(var, time=True)
-        found[id(node)] = var
-        return var
-
-    visit(expr)
-    return found
-
-
-def evaluate(
-    expr: Expr,
-    env: Mapping[str, torch.Tensor],
-    variables: Mapping[int, Var],
-    *,
-    context: Context,
-    stream: Stream,
-) -> tuple[torch.Tensor, Var]:
-    r"""Compute the value of a tree of expressions.
-
-    Args:
-        expr: The root of the tree.
-        env: The values of the variables that a ``Ref`` can read.
-        variables: The description of each expression, from
-            ``infer_tree``.
-        context: The context of the call.
-        stream: The random stream of the root. The stream of an input is
-            the child named by its argument. An expression with a
-            ``stream_key`` uses the child of the stream of the call
-            instead.
-
-    Returns:
-        The value and its description.
-
-    Raises:
-        TypeError: if an expression gives values of another kind than
-            the one of its description.
-        ValueError: if an expression gives values of another shape than
-            the one of its description.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.core import Constant, Stream
-    >>> from startorch.core.expr import Context, evaluate, infer_tree
-    >>> expr = Constant(1.0)
-    >>> value, var = evaluate(
-    ...     expr,
-    ...     {},
-    ...     infer_tree(expr, {}),
-    ...     context=Context(2, torch.device("cpu"), Stream(1)),
-    ...     stream=Stream(1),
-    ... )
-    >>> value
-    tensor([1., 1.])
-
-    ```
-    """
-    var = variables[id(expr)]
-    if isinstance(expr, Ref):
-        return env[expr.key], var
-    if expr.stream_key is not None:
-        stream = context.stream.child("outputs").child(expr.stream_key)
-    values, inputs = {}, {}
-    child_context = expr.input_context(context)
-    for name, child in expr.inputs.items():
-        values[name], inputs[name] = evaluate(
-            child, env, variables, context=child_context, stream=stream.child(name)
-        )
-    if var.time:
-        value = expr.compute_over_time(values, inputs, context=context, stream=stream)
-    else:
-        value = expr.compute(values, inputs, context=context, stream=stream)
-    check_value(value, var, context, expr)
-    return value, var
-
-
 def _operate(name: str, *inputs: object, **kwargs: Any) -> Expr:
     r"""Apply an arithmetic operation to expressions.
 
@@ -940,70 +780,6 @@ def repeat_over_time(
         for name, value in values.items()
     }
     return Aligned(aligned, length)
-
-
-def compile_tree(
-    expr: Expr, variables: Mapping[int, Var], *, context: Context, stream: Stream
-) -> Callable[[Mapping[str, torch.Tensor]], torch.Tensor]:
-    r"""Make a function that computes a tree of expressions, to compute it
-    many times, as in the loop of a recurrence.
-
-    The values are the ones of ``evaluate``, but the streams of the
-    expressions are made once, a constant is computed once and the
-    values are not checked.
-
-    Args:
-        expr: The root of the tree. It has no time axis.
-        variables: The description of each expression, from
-            ``infer_tree``.
-        context: The context of the calls.
-        stream: The random stream of the root, see ``evaluate``.
-
-    Returns:
-        A function that takes the values of the variables that a ``Ref``
-            can read, and returns the value of the tree. The value must
-            not be modified.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.core import Ref, Stream, Var
-    >>> from startorch.core.expr import Context, compile_tree, infer_tree
-    >>> expr = Ref("x") * 2
-    >>> function = compile_tree(
-    ...     expr,
-    ...     infer_tree(expr, {"x": Var("float")}),
-    ...     context=Context(1, torch.device("cpu"), Stream(1)),
-    ...     stream=Stream(1),
-    ... )
-    >>> function({"x": torch.tensor([3.0])})
-    tensor([6.])
-
-    ```
-    """
-    if isinstance(expr, Ref):
-        key = expr.key
-        return lambda env: env[key]
-    if expr.stream_key is not None:
-        stream = context.stream.child("outputs").child(expr.stream_key)
-    children = {
-        name: compile_tree(child, variables, context=context, stream=stream.child(name))
-        for name, child in expr.inputs.items()
-    }
-    inputs = {name: variables[id(child)] for name, child in expr.inputs.items()}
-    if isinstance(expr, Constant):
-        constant = expr.compute({}, inputs, context=context, stream=stream)
-        return lambda _: constant
-
-    compute = expr.prepare(inputs, context=context, stream=stream)
-
-    def function(env: Mapping[str, torch.Tensor]) -> torch.Tensor:
-        r"""Compute the value of the tree."""
-        return compute({name: child(env) for name, child in children.items()})
-
-    return function
 
 
 def check_value(value: torch.Tensor, var: Var, context: Context, expr: Expr) -> None:

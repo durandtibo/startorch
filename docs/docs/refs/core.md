@@ -12,6 +12,8 @@
 
 ::: startorch.core.model
 
+::: startorch.core.plan
+
 ::: startorch.core.op
 
 ::: startorch.core.arithmetic

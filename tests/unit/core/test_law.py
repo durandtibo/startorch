@@ -9,6 +9,7 @@ from typing_extensions import override
 
 from startorch.core import Law, Model, RejectionLaw, Stream, Truncation, Var
 from startorch.core.expr import Context
+from startorch.core.law import _broadcast_shapes
 from startorch.laws import Categorical, Uniform
 from startorch.utils.domain import REAL, Domain
 from startorch.utils.standard import NORMAL
@@ -232,25 +233,6 @@ def test_rejection_law_transform() -> None:
         Zeros().transform(torch.zeros(1))
 
 
-def test_law_prepare_constant_parameters() -> None:
-    context = Context(3, CPU, Stream(1), generators={})
-    function = Shift(loc=1.0).prepare({"loc": Var("float")}, context=context, stream=Stream(1))
-    expected = Shift(loc=1.0).compute(
-        {"loc": torch.ones(3)},
-        {"loc": Var("float")},
-        context=Context(3, CPU, Stream(1)),
-        stream=Stream(1),
-    )
-    assert objects_are_equal(function({}), expected)
-
-
-def test_law_prepare_generated_parameters() -> None:
-    function = Shift(loc="x").prepare(
-        {"loc": Var("float")}, context=Context(3, CPU, Stream(1)), stream=Stream(1)
-    )
-    assert function({"loc": torch.zeros(3)}).shape == (3,)
-
-
 #################################
 #     Tests for log_density     #
 #################################
@@ -275,3 +257,21 @@ def test_law_log_density_no_density() -> None:
             {"loc": Var("float")},
             context=Context(1, CPU, Stream(1)),
         )
+
+
+#######################################
+#     Tests for _broadcast_shapes     #
+#######################################
+
+
+def test_broadcast_shapes() -> None:
+    assert _broadcast_shapes((2, 1), (3,), ()) == (2, 3)
+
+
+def test_broadcast_shapes_none() -> None:
+    assert _broadcast_shapes() == ()
+
+
+def test_broadcast_shapes_incompatible() -> None:
+    with pytest.raises(RuntimeError, match=r"[Ss]hape"):
+        _broadcast_shapes((2,), (3,))

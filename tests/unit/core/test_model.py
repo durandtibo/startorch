@@ -10,21 +10,23 @@ from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch import Model
-from startorch.core import Constant, Expr, Ref, Var
+from startorch.core import Constant, Expr, Ref, Stream, Var
 from startorch.core.expr import make_context
 from startorch.core.model import (
-    _build_nodes,
+    _as_variable,
     _check_mask,
-    _describe,
+    _check_name,
     _DrawError,
+    _expand,
+    _flatten,
     _make_intervention,
-    _Node,
     _NoDraw,
     _validate_outputs,
     check_min_length,
 )
 from startorch.laws import Bernoulli, Categorical, Normal, Permutation, Poisson, Uniform
 from startorch.ops import MissingValues, Quantize, Sort
+from startorch.temporal import Periodic
 
 ###########################
 #     Tests for Model     #
@@ -281,12 +283,6 @@ def test_model_sample_after_pickle() -> None:
 def test_model_sample_after_deepcopy() -> None:
     model = Model({"x": Normal()})
     assert objects_are_equal(copy.deepcopy(model).sample(3, rng=1), model.sample(3, rng=1))
-
-
-def test_describe() -> None:
-    x = Normal(shape=(2,))
-    descriptions, schema = _describe({"x": _Node(x, {})}, ["x"])
-    assert (descriptions["x"][id(x)], schema) == (Var("float", (2,)), {"x": Var("float", (2,))})
 
 
 ##########################
@@ -581,19 +577,6 @@ def test_no_draw_torch() -> None:
 ##################################
 
 
-def test_build_nodes() -> None:
-    x, y, update = Normal(), Ref("x"), Ref("x")
-    nodes, current = _build_nodes({"x": x, "y": y}, [{"x": update}])
-    assert (nodes, current) == (
-        {
-            "x": _Node(x, {}),
-            "y": _Node(y, {"x": "x@1"}),
-            "x@1": _Node(update, {"x": "x"}),
-        },
-        {"x": "x@1", "y": "y"},
-    )
-
-
 ########################################
 #     Tests for _make_intervention     #
 ########################################
@@ -733,3 +716,220 @@ def test_check_min_length_without_time_axis() -> None:
 def test_check_min_length_mask_variable() -> None:
     with pytest.raises(ValueError, match=r"already a variable"):
         check_min_length(1, length=5, names=["x", "mask"])
+
+
+#####################################
+#     Tests for shared objects     #
+#####################################
+
+
+def test_model_shared_object_is_one_value() -> None:
+    u = Uniform()
+    batch = Model({"y": u + 1, "x": u}).sample(3, rng=1)
+    assert torch.equal(batch["y"], batch["x"] + 1)
+
+
+def test_model_shared_object_with_the_values_of_the_variable() -> None:
+    u = Uniform()
+    batch = Model({"x": u, "y": u}).sample(3, rng=1)
+    assert torch.equal(batch["x"], Model({"x": Uniform()}).sample(3, rng=1)["x"])
+
+
+def test_model_variables_of_one_object_have_their_own_tensors() -> None:
+    u = Uniform()
+    batch = Model({"x": u, "y": u}).sample(3, rng=1)
+    assert batch["x"] is not batch["y"]
+
+
+def test_model_shared_anonymous_object_has_the_stream_of_its_first_use() -> None:
+    u = Uniform()
+    batch = Model({"x": u * 1, "y": u * 2}).sample(3, rng=1)
+    assert torch.equal(batch["x"], Model({"x": Uniform() * 1}).sample(3, rng=1)["x"])
+
+
+def test_model_update_of_shared_object_reads_the_previous_value() -> None:
+    u = Constant(1.0)
+    v = Uniform(low=u, high=u)
+    assert Model({"x": v}).update(x=v + 1).sample(2)["x"].tolist() == [2.0, 2.0]
+
+
+def test_model_do_changes_the_users_of_the_object() -> None:
+    u = Uniform()
+    model = Model({"x": u, "y": u + 1}).do(x=1.0)
+    assert model.sample(2)["y"].tolist() == [2.0, 2.0]
+
+
+def test_model_do_keeps_the_streams_of_the_shared_objects() -> None:
+    u = Uniform()
+    model = Model({"x": u * 2, "y": u * 3})
+    y = model.sample(3, rng=1)["y"]
+    assert torch.equal(model.do(x=1.0).sample(3, rng=1)["y"], y)
+
+
+def test_model_shared_object_configuration() -> None:
+    u = Uniform()
+    model = Model({"x": u * 2, "y": u * 3}).do(x=1.0)
+    loaded = Model.resolve(model.to_config())
+    assert objects_are_equal(loaded.sample(3, rng=1), model.sample(3, rng=1))
+
+
+def test_model_shared_object_log_prob() -> None:
+    u = Normal()
+    model = Model({"x": u, "y": Normal(mean=u)})
+    assert model.log_prob(model.sample(3, rng=1, keep="all")).shape == (3,)
+
+
+def test_model_copy_keeps_shared_objects() -> None:
+    u = Uniform()
+    model = copy.deepcopy(Model({"y": u - u}))
+    assert model.sample(2, rng=1)["y"].tolist() == [0.0, 0.0]
+
+
+##################################
+#     Tests for nested models     #
+##################################
+
+
+def make_nested() -> Model:
+    user = Model({"age": Uniform(18.0, 80.0)}).update(income=Ref("age") * 2)
+    return Model({"user": user, "double": Ref("user/age") * 2})
+
+
+def test_model_nested_names() -> None:
+    assert list(make_nested().sample(2, rng=1)) == ["user/age", "user/income", "double"]
+
+
+def test_model_nested_values() -> None:
+    batch = make_nested().sample(2, rng=1)
+    assert torch.equal(batch["double"], batch["user/income"])
+
+
+def test_model_nested_has_the_values_of_the_stream_of_its_path() -> None:
+    batch = Model({"a": Model({"b": Uniform()})}).sample(3, rng=1)
+    generator = Stream(1, ("a", "b")).torch("cpu")
+    assert torch.equal(batch["a/b"], torch.rand(3, generator=generator))
+
+
+def test_model_nested_outputs() -> None:
+    inner = Model({"a": Uniform(), "b": Ref("a")}, outputs=["b"])
+    model = Model({"m": inner, "c": 1.0}, outputs=["m"])
+    assert list(model.sample(2)) == ["m/b"]
+
+
+def test_model_nested_keep_all() -> None:
+    inner = Model({"a": Uniform(), "b": Ref("a")}, outputs=["b"])
+    assert list(Model({"m": inner}).sample(2, keep="all")) == ["m/a", "m/b"]
+
+
+def test_model_nested_twice() -> None:
+    nested = Model({"x": Model({"a": Model({"b": 1.0}), "c": Ref("a/b") + 1})})
+    assert nested.sample(1)["x/c"].tolist() == [2.0]
+
+
+def test_model_nested_two_copies_are_independent() -> None:
+    inner = Model({"a": Uniform()})
+    batch = Model({"x": inner, "y": inner}).sample(3, rng=1)
+    assert not torch.equal(batch["x/a"], batch["y/a"])
+
+
+def test_model_nested_cannot_read_the_outer_variables() -> None:
+    with pytest.raises(ValueError, match=r"not a variable of the model"):
+        Model({"a": Ref("b")})
+
+
+def test_model_nested_do() -> None:
+    batch = make_nested().do(**{"user/age": 30.0}).sample(2, rng=1)
+    assert batch["double"].tolist() == [60.0, 60.0]
+
+
+def test_model_nested_do_removes_the_updates_of_the_nested_model() -> None:
+    batch = make_nested().do(**{"user/income": 1.0}).sample(2, rng=1)
+    assert batch["user/income"].tolist() == [1.0, 1.0]
+
+
+def test_model_nested_update() -> None:
+    model = make_nested().update(**{"user/age": Ref("user/age") * 0})
+    assert model.sample(2, rng=1)["double"].tolist() == [0.0, 0.0]
+
+
+def test_model_nested_configuration() -> None:
+    model = make_nested()
+    loaded = Model.resolve(json.loads(json.dumps(model.to_config())))
+    assert objects_are_equal(loaded.sample(3, rng=1), model.sample(3, rng=1))
+
+
+def test_model_nested_log_prob() -> None:
+    model = Model({"m": Model({"a": Normal()}), "b": Normal(mean="m/a")})
+    assert model.log_prob(model.sample(3, rng=1, keep="all")).shape == (3,)
+
+
+def test_model_name_with_a_separator_of_namespaces() -> None:
+    with pytest.raises(ValueError, match=r"cannot contain '/'"):
+        Model({"a/b": 1.0})
+
+
+def test_model_interventions_not_a_mapping() -> None:
+    with pytest.raises(TypeError, match=r"interventions"):
+        Model({"a": 1.0}, interventions=[1.0])
+
+
+def test_model_interventions() -> None:
+    assert Model({"a": 1.0}, interventions={"a": 2.0}).sample(1)["a"].tolist() == [2.0]
+
+
+###################################
+#     Tests for _as_variable     #
+###################################
+
+
+def test_as_variable_model() -> None:
+    model = Model({"a": 1.0})
+    assert _as_variable(model) is model
+
+
+def test_as_variable_configuration_of_a_model() -> None:
+    assert isinstance(_as_variable(Model({"a": 1.0}).to_config()), Model)
+
+
+def test_as_variable_expression() -> None:
+    assert isinstance(_as_variable("x"), Ref)
+
+
+##############################
+#     Tests for _expand     #
+##############################
+
+
+def test_expand() -> None:
+    assert _expand(["g", "b", "g/a"], {"g": ["g/a", "g/c"]}) == ["g/a", "g/c", "b"]
+
+
+################################
+#     Tests for _flatten     #
+################################
+
+
+def test_flatten() -> None:
+    flat = _flatten(Model({"m": Model({"a": 1.0}), "b": 2.0}).do(**{"m/a": 3.0}))
+    assert (list(flat.variables), list(flat.interventions), flat.outputs, flat.groups) == (
+        ["m/a", "b"],
+        ["m/a"],
+        ["m/a", "b"],
+        {"m": ["m/a"]},
+    )
+
+
+def test_check_name_valid() -> None:
+    _check_name("a/b", "@")
+
+
+def test_check_name_not_a_string() -> None:
+    with pytest.raises(TypeError, match=r"name"):
+        _check_name(1, "@")
+
+
+def test_model_log_prob_of_a_variable_computed_from_a_periodic_series() -> None:
+    model = Model({"x": Normal(time=True), "y": Periodic(Constant(2.0, time=True), 2)})
+    batch = model.sample(3, length=5, rng=1, keep="all")
+    del batch["y"]
+    assert model.log_prob(batch).shape == (3,)

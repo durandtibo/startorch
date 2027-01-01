@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from startorch import Model
-from startorch.core import Var
+from startorch.core import Expr, Var
 from startorch.core.expr import make_context
 from startorch.laws import Integer, Normal
 from startorch.temporal import Arange, Periodic, SegmentIndex, Segments
@@ -27,11 +27,6 @@ def test_periodic_variable() -> None:
     assert model.sample(1, length=5)["y"].tolist() == [[0, 1, 0, 1, 0]]
 
 
-def test_periodic_input_context() -> None:
-    context = make_context(2, length=9, rng=1, device="cpu")
-    assert Periodic(Arange(), 3).input_context(context).length == 3
-
-
 def test_periodic_value_without_time_axis() -> None:
     with pytest.raises(ValueError, match=r"needs a time axis"):
         Periodic(Normal(), 2).sample(2, length=3)
@@ -42,15 +37,9 @@ def test_periodic_without_length() -> None:
         Periodic(Arange(), 2).sample(2)
 
 
-def test_periodic_compute_over_time_without_length() -> None:
+def test_periodic_compute_without_length() -> None:
     context = make_context(2, length=None, rng=1, device="cpu")
     with pytest.raises(ValueError, match=r"`length` is required"):
-        Periodic(Arange(), 2).compute_over_time({}, {}, context=context, stream=context.stream)
-
-
-def test_periodic_compute() -> None:
-    context = make_context(2, length=3, rng=1, device="cpu")
-    with pytest.raises(ValueError, match=r"computed with compute_over_time"):
         Periodic(Arange(), 2).compute({}, {}, context=context, stream=context.stream)
 
 
@@ -125,15 +114,9 @@ def test_segment_index_without_length() -> None:
         SegmentIndex([1]).sample(2)
 
 
-def test_segment_index_compute_over_time_without_length() -> None:
+def test_segment_index_compute_without_length() -> None:
     context = make_context(2, length=None, rng=1, device="cpu")
     with pytest.raises(ValueError, match=r"`length` is required"):
-        SegmentIndex([1]).compute_over_time({}, {}, context=context, stream=context.stream)
-
-
-def test_segment_index_compute() -> None:
-    context = make_context(2, length=3, rng=1, device="cpu")
-    with pytest.raises(ValueError, match=r"computed with compute_over_time"):
         SegmentIndex([1]).compute({}, {}, context=context, stream=context.stream)
 
 
@@ -214,3 +197,12 @@ def test_segments_incorrect_components() -> None:
 def test_segments_incorrect_changepoints() -> None:
     with pytest.raises(TypeError, match=r"changepoints"):
         Segments([1.0], 1)
+
+
+def test_periodic_input_length() -> None:
+    assert Periodic(Arange(), 3).input_length == 3
+
+
+@pytest.mark.parametrize("expr", [Periodic(Arange(), 2), SegmentIndex([1])])
+def test_combine_over_time(expr: Expr) -> None:
+    assert expr.over_time

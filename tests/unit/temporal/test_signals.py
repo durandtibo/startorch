@@ -96,15 +96,9 @@ def test_constant_without_length() -> None:
         Constant(1.0).sample(2)
 
 
-def test_constant_compute_over_time_without_length() -> None:
+def test_constant_compute_without_length() -> None:
     context = make_context(2, length=None, rng=1, device="cpu")
     with pytest.raises(ValueError, match=r"`length` is required"):
-        Constant(1.0).compute_over_time({}, {}, context=context, stream=context.stream)
-
-
-def test_constant_compute() -> None:
-    context = make_context(2, length=3, rng=1, device="cpu")
-    with pytest.raises(ValueError, match=r"computed with compute_over_time"):
         Constant(1.0).compute({}, {}, context=context, stream=context.stream)
 
 

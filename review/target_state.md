@@ -356,7 +356,7 @@ One branch and one pull request per step, stacked. `main` works after each step.
 |------|---------------------------------|----------------------------------------------------------------------------------------|--------|----|
 | 1    | `refactor/share-graph-helpers`  | Public graph helpers in `core`, used by `Model` and `Scan`.                            | F9     | 1248|
 | 2    | `feat/add-expression-operators` | Comparisons, `abs` and indexing.                                                       | F7     | 1249|
-| 3    | `refactor/add-plan-executor`    | `Plan`, one executor, shared objects, nested models, `to_config` of shared nodes.      | F6, F8 |    |
+| 3    | `refactor/add-plan-executor`    | `Plan`, one executor, shared objects, nested models, `to_config` of shared nodes.      | F6, F8 | 1250|
 | 4    | `feat/add-keyed-noise`          | `Keys`, every law and sampler on keys, `sample(index=...)`. Starts with the gate.      | F1     |    |
 | 5    | `refactor/make-ops-pure`        | `Op.forward` without stream; corruptions and dataset operations as compositions.       | F10    |    |
 | 6    | `refactor/simplify-data`        | Datasets read indices; remove blocks and `BlockSampler`; parallel `write_shards`.      | F2     |    |
