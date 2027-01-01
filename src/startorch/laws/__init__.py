@@ -31,6 +31,7 @@ __all__ = [
     "VonMises",
     "Weibull",
     "ZeroInflated",
+    "Zipf",
 ]
 
 from startorch.laws.categorical import Bernoulli, Categorical, Permutation
@@ -45,3 +46,4 @@ from startorch.laws.truncated import Truncated
 from startorch.laws.uniform import AsinhUniform, Integer, LogUniform, Uniform
 from startorch.laws.von_mises import VonMises
 from startorch.laws.zero_inflated import ZeroInflated
+from startorch.laws.zipf import Zipf

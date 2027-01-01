@@ -48,6 +48,7 @@ MPS_UNSUPPORTED = {
     "SortTask",
     "Truncated",
     "VonMises",
+    "Zipf",
 }
 
 LAWS: dict[str, Callable[[], Expr]] = {
@@ -79,6 +80,7 @@ LAWS: dict[str, Callable[[], Expr]] = {
     "Weibull": laws.Weibull,
     "ZeroInflated": lambda: laws.ZeroInflated(laws.Poisson(2.0), 0.3),
     "VonMises": lambda: laws.VonMises(1.0, 2.0),
+    "Zipf": lambda: laws.Zipf(2.0),
 }
 
 TEMPORAL: dict[str, Callable[[], Expr]] = {
