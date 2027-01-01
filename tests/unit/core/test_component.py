@@ -19,6 +19,7 @@ from startorch import datasets, laws, ops, processes
 from startorch.core import Component, Constant, Expr, Ref
 from startorch.core.component import (
     _build_shared,
+    _component_to_config,
     _decode_arguments,
     _decode_tensors,
     _encode_tensor_data,
@@ -654,3 +655,30 @@ def test_find_definitions() -> None:
     definitions: dict = {}
     _find_definitions([{"a": {"_target_": "t", "_shared_": "s"}}], definitions)
     assert definitions == {"s": {"_target_": "t", "_shared_": "s"}}
+
+
+##########################################
+#     Tests for _component_to_config     #
+##########################################
+
+
+def test_component_to_config_not_shared() -> None:
+    assert _component_to_config(Uniform(), {}, set()) == {
+        "_target_": "startorch.laws.Uniform",
+        "low": 0.0,
+        "high": 1.0,
+        "shape": None,
+        "axes": [],
+    }
+
+
+def test_component_to_config_first_use_of_shared_object() -> None:
+    law = Uniform()
+    written: set[int] = set()
+    config = _component_to_config(law, {id(law): "shared0"}, written)
+    assert (config["_shared_"], written) == ("shared0", {id(law)})
+
+
+def test_component_to_config_written_shared_object() -> None:
+    law = Uniform()
+    assert _component_to_config(law, {id(law): "shared0"}, {id(law)}) == {"_shared_": "shared0"}
