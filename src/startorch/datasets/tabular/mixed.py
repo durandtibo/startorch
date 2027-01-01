@@ -23,8 +23,6 @@ from startorch.ops import Exp
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
-
 
 class CategoryEffects(Op):
     r"""Implement the sum of the effects of categorical features.
@@ -57,7 +55,7 @@ class CategoryEffects(Op):
         self._effects = effects
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (categories,) = inputs
         effects = self._effects.to(categories.device)
         features = torch.arange(effects.shape[0], device=categories.device)

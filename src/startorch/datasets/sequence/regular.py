@@ -22,8 +22,6 @@ from startorch.utils.validation import validate_ndim
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
-
 
 class AutomatonTokens(TokenOp):
     r"""Implement the operation that reads symbols with a deterministic
@@ -61,7 +59,7 @@ class AutomatonTokens(TokenOp):
         self._accepting = accepting
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (symbols,) = inputs
         transitions = self._transitions.to(symbols.device)
         accepting = self._accepting.to(symbols.device)

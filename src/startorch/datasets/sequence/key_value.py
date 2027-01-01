@@ -20,8 +20,6 @@ from startorch.temporal import Arange
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
-
 
 class RecallTokens(TokenOp):
     r"""Implement the operation that makes the input and the target of
@@ -66,7 +64,7 @@ class RecallTokens(TokenOp):
         self._num_values = num_values
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         steps, order, values, query = inputs
         length = steps.shape[1]
         num_pairs = self._num_pairs

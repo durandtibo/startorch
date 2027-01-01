@@ -20,8 +20,6 @@ from startorch.ops import Sum
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
-
 
 class AddingInput(Op):
     r"""Implement the operation that writes two marked values in
@@ -58,7 +56,7 @@ class AddingInput(Op):
         return True
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         values, marked, fraction = inputs
         length = values.shape[1]
         check_length(length, 2)

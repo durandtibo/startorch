@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["AttachmentEdges", "BlockEdges", "NodeMask", "PadNodes"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from typing_extensions import override
@@ -12,9 +12,6 @@ from typing_extensions import override
 from startorch.core.op import Op
 from startorch.core.var import Var
 from startorch.utils.mask import make_mask
-
-if TYPE_CHECKING:
-    from startorch.core.stream import Stream
 
 
 def _symmetrize(edges: torch.Tensor) -> torch.Tensor:
@@ -69,7 +66,7 @@ class BlockEdges(Op):
         self._p_out = p_out
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         uniform = inputs[0]
         if len(inputs) == 1:
             return _symmetrize(uniform < self._p_in)
@@ -112,7 +109,7 @@ class AttachmentEdges(Op):
         self._num_edges = num_edges
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (uniform,) = inputs
         batch_size, num_nodes = uniform.shape[:2]
         num_edges = self._num_edges
@@ -160,7 +157,7 @@ class NodeMask(Op):
         self._num_nodes = num_nodes
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (sizes,) = inputs
         return make_mask(sizes, self._num_nodes)
 
@@ -200,7 +197,7 @@ class PadNodes(Op):
         self._edges = edges
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         values, mask = inputs
         if self._edges:
             mask = mask.unsqueeze(2) & mask.unsqueeze(1)

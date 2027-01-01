@@ -4,13 +4,12 @@ from __future__ import annotations
 
 __all__ = ["Sequential"]
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from coola.validation import validate_not_empty
 from typing_extensions import override
 
 from startorch.core.op import Op
-from startorch.core.stream import Stream
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -51,10 +50,6 @@ class Sequential(Op):
         super().__init__()
         validate_not_empty(ops, name="ops")
         self._ops = [Op.resolve(item) for item in ops]
-        for op in self._ops:
-            if op.num_outputs != 1:
-                msg = f"The operations have to have one output (received {type(op).__qualname__})"
-                raise ValueError(msg)
         for op in self._ops[1:]:
             op.check_num_inputs(1)
 
@@ -68,22 +63,18 @@ class Sequential(Op):
         return any(op.over_time for op in self._ops)
 
     @override
-    def compute_batch(
-        self, values: Sequence[torch.Tensor], *, rng: torch.Generator | Stream | int | None = None
-    ) -> Any:
-        stream = Stream.from_rng(rng)
-        output = self._compute_one(self._ops[0], values, stream.child("0"))
-        for i, op in enumerate(self._ops[1:], start=1):
-            output = self._compute_one(op, [output], stream.child(str(i)))
+    def compute_batch(self, values: Sequence[torch.Tensor]) -> torch.Tensor:
+        output = self._compute_one(self._ops[0], values)
+        for op in self._ops[1:]:
+            output = self._compute_one(op, [output])
         return output
 
-    def _compute_one(self, op: Op, inputs: Sequence[torch.Tensor], stream: Stream) -> torch.Tensor:
+    def _compute_one(self, op: Op, inputs: Sequence[torch.Tensor]) -> torch.Tensor:
         r"""Compute the values of one of the operations of an expression.
 
         Args:
             op: The operation.
             inputs: The values of its inputs.
-            stream: The random stream of the operation.
 
         Returns:
             The output.
@@ -92,14 +83,14 @@ class Sequential(Op):
             # an operation that does not combine the steps receives them as examples
             size = inputs[0].shape[:2]
             flat = [value.flatten(0, 1) for value in inputs]
-            return op.compute_batch(flat, rng=stream).unflatten(0, size)
-        return op.compute_batch(inputs, rng=stream)
+            return op.compute_batch(flat).unflatten(0, size)
+        return op.compute_batch(inputs)
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
-        output = self._ops[0].apply(*inputs, rng=stream.child("0"))
-        for i, op in enumerate(self._ops[1:], start=1):
-            output = op.apply(output, rng=stream.child(str(i)))
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        output = self._ops[0].apply(*inputs)
+        for op in self._ops[1:]:
+            output = op.apply(output)
         return output
 
     @override

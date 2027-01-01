@@ -20,8 +20,6 @@ from startorch.utils.mask import make_mask
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
-
 
 class ParenthesesTokens(TokenOp):
     r"""Implement the operation that makes the input, the target and the
@@ -62,7 +60,7 @@ class ParenthesesTokens(TokenOp):
         self._min_pairs = min_pairs
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         keys, types, fraction = inputs
         length = types.shape[1]
         check_length(length, 2 * (self._min_pairs or 1))

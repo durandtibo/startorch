@@ -279,6 +279,7 @@ name = "Library code must not import the testing helpers"
 type = "forbidden"
 source_modules = [
   "startorch.core",
+  "startorch.corruptions",
   "startorch.datasets",
   "startorch.data",
   "startorch.laws",
@@ -296,6 +297,7 @@ type = "forbidden"
 source_modules = ["startorch.utils"]
 forbidden_modules = [
   "startorch.core",
+  "startorch.corruptions",
   "startorch.datasets",
   "startorch.data",
   "startorch.laws",
@@ -314,6 +316,7 @@ layers = [
   "data | priors | plot",
   "datasets",
   "temporal",
+  "corruptions",
   "ops | laws",
   "core",
   "utils",

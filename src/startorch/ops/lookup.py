@@ -18,8 +18,6 @@ from startorch.utils.validation import validate_all_finite, validate_ndim
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from startorch.core.stream import Stream
-
 
 class Lookup(Op):
     r"""Implement the operation that reads the row of a table for each
@@ -63,7 +61,7 @@ class Lookup(Op):
         validate_all_finite(self._table, "table")
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (states,) = inputs
         validate_has_dimension(states)
         if states.is_floating_point() or states.is_complex() or states.dtype == torch.bool:
@@ -126,7 +124,7 @@ class Lut(Op):
             raise ValueError(msg)
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (indices,) = inputs
         if indices.dtype == torch.bool or indices.is_floating_point() or indices.is_complex():
             msg = f"The indices have to be integers (received {indices.dtype})"

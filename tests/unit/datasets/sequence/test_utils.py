@@ -11,7 +11,7 @@ from startorch.datasets.sequence.utils import TokenOp, check_length, draw_length
 
 class Zeros(TokenOp):
     @override
-    def forward(self, *inputs: torch.Tensor, stream: object) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         return inputs[0]
 
 

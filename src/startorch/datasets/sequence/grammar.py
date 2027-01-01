@@ -20,7 +20,6 @@ from startorch.ops import Cast, Select
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
 
 # an arithmetic expression over one variable
 _EXPRESSIONS = (
@@ -78,7 +77,7 @@ class GrammarTokens(TokenOp):
         self._num_terminals = num_terminals
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (uniform,) = inputs
         batch_size, length = uniform.shape[:2]
         device = uniform.device

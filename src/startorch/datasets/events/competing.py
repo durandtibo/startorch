@@ -15,7 +15,7 @@ from typing_extensions import override
 from startorch import constants as ct
 from startorch.core.expr import Constant, Ref
 from startorch.datasets.base import DatasetModel
-from startorch.datasets.events.utils import AsCategory, FirstEvent
+from startorch.datasets.events.utils import AsCategory, FirstIndex, FirstTime
 from startorch.laws import Exponential, Normal
 from startorch.ops import Exp, LessEqual, Where
 
@@ -87,7 +87,7 @@ class CompetingRisks(DatasetModel):
             generator=make_torch_generator(self._args["seed"]),
             device="cpu",
         ) / math.sqrt(feature_size)
-        first_time, cause = FirstEvent()("cause_time")
+        first_time, cause = FirstTime()("cause_time"), FirstIndex()("cause_time")
         variables = {
             ct.FEATURE: Normal(shape=(feature_size,)),
             "cause_time": Exponential(shape=(num_causes,))

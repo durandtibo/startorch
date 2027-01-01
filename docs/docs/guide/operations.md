@@ -31,14 +31,16 @@ torch.Size([4, 2])
 
 ## Corruptions
 
-The corruptions add defects to clean data. An operation with several outputs, such as the flags of
-the changed values, gives a tuple of expressions.
+The functions of `startorch.corruptions` add defects to clean data: `missing_values`,
+`block_missing`, `outliers`, `label_noise`, `mask_square` and `irregular_sampling`. Each one is a
+few laws, which draw, and operations, which apply the draws. A function that also tells which
+values changed gives a tuple of expressions, which read the same draws.
 
 ```pycon
 >>> from startorch import Model
+>>> from startorch.corruptions import missing_values
 >>> from startorch.laws import Normal
->>> from startorch.ops import MissingValues
->>> values, flags = MissingValues(rate=0.2)("clean")
+>>> values, flags = missing_values("clean", rate=0.2)
 >>> model = Model({"clean": Normal(shape=(8,)), "x": values, "missing": flags})
 >>> batch = model.sample(16, rng=1)
 >>> torch.equal(batch["x"].isnan(), batch["missing"])
@@ -49,14 +51,15 @@ True
 ## Write an operation
 
 An operation implements `forward`, which computes the values, and `infer`, which describes them.
-It draws random numbers from `stream` only, and never changes its inputs.
+It is a function of its inputs: it draws no random number, and never changes its inputs. A random
+transformation takes the draws of a law as an input, as the corruptions do.
 `infer` raises a `TypeError` for a kind that `forward` does not support, so a model with a wrong
 kind cannot be built.
 
 ```pycon
 >>> from startorch.core import Op, Var
 >>> class Double(Op):
-...     def forward(self, *inputs, stream):
+...     def forward(self, *inputs):
 ...         return inputs[0] * 2
 ...     def infer(self, *variables):
 ...         (var,) = variables
@@ -96,14 +99,14 @@ constructor argument in an attribute of the same name with a leading underscore.
 
 ## Irregular sampling
 
-`IrregularSampling` observes a random subset of the steps of any series. It gives the observed
+`irregular_sampling` observes a random subset of the steps of any series. It gives the observed
 values, the index of their step and the mask of the observations, all padded at the end:
 
 ```pycon
 >>> from startorch import Model
->>> from startorch.ops import IrregularSampling
+>>> from startorch.corruptions import irregular_sampling
 >>> from startorch.temporal import Wiener
->>> values, steps, observed = IrregularSampling(prob=0.3)("series")
+>>> values, steps, observed = irregular_sampling("series", prob=0.3)
 >>> model = Model({"series": Wiener(), "values": values, "steps": steps, "observed": observed})
 >>> batch = model.sample(4, length=20, rng=1)
 >>> batch["values"].shape, batch["observed"].dtype

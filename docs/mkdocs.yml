@@ -31,6 +31,7 @@ nav:
       - List of public names: guide/generators.md
   - Reference:
       - core: refs/core.md
+      - corruptions: refs/corruptions.md
       - data: refs/data.md
       - laws: refs/laws.md
       - temporal: refs/temporal.md

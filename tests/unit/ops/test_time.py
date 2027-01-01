@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Var
-from startorch.ops import Cumsum, IrregularSampling, Sort
+from startorch.ops import Cumsum, ObservedMask, ObservedSteps, ObservedValues, Sort
 from startorch.ops.time import _validate_time_axis
 
 MASK = torch.tensor([[True, True, True, False], [True, True, False, False]])
@@ -133,81 +133,98 @@ def test_sort_takes_mask() -> None:
     assert Sort.takes_mask
 
 
-#######################################
-#     Tests for IrregularSampling     #
-#######################################
+####################################
+#     Tests for ObservedValues     #
+####################################
+
+OBSERVED = torch.tensor([[False, True, True], [True, False, False]])
 
 
-def test_irregular_sampling_repr() -> None:
-    assert repr(IrregularSampling(prob=0.25)) == "IrregularSampling(prob=0.25)"
+def test_observed_values_apply() -> None:
+    out = ObservedValues().apply(torch.tensor([[5, 6, 7], [1, 2, 3]]), OBSERVED)
+    assert objects_are_equal(out, torch.tensor([[6, 7, 0], [1, 0, 0]]))
 
 
-def test_irregular_sampling_all_steps() -> None:
-    assert objects_are_equal(
-        IrregularSampling(prob=1.0).apply(torch.tensor([[5.0, 6.0]])),
-        (torch.tensor([[5.0, 6.0]]), torch.tensor([[0, 1]]), torch.tensor([[True, True]])),
-    )
+def test_observed_values_apply_features() -> None:
+    value = torch.arange(6).reshape(1, 3, 2)
+    out = ObservedValues().apply(value, OBSERVED[:1])
+    assert objects_are_equal(out, torch.tensor([[[2, 3], [4, 5], [0, 0]]]))
 
 
-def test_irregular_sampling_no_step() -> None:
-    assert objects_are_equal(
-        IrregularSampling(prob=0.0).apply(torch.tensor([[5.0, 6.0]])),
-        (torch.tensor([[0.0, 0.0]]), torch.tensor([[0, 0]]), torch.tensor([[False, False]])),
-    )
+def test_observed_values_apply_respects_padding_mask() -> None:
+    mask = torch.tensor([[True, True, False]])
+    out = ObservedValues().apply(torch.tensor([[5, 6, 7]]), torch.ones(1, 3), mask)
+    assert objects_are_equal(out, torch.tensor([[5, 6, 0]]))
 
 
-def test_irregular_sampling_values_match_steps() -> None:
-    series = torch.arange(1, 41).reshape(2, 20)
-    values, steps, mask = IrregularSampling().apply(series, rng=1)
-    assert objects_are_equal(values[mask], series.gather(1, steps)[mask])
+def test_observed_values_apply_does_not_change_data() -> None:
+    value = torch.ones(2, 3)
+    ObservedValues().apply(value, OBSERVED)
+    assert objects_are_equal(value, torch.ones(2, 3))
 
 
-def test_irregular_sampling_steps_increase_before_padding() -> None:
-    _, steps, mask = IrregularSampling().apply(torch.zeros(5, 30), rng=1)
-    assert bool(((steps[:, 1:] > steps[:, :-1]) | ~mask[:, 1:]).all())
-
-
-def test_irregular_sampling_mask_is_at_the_end() -> None:
-    _, _, mask = IrregularSampling().apply(torch.zeros(5, 30), rng=1)
-    assert bool((mask[:, :-1] | ~mask[:, 1:]).all())
-
-
-def test_irregular_sampling_fraction() -> None:
-    _, _, mask = IrregularSampling(prob=0.25).apply(torch.zeros(100, 200), rng=1)
-    assert mask.float().mean().item() == pytest.approx(0.25, abs=0.01)
-
-
-def test_irregular_sampling_features() -> None:
-    values, steps, _ = IrregularSampling().apply(torch.ones(2, 5, 3), rng=1)
-    assert (values.shape, steps.shape) == ((2, 5, 3), (2, 5))
-
-
-def test_irregular_sampling_respects_padding_mask() -> None:
-    padding = torch.tensor([[True, True, False, False]])
-    _, steps, mask = IrregularSampling(prob=1.0).apply(torch.ones(1, 4), padding)
-    assert objects_are_equal(
-        (steps, mask),
-        (torch.tensor([[0, 1, 0, 0]]), torch.tensor([[True, True, False, False]])),
-    )
-
-
-def test_irregular_sampling_does_not_mutate() -> None:
-    series = torch.ones(2, 5)
-    IrregularSampling().apply(series, rng=1)
-    assert objects_are_equal(series, torch.ones(2, 5))
-
-
-@pytest.mark.parametrize("prob", [-0.1, 1.1])
-def test_irregular_sampling_incorrect_prob(prob: float) -> None:
-    with pytest.raises(ValueError, match=r"prob"):
-        IrregularSampling(prob=prob)
-
-
-def test_irregular_sampling_incorrect_values() -> None:
+def test_observed_values_apply_one_dimension() -> None:
     with pytest.raises(ValueError, match=r"shape \(batch, seq"):
-        IrregularSampling().apply(torch.ones(3))
+        ObservedValues().apply(torch.ones(3), torch.ones(3))
 
 
-def test_irregular_sampling_full_mask() -> None:
-    _, _, mask = IrregularSampling(prob=1.0).apply(torch.ones(1, 2), torch.tensor([[True, True]]))
-    assert objects_are_equal(mask, torch.tensor([[True, True]]))
+def test_observed_values_over_time() -> None:
+    assert ObservedValues().over_time
+
+
+def test_observed_values_infer() -> None:
+    assert ObservedValues().infer(Var("int", (2,), categories=3), Var("bool")) == Var(
+        "int", (2,), categories=3
+    )
+
+
+@pytest.mark.parametrize("num_inputs", [1, 4])
+def test_observed_values_incorrect_number_of_inputs(num_inputs: int) -> None:
+    with pytest.raises(ValueError, match=r"takes 2 or 3 inputs"):
+        ObservedValues().check_num_inputs(num_inputs)
+
+
+###################################
+#     Tests for ObservedSteps     #
+###################################
+
+
+def test_observed_steps_apply() -> None:
+    assert objects_are_equal(ObservedSteps().apply(OBSERVED), torch.tensor([[1, 2, 0], [0, 0, 0]]))
+
+
+def test_observed_steps_apply_respects_padding_mask() -> None:
+    mask = torch.tensor([[True, True, False]])
+    out = ObservedSteps().apply(torch.ones(1, 3), mask)
+    assert objects_are_equal(out, torch.tensor([[0, 1, 0]]))
+
+
+def test_observed_steps_infer() -> None:
+    assert ObservedSteps().infer(Var("bool")) == Var("int")
+
+
+@pytest.mark.parametrize("num_inputs", [0, 3])
+def test_observed_steps_incorrect_number_of_inputs(num_inputs: int) -> None:
+    with pytest.raises(ValueError, match=r"takes 1 or 2 inputs"):
+        ObservedSteps().check_num_inputs(num_inputs)
+
+
+##################################
+#     Tests for ObservedMask     #
+##################################
+
+
+def test_observed_mask_apply() -> None:
+    assert objects_are_equal(
+        ObservedMask().apply(OBSERVED),
+        torch.tensor([[True, True, False], [True, False, False]]),
+    )
+
+
+def test_observed_mask_apply_full_padding_mask() -> None:
+    out = ObservedMask().apply(torch.ones(1, 2), torch.tensor([[True, True]]))
+    assert objects_are_equal(out, torch.tensor([[True, True]]))
+
+
+def test_observed_mask_infer() -> None:
+    assert ObservedMask().infer(Var("bool")) == Var("bool")

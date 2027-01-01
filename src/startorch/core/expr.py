@@ -242,12 +242,6 @@ class Expr(Component, ABC):
         return None
 
     @property
-    def stream_key(self) -> str | None:
-        r"""The name of the random stream of the expression and of its
-        inputs, which replaces the one of its position, or ``None``."""
-        return None
-
-    @property
     def inputs(self) -> dict[str, Expr]:
         r"""The expressions that this expression reads, by argument
         name."""

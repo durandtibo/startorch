@@ -7,16 +7,18 @@ __all__ = [
     "Abs",
     "Acosh",
     "Add",
+    "AddOutliers",
     "Affine",
     "Argmax",
     "Asinh",
     "Atan",
     "Atanh",
-    "BlockMissing",
+    "BlockMask",
     "BroadcastOp",
     "Cast",
     "Ceil",
     "Clamp",
+    "CleanLabels",
     "Concat",
     "Cos",
     "Cosh",
@@ -27,9 +29,8 @@ __all__ = [
     "Floor",
     "Fmod",
     "Frac",
+    "FullLike",
     "Index",
-    "IrregularSampling",
-    "LabelNoise",
     "Less",
     "LessEqual",
     "Linear",
@@ -40,18 +41,21 @@ __all__ = [
     "Lut",
     "MaskSquare",
     "MatMul",
-    "MissingValues",
     "Mul",
     "Ndtr",
     "Neg",
     "Normalize",
-    "Outliers",
+    "ObservedMask",
+    "ObservedSteps",
+    "ObservedValues",
     "Pow",
     "Quantize",
     "Round",
     "Rsqrt",
     "Select",
     "Sequential",
+    "SetMissing",
+    "ShiftLabels",
     "Sigmoid",
     "Sin",
     "Sinc",
@@ -84,20 +88,21 @@ from startorch.core.arithmetic import (
 )
 from startorch.ops.affine import MLP, Affine
 from startorch.ops.arithmetic import Fmod, Linear, SineWave
-from startorch.ops.array import Atan, Concat, Ndtr, Select, Stack, Sum, Where
+from startorch.ops.array import Atan, Concat, FullLike, Ndtr, Select, Stack, Sum, Where
 from startorch.ops.classes import Argmax, Threshold
 from startorch.ops.corruption import (
-    BlockMissing,
-    LabelNoise,
-    MissingValues,
-    Outliers,
+    AddOutliers,
+    BlockMask,
+    CleanLabels,
     Quantize,
+    SetMissing,
+    ShiftLabels,
 )
 from startorch.ops.lookup import Lookup, Lut
 from startorch.ops.math import Cast, Clamp, Logit, Round
 from startorch.ops.matrix import MaskSquare, Normalize
 from startorch.ops.sequential import Sequential
-from startorch.ops.time import Cumsum, IrregularSampling, Sort
+from startorch.ops.time import Cumsum, ObservedMask, ObservedSteps, ObservedValues, Sort
 from startorch.ops.unary import (
     Acosh,
     Asinh,

@@ -24,8 +24,9 @@ from startorch.core.model import (
     _validate_outputs,
     check_min_length,
 )
+from startorch.corruptions import missing_values
 from startorch.laws import Bernoulli, Categorical, Normal, Permutation, Poisson, Uniform
-from startorch.ops import MissingValues, Quantize, Sort
+from startorch.ops import Quantize, Sort
 from startorch.temporal import Periodic
 
 ###########################
@@ -418,7 +419,7 @@ def test_model_update_new_variable() -> None:
 
 
 def test_model_update_several_outputs() -> None:
-    values, flags = MissingValues(rate=0.5)("x")
+    values, flags = missing_values("x", rate=0.5)
     batch = Model({"x": Normal()}).update(x=values, missing=flags).sample(20, rng=1)
     assert torch.equal(batch["x"].isnan(), batch["missing"])
 

@@ -20,8 +20,6 @@ from startorch.temporal import Arange
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from startorch.core.stream import Stream
-
 
 class InductionTokens(TokenOp):
     r"""Implement the operation that makes the input and the target of a
@@ -63,7 +61,7 @@ class InductionTokens(TokenOp):
         self._period = period
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         steps, keys = inputs
         if not steps.shape[1]:
             # there is no key to read

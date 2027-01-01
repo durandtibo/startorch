@@ -3,12 +3,13 @@ r"""Contain the operations along the time axis, the second dimension of
 
 from __future__ import annotations
 
-__all__ = ["Cumsum", "IrregularSampling", "Sort"]
+__all__ = ["Cumsum", "ObservedMask", "ObservedSteps", "ObservedValues", "Sort"]
 
+from abc import ABC
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
-from coola.validation import validate_isinstance, validate_number, validate_range
+from coola.validation import validate_isinstance
 from typing_extensions import override
 
 from startorch.core.op import Op
@@ -17,7 +18,7 @@ from startorch.ops.utils import check_value_and_mask
 from startorch.utils.mask import find_real_steps
 
 if TYPE_CHECKING:
-    from startorch.core.stream import Stream
+    from collections.abc import Sequence
 
 
 class Cumsum(Op):
@@ -48,7 +49,7 @@ class Cumsum(Op):
         return True
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (value,) = inputs
         _validate_time_axis(value)
         return value.cumsum(dim=1)
@@ -60,48 +61,17 @@ class Cumsum(Op):
         return Var("int" if var.kind == "bool" else var.kind, var.shape)
 
 
-class IrregularSampling(Op):
-    r"""Implement the irregular sampling of a series: each step is observed
-    with a given probability.
+class _Observed(Op, ABC):
+    r"""Define the base class of the operations that move the observed
+    steps of series to their start.
 
-    The inputs are the values, of shape ``(batch, seq, *feature)``, and
-    optionally the padding mask of shape ``(batch, seq)``. There are three
-    outputs: the observed values, moved to the start of the series and
-    followed by zeros, the index of the step of each of them, of shape
-    ``(batch, seq)``, and the mask of the observations, ``True`` for the
-    first observations of each series.
-
-    Args:
-        prob: The probability that a step is observed, in ``[0, 1]``.
-
-    Raises:
-        TypeError: if ``prob`` is not a number.
-        ValueError: if ``prob`` is not in ``[0, 1]``, or at application if
-            the values have less than 2 dimensions.
-
-    Example usage:
-
-    ```pycon
-
-    >>> import torch
-    >>> from startorch.ops import IrregularSampling
-    >>> values, steps, mask = IrregularSampling(prob=1.0).apply(torch.tensor([[5, 6, 7]]))
-    >>> values, steps
-    (tensor([[5, 6, 7]]), tensor([[0, 1, 2]]))
-
-    ```
+    The inputs of a child class end with the flags of the observed steps,
+    of shape ``(batch, seq)``, and optionally the padding mask of the
+    same shape, whose padded steps are not observed.
     """
 
     takes_mask: ClassVar[bool] = True
-
     num_inputs: ClassVar[int | None] = None
-    num_outputs: ClassVar[int] = 3
-
-    def __init__(self, *, prob: float = 0.5) -> None:
-        super().__init__()
-        validate_number(prob, name="prob")
-        validate_range(prob, 0.0, 1.0, name="prob")
-        self._prob = float(prob)
 
     @property
     @override
@@ -110,39 +80,131 @@ class IrregularSampling(Op):
 
     @override
     def check_num_inputs(self, num_inputs: int) -> None:
-        check_value_and_mask(self, num_inputs)
+        expected = (self.num_data_inputs, self.num_data_inputs + 1)
+        if num_inputs not in expected:
+            msg = (
+                f"{type(self).__qualname__} takes {expected[0]} or {expected[1]} inputs "
+                f"(received {num_inputs})"
+            )
+            raise ValueError(msg)
 
-    @override
-    def forward(
-        self, *inputs: torch.Tensor, stream: Stream
-    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        value = inputs[0]
-        _validate_time_axis(value)
-        batch_size, seq_len = value.shape[:2]
-        uniform = torch.rand(
-            (batch_size, seq_len), generator=stream.torch(value.device), device=value.device
-        )
-        observed = uniform < self._prob
-        if len(inputs) > 1:
-            real = find_real_steps(inputs[1], value, "value")
-            # ``None`` means that all the steps are real
-            observed &= True if real is None else real.reshape(batch_size, seq_len)
+    def _order(self, inputs: Sequence[torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
+        r"""Find the order that moves the observed steps to the start.
+
+        Args:
+            inputs: The inputs of the operation.
+
+        Returns:
+            The step of each position, and the flags of the positions of
+                observed steps, both of shape ``(batch, seq)``.
+        """
+        _validate_time_axis(inputs[0])
+        position = self.num_data_inputs - 1
+        observed = inputs[position].bool()
+        if len(inputs) > self.num_data_inputs:
+            # the check of the shape and of the data type of the mask
+            find_real_steps(inputs[-1], inputs[0], "value")
+            observed = observed & inputs[-1].to(observed.device)
         # a stable sort moves the observed steps to the start and keeps their order
         order = (~observed).long().argsort(dim=1, stable=True)
-        mask = observed.gather(1, order)
-        index = order.reshape(batch_size, seq_len, *[1] * (value.ndim - 2)).expand_as(value)
-        flags = mask.reshape(batch_size, seq_len, *[1] * (value.ndim - 2))
-        values = value.gather(1, index).masked_fill(~flags, 0)
-        return values, order.masked_fill(~mask, 0), mask
+        return order, observed.gather(1, order)
+
+
+class ObservedValues(_Observed):
+    r"""Implement the values of the observed steps of series, moved to the
+    start and followed by zeros.
+
+    The inputs are the values, of shape ``(batch, seq, *feature)``, the
+    flags of the observed steps and optionally the padding mask, both of
+    shape ``(batch, seq)``.
+
+    Raises:
+        ValueError: at application, if the values have less than 2
+            dimensions.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.ops import ObservedValues
+    >>> ObservedValues().apply(torch.tensor([[5, 6, 7]]), torch.tensor([[False, True, True]]))
+    tensor([[6, 7, 0]])
+
+    ```
+    """
+
+    num_data_inputs: ClassVar[int] = 2
 
     @override
-    def infer(self, *variables: Var) -> tuple[Var, Var, Var]:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        order, mask = self._order(inputs)
+        value = inputs[0]
+        shape = (*order.shape, *[1] * (value.ndim - 2))
+        values = value.gather(1, order.reshape(shape).expand_as(value))
+        return values.masked_fill(~mask.reshape(shape), 0)
+
+    @override
+    def infer(self, *variables: Var) -> Var:
         var = variables[0]
-        return (
-            Var(var.kind, var.shape, categories=var.categories),
-            Var("int", ()),
-            Var("bool", ()),
-        )
+        return Var(var.kind, var.shape, categories=var.categories)
+
+
+class ObservedSteps(_Observed):
+    r"""Implement the index of the step of each observed value, see
+    ``ObservedValues``.
+
+    The inputs are the flags of the observed steps and optionally the
+    padding mask, both of shape ``(batch, seq)``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.ops import ObservedSteps
+    >>> ObservedSteps().apply(torch.tensor([[False, True, True]]))
+    tensor([[1, 2, 0]])
+
+    ```
+    """
+
+    @override
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        order, mask = self._order(inputs)
+        return order.masked_fill(~mask, 0)
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        return Var("int", ())
+
+
+class ObservedMask(_Observed):
+    r"""Implement the mask of the observations, ``True`` for the first
+    observations of each series, see ``ObservedValues``.
+
+    The inputs are the flags of the observed steps and optionally the
+    padding mask, both of shape ``(batch, seq)``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.ops import ObservedMask
+    >>> ObservedMask().apply(torch.tensor([[False, True, True]]))
+    tensor([[ True,  True, False]])
+
+    ```
+    """
+
+    @override
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        return self._order(inputs)[1]
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        return Var("bool", ())
 
 
 class Sort(Op):
@@ -193,7 +255,7 @@ class Sort(Op):
         check_value_and_mask(self, num_inputs)
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         value = inputs[0]
         _validate_time_axis(value)
         real = find_real_steps(inputs[1], value, "value") if len(inputs) > 1 else None

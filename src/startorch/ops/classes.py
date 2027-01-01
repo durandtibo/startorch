@@ -16,8 +16,6 @@ from startorch.ops.utils import check_kind, validate_has_dimension
 if TYPE_CHECKING:
     import torch
 
-    from startorch.core.stream import Stream
-
 
 class Argmax(Op):
     r"""Implement the operation that gives the class of the largest
@@ -47,7 +45,7 @@ class Argmax(Op):
     min_event_ndim: ClassVar[int] = 1
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (scores,) = inputs
         validate_has_dimension(scores)
         if scores.shape[-1] == 0:
@@ -96,7 +94,7 @@ class Threshold(Op):
         self._threshold = float(threshold)
 
     @override
-    def forward(self, *inputs: torch.Tensor, stream: Stream) -> torch.Tensor:
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (values,) = inputs
         return (values > self._threshold).long()
 

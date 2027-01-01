@@ -392,11 +392,13 @@ def _make_children(annotation: str) -> Any:
 
 # The arguments that cannot be guessed from the annotations.
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
-    "BlockMissing": {"num_blocks": 1, "length": 2},
+    "AddOutliers": {"scale": 2.0},
+    "BlockMask": {"num_blocks": 1, "length": 2},
+    "CleanLabels": {"num_classes": 3},
+    "FullLike": {"fill_value": 0.5},
     "Clamp": {"min_value": 0.0},
     "ops.sequential.Sequential": {"ops": [ops.Round()]},
     "Affine": {"in_size": 2, "out_size": 2, "seed": 1},
-    "LabelNoise": {"num_classes": 3, "rate": 0.5},
     "MLP": {"in_size": 2, "hidden_size": 2, "out_size": 2, "seed": 1},
     "Lookup": {"table": [[1.0]]},
     "VectorAutoRegressive": {"coefficients": [[0.5]]},
@@ -450,8 +452,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "Truncated": {"law": laws.Normal()},
     "ZeroInflated": {"law": laws.Normal()},
     "laws.permutation.Permutation": {"size": 2},
-    "MissingValues": {"rate": 0.5},
-    "Outliers": {"rate": 0.5, "scale": 2.0},
+    "ShiftLabels": {"num_classes": 3},
     "Quantize": {"step": 0.5},
     "AttachmentEdges": {"num_edges": 1},
     "BlockEdges": {"p_in": 0.5, "p_out": 0.5},
