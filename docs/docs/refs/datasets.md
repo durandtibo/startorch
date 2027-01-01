@@ -59,3 +59,5 @@
 ::: startorch.datasets.tabular.hierarchical
 
 ::: startorch.datasets.causal
+
+::: startorch.datasets.causal.instrument

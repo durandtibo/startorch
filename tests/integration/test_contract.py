@@ -176,6 +176,7 @@ EVENTS: dict[str, Callable[[], Model]] = {
 
 CAUSAL: dict[str, Callable[[], Model]] = {
     "TreatmentEffect": partial(causal.TreatmentEffect, seed=1),
+    "InstrumentalVariable": causal.InstrumentalVariable,
 }
 
 
