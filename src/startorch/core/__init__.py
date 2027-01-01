@@ -11,6 +11,7 @@ __all__ = [
     "Law",
     "Model",
     "Op",
+    "Particles",
     "Ref",
     "RejectionLaw",
     "Schema",
@@ -24,7 +25,7 @@ from startorch.core.arithmetic import BroadcastOp
 from startorch.core.component import Component
 from startorch.core.expr import Constant, Expr, Ref
 from startorch.core.law import Law, RejectionLaw, Truncation
-from startorch.core.model import Model
+from startorch.core.model import Model, Particles
 from startorch.core.op import Apply, Op
 from startorch.core.recipe import sample_recipe
 from startorch.core.stream import Stream

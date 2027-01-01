@@ -79,3 +79,35 @@ torch.Size([3])
 ```
 
 An operation declares its inverse with `Op.invert`.
+
+## Posterior of a variable with categories
+
+`posterior` gives the exact probabilities of the categories of a variable, given observed values. It
+raises if a latent variable that is needed is not given:
+
+```pycon
+>>> from startorch.datasets.tabular import BlobsClassification
+>>> dataset = BlobsClassification([[0.0], [2.0]])
+>>> batch = dataset.sample(3, rng=1)
+>>> dataset.posterior("target", {"feature": batch["feature"]}).shape
+torch.Size([3, 2])
+
+```
+
+`bayes_accuracy(model, "target", observed=("feature",))`, in `startorch.datasets.bayes`, gives the
+best accuracy of a classifier that reads these variables.
+
+## Conditioning on observed values
+
+`condition` samples the variables given observed values, by likelihood weighting. It is an estimate,
+so check the effective sample size:
+
+```pycon
+>>> model = Model({"x": Normal(), "y": Normal(mean="x")})
+>>> particles = model.condition({"y": 2.0}, num_particles=1000, rng=1)
+>>> particles.values["x"].shape, particles.weights.shape
+(torch.Size([1000]), torch.Size([1000]))
+>>> particles.effective_sample_size > 100
+True
+
+```

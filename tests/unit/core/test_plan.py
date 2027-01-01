@@ -4,8 +4,8 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.core import Constant, Ref, Stream, Var
-from startorch.core.expr import Context
+from startorch.core import Constant, Model, Ref, Stream, Var
+from startorch.core.expr import Context, make_context
 from startorch.core.plan import (
     Node,
     Plan,
@@ -300,3 +300,11 @@ def test_flatten_inputs_keeps_two_axes() -> None:
         context=context(num_examples=1, sizes={"node": 3, "time": 2}),
     )
     assert flat.values["a"].shape == (2, 3, 3)
+
+
+def test_plan_bind_given_node_is_not_computed() -> None:
+    model = Model({"x": Normal()})
+    context = make_context(2, rng=1, device="cpu")
+    index = model._current["x"]
+    values = model._plan.bind(context, context.stream)({index: torch.tensor([1.0, 2.0])})
+    assert values[index].tolist() == [1.0, 2.0]

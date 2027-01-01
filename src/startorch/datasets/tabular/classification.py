@@ -149,36 +149,6 @@ class Classification(DatasetModel):
         ) / math.sqrt(informative_size)
         return centers, combinations
 
-    def class_probabilities(self, feature: torch.Tensor) -> torch.Tensor:
-        r"""Compute the probability of each class given the
-        features.
-
-        Args:
-            feature: The features, of shape
-                ``(num_examples, feature_size)``.
-
-        Returns:
-            The probability of each class, of shape
-                ``(num_examples, num_classes)``.
-
-        Example usage:
-
-        ```pycon
-
-        >>> from startorch.datasets.tabular import Classification
-        >>> dataset = Classification(seed=1)
-        >>> dataset.class_probabilities(dataset.sample(4, rng=1)["feature"]).shape
-        torch.Size([4, 2])
-
-        ```
-        """
-        centers = self._draw_parameters()[0].to(feature)
-        informative = feature[:, : self._args["informative_size"]]
-        # the other features tell nothing more about the class
-        weights = feature.new_tensor(self._args["weights"] or [1.0] * self._args["num_classes"])
-        distances = (informative.unsqueeze(1) - centers).square().sum(dim=2)
-        return torch.softmax(weights.log() - 0.5 * distances, dim=1)
-
 
 class BlobsClassification(DatasetModel):
     r"""Implement a classification dataset with one Gaussian blob for each
@@ -246,34 +216,6 @@ class BlobsClassification(DatasetModel):
             + Lookup(self._args["cluster_std"].to(dtype))(index) * Normal(shape=(feature_size,)),
         }
         return variables, [ct.TARGET, ct.FEATURE]
-
-    def class_probabilities(self, feature: torch.Tensor) -> torch.Tensor:
-        r"""Compute the probability of each class given the
-        features.
-
-        Args:
-            feature: The features, of shape
-                ``(num_examples, feature_size)``.
-
-        Returns:
-            The probability of each class, of shape
-                ``(num_examples, num_classes)``.
-
-        Example usage:
-
-        ```pycon
-
-        >>> from startorch.datasets.tabular import BlobsClassification
-        >>> dataset = BlobsClassification([[0.0], [2.0]])
-        >>> dataset.class_probabilities(torch.tensor([[1.0]]))
-        tensor([[0.5000, 0.5000]])
-
-        ```
-        """
-        centers = self._args["centers"].to(feature)
-        std = self._args["cluster_std"].to(feature)
-        scaled = (feature.unsqueeze(1) - centers) / std
-        return torch.softmax(-0.5 * scaled.square().sum(dim=2) - std.log().sum(dim=1), dim=1)
 
 
 def make_uniform_blobs(
@@ -402,37 +344,6 @@ class HypercubeClassification(DatasetModel):
         }
         return variables, [ct.TARGET, ct.FEATURE]
 
-    def class_probabilities(self, feature: torch.Tensor) -> torch.Tensor:
-        r"""Compute the probability of each class given the
-        features.
-
-        Args:
-            feature: The features, of shape
-                ``(num_examples, feature_size)``.
-
-        Returns:
-            The probability of each class, of shape
-                ``(num_examples, num_classes)``.
-
-        Example usage:
-
-        ```pycon
-
-        >>> from startorch.datasets.tabular import HypercubeClassification
-        >>> dataset = HypercubeClassification(num_classes=2, feature_size=2)
-        >>> dataset.class_probabilities(torch.tensor([[0.0, 1.0]]))
-        tensor([[0., 1.]])
-
-        ```
-        """
-        num_classes = self._args["num_classes"]
-        # the vertices have the same norm, so only the product with the features matters
-        scores = feature[:, :num_classes]
-        noise_std = self._args["noise_std"]
-        if noise_std == 0:
-            return torch.nn.functional.one_hot(scores.argmax(dim=1), num_classes).to(feature.dtype)
-        return torch.softmax(scores / noise_std**2, dim=1)
-
 
 class MultiLabel(DatasetModel):
     r"""Implement a multi-label classification dataset: each label is
@@ -498,29 +409,3 @@ class MultiLabel(DatasetModel):
             self._args["scale"] / math.sqrt(feature_size)
         )
         return weights, torch.randn(num_labels, generator=generator, device="cpu")
-
-    def class_probabilities(self, feature: torch.Tensor) -> torch.Tensor:
-        r"""Compute the probability of each label given the
-        features.
-
-        Args:
-            feature: The features, of shape
-                ``(num_examples, feature_size)``.
-
-        Returns:
-            The probability of each label, of shape
-                ``(num_examples, num_labels)``.
-
-        Example usage:
-
-        ```pycon
-
-        >>> from startorch.datasets.tabular import MultiLabel
-        >>> dataset = MultiLabel(seed=1)
-        >>> dataset.class_probabilities(dataset.sample(4, rng=1)["feature"]).shape
-        torch.Size([4, 5])
-
-        ```
-        """
-        weights, bias = self._draw_parameters()
-        return torch.sigmoid(feature @ weights.to(feature) + bias.to(feature))
