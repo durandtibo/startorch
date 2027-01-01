@@ -55,6 +55,7 @@ MPS_UNSUPPORTED = {
     "Palindromes",
     "RegularGrammar",
     "StackOperations",
+    "MultiHopRecall",
 }
 
 LAWS: dict[str, Callable[[], Expr]] = {
@@ -166,6 +167,7 @@ SERIES: dict[str, Callable[[], Model]] = {
     "RegularGrammar": partial(sequence.RegularGrammar, [[0, 1], [1, 0]], accepting=[0]),
     "ContextFreeGrammar": sequence.ContextFreeGrammar,
     "StackOperations": sequence.StackOperations,
+    "MultiHopRecall": sequence.MultiHopRecall,
 }
 
 
