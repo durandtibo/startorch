@@ -9,13 +9,14 @@ Wherever an expression is expected you can give a number, a tensor, another expr
 model, the name of a variable.
 
 ```pycon
->>> from startorch import Model
+>>> from startorch import Model, ref, shared
 >>> from startorch.laws import Bernoulli, Normal
->>> from startorch.ops import Affine, Exp, Sigmoid
+>>> from startorch.ops import Exp, Sigmoid
 >>> model = Model(
 ...     {
 ...         "x": Normal(shape=(8,)),
-...         "h": Affine(8, 1, seed=1)("x"),
+...         "w": shared(Normal(shape=(8, 1))),
+...         "h": ref("x") @ ref("w"),
 ...         "scale": Exp()("h"),
 ...         "y": Normal(mean="h", std="scale"),
 ...         "label": Bernoulli(prob=Sigmoid()("y")),

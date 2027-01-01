@@ -85,17 +85,17 @@ batch = Normal(shape=(128,)).sample(4, rng=1)  # (num_examples, 128)
 A model names the variables of a batch, which can depend on each other:
 
 ```python
-from startorch import Model
+from startorch import Model, ref, shared
 from startorch.laws import Normal
-from startorch.ops import Affine
 
 model = Model(
     {
         "z": Normal(shape=(4,)),
-        "x": Affine(4, 8, seed=1)("z") + Normal(std=0.1, shape=(8,)),
+        "w": shared(Normal(shape=(4, 8))),
+        "x": ref("z") @ ref("w") + Normal(std=0.1, shape=(8,)),
     }
 )
-batch = model.sample(128, rng=1)  # {"z": (128, 4), "x": (128, 8)}
+batch = model.sample(128, rng=1)  # "w" is one value for all the examples
 ```
 
 A model also answers questions about its variables: `do` and `update` change it, `log_prob` gives the

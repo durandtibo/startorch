@@ -15,12 +15,14 @@ from startorch.core.expr import Ref
 from startorch.core.model import Model
 from startorch.core.stream import Stream
 from startorch.laws import Normal
-from startorch.ops import MLP, Select, Stack
+from startorch.ops import Select, Stack
 from startorch.priors.base import Prior
-from startorch.priors.utils import draw_int, draw_uniform, validate_bounds
+from startorch.priors.utils import draw_int, draw_uniform, make_network, validate_bounds
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from startorch.core.expr import Expr
 
 
 class CausalGraphPrior(Prior):
@@ -94,16 +96,17 @@ class CausalGraphPrior(Prior):
     def sample(self, *, seed: int) -> Model:
         generator = Stream(seed).child("prior").torch("cpu")
         num_nodes = draw_int(int(self._num_features[0]), int(self._num_features[1]), generator) + 1
-        variables: dict[str, object] = {
-            f"node{i}": self._make_node(i, generator) for i in range(num_nodes)
-        }
+        variables: dict[str, object] = {}
+        for i in range(num_nodes):
+            weights, variables[f"node{i}"] = self._make_node(i, generator)
+            variables.update(weights)
         target = draw_int(0, num_nodes - 1, generator)
         features = [f"node{i}" for i in range(num_nodes) if i != target]
         variables[ct.FEATURE] = Stack()(*features)
         variables[ct.TARGET] = Ref(f"node{target}")
         return Model(variables, outputs=[ct.FEATURE, ct.TARGET])
 
-    def _make_node(self, index: int, generator: torch.Generator) -> Normal:
+    def _make_node(self, index: int, generator: torch.Generator) -> tuple[dict[str, Expr], Normal]:
         r"""Make the expression of a node.
 
         Args:
@@ -111,15 +114,19 @@ class CausalGraphPrior(Prior):
             generator: The random number generator, on the CPU.
 
         Returns:
-            The law of the node.
+            The variables of the weights of the mechanism, and the law of
+                the node.
         """
         num_parents = draw_int(0, min(index, self._max_parents), generator)
         if num_parents == 0:
-            return Normal()
+            return {}, Normal()
         order = torch.randperm(index, generator=generator, device="cpu")
         parents = [f"node{i}" for i in order[:num_parents].tolist()]
-        network = MLP(num_parents, self._hidden_size, 1, seed=draw_int(0, 2**31, generator))
-        return Normal(
-            mean=Select(0)(network(Stack()(*parents))),
-            std=draw_uniform(*self._noise_std, generator),
+        weights, output = make_network(
+            f"node{index}",
+            Stack()(*parents),
+            in_size=num_parents,
+            hidden_size=self._hidden_size,
         )
+        std = draw_uniform(*self._noise_std, generator)
+        return weights, Normal(mean=Select(0)(output), std=std)

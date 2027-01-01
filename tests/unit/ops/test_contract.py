@@ -22,11 +22,9 @@ ROWS = laws.Uniform(shape=(3,))
 OBSERVED = laws.Bernoulli(axes="time")
 
 CASES: list[tuple[Op, list[Expr]]] = [
-    (ops.MLP(3, 4, 2, seed=1), [X]),
     (ops.Abs(), [X]),
     (ops.Acosh(), [X]),
     (ops.Add(), [X, laws.Normal(shape=(3,))]),
-    (ops.Affine(3, 2, seed=1), [X]),
     (ops.Argmax(), [X]),
     (ops.Asinh(), [X]),
     (ops.Atan(), [X]),

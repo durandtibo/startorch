@@ -51,10 +51,6 @@ The [reference](../refs/ops.md) documents every argument.
 `Index`, `Select`, `Concat`, `Stack`, `FullLike`, `Cast`, `Lut`, `Lookup`, `TakeRows`, `Argmax`,
 `Normalize`, `Sequential`.
 
-### Random projections and networks
-
-`Affine`, `MLP`.
-
 ### Operations over time
 
 `Cumsum`, `Sort`, `FractionalIntegration`, `ObservedValues`, `ObservedSteps`, `ObservedMask`.
@@ -67,7 +63,7 @@ The [reference](../refs/ops.md) documents every argument.
 
 ```pycon
 >>> import torch
->>> from startorch.ops import MLP, Affine, Clamp, Concat, Lut, Sequential, Sigmoid, Threshold, Where
+>>> from startorch.ops import Clamp, Concat, Lut, Sequential, Sigmoid, Threshold, Where
 >>> x = torch.tensor([[-1.0, 0.5], [2.0, -3.0]])
 >>> Clamp(min_value=0.0).apply(x)
 tensor([[0.0000, 0.5000],
@@ -82,10 +78,8 @@ tensor([[0.0000, 0.5000],
 tensor([30., 10.])
 >>> Concat().apply(x, x).shape
 torch.Size([2, 4])
->>> Sequential([Affine(2, 3, seed=1), Sigmoid()]).apply(x).shape
-torch.Size([2, 3])
->>> MLP(2, 8, 1, seed=1).apply(x).shape
-torch.Size([2, 1])
+>>> Sequential([Clamp(min_value=0.0), Sigmoid()]).apply(x).shape
+torch.Size([2, 2])
 
 ```
 

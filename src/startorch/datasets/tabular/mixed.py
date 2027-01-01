@@ -5,7 +5,7 @@ from __future__ import annotations
 __all__ = ["CategoryEffects", "MixedTable"]
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.random import make_torch_generator
@@ -27,13 +27,15 @@ if TYPE_CHECKING:
 class CategoryEffects(Op):
     r"""Implement the sum of the effects of categorical features.
 
-    The input contains the category of each feature, of shape
-    ``(..., num_features)``, and the output the sum over the features of
-    the effects of their categories, of shape ``(..., num_outputs)``.
+    The inputs are the category of each feature, of shape
+    ``(..., num_features)``, and the effects, of shape
+    ``(..., num_features, num_categories, num_outputs)``, such as a
+    shared value. The output is the sum over the features of the effects
+    of their categories, of shape ``(..., num_outputs)``.
 
-    Args:
-        effects: The effects, of shape
-            ``(num_features, num_categories, num_outputs)``.
+    Raises:
+        ValueError: at construction of an expression, if the effects
+            have not 3 dimensions or not one row for each feature.
 
     Example usage:
 
@@ -41,29 +43,32 @@ class CategoryEffects(Op):
 
     >>> import torch
     >>> from startorch.datasets.tabular.mixed import CategoryEffects
-    >>> op = CategoryEffects(torch.tensor([[[1.0], [2.0]], [[10.0], [20.0]]]))
-    >>> op.apply(torch.tensor([[1, 0]]))
+    >>> effects = torch.tensor([[[[1.0], [2.0]], [[10.0], [20.0]]]])
+    >>> CategoryEffects().apply(torch.tensor([[1, 0]]), effects)
     tensor([[12.]])
 
     ```
     """
 
+    num_inputs: ClassVar[int | None] = 2
     min_event_ndim = 1
-
-    def __init__(self, effects: torch.Tensor) -> None:
-        super().__init__()
-        self._effects = effects
 
     @override
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        (categories,) = inputs
-        effects = self._effects.to(categories.device)
-        features = torch.arange(effects.shape[0], device=categories.device)
-        return effects[features, categories].sum(dim=-2)
+        categories, effects = inputs
+        index = categories[..., None, None].expand(*categories.shape, 1, effects.shape[-1])
+        return effects.gather(-2, index).squeeze(-2).sum(dim=-2)
 
     @override
     def infer(self, *variables: Var) -> Var:
-        return Var("float", (*variables[0].shape[:-1], self._effects.shape[-1]))
+        categories, effects = variables
+        if len(effects.shape) != 3 or effects.shape[0] != categories.shape[-1]:
+            msg = (
+                "The effects have to have the shape (num_features, num_categories, "
+                f"num_outputs) with {categories.shape[-1]} features (received {effects.shape})"
+            )
+            raise ValueError(msg)
+        return Var("float", (*categories.shape[:-1], effects.shape[-1]))
 
 
 class MixedTable(DatasetModel):
@@ -148,7 +153,9 @@ class MixedTable(DatasetModel):
         effects = torch.randn(
             num_categorical, num_categories, num_classes, generator=generator, device="cpu"
         ) / math.sqrt(num_categorical)
-        score = Ref("numerical") @ Constant(weights) + CategoryEffects(effects)("categorical")
+        score = Ref("numerical") @ Constant(weights) + CategoryEffects()(
+            "categorical", Constant(effects)
+        )
         ranks = torch.arange(1, num_categories + 1, dtype=torch.float32, device="cpu")
         variables = {
             "numerical": Normal(shape=(num_numerical,)),

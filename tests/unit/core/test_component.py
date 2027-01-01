@@ -458,8 +458,6 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "FullLike": {"fill_value": 0.5},
     "Clamp": {"min_value": 0.0},
     "ops.sequential.Sequential": {"ops": [ops.Round()]},
-    "Affine": {"in_size": 2, "out_size": 2, "seed": 1},
-    "MLP": {"in_size": 2, "hidden_size": 2, "out_size": 2, "seed": 1},
     "Lookup": {"table": [[1.0]]},
     "VectorAutoRegressive": {"coefficients": [[0.5]]},
     **{
@@ -540,7 +538,6 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "BiasedClassification": {"seed": 1},
     "TreatmentEffect": {"seed": 1},
     "Hierarchical": {"seed": 1},
-    "CategoryEffects": {"effects": torch.zeros(1, 2, 2)},
     "MixedTable": {"seed": 1},
     "CompetingRisks": {"seed": 1},
     "HawkesGaps": {"baseline": torch.ones(1), "decay": 1.0},

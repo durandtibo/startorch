@@ -5,9 +5,12 @@ import math
 import pytest
 import torch
 
+from startorch import Model
+from startorch.laws import Normal
 from startorch.priors.utils import (
     draw_int,
     draw_uniform,
+    make_network,
     validate_bounds,
     validate_int_bounds,
 )
@@ -71,3 +74,24 @@ def test_validate_int_bounds_not_an_integer() -> None:
 def test_validate_int_bounds_too_low() -> None:
     with pytest.raises(ValueError, match=r"size"):
         validate_int_bounds((0, 2), low=1, name="size")
+
+
+##################################
+#     Tests for make_network     #
+##################################
+
+
+def test_make_network_variables() -> None:
+    weights, _ = make_network("f", Normal(shape=(3,)), in_size=3, hidden_size=4)
+    assert list(weights) == ["f_hidden_weights", "f_hidden_bias", "f_out_weights", "f_out_bias"]
+
+
+def test_make_network_output_shape() -> None:
+    weights, output = make_network("f", Normal(shape=(3,)), in_size=3, hidden_size=4)
+    assert Model({**weights, "y": output}).schema["y"].shape == (1,)
+
+
+def test_make_network_weights_are_shared() -> None:
+    weights, output = make_network("f", Normal(shape=(3,)), in_size=3, hidden_size=4)
+    schema = Model({**weights, "y": output}).schema
+    assert [schema[name].shared for name in weights] == [True, True, True, True]

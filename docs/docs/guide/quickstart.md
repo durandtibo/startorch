@@ -38,17 +38,17 @@ torch.Size([4, 16])
 A `Model` names the variables of a batch. A variable reads another one by its name.
 
 ```pycon
->>> from startorch import Model
->>> from startorch.ops import Affine
+>>> from startorch import Model, ref, shared
 >>> model = Model(
 ...     {
 ...         "z": Normal(shape=(4,)),
-...         "x": Affine(4, 8, seed=1)("z") + Normal(std=0.1, shape=(8,)),
+...         "w": shared(Normal(shape=(4, 8))),
+...         "x": ref("z") @ ref("w") + Normal(std=0.1, shape=(8,)),
 ...     }
 ... )
 >>> batch = model.sample(128, rng=1)
 >>> {name: tuple(value.shape) for name, value in batch.items()}
-{'z': (128, 4), 'x': (128, 8)}
+{'z': (128, 4), 'w': (4, 8), 'x': (128, 8)}
 
 ```
 
