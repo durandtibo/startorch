@@ -85,3 +85,5 @@
 ::: startorch.datasets.graphs.ops
 
 ::: startorch.datasets.bayes
+
+::: startorch.datasets.cards

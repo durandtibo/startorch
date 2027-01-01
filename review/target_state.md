@@ -353,7 +353,7 @@ Status of the items:
 | Sequence tasks | in-context regression | #1221 |
 | Graphs | Erdős-Rényi, stochastic block, preferential attachment | #1222 |
 | Evaluation | Bayes-optimal accuracy | #1223 |
-| Evaluation | dataset cards | <!-- dataset-cards --> |
+| Evaluation | dataset cards | #1224 |
 
 ## 6. Maintainability
 
