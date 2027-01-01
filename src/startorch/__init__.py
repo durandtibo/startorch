@@ -8,6 +8,10 @@ __all__ = ["Model", "__version__"]
 from importlib.metadata import PackageNotFoundError, version
 
 from startorch.core.model import Model
+from startorch.queries import ModelQueries
+
+# ``core`` is below ``queries``, so the queries of the models are given here
+Model.queries = ModelQueries()
 
 try:
     __version__ = version(__name__)

@@ -10,6 +10,7 @@ import torch
 from coola.validation import validate_isinstance, validate_not_empty
 from typing_extensions import override
 
+from startorch.core.axes import align_axes
 from startorch.core.expr import Expr, as_expr
 from startorch.core.var import Var
 from startorch.laws.categorical import Categorical
@@ -17,6 +18,7 @@ from startorch.laws.categorical import Categorical
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from startorch.core.density import DensityInputs
     from startorch.core.expr import Context
     from startorch.core.stream import Stream
 
@@ -95,16 +97,90 @@ class Mixture(Expr):
             **{str(i): component for i, component in enumerate(self._components)},
         }
 
-    @property
-    @override
-    def selection(self) -> tuple[str, tuple[str, ...]]:
-        return "index", tuple(str(i) for i in range(len(self._components)))
-
     @override
     def _get_repr_args(self) -> dict[str, Any]:
         args = super()._get_repr_args()
         args["components"] = list(args["components"])
         return args
+
+    @override
+    def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
+        # the density of the component that is selected. The selector is
+        # summed out if it is random
+        names = [str(i) for i in range(len(self._components))]
+        axes, context = inputs.var.axes, inputs.context
+        for key in names:
+            inputs.check_summed_out(key)
+            if sorted(inputs.variables[key].axes) != sorted(axes):
+                msg = f"{inputs.name!r} has no density: a component does not have its axes"
+                raise NotImplementedError(msg)
+        densities = []
+        for key in names:
+            own = inputs.variables[key].axes
+            aligned = value if not axes else align_axes(value, axes, own, context.sizes)
+            density = inputs.log_density(key, aligned)
+            if density.ndim > 1:
+                density = align_axes(density, own, axes, context.sizes)
+            densities.append(density)
+        densities = torch.stack(densities)
+        # the densities have one value for each step if the components have independent steps
+        steps = densities.ndim - 2
+        choice_axes = inputs.variables["index"].axes
+        if inputs.is_random("index"):
+            inputs.check_summed_out("index")
+            if choice_axes and not steps:
+                msg = (
+                    f"{inputs.name!r} has no density: its components are not independent along "
+                    "its axes"
+                )
+                raise NotImplementedError(msg)
+            return self._summed_log_density(densities, inputs)
+        choice = inputs.value("index")
+        if ((choice < 0) | (choice >= len(names))).any():
+            msg = f"The selector of {inputs.name!r} has to be in [0, {len(names)})"
+            raise ValueError(msg)
+        if choice.ndim != 1 + len(choice_axes) or (choice_axes and not steps):
+            msg = (
+                f"{inputs.name!r} has no density: its components are not independent along its axes"
+            )
+            raise NotImplementedError(msg)
+        if steps:
+            choice = align_axes(choice, choice_axes, axes, context.sizes)
+        return densities.gather(0, choice.unsqueeze(0)).squeeze(0)
+
+    def _summed_log_density(self, densities: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
+        r"""Sum a random selector out of the densities of the components.
+
+        Args:
+            densities: The density of each component, of shape
+                ``(num_components, num_examples)``, followed by the sizes
+                of the axes if the components have independent steps.
+            inputs: The values and densities of the inputs.
+
+        Returns:
+            The log densities.
+
+        Raises:
+            ValueError: if a parameter of the selector is not valid.
+            NotImplementedError: if the selector has no density.
+        """
+        axes, context = inputs.var.axes, inputs.context
+        choice_axes = inputs.variables["index"].axes
+        reduced = tuple(axis for axis in axes if axis in choice_axes)
+        if densities.ndim > 2:
+            # one choice for all the steps of the axes that the selector does not have
+            extra = [2 + i for i, axis in enumerate(axes) if axis not in choice_axes]
+            densities = densities.sum(dim=extra) if extra else densities
+        weights = []
+        for k in range(len(densities)):
+            choices = torch.full(densities.shape[1:], k, device=context.device)
+            if choice_axes:
+                choices = align_axes(choices, reduced, choice_axes, context.sizes)
+            weight = inputs.log_density("index", choices)
+            if choice_axes:
+                weight = align_axes(weight, choice_axes, reduced, context.sizes)
+            weights.append(weight)
+        return torch.logsumexp(densities + torch.stack(weights), dim=0)
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:

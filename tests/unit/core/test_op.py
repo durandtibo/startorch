@@ -6,9 +6,9 @@ from coola.equality import objects_are_equal
 from coola.factory.config import OBJECT_TARGET
 from typing_extensions import override
 
-from startorch.core import Apply, Op, Stream, Var
+from startorch.core import Apply, Expr, Op, Stream, Var
 from startorch.core.expr import Context
-from startorch.laws import Normal
+from startorch.laws import Normal, Uniform
 from startorch.ops import Abs, Add, Argmax, Cumsum
 
 ########################
@@ -159,3 +159,8 @@ def test_apply_op() -> None:
 
 def test_op_split_default() -> None:
     assert Abs().split(torch.tensor([1.0]), [()]) is None
+
+
+@pytest.mark.parametrize(("expr", "expected"), [(2.0 * Uniform(), True), (abs(Uniform()), False)])
+def test_apply_has_density(expr: Expr, expected: bool) -> None:
+    assert expr.has_density is expected

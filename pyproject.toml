@@ -287,6 +287,7 @@ source_modules = [
   "startorch.plot",
   "startorch.priors",
   "startorch.processes",
+  "startorch.queries",
   "startorch.utils",
 ]
 forbidden_modules = ["startorch.testing"]
@@ -305,6 +306,7 @@ forbidden_modules = [
   "startorch.plot",
   "startorch.priors",
   "startorch.processes",
+  "startorch.queries",
   "startorch.testing",
 ]
 
@@ -315,6 +317,7 @@ containers = ["startorch"]
 layers = [
   "data | priors | plot",
   "datasets",
+  "queries",
   "processes",
   "corruptions",
   "ops | laws",
