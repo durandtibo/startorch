@@ -376,9 +376,9 @@ One branch and one pull request per step, stacked. `main` works after each step.
 | 9    | `perf/compile-scan-step`        | Dropped after the measurement: `torch.compile` does not pay (see 3.6).                 | F13    | 1262 |
 | 10   | `refactor/simplify-datasets`    | Replace the custom operations that axes and operators make useless.                    | F12    | 1263 |
 | 11   | `docs/update-user-guide`        | Properties of section 1, guides, references, README, notebooks.                        |        | 1264 |
-| 12+  | `feat/add-<item>`               | The items of section 5, by priority.                                                   |        | 1265 to 1281 |
+| 12+  | `feat/add-<item>`               | The items of section 5, by priority.                                                   |        | 1265 to 1281, 1284 |
 
-Priority 1 of section 5 is in 1265 to 1281, except the compositional train/test splits. Addition with
+Priority 1 of section 5 is in 1265 to 1281 and 1284 (compositional train/test splits). Addition with
 carry was already covered by `Arithmetic`. Priorities 2 and 3 are not started.
 
 Steps 1 and 2 are worth doing even if the rest is rejected. A density for `Mixture` (part of 8a) is

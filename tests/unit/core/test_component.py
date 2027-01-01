@@ -393,6 +393,7 @@ def _make_children(annotation: str) -> Any:
 
 # The arguments that cannot be guessed from the annotations.
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
+    "FunctionComposition": {"seed": 1},
     "SparseParity": {"seed": 1},
     "FractionalIntegration": {"d": 0.4},
     "AlphaStable": {"alpha": 1.5},
@@ -450,6 +451,10 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "ParenthesesTokens": {"num_types": 1, "min_pairs": None},
     "RecallTokens": {"num_pairs": 1, "num_keys": 2, "num_values": 2},
     "TrackingTokens": {"num_objects": 2, "num_swaps": 1},
+    "CompositionTokens": {
+        "functions": torch.tensor([[0, 1]]),
+        "pairs": torch.tensor([[0, 0]]),
+    },
     "Select": {"index": 0},
     "Segments": {"components": [1.0, 2.0], "changepoints": [1]},
     "Scan": {"init": {}, "step": {"x": 1.0}, "output": "x"},
