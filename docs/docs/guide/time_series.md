@@ -44,7 +44,9 @@ series is the start of a longer one.
 ```pycon
 >>> import torch
 >>> walk = Scan({"x": 0.0}, {"x": prev("x") + Normal()}, output="x")
->>> torch.equal(walk.sample(2, sizes={"time": 10}, rng=1)[:, :5], walk.sample(2, sizes={"time": 5}, rng=1))
+>>> torch.equal(
+...     walk.sample(2, sizes={"time": 10}, rng=1)[:, :5], walk.sample(2, sizes={"time": 5}, rng=1)
+... )
 True
 
 ```
@@ -94,9 +96,7 @@ A Heston model has two states, so it is a `Scan`. The two noises have a correlat
 ...         * (
 ...             1.0
 ...             + 0.05 * dt
-...             + math.sqrt(dt)
-...             * volatility
-...             * (Ref("z") * rho + math.sqrt(1 - rho**2) * Normal())
+...             + math.sqrt(dt) * volatility * (Ref("z") * rho + math.sqrt(1 - rho**2) * Normal())
 ...         ),
 ...     },
 ...     output="price",
@@ -152,5 +152,85 @@ merges the series of several models, ordered by time.
 tensor([[0, 1, 2, 0, 1, 2, 0]])
 >>> Segments([0.0, 1.0], changepoints=[3]).sample(1, sizes={"time": 5})
 tensor([[0., 0., 0., 1., 1.]])
+
+```
+
+## Autoregressive and moving average processes
+
+`Arma` has fixed coefficients. `AutoRegressive` also accepts coefficients that are an
+expression, such as a law.
+
+```pycon
+>>> from startorch.processes import Arma, AutoRegressive
+>>> Arma(ar=[0.5], ma=[0.2]).sample(4, sizes={"time": 20}, rng=1).shape
+torch.Size([4, 20])
+>>> AutoRegressive([0.5, -0.2]).sample(4, sizes={"time": 20}, rng=1).shape
+torch.Size([4, 20])
+
+```
+
+## Other processes
+
+```pycon
+>>> from startorch.processes import (
+...     ColoredNoise,
+...     Constant,
+...     LogisticMap,
+...     OrnsteinUhlenbeck,
+...     Wiener,
+... )
+>>> ColoredNoise(exponent=1.0).sample(4, sizes={"time": 64}, rng=1).shape
+torch.Size([4, 64])
+>>> LogisticMap(r=4.0).sample(4, sizes={"time": 20}, rng=1).shape
+torch.Size([4, 20])
+>>> OrnsteinUhlenbeck(theta=1.0, sigma=0.5).sample(4, sizes={"time": 20}, rng=1).shape
+torch.Size([4, 20])
+>>> level = Constant(Normal())  # one value for each example, repeated over time
+>>> values = level.sample(2, sizes={"time": 5}, rng=1)
+>>> bool((values == values[:, :1]).all())
+True
+
+```
+
+## Event times
+
+`PoissonProcess` and `HawkesProcess` give the increasing times of events. In a Hawkes process,
+each event raises the rate of the next ones.
+
+```pycon
+>>> from startorch.processes import HawkesProcess, PoissonProcess
+>>> times = PoissonProcess(rate=2.0).sample(4, sizes={"time": 10}, rng=1)
+>>> bool((times[:, 1:] >= times[:, :-1]).all())
+True
+>>> HawkesProcess(baseline=1.0, branching=0.5).sample(4, sizes={"time": 10}, rng=1).shape
+torch.Size([4, 10])
+
+```
+
+## Longer memory in a recurrence
+
+`lags(name, p)` gives the last `p` values of a variable, as an event dimension:
+
+```pycon
+>>> from startorch.ops import Sum
+>>> from startorch.processes import Scan, lags
+>>> fibonacci = Scan(init={"x": 1.0}, step={"x": Sum()(lags("x", 2))}, output="x")
+>>> fibonacci.sample(1, sizes={"time": 5}).shape
+torch.Size([1, 5])
+
+```
+
+`prev` and `lags` build the expressions `Prev` and `Lags`. `Arma`, `Garch` and the other
+recurrences derive from `Process`, and the series computed for all the steps at once, such as
+`Arange` or `Wiener`, from `Signal`.
+
+## Change points
+
+`SegmentIndex` gives the index of the segment of each step, the companion of `Segments`:
+
+```pycon
+>>> from startorch.processes import SegmentIndex
+>>> SegmentIndex([2, 4]).sample(1, sizes={"time": 6})
+tensor([[0, 0, 1, 1, 2, 2]])
 
 ```

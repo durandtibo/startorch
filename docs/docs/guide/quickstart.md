@@ -62,9 +62,9 @@ Var(kind='float', shape=(8,), axes=(), categories=None)
 
 ## Datasets
 
-The ready-made datasets are models, in `startorch.datasets.tabular`,
-`startorch.datasets.sequence` and `startorch.datasets.timeseries`, and in `causal`, `events` and
-`graphs`.
+The ready-made datasets are models, in the sub-packages of `startorch.datasets`: `tabular`,
+`sequence`, `timeseries`, `causal`, `events`, `graphs`, `decision` and `relational`. The
+[catalogue](catalogue.md) shows all of them.
 
 ```pycon
 >>> from startorch.datasets.tabular import SwissRoll
@@ -98,7 +98,9 @@ Every object can be written as plain data and built back.
 ## Next
 
 - [Expressions and models](models.md): shapes, time, randomness.
+- [Laws](laws.md): every law.
 - [Time series](time_series.md) and recurrences.
 - [Operations](operations.md), corruptions and how to write an operation or a law.
 - [Querying a model](queries.md): interventions, updates, densities, posteriors and conditioning.
-- [Datasets](datasets.md): ready-made datasets, data loading and recipes.
+- [Datasets](datasets.md): ready-made datasets, data loading and priors.
+- [Recipes](recipes.md), [configurations](configurations.md) and [plotting](plot.md).

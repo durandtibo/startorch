@@ -43,5 +43,21 @@ uv sync --all-extras
 Test the installation with:
 
 ```shell
-uv run pytest tests
+uv run pytest tests/unit tests/integration
+```
+
+The documentation tools and the notebook tools are in the dependency groups `docs` and
+`notebooks`:
+
+```shell
+uv sync --all-extras --group docs --group notebooks
+uv run inv doc.serve       # preview the documentation
+uv run inv test.doctest    # run the examples of the docstrings and of the Markdown files
+uv run inv test.notebooks  # run the notebooks
+```
+
+## Check the installation
+
+```shell
+python -c "import startorch; print(startorch.__version__)"
 ```

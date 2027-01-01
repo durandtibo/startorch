@@ -53,10 +53,24 @@ distribution.
 | ![sine wave](https://durandtibo.github.io/startorch/assets/figures/sinewave.png) |  ![Wiener process](https://durandtibo.github.io/startorch/assets/figures/wiener.png)  |
 
 - [Documentation](https://durandtibo.github.io/startorch/)
-- [Installation](https://durandtibo.github.io/startorch/get_started/)
+- [Installation](#installation)
+- [Quick start](#quick-start)
 - [Contributing](#contributing)
 - [API stability](#api-stability)
 - [License](#license)
+
+## Installation
+
+```shell
+pip install startorch
+```
+
+`startorch` requires Python 3.11 or later. The plotting functions of `startorch.plot` need the
+optional dependencies:
+
+```shell
+pip install 'startorch[matplotlib]'
+```
 
 ## Quick start
 
@@ -86,17 +100,47 @@ batch = model.sample(128, rng=1)  # {"z": (128, 4), "x": (128, 8)}
 
 A model also answers questions about its variables: `do` and `update` change it, `log_prob` gives the
 density, `posterior` the exact probabilities of a variable with categories, and `condition` weighted
-samples given observed values.
+samples given observed values. With the same `rng`, a model and its intervention are paired:
 
-Ready-made datasets are in `startorch.datasets.tabular`, `startorch.datasets.sequence`,
-`startorch.datasets.timeseries`, `startorch.datasets.causal`, `startorch.datasets.events` and
-`startorch.datasets.graphs`.
+```python
+effect = model.do(z=1.0).sample(128, rng=1)["x"] - batch["x"]
+```
+
+Series have a time axis, whose size is given when sampling:
+
+```python
+from startorch.processes import Wiener
+
+series = Wiener(std=0.1).sample(4, sizes={"time": 128}, rng=1)  # (4, 128)
+```
+
+Ready-made datasets are models, which can also be read by index with a
+`torch.utils.data.DataLoader`:
+
+```python
+from torch.utils.data import DataLoader
+
+from startorch.data import Dataset
+from startorch.datasets.tabular import SwissRoll
+
+dataset = Dataset(SwissRoll(), num_examples=1000, seed=42)
+loader = DataLoader(dataset, batch_size=100, shuffle=True)
+```
+
+They are in the sub-packages `tabular`, `sequence`, `timeseries`, `causal`, `events`, `graphs`,
+`decision` and `relational` of `startorch.datasets`. `startorch.priors` samples whole models, for
+in-context learning and the pre-training of foundation models.
 
 The [quickstart](https://durandtibo.github.io/startorch/guide/quickstart/) shows the main features.
 The guides explain [models](https://durandtibo.github.io/startorch/guide/models/),
+[laws](https://durandtibo.github.io/startorch/guide/laws/),
 [time series](https://durandtibo.github.io/startorch/guide/time_series/),
-[queries](https://durandtibo.github.io/startorch/guide/queries/) and
-[datasets](https://durandtibo.github.io/startorch/guide/datasets/), and the [properties](https://durandtibo.github.io/startorch/guide/properties/) list what the package
+[operations](https://durandtibo.github.io/startorch/guide/operations/),
+[queries](https://durandtibo.github.io/startorch/guide/queries/),
+[datasets](https://durandtibo.github.io/startorch/guide/datasets/) and
+[plotting](https://durandtibo.github.io/startorch/guide/plot/). The
+[catalogue](https://durandtibo.github.io/startorch/guide/catalogue/) shows every dataset, and the
+[properties](https://durandtibo.github.io/startorch/guide/properties/) list what the package
 guarantees.
 The changes of each release are in the
 [release notes](https://github.com/durandtibo/startorch/releases).
@@ -114,7 +158,7 @@ The changes of each release are in the
 <details>
     <summary>older versions</summary>
 
-| `startorch` | `coola`            | `objectory`      | `redcat`           | `torch`      | `matplotlib`<sup>_</sup> | `python`      |
+| `startorch` | `coola`            | `objectory`      | `redcat`           | `torch`      | `matplotlib`<sup>*</sup> | `python`      |
 | ----------- | ------------------ | ---------------- | ------------------ | ------------ | ------------------------ | ------------- |
 | `0.0.8`     | `>=0.0.20,<0.2`    | `>=0.0.7,<0.2`   | `>=0.0.16,<0.1`    | `>=2.0,<3.0` | `>=3.6,<4.0`             | `>=3.9,<3.12` |
 | `0.0.7`     | `>=0.0.20,<0.0.25` | `>=0.0.7,<0.0.9` | `>=0.0.16,<0.0.18` | `>=2.0,<2.2` | `>=3.6,<3.9`             | `>=3.9,<3.12` |

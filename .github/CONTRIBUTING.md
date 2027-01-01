@@ -20,12 +20,24 @@ We actively welcome your pull requests.
 2. If you've added code that should be tested, add tests.
 3. If you've changed APIs, update the documentation.
 4. Ensure the test suite passes. You can use the following command to run the tests:
+
    ```shell
-   make unit-test-cov
+   inv test.unit --cov
    ```
+
 5. Make sure your code lints. The following commands can help you to format the code:
+
    ```shell
    pre-commit run --all-files
+   ```
+
+6. If you've changed the documentation or a public name, check the examples and the build. The
+   list of public names is generated.
+
+   ```shell
+   inv doc.generate-generator-list
+   inv test.doctest
+   inv doc.build
    ```
 
 ## Design
