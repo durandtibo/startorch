@@ -130,3 +130,5 @@
 ::: startorch.datasets.sequence.functions
 
 ::: startorch.datasets.causal.queries
+
+::: startorch.datasets.decision.tasks
