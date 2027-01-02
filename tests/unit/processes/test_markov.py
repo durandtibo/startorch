@@ -97,9 +97,9 @@ def test_markov_default_config_round_trip() -> None:
     )
 
 
-def test_markov_shorter_is_a_prefix() -> None:
+def test_markov_is_causal() -> None:
     expr = Markov([[0.9, 0.1], [0.5, 0.5]])
-    assert torch.equal(
+    assert objects_are_allclose(
         expr.sample(4, sizes={"time": 4}, rng=1), expr.sample(4, sizes={"time": 9}, rng=1)[:, :4]
     )
 

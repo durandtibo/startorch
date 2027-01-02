@@ -208,7 +208,7 @@ class Scan(Expr):
 
     The laws of the step draw new values at each step, in order, so the
     values of a step depend only on the noise of this step and of the
-    earlier ones, and a shorter recurrence is the start of a longer one.
+    earlier ones, up to rounding.
 
     Args:
         init: The value, before the first step, of each variable that

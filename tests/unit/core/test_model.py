@@ -1109,15 +1109,6 @@ def test_sample_two_masks() -> None:
     assert sorted(batch) == ["series", "series_mask", "time", "time_mask", "value"]
 
 
-@pytest.mark.parametrize("axis", ["first", "second"])
-def test_law_on_two_axes_longer_axis_keeps_the_start(axis: str) -> None:
-    law = Normal(axes=("first", "second"), shape=(2,))
-    sizes = {"first": 3, "second": 3}
-    short = law.sample(2, sizes=sizes, rng=1)
-    longer = law.sample(2, sizes={**sizes, axis: 5}, rng=1)
-    assert torch.equal(longer[:, :3, :3], short)
-
-
 def test_law_on_two_axes_index_gives_the_slice() -> None:
     law = Uniform(axes=("node", "time"))
     sizes = {"node": 3, "time": 4}

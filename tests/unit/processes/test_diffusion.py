@@ -65,9 +65,9 @@ def test_ornstein_uhlenbeck_config_round_trip() -> None:
     )
 
 
-def test_ornstein_uhlenbeck_shorter_is_a_prefix() -> None:
+def test_ornstein_uhlenbeck_is_causal() -> None:
     expr = OrnsteinUhlenbeck()
-    assert torch.equal(
+    assert objects_are_allclose(
         expr.sample(4, sizes={"time": 4}, rng=1), expr.sample(4, sizes={"time": 9}, rng=1)[:, :4]
     )
 

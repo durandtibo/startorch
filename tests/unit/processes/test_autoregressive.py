@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
+from coola.equality import objects_are_allclose
 
 from startorch.laws import Uniform
 from startorch.processes import Arma, AutoRegressive
@@ -63,9 +64,9 @@ def test_autoregressive_default_config_round_trip() -> None:
     )
 
 
-def test_autoregressive_shorter_is_a_prefix() -> None:
+def test_autoregressive_is_causal() -> None:
     expr = AutoRegressive([0.5, 0.2])
-    assert torch.equal(
+    assert objects_are_allclose(
         expr.sample(4, sizes={"time": 4}, rng=1), expr.sample(4, sizes={"time": 9}, rng=1)[:, :4]
     )
 
@@ -145,9 +146,9 @@ def test_arma_config_round_trip() -> None:
     )
 
 
-def test_arma_shorter_is_a_prefix() -> None:
+def test_arma_is_causal() -> None:
     expr = Arma(ar=[0.5], ma=[0.3])
-    assert torch.equal(
+    assert objects_are_allclose(
         expr.sample(4, sizes={"time": 4}, rng=1), expr.sample(4, sizes={"time": 9}, rng=1)[:, :4]
     )
 

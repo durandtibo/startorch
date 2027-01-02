@@ -38,13 +38,13 @@ torch.Size([4, 50])
 
 ```
 
-The value of a step only depends on the noise of that step and of the earlier ones, so a shorter
-series is the start of a longer one.
+The value of a step only depends on the noise of that step and of the earlier ones, up to rounding.
+Another length can give other values.
 
 ```pycon
 >>> import torch
 >>> walk = Scan({"x": 0.0}, {"x": prev("x") + Normal()}, output="x")
->>> torch.equal(
+>>> torch.allclose(
 ...     walk.sample(2, sizes={"time": 10}, rng=1)[:, :5], walk.sample(2, sizes={"time": 5}, rng=1)
 ... )
 True

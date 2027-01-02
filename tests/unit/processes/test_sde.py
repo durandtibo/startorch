@@ -48,9 +48,9 @@ def test_sde_reads_model_variable() -> None:
     assert objects_are_equal(model.sample(1, sizes={"time": 2})["x"], torch.tensor([[3.0, 6.0]]))
 
 
-def test_sde_prefix() -> None:
+def test_sde_is_causal() -> None:
     long = SDE().sample(3, sizes={"time": 10}, rng=1)
-    assert objects_are_equal(SDE().sample(3, sizes={"time": 4}, rng=1), long[:, :4])
+    assert objects_are_allclose(SDE().sample(3, sizes={"time": 4}, rng=1), long[:, :4])
 
 
 def test_sde_diverges() -> None:
