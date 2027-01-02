@@ -127,6 +127,17 @@ torch.Size([5, 10])
 
 ```
 
+`laws.fit` fits a Gaussian copula with empirical margins to a table, to make data like real data:
+
+```pycon
+>>> import torch
+>>> from startorch.laws import fit
+>>> table = torch.tensor([[25.0, 0.0], [32.0, 1.0], [47.0, 1.0], [51.0, 1.0]])
+>>> fit(table).sample(5, rng=1).shape
+torch.Size([5, 2])
+
+```
+
 `PlackettLuce` and `Mallows` give rankings of items, and `Geometric` is the number of failures
 before the first success.
 

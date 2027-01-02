@@ -122,6 +122,9 @@ LAWS: dict[str, Callable[[], Expr]] = {
     "BetaPrime": partial(laws.BetaPrime, 2.0, 3.0),
     "ChiSquare": partial(laws.ChiSquare, 3.0),
     "Geometric": laws.Geometric,
+    "EmpiricalCopula": partial(
+        laws.EmpiricalCopula, [[0.0, 1.0], [2.0, 3.0]], [[1.0, 0.5], [0.5, 1.0]]
+    ),
     "StickBreaking": partial(laws.StickBreaking, 4),
     "Mallows": partial(laws.Mallows, [2, 0, 1]),
     "PlackettLuce": partial(laws.PlackettLuce, [1.0, 2.0, 3.0]),
@@ -526,7 +529,7 @@ def test_nan_parameter_raises_at_construction(factory: Callable[[], object]) -> 
 
 
 # the laws without a density
-NO_DENSITY = {"AlphaStable", "Permutation"}
+NO_DENSITY = {"AlphaStable", "EmpiricalCopula", "Permutation"}
 
 
 @pytest.mark.parametrize("name", sorted(set(LAWS) - NO_DENSITY - {"Mixture"}))
