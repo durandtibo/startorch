@@ -2,7 +2,7 @@ r"""Contain the functions that read the values given to a query."""
 
 from __future__ import annotations
 
-__all__ = ["join_tasks", "read_values", "split_tasks", "split_values"]
+__all__ = ["is_shared_only", "join_tasks", "read_values", "split_tasks", "split_values"]
 
 from collections.abc import Mapping
 from dataclasses import replace
@@ -22,12 +22,43 @@ if TYPE_CHECKING:
     from startorch.core.var import Kind
 
 
+def is_shared_only(graph: ModelGraph) -> bool:
+    r"""Indicate if all the variables of a model are shared by the
+    examples.
+
+    Args:
+        graph: The graph of the model.
+
+    Returns:
+        ``True`` if they are.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch import Model, shared
+    >>> from startorch.laws import Normal
+    >>> from startorch.queries.values import is_shared_only
+    >>> is_shared_only(Model({"w": shared(Normal())}).graph)
+    True
+    >>> is_shared_only(Model({"w": shared(Normal()), "y": Normal(mean="w")}).graph)
+    False
+
+    ```
+    """
+    return all(var.shared for var in graph.schema.values())
+
+
 def join_tasks(
     graph: ModelGraph, values: Mapping[str, torch.Tensor]
 ) -> tuple[Mapping[str, torch.Tensor], int | None]:
     r"""Make the values of a batch of a model with shared variables look
     like examples: the shared values are repeated for each example, and
     the examples of all the tasks are put together.
+
+    A model whose variables are all shared has one example per task, and
+    its padding masks are ignored: they are the ones of examples that
+    have no value.
 
     Args:
         graph: The graph of the model.
@@ -36,12 +67,16 @@ def join_tasks(
 
     Returns:
         The values of examples, and the number of tasks, or ``None`` if
-            the values have no dimension for the tasks. Without a shared
-            value, ``values`` is returned as it is.
+            the values have no dimension for the tasks, and ``values``
+            is then returned as it is, if there is no shared value.
+            Without a shared value, the values have a dimension for the
+            tasks if all of them have one dimension more than their
+            variable.
 
     Raises:
         ValueError: if the values do not have the same numbers of tasks
-            and of examples, or there is no value of examples.
+            and of examples, or there is no value of examples in a model
+            that has variables of examples.
 
     Example usage:
 
@@ -66,7 +101,7 @@ def join_tasks(
         if name in graph.schema and graph.schema[name].shared and isinstance(value, torch.Tensor)
     }
     if not found:
-        return values, None
+        return _join_unshared_tasks(graph, values)
     numbers = set()
     for name, value in found.items():
         var = graph.schema[name]
@@ -80,6 +115,11 @@ def join_tasks(
     leading = {
         value.shape[:num_leading] for value in others.values() if isinstance(value, torch.Tensor)
     }
+    if is_shared_only(graph):
+        masks = {mask_name(axis) for axis in graph.axes}
+        others = {name: value for name, value in others.items() if name not in masks}
+        # one example per task
+        leading = {(1,) if None in numbers else (number, 1) for number in numbers}
     if len(numbers) != 1 or len(leading) != 1:
         msg = (
             "The values of a model with shared variables need the same numbers of tasks and "
@@ -100,6 +140,47 @@ def join_tasks(
         tasks = value.unsqueeze(0) if num_tasks is None else value
         output[name] = tasks.repeat_interleave(num_examples, dim=0)
     return output, num_tasks
+
+
+def _join_unshared_tasks(
+    graph: ModelGraph, values: Mapping[str, torch.Tensor]
+) -> tuple[Mapping[str, torch.Tensor], int | None]:
+    r"""Put together the examples of all the tasks of values that have no
+    shared value.
+
+    Args:
+        graph: The graph of the model.
+        values: The values and the padding masks, by name.
+
+    Returns:
+        The values of examples, and the number of tasks, or ``values``
+            and ``None`` if a value has no dimension for the tasks.
+
+    Raises:
+        ValueError: if the values do not have the same numbers of tasks
+            and of examples.
+    """
+    # a value that is not a tensor or has an unknown name is rejected by the caller
+    extra = {
+        value.ndim - 1 - len(graph.schema[name].axes) - len(graph.schema[name].shape)
+        for name, value in values.items()
+        if name in graph.schema and isinstance(value, torch.Tensor)
+    }
+    if extra != {1}:
+        return values, None
+    leading = {
+        value.shape[:2]
+        for value in values.values()
+        if isinstance(value, torch.Tensor) and value.ndim >= 2
+    }
+    if len(leading) != 1:
+        msg = f"The values need the same numbers of tasks and of examples (received {leading})"
+        raise ValueError(msg)
+    output = {
+        name: value.flatten(0, 1) if isinstance(value, torch.Tensor) and value.ndim >= 2 else value
+        for name, value in values.items()
+    }
+    return output, next(iter(leading))[0]
 
 
 def split_tasks(value: torch.Tensor, num_tasks: int | None, *, dim: int = 0) -> torch.Tensor:

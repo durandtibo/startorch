@@ -5,11 +5,11 @@ import inspect
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 from coola.factory.config import OBJECT_TARGET
 from typing_extensions import override
 
-from startorch.core import Apply, Component, Expr, FunctionOp, Op, Stream, Var, op
+from startorch.core import Apply, Component, Expr, FunctionOp, Model, Op, Stream, Var, op
 from startorch.core.expr import Context
 from startorch.core.op import _find_reference
 from startorch.laws import Normal, Uniform
@@ -299,3 +299,17 @@ def test_function_op_forward() -> None:
 def test_function_op_call_without_params() -> None:
     made = FunctionOp(torch.add, _infer_int)
     assert made(1, 2).op is made
+
+
+@pytest.mark.parametrize(
+    ("expr", "value", "expected"),
+    [
+        # log N(0; 0, 1) - log 2, for 2 steps of 3 values
+        (Normal(shape=(3,), axes="time") * 2.0, 0.0, -9.6725),
+        # log N(0; 0, 1), for 2 steps of 3 values
+        (Normal(shape=(3,), axes="time") + 1.0, 1.0, -5.5136),
+    ],
+)
+def test_apply_log_density_axes_and_event(expr: Expr, value: float, expected: float) -> None:
+    density = Model({"x": expr}).log_prob({"x": torch.full((1, 2, 3), value)})
+    assert objects_are_allclose(density, torch.tensor([expected]), atol=1e-3)

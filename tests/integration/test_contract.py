@@ -569,6 +569,64 @@ def test_log_prob_of_noisy_dataset(factory: Callable[[], Model]) -> None:
     assert torch.isfinite(model.log_prob(model.sample(8, rng=1, keep="all"))).all()
 
 
+# the cases whose samples have no density, and why
+NO_LOG_PROB = {
+    "AlphaStable": "the law has no density",
+    "Anomaly": "a variable is not a law",
+    "Arma": "warmup steps that are not observed",
+    "AutoRegressive": "warmup steps that are not observed",
+    "ColoredNoise": "a variable is not a law",
+    "CoxIngersollRoss": "Clamp cannot be inverted",
+    "EmpiricalCopula": "the law has no density",
+    "Garch": "a latent initial state",
+    "HawkesProcess": "a part of it is used elsewhere",
+    "Heston": "a part of it is used elsewhere",
+    "Hold": "a variable is not a law",
+    "InhomogeneousPoissonProcess": "a variable is not a law",
+    "Inventory": "an operation changes its random input",
+    "LinearGaussianStateSpace": "a latent initial state",
+    "LogisticMap": "a latent initial state",
+    "Lorenz": "a latent initial state",
+    "MarkedHawkes": "an operation has 2 random inputs",
+    "MertonJumpDiffusion": "an operation has 2 random inputs",
+    "Mixture": "a component is not a law",
+    "NetworkSIR": "an operation changes its random input",
+    "Permutation": "the law has no density",
+    "QueueNetwork": "a variable is not a law",
+    "Ranking": "a variable is not a law",
+    "SCurve": "a variable is not a law",
+    "Survival": "Pow cannot be inverted",
+    "SwissRoll": "a variable is not a law",
+    "TemporalCausalGraph": "a variable is not a law",
+    "TimeSeriesAnomalies": "warmup steps that are not observed",
+    "VectorAutoRegressive": "warmup steps that are not observed",
+}
+# the cases that need more than ``LENGTH`` steps
+MIN_LENGTH = {"Arithmetic": 6, "KeyValueRecall": 9, "MultiHopRecall": 9, "StateTracking": 9}
+
+
+@pytest.mark.parametrize("length", [LENGTH, LENGTH + 4])
+@pytest.mark.parametrize(
+    "name",
+    [name for name in CASES if name not in NO_LOG_PROB and name != "Interleave"],
+)
+def test_log_prob_of_tasks_is_finite(name: str, length: int) -> None:
+    model = CASES[name]()
+    sizes = {axis: max(length, MIN_LENGTH.get(name, 0)) for axis in sizes_of(model) or {}}
+    batch = model.sample(3, sizes=sizes or None, rng=1, tasks=2, keep="all")
+    density = model.log_prob(batch)
+    assert density.shape[0] == 2
+    assert torch.isfinite(density).all()
+
+
+@pytest.mark.parametrize("name", sorted(NO_LOG_PROB))
+def test_log_prob_of_exception_raises(name: str) -> None:
+    model = CASES[name]()
+    batch = sample(model, keep="all")
+    with pytest.raises(NotImplementedError, match=r"density|inverted"):
+        model.log_prob(batch)
+
+
 @pytest.mark.parametrize("name", CASES)
 def test_keep_all_keeps_the_outputs(name: str) -> None:
     model = CASES[name]()

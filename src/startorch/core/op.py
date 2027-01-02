@@ -659,7 +659,8 @@ class Apply(Expr):
             item = inputs.value(key)
             if var.axes:
                 item = align_axes(item, inputs.variables[key].axes, var.axes, context.sizes)
-            values.append(insert_dims(item, value.ndim))
+            # the missing dimensions are event ones, which are after the axes
+            values.append(insert_dims(item, value.ndim, dim=1 + len(var.axes)))
         inverted = self._op.invert(value, values)
         if inverted is None:
             msg = (

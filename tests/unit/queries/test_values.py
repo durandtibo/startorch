@@ -12,6 +12,8 @@ from startorch.laws import Normal
 from startorch.queries.values import (
     _as_kind,
     _check_mask,
+    _join_unshared_tasks,
+    is_shared_only,
     join_tasks,
     read_values,
     split_tasks,
@@ -181,3 +183,85 @@ def test_split_tasks() -> None:
 def test_split_tasks_none() -> None:
     value = torch.zeros(3)
     assert split_tasks(value, None) is value
+
+
+def test_join_tasks_shared_only_without_tasks() -> None:
+    values, num_tasks = join_tasks(Model({"w": shared(Normal())}).graph, {"w": torch.tensor(1.0)})
+    assert objects_are_equal((values, num_tasks), ({"w": torch.tensor([1.0])}, None))
+
+
+def test_join_tasks_shared_only_with_tasks() -> None:
+    values, num_tasks = join_tasks(
+        Model({"w": shared(Normal())}).graph, {"w": torch.tensor([1.0, 2.0])}
+    )
+    assert objects_are_equal((values, num_tasks), ({"w": torch.tensor([1.0, 2.0])}, 2))
+
+
+def test_join_tasks_shared_only_ignores_masks() -> None:
+    graph = Model({"w": shared(Normal(axes="time"))}).graph
+    values, _ = join_tasks(
+        graph, {"w": torch.zeros(3), "time_mask": torch.ones(4, 3, dtype=torch.bool)}
+    )
+    assert objects_are_equal(values, {"w": torch.zeros(1, 3)})
+
+
+####################################
+#     Tests for is_shared_only     #
+####################################
+
+
+def test_is_shared_only() -> None:
+    assert is_shared_only(Model({"w": shared(Normal())}).graph)
+
+
+def test_is_shared_only_with_value_of_examples() -> None:
+    assert not is_shared_only(shared_graph())
+
+
+##########################################
+#     Tests for _join_unshared_tasks     #
+##########################################
+
+
+def test_join_unshared_tasks() -> None:
+    graph = Model({"x": Normal(), "y": Normal(axes="time")}).graph
+    values, num_tasks = _join_unshared_tasks(
+        graph,
+        {
+            "x": torch.tensor([[1.0], [2.0]]),
+            "y": torch.zeros(2, 1, 4),
+            "time_mask": torch.ones(2, 1, 4, dtype=torch.bool),
+        },
+    )
+    assert objects_are_equal(
+        (values, num_tasks),
+        (
+            {
+                "x": torch.tensor([1.0, 2.0]),
+                "y": torch.zeros(2, 4),
+                "time_mask": torch.ones(2, 4, dtype=torch.bool),
+            },
+            2,
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"x": torch.zeros(2)},
+        {"x": torch.zeros(2, 3), "y": torch.zeros(2)},
+        {"x": 1.0},
+        {"z": torch.zeros(2, 3)},
+        {},
+    ],
+)
+def test_join_unshared_tasks_without_tasks(values: dict) -> None:
+    graph = Model({"x": Normal(), "y": Normal()}).graph
+    assert _join_unshared_tasks(graph, values) == (values, None)
+
+
+def test_join_unshared_tasks_different_numbers() -> None:
+    graph = Model({"x": Normal(), "y": Normal()}).graph
+    with pytest.raises(ValueError, match=r"same numbers of tasks and of examples"):
+        _join_unshared_tasks(graph, {"x": torch.zeros(2, 3), "y": torch.zeros(3, 3)})

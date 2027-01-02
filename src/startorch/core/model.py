@@ -659,6 +659,11 @@ class Model(Component):
         ``'<axis>_mask'`` are ignored. In a model with a variable of this
         name, it is the value of this variable, not a padding mask.
 
+        The density is the one of the values of each example, given the
+        shared values. In a model whose variables are all shared, there
+        is one example per task, whose density is the one of the shared
+        values.
+
         Args:
             values: The values of the variables, as given by ``sample``
                 with ``keep='all'``.

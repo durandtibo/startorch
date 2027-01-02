@@ -169,8 +169,9 @@ variable and read it by its name. A shared value over an axis of variable size h
 only the values of the examples are masked.
 
 The queries take the shared values of a batch as they are: `log_prob` gives the log densities of the
-examples given them, of shape `(num_tasks, num_examples)` with tasks. `condition` draws the shared
-values of each particle.
+examples given them, of shape `(num_tasks, num_examples)` with tasks. In a model whose variables are
+all shared, there is one example per task, whose density is the one of the shared values. `condition`
+draws the shared values of each particle.
 
 ## Recipes and functions as operations
 
