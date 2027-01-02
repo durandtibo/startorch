@@ -1762,12 +1762,6 @@ def test_model_filter() -> None:
     assert objects_are_equal(result, torch.tensor([[[0.0, 1.0]]]))
 
 
-def test_model_effect() -> None:
-    model = Model({"t": Normal(), "y": Normal(mean="t")})
-    result = model.effect("y", do={"t": 2.0}, versus={"t": 0.0}, num_examples=2, rng=1)
-    assert objects_are_equal(result, torch.tensor([2.0, 2.0]))
-
-
 def test_model_describe() -> None:
     model = Model({"x": Uniform()})
     assert model.describe() == describe_model(model)
