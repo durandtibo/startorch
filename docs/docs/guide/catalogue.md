@@ -271,6 +271,25 @@ is a survival dataset with several causes of event.
 
 ```
 
+`function_composition`, `multi_hop_recall`, `stack_operations` and `state_tracking` can also give
+their intermediate steps, and `share_vocabulary` moves the tokens of several tasks into one
+vocabulary:
+
+```pycon
+>>> from startorch.datasets.sequence import multi_hop_recall, share_vocabulary, state_tracking
+>>> batch = state_tracking(num_objects=5, num_swaps=4, scratchpad=True).sample(
+...     2, sizes={"time": 12}, rng=1
+... )
+>>> batch["scratchpad"].shape
+torch.Size([2, 4, 5])
+>>> tasks = share_vocabulary(
+...     {"hops": multi_hop_recall(num_keys=16), "state": state_tracking(num_objects=5)}
+... )
+>>> tasks["state"].schema["input"].categories
+22
+
+```
+
 ## Reasoning
 
 The module is `startorch.datasets.reasoning`. Each problem comes with its solution.

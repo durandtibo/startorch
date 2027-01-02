@@ -2,7 +2,7 @@ r"""Contain the task of the operations of a stack."""
 
 from __future__ import annotations
 
-__all__ = ["stack_operations", "stack_tokens"]
+__all__ = ["_infer_stack_depths", "stack_operations", "stack_tokens"]
 
 import torch
 from coola.validation import (
@@ -84,8 +84,52 @@ def stack_tokens(
     return torch.stack([tokens, target], dim=-1)
 
 
+def _infer_stack_depths(*_variables: Var, **_: object) -> Var:
+    r"""Describe the output of ``stack_depths``.
+
+    Returns:
+        The description of the depth of a step.
+    """
+    return Var("int", ())
+
+
+@op(infer=_infer_stack_depths, axis="time")
+def stack_depths(uniform: torch.Tensor, *, push_prob: float) -> torch.Tensor:
+    r"""Compute the number of symbols in the stack after each step, see
+    ``stack_tokens``.
+
+    Args:
+        uniform: The values that choose the pushes, of shape
+            ``(num_examples, length)``.
+        push_prob: The probability of a push.
+
+    Returns:
+        The depths, of shape ``(num_examples, length)``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.datasets.sequence.stack import stack_depths
+    >>> stack_depths.apply(torch.tensor([[0.0, 0.9, 0.9, 0.0]]), push_prob=0.5)
+    tensor([[1, 0, 0, 1]])
+
+    ```
+    """
+    steps = torch.where(uniform < push_prob, 1, -1)
+    depth = steps.new_zeros(len(steps))
+    depths = steps.new_zeros(steps.shape)
+    for t in range(steps.shape[1]):
+        depth = (depth + steps[:, t]).clamp(min=0)
+        depths[:, t] = depth
+    return depths
+
+
 @recipe
-def stack_operations(*, num_symbols: int = 8, push_prob: float = 0.6) -> Model:
+def stack_operations(
+    *, num_symbols: int = 8, push_prob: float = 0.6, scratchpad: bool = False
+) -> Model:
     r"""Implement the tracking of a stack: a model reads pushes and pops
     and has to give the top of the stack after each of them.
 
@@ -100,6 +144,8 @@ def stack_operations(*, num_symbols: int = 8, push_prob: float = 0.6) -> Model:
     Args:
         num_symbols: The number of symbols, at least 1.
         push_prob: The probability of a push, in ``[0, 1]``.
+        scratchpad: If ``True``, the batch has the key ``'scratchpad'``,
+            the number of symbols in the stack after each step.
 
     Raises:
         TypeError: if an argument has not the right type.
@@ -128,6 +174,10 @@ def stack_operations(*, num_symbols: int = 8, push_prob: float = 0.6) -> Model:
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }
-    return Model(
-        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
-    )
+    outputs = [ct.INPUT, ct.TARGET]
+    roles = {"input": "input", "target": "target"}
+    if scratchpad:
+        variables["scratchpad"] = stack_depths("uniform", push_prob=push_prob)
+        outputs.append("scratchpad")
+        roles["scratchpad"] = "target"
+    return Model(variables, outputs=outputs, roles=roles)

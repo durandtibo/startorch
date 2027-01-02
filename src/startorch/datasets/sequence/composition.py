@@ -3,7 +3,7 @@ has pairs of functions that the training split does not have."""
 
 from __future__ import annotations
 
-__all__ = ["composition_tokens", "function_composition"]
+__all__ = ["_infer_composition_steps", "composition_tokens", "function_composition"]
 
 import torch
 from coola.validation import validate_ge, validate_in, validate_int, validate_range
@@ -120,6 +120,56 @@ def _make_pairs(num_functions: int, num_held_out: int, split: str) -> torch.Tens
     return pairs[held_out if split == "test" else ~held_out]
 
 
+def _infer_composition_steps(*_variables: Var, num_symbols: int, **_: object) -> Var:
+    r"""Describe the output of ``composition_steps``.
+
+    Returns:
+        The description of the token.
+    """
+    return Var("int", (), categories=_NUM_SPECIAL + num_symbols)
+
+
+@op(infer=_infer_composition_steps)
+def composition_steps(
+    symbol: torch.Tensor,
+    pair: torch.Tensor,
+    matrices: torch.Tensor,
+    *,
+    pairs: torch.Tensor,
+    **_: object,
+) -> torch.Tensor:
+    r"""Compute the intermediate symbol ``f(x)`` of the composition of two
+    functions, see ``composition_tokens``.
+
+    Args:
+        symbol: The symbol of each example.
+        pair: The index of the pair of functions of each example.
+        matrices: The permutation matrices of the functions.
+        pairs: The pairs of functions that can be drawn.
+
+    Returns:
+        The token of ``f(x)``, of shape ``(num_examples,)``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.datasets.sequence.composition import composition_steps
+    >>> swap = torch.tensor([[[[0.0, 1.0], [1.0, 0.0]]]])
+    >>> composition_steps.apply(
+    ...     torch.tensor([0]), torch.tensor([0]), swap, pairs=torch.tensor([[0, 0]])
+    ... )
+    tensor([3])
+
+    ```
+    """
+    functions = matrices.argmax(dim=-1)
+    first = pairs.to(symbol.device)[pair, 0]
+    examples = torch.arange(len(symbol), device=symbol.device)
+    return functions[examples, first, symbol] + _NUM_SPECIAL
+
+
 @recipe
 def function_composition(
     *,
@@ -127,6 +177,7 @@ def function_composition(
     num_functions: int = 6,
     num_held_out: int = 1,
     split: str = "train",
+    scratchpad: bool = False,
 ) -> Model:
     r"""Implement the composition of two functions, a task to study
     compositional generalization.
@@ -153,6 +204,8 @@ def function_composition(
         num_held_out: The number of functions ``g`` that are held out for
             each function ``f``, in ``[1, num_functions - 1]``.
         split: ``'train'`` or ``'test'``.
+        scratchpad: If ``True``, the batch has the key ``'scratchpad'``,
+            the token of the intermediate symbol ``f(x)``.
 
     Raises:
         TypeError: if an argument has not the right type.
@@ -198,6 +251,12 @@ def function_composition(
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }
-    return Model(
-        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
-    )
+    outputs = [ct.INPUT, ct.TARGET]
+    roles = {"input": "input", "target": "target"}
+    if scratchpad:
+        variables["scratchpad"] = composition_steps(
+            "symbol", "pair", "functions", pairs=pairs, num_symbols=num_symbols
+        )
+        outputs.append("scratchpad")
+        roles["scratchpad"] = "target"
+    return Model(variables, outputs=outputs, roles=roles)

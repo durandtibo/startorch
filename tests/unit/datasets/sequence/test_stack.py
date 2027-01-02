@@ -6,7 +6,7 @@ from coola.equality import objects_are_equal
 
 from startorch.core import Var
 from startorch.datasets.sequence import stack_operations
-from startorch.datasets.sequence.stack import _infer_stack_tokens, stack_tokens
+from startorch.datasets.sequence.stack import _infer_stack_tokens, stack_depths, stack_tokens
 
 #################################
 #     Tests for stack_tokens     #
@@ -67,3 +67,17 @@ def test_stack_operations_incorrect_argument(name: str, value: float) -> None:
 
 def test_infer_stack_tokens() -> None:
     assert _infer_stack_tokens(num_symbols=2) == Var("int", (2,), categories=4)
+
+
+##################################
+#     Tests for stack_depths     #
+##################################
+
+
+def test_stack_depths_empty_stack_has_blank_target() -> None:
+    batch = stack_operations(scratchpad=True).sample(16, sizes={"time": 20}, rng=1)
+    assert objects_are_equal(batch["scratchpad"] == 0, batch["target"] == 0)
+
+
+def test_stack_depths_apply() -> None:
+    assert stack_depths.apply(torch.tensor([[0.9, 0.0]]), push_prob=0.5).tolist() == [[0, 1]]
