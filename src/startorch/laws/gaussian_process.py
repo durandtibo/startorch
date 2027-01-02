@@ -33,9 +33,8 @@ class GaussianProcess(Law):
 
     The values have a time axis, and the values of all the steps of a
     series are drawn jointly, from a Normal law whose covariance is given
-    by the kernel. A shorter series is the start of a longer one. The
-    covariance is factorized on the CPU in ``float64``, so the cost grows
-    as the cube of the length.
+    by the kernel. The covariance is factorized on the CPU in ``float64``,
+    so the cost grows as the cube of the length.
 
     ``log_prob`` gives, for each step, the log density of the value given
     the earlier ones, so the sum over the steps is the log density of the

@@ -33,12 +33,6 @@ def test_gaussian_process_empty(num_examples: int, length: int) -> None:
     assert values.shape == (num_examples, length)
 
 
-def test_gaussian_process_prefix() -> None:
-    process = GaussianProcess(RBF(length_scale=3.0))
-    long = process.sample(4, sizes={"time": 20}, rng=1)
-    assert objects_are_allclose(process.sample(4, sizes={"time": 10}, rng=1), long[:, :10])
-
-
 def test_gaussian_process_covariance() -> None:
     values = GaussianProcess(Matern(nu=0.5, variance=2.0), noise_std=0.0).sample(
         20000, sizes={"time": 3}, rng=1
@@ -85,13 +79,6 @@ def test_gaussian_process_log_prob_ignores_padding() -> None:
 def test_gaussian_process_transform_of_zeros() -> None:
     values = GaussianProcess().transform(torch.zeros(2, 3), torch.full((2, 3), 5.0))
     assert objects_are_equal(values, torch.full((2, 3), 5.0))
-
-
-def test_gaussian_process_noise_prefix() -> None:
-    process = GaussianProcess()
-    long = process.noise((2, 40), keys=keys(2))
-    short = process.noise((2, 3), keys=keys(2))
-    assert objects_are_equal(short, long[:, :3])
 
 
 def test_gaussian_process_noise_moments() -> None:

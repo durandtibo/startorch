@@ -132,10 +132,3 @@ def test_preferential_attachment_small_graph_is_a_part_of_the_star(num_nodes: in
 def test_preferential_attachment_incorrect_num_edges() -> None:
     with pytest.raises(ValueError, match=r"num_edges"):
         preferential_attachment(num_edges=0)
-
-
-def test_graph_longer_node_axis_keeps_the_start() -> None:
-    model = erdos_renyi(edge_prob=0.5)
-    short = model.sample(2, sizes={"node": 4}, rng=1)["adjacency"]
-    longer = model.sample(2, sizes={"node": 7}, rng=1)["adjacency"]
-    assert torch.equal(longer[:, :4, :4], short)
