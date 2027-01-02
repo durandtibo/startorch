@@ -49,7 +49,7 @@ from startorch.utils.tensor import to_data_tensor
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
 
-    from startorch.core.density import Queries
+    from startorch.core.density import Estimate, Queries
     from startorch.core.stream import Stream
     from startorch.core.var import Schema, Var
 
@@ -841,32 +841,48 @@ class Model(Component):
             tasks=tasks,
         )
 
-    def filter(self, target: str, values: Mapping[str, torch.Tensor]) -> torch.Tensor:
-        r"""Compute the probabilities of the state of each step of a
-        Markov chain, given the values up to this step.
-
-        ``posterior`` gives the probabilities given all the values. The
-        observed variables that depend on the states are the emissions:
-        the density of each step has to depend only on the state of this
+    def filter(
+        self,
+        target: str,
+        values: Mapping[str, torch.Tensor],
+        *,
+        num_particles: int = 1000,
+        rng: torch.Generator | Stream | int | None = None,
+    ) -> torch.Tensor | Estimate:
+        r"""Compute the state of each step given the values up to this
         step.
 
+        For a ``Markov`` chain, it gives the exact probabilities of the
+        states, and ``posterior`` gives them given all the values. For a
+        ``Scan`` of floats that reads its previous value only, it gives
+        an estimate by a particle filter, see
+        ``queries.particle_filter``. In both cases, the density of the
+        observed values of a step has to depend only on the state of
+        this step.
+
         Args:
-            target: The name of the states, a ``Markov`` chain of
-                scalar states.
+            target: The name of the states: a ``Markov`` chain of
+                scalar states or a ``Scan``.
             values: The values of the observed variables. The value of
                 ``target`` is ignored.
 
+            num_particles: The number of particles of each example, not
+                used for a chain.
+            rng: The source of randomness of the particles, not used
+                for a chain.
+
         Returns:
-            The probabilities, of shape
-                ``(num_examples, length, num_states)``. The padded
-                steps have probabilities of 0.
+            For a chain, the probabilities, of shape
+                ``(num_examples, length, num_states)``, otherwise an
+                ``Estimate``. The padded steps are 0.
 
         Raises:
             TypeError: if ``values`` is not a mapping or a value has not
                 the kind of its variable.
             ValueError: if the target is unknown, a value is missing or
                 the values are impossible.
-            NotImplementedError: if the target is not a chain, or an
+            NotImplementedError: if the target is not a chain or such
+                a recurrence, or an
                 observed variable does not only depend on the state of
                 its step.
 
@@ -884,7 +900,7 @@ class Model(Component):
 
         ```
         """
-        return self.queries.filter(self, target, values)
+        return self.queries.filter(self, target, values, num_particles=num_particles, rng=rng)
 
     def condition(
         self,

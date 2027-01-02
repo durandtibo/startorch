@@ -11,7 +11,7 @@ from startorch.core import Expr, Model, Ref, Stream, Var
 from startorch.core.expr import Context, make_context, unwrap
 from startorch.corruptions import outliers
 from startorch.laws import Normal, Poisson, Uniform
-from startorch.ops import Argmax
+from startorch.ops import Argmax, Sum
 from startorch.processes import Lags, Prev, Scan, lags, prev
 from startorch.processes.scan import _broadcasts_to, _check_no_shared, _draw_hoisted, _has_shared
 from startorch.queries.inputs import NodeInputs
@@ -468,3 +468,41 @@ def test_check_no_shared() -> None:
 @pytest.mark.parametrize(("expr", "expected"), [(shared(1.0) + 1.0, True), (Normal(), False)])
 def test_has_shared(expr: Expr, expected: bool) -> None:
     assert _has_shared(expr) is expected
+
+
+@pytest.mark.parametrize(
+    "scan",
+    [
+        Scan(init={"x": 0.0}, step={"x": prev("x") + Normal()}, output="x", warmup=1),
+        Scan(init={"x": 0.0}, step={"x": Sum()(lags("x", 2))}, output="x"),
+        Scan(init={"x": 0.0}, step={"x": prev("x") + Ref("u")}, output="x"),
+    ],
+)
+def test_scan_has_no_transition(scan: Scan) -> None:
+    assert not scan.has_transition
+
+
+def test_scan_initial_state() -> None:
+    state = walk_scan().initial_state(
+        {"init.x": torch.tensor(2.0).expand(3)}, {"init.x": Var("float")}, 3
+    )
+    assert state.tolist() == [2.0, 2.0, 2.0]
+
+
+def test_scan_next_state() -> None:
+    scan = Scan(init={"x": 0.0}, step={"x": prev("x") + 1.0}, output="x")
+    context = make_context(2, rng=0, device="cpu")
+    state = scan.next_state(
+        torch.tensor([1.0, 2.0]),
+        {"init.x": torch.zeros(2)},
+        {"init.x": Var("float")},
+        context=context,
+        stream=context.stream,
+    )
+    assert state.tolist() == [2.0, 3.0]
+
+
+def test_scan_check_transition_incorrect() -> None:
+    scan = Scan(init={"x": 0.0}, step={"x": prev("x") + Ref("u")}, output="x")
+    with pytest.raises(NotImplementedError, match=r"previous value of its output"):
+        scan._check_transition()

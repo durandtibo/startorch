@@ -395,7 +395,7 @@ after each step, and each step updates the guide pages it changes.
 | 10   | `feat/add-roles`                | `roles`; generic `bayes_accuracy` and scores.                                                                     | F13        | yes      | #1321 |
 | 11   | `refactor/add-recipes`          | `recipe` and `op`; one pull request per dataset domain, stacked.                                                  | F14        | yes      | #1322 to #1331 |
 | 12   | `refactor/unify-names`          | `Hold`, `Expr.sample`, `plot` arguments.                                                                          | F11        | yes      | #1332 |
-| 13   | `feat/add-chain-inference`      | Forward-backward, `filter`, Kalman, particle filter, `effect`.                                                    | F1         | no       |       |
+| 13   | `feat/add-chain-inference`      | Forward-backward, `filter`, Kalman, particle filter, `effect`.                                                    | F1         | no       | #1333, #1334, #1335 |
 | 14+  | `feat/add-<item>`               | The items of section 5, by priority.                                                                              |            | no       |       |
 
 Steps 1 to 7 are worth doing even if the rest is rejected. Steps 2, 8, 9, 11 and 12 change the values

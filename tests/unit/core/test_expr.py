@@ -940,3 +940,17 @@ def test_expr_is_chain() -> None:
 def test_expr_chain_parameters_not_a_chain() -> None:
     with pytest.raises(NotImplementedError, match=r"not a Markov chain"):
         Constant(1.0).chain_parameters(None)
+
+
+def test_expr_has_no_transition() -> None:
+    assert not Constant(1.0).has_transition
+
+
+def test_expr_initial_state_not_a_recurrence() -> None:
+    with pytest.raises(NotImplementedError, match=r"not a recurrence"):
+        Constant(1.0).initial_state({}, {}, 1)
+
+
+def test_expr_next_state_not_a_recurrence() -> None:
+    with pytest.raises(NotImplementedError, match=r"not a recurrence"):
+        Constant(1.0).next_state(torch.zeros(1), {}, {}, context=None, stream=None)
