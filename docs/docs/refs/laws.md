@@ -85,3 +85,15 @@
 ::: startorch.laws.alpha_stable
 
 ::: startorch.laws.samplers
+
+::: startorch.laws.beta_prime
+
+::: startorch.laws.chi_square
+
+::: startorch.laws.geometric
+
+::: startorch.laws.multivariate_student_t
+
+::: startorch.laws.triangular
+
+::: startorch.laws.wishart
