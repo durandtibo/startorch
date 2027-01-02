@@ -37,10 +37,10 @@ fig.savefig("normal.png")
 `hist_feature` draws one histogram for each column of a tensor or an array:
 
 ```python
-from startorch.datasets.tabular import SwissRoll
+from startorch.datasets.tabular import swiss_roll
 from startorch.plot import hist_feature
 
-batch = SwissRoll().sample(1000, rng=1)
+batch = swiss_roll().sample(1000, rng=1)
 fig = hist_feature(batch["feature"], feature_names=["x", "y", "z"])
 fig.savefig("swiss_roll.png")
 ```

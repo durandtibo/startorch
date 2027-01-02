@@ -2,24 +2,28 @@ r"""Contain the logs of a recommender with exposure bias."""
 
 from __future__ import annotations
 
-__all__ = ["RecommenderLogs"]
+__all__ = ["recommender_logs"]
 
-from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import Ref, shared
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.laws import Bernoulli, Categorical, Integer, Normal
 from startorch.ops import ReadRow, Sigmoid, Softmax
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
-
-class RecommenderLogs(DatasetModel):
+@recipe
+def recommender_logs(
+    *,
+    num_users: int = 100,
+    num_items: int = 50,
+    num_factors: int = 4,
+    exposure_bias: float = 1.0,
+    popularity_std: float = 1.0,
+) -> Model:
     r"""Implement the logs of a recommender whose choice of items is
     biased, with the truth that the logs do not show.
 
@@ -54,62 +58,46 @@ class RecommenderLogs(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.tabular import RecommenderLogs
-    >>> batch = RecommenderLogs().sample(4, rng=1)
+    >>> from startorch.datasets.tabular import recommender_logs
+    >>> batch = recommender_logs().sample(4, rng=1)
     >>> sorted(batch)
     ['item', 'propensity', 'relevance', 'target', 'user']
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {
-        ct.USER: "input",
-        ct.ITEM: "input",
-        "propensity": "latent",
-        "relevance": "latent",
+    sizes = {"num_users": num_users, "num_items": num_items, "num_factors": num_factors}
+    for name, value in sizes.items():
+        validate_int(value, name=name)
+        validate_ge(value, 1, name=name)
+    scales = {"exposure_bias": exposure_bias, "popularity_std": popularity_std}
+    for name, value in scales.items():
+        validate_finite(value, name=name)
+        validate_ge(value, 0, name=name)
+    users = Normal(std=num_factors**-0.5, shape=(num_users, num_factors))
+    # the items are the columns
+    score = Ref("users") @ Normal(shape=(num_factors, num_items))
+    popularity = popularity_std * Normal(shape=(1, num_items))
+    exposure = Softmax()(exposure_bias * (Ref("score") + popularity))
+    variables = {
+        "users": shared(users),
+        "score": shared(score),
+        "relevance_table": shared(Sigmoid()("score")),
+        "exposure_table": shared(exposure),
+        ct.USER: Integer(0, num_users),
+        "user_exposure": ReadRow()(ct.USER, "exposure_table"),
+        ct.ITEM: Categorical("user_exposure"),
+        "relevance": ReadRow()(ct.ITEM, ReadRow()(ct.USER, "relevance_table")),
+        "propensity": ReadRow()(ct.ITEM, "user_exposure"),
+        ct.TARGET: Bernoulli(Ref("relevance")),
     }
-
-    def __init__(
-        self,
-        *,
-        num_users: int = 100,
-        num_items: int = 50,
-        num_factors: int = 4,
-        exposure_bias: float = 1.0,
-        popularity_std: float = 1.0,
-    ) -> None:
-        sizes = {"num_users": num_users, "num_items": num_items, "num_factors": num_factors}
-        for name, value in sizes.items():
-            validate_int(value, name=name)
-            validate_ge(value, 1, name=name)
-        scales = {"exposure_bias": exposure_bias, "popularity_std": popularity_std}
-        for name, value in scales.items():
-            validate_finite(value, name=name)
-            validate_ge(value, 0, name=name)
-        super().__init__(
-            **{name: int(value) for name, value in sizes.items()},
-            **{name: float(value) for name, value in scales.items()},
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_users, num_items = self._args["num_users"], self._args["num_items"]
-        num_factors = self._args["num_factors"]
-        users = Normal(std=num_factors**-0.5, shape=(num_users, num_factors))
-        # the items are the columns
-        score = Ref("users") @ Normal(shape=(num_factors, num_items))
-        popularity = self._args["popularity_std"] * Normal(shape=(1, num_items))
-        exposure = Softmax()(self._args["exposure_bias"] * (Ref("score") + popularity))
-        variables = {
-            "users": shared(users),
-            "score": shared(score),
-            "relevance_table": shared(Sigmoid()("score")),
-            "exposure_table": shared(exposure),
-            ct.USER: Integer(0, num_users),
-            "user_exposure": ReadRow()(ct.USER, "exposure_table"),
-            ct.ITEM: Categorical("user_exposure"),
-            "relevance": ReadRow()(ct.ITEM, ReadRow()(ct.USER, "relevance_table")),
-            "propensity": ReadRow()(ct.ITEM, "user_exposure"),
-            ct.TARGET: Bernoulli(Ref("relevance")),
-        }
-        return variables, [ct.USER, ct.ITEM, ct.TARGET, "propensity", "relevance"]
+    return Model(
+        variables,
+        outputs=[ct.USER, ct.ITEM, ct.TARGET, "propensity", "relevance"],
+        roles={
+            "target": "target",
+            "user": "input",
+            "item": "input",
+            "propensity": "latent",
+            "relevance": "latent",
+        },
+    )

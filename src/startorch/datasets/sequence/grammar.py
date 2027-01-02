@@ -144,7 +144,7 @@ def context_free_grammar(rules: Sequence[tuple[str, Sequence[str], float]] | Non
     The default grammar gives arithmetic expressions:
     ``E -> T + E | T`` and ``T -> ( E ) | x``.
 
-    For balanced brackets, see also ``Parentheses``, whose strings are
+    For balanced brackets, see also ``parentheses``, whose strings are
     uniform.
 
     Args:

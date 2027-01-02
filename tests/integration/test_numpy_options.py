@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 from coola.utils.imports import module_available
 
-from startorch.datasets.tabular import Classification, LinearRegression
+from startorch.datasets.tabular import classification, linear_regression
 from startorch.ops import Clamp, Logit, Normalize, Pow
 
 if module_available("numpy"):
@@ -31,8 +31,8 @@ numpy_available = pytest.mark.skipif(not module_available("numpy"), reason="Requ
         lambda: Pow(np.float32(0.5)),
         lambda: Logit(eps=np.float32(0.1)),
         lambda: Normalize(p=np.float32(2.0)),
-        lambda: LinearRegression(weights=[1.0], bias=np.float32(1.0)),
-        lambda: Classification(weights=np.array([1.0, 3.0], dtype=np.float32)),
+        lambda: linear_regression(weights=[1.0], bias=np.float32(1.0)),
+        lambda: classification(weights=np.array([1.0, 3.0], dtype=np.float32)),
     ],
 )
 def test_numpy_option_configuration(factory: Callable[[], Component]) -> None:

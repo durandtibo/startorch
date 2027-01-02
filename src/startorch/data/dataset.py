@@ -60,8 +60,8 @@ class Dataset(Component, data.Dataset):
     ```pycon
 
     >>> from startorch.data import Dataset
-    >>> from startorch.datasets.tabular import Friedman1Regression
-    >>> dataset = Dataset(Friedman1Regression(), num_examples=10_000_000, seed=42)
+    >>> from startorch.datasets.tabular import friedman1_regression
+    >>> dataset = Dataset(friedman1_regression(), num_examples=10_000_000, seed=42)
     >>> len(dataset)
     10000000
     >>> dataset[5_000_000]
@@ -119,8 +119,8 @@ class Dataset(Component, data.Dataset):
         ```pycon
 
         >>> from startorch.data import Dataset
-        >>> from startorch.datasets.tabular import SwissRoll
-        >>> dataset = Dataset(SwissRoll(), num_examples=100, seed=1)
+        >>> from startorch.datasets.tabular import swiss_roll
+        >>> dataset = Dataset(swiss_roll(), num_examples=100, seed=1)
         >>> dataset.generate(range(8, 12))["feature"].shape
         torch.Size([4, 3])
 
@@ -211,8 +211,8 @@ class IterableDataset(Component, data.IterableDataset):
     >>> import itertools
     >>> from torch.utils.data import DataLoader
     >>> from startorch.data import IterableDataset
-    >>> from startorch.datasets.tabular import SwissRoll
-    >>> dataset = IterableDataset(SwissRoll(), batch_size=4, seed=1)
+    >>> from startorch.datasets.tabular import swiss_roll
+    >>> dataset = IterableDataset(swiss_roll(), batch_size=4, seed=1)
     >>> loader = DataLoader(dataset, batch_size=None)
     >>> [batch["feature"].shape for batch in itertools.islice(loader, 2)]
     [torch.Size([4, 3]), torch.Size([4, 3])]
@@ -276,8 +276,8 @@ class IterableDataset(Component, data.IterableDataset):
         ```pycon
 
         >>> from startorch.data import IterableDataset
-        >>> from startorch.datasets.tabular import SwissRoll
-        >>> dataset = IterableDataset(SwissRoll(), batch_size=4, seed=1)
+        >>> from startorch.datasets.tabular import swiss_roll
+        >>> dataset = IterableDataset(swiss_roll(), batch_size=4, seed=1)
         >>> dataset.generate_batch(1000)["feature"].shape
         torch.Size([4, 3])
 

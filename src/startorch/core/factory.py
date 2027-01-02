@@ -60,7 +60,7 @@ def recipe(function: Callable[P, Model]) -> Callable[P, Model]:
     @functools.wraps(function)
     def make(*args: P.args, **kwargs: P.kwargs) -> Model:
         bound = signature.bind(*args, **kwargs)
-        # the tensors are copied, so the caller cannot change the model
+        # the values are copied, so the caller cannot change the model
         arguments = {name: _copy(value) for name, value in bound.arguments.items()}
         model = function(*bound.args, **bound.kwargs)
         if not isinstance(model, Model):
@@ -77,12 +77,23 @@ def recipe(function: Callable[P, Model]) -> Callable[P, Model]:
 
 
 def _copy(value: Any) -> Any:
-    r"""Copy the tensors of an argument.
+    r"""Copy the value of an argument, to write it in a configuration.
 
     Args:
         value: The value of an argument.
 
     Returns:
-        A copy of a tensor, otherwise the value itself.
+        A copy of a tensor, the Python value of a NumPy scalar or array,
+            a copy of a list, a tuple or a dictionary with copied values,
+            otherwise the value itself.
     """
-    return value.clone() if isinstance(value, torch.Tensor) else value
+    if isinstance(value, torch.Tensor):
+        return value.clone()
+    if type(value) in (list, tuple):
+        return type(value)(_copy(item) for item in value)
+    if type(value) is dict:
+        return {key: _copy(item) for key, item in value.items()}
+    # NumPy is not imported: only its scalars and arrays have `__array__`
+    if hasattr(value, "__array__"):
+        return value.tolist()
+    return value

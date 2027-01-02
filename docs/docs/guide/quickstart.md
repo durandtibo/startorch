@@ -67,8 +67,8 @@ The ready-made datasets are models, in the sub-packages of `startorch.datasets`:
 [catalogue](catalogue.md) shows all of them.
 
 ```pycon
->>> from startorch.datasets.tabular import SwissRoll
->>> batch = SwissRoll().sample(16, rng=1)
+>>> from startorch.datasets.tabular import swiss_roll
+>>> batch = swiss_roll().sample(16, rng=1)
 >>> batch["feature"].shape
 torch.Size([16, 3])
 
@@ -79,7 +79,7 @@ torch.Size([16, 3])
 
 ```pycon
 >>> from startorch.data import Dataset
->>> dataset = Dataset(SwissRoll(), num_examples=1_000_000, seed=42)
+>>> dataset = Dataset(swiss_roll(), num_examples=1_000_000, seed=42)
 >>> dataset[500_000]["feature"].shape
 torch.Size([3])
 

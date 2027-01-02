@@ -105,10 +105,10 @@ There is no exact density, and `log_prob` raises with the reason, when:
 - the recurrence has a `warmup`, which is not observed (`AutoRegressive`, `Arma` and `Garch` have
   one by default);
 - the past before the first step is random, as the one of `Garch`, of the state of
-  `LinearGaussianStateSpace` and of `Lorenz`;
+  `linear_gaussian_state_space` and of `lorenz`;
 - a random value of a step cannot be found from the output: an operation cannot be inverted, such as
   the clamp of `max_abs_value`, or a part of the past is hidden;
-- the series has another law, such as `ColoredNoise`, `HawkesProcess` or `NetworkSIR`.
+- the series has another law, such as `ColoredNoise`, `HawkesProcess` or `network_sir`.
 
 ## Posterior of a variable with categories
 
@@ -116,8 +116,8 @@ There is no exact density, and `log_prob` raises with the reason, when:
 raises if a latent variable that is needed is not given:
 
 ```pycon
->>> from startorch.datasets.tabular import BlobsClassification
->>> dataset = BlobsClassification([[0.0], [2.0]])
+>>> from startorch.datasets.tabular import blobs_classification
+>>> dataset = blobs_classification([[0.0], [2.0]])
 >>> batch = dataset.sample(3, rng=1)
 >>> dataset.posterior("target", {"feature": batch["feature"]}).shape
 torch.Size([3, 2])

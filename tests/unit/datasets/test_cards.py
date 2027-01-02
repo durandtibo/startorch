@@ -6,6 +6,7 @@ import pytest
 
 from startorch.core import Model, Var
 from startorch.datasets.cards import _format_row, dataset_card
+from startorch.datasets.tabular import checkerboard_classification
 from startorch.laws import Normal
 
 ##################################
@@ -33,6 +34,10 @@ def test_dataset_card() -> None:
             "",
         ]
     )
+
+
+def test_dataset_card_recipe_title() -> None:
+    assert dataset_card(checkerboard_classification()).startswith("# checkerboard_classification\n")
 
 
 def test_dataset_card_incorrect_type() -> None:

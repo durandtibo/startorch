@@ -104,7 +104,7 @@ def stochastic_block_model(
     depends on whether the two nodes are in the same community.
 
     The community of each node is uniform. The batch has the keys of
-    ``ErdosRenyi``, and ``'target'``, the community of each node, of
+    ``erdos_renyi``, and ``'target'``, the community of each node, of
     shape ``(num_examples, num_nodes)``, which is 0 for the padded nodes.
     The features of a node are Normal around the center of its community.
 
@@ -166,7 +166,7 @@ def preferential_attachment(*, num_edges: int = 2, feature_size: int = 8) -> Mod
     The graph starts as a star of ``num_edges + 1`` nodes, and each
     following node is linked to ``num_edges`` earlier nodes, drawn with
     a probability proportional to their degree. The nodes are in the
-    order of their arrival. The batch has the keys of ``ErdosRenyi``, and
+    order of their arrival. The batch has the keys of ``erdos_renyi``, and
     the number of nodes is the size of the axis ``'node'``. A graph with
     at most ``num_edges`` nodes is a part of the initial star.
 
