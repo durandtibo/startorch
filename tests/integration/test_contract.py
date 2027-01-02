@@ -48,6 +48,7 @@ DEVICES = [
 LENGTH = 9
 # The cases that draw float64 values, which MPS does not support.
 MPS_UNSUPPORTED = {
+    "RetailDemand",
     "GraphConnectivity",
     "KSat",
     "ShortestPath",
@@ -256,6 +257,7 @@ SERIES: dict[str, Callable[[], Model]] = {
     "Queue": timeseries.queue,
     "Inventory": timeseries.inventory,
     "ModularArithmetic": sequence.modular_arithmetic,
+    "RetailDemand": timeseries.retail_demand,
     "TemporalCausalGraph": causal.temporal_causal_graph,
     "BooleanCircuit": reasoning.boolean_circuit,
     "GraphConnectivity": reasoning.graph_connectivity,

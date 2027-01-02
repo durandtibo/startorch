@@ -122,3 +122,5 @@
 ::: startorch.datasets.tabular.clusters
 
 ::: startorch.datasets.causal.temporal
+
+::: startorch.datasets.timeseries.retail
