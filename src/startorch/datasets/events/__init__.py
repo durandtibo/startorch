@@ -3,9 +3,9 @@ r"""Contain the datasets of events."""
 from __future__ import annotations
 
 __all__ = [
-    "CompetingRisks",
-    "MarkedHawkes",
+    "competing_risks",
+    "marked_hawkes",
 ]
 
-from startorch.datasets.events.competing import CompetingRisks
-from startorch.datasets.events.hawkes import MarkedHawkes
+from startorch.datasets.events.competing import competing_risks
+from startorch.datasets.events.hawkes import marked_hawkes

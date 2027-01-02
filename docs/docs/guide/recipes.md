@@ -173,7 +173,7 @@ types follow a Markov chain and each type has its mean amount:
 
 ```
 
-Use `datasets.events.MarkedHawkes` if an event changes the rate of the next ones.
+Use `datasets.events.marked_hawkes` if an event changes the rate of the next ones.
 
 ## Selection bias and collider bias
 
