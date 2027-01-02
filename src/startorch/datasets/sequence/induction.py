@@ -2,25 +2,35 @@ r"""Contain the task of the induction heads."""
 
 from __future__ import annotations
 
-__all__ = ["InductionTokens", "induction_heads"]
-
-from typing import ClassVar
+__all__ = ["induction_heads", "induction_tokens"]
 
 import torch
 from coola.validation import validate_ge, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.datasets.sequence.utils import TokenOp
+from startorch.core.op import op
+from startorch.core.var import Var
 from startorch.laws import Uniform
 from startorch.ops import Select
 from startorch.processes import Arange
 
 
-class InductionTokens(TokenOp):
-    r"""Implement the operation that makes the input and the target of a
+def _infer_induction_tokens(*_variables: Var, num_symbols: int, **_: object) -> Var:
+    r"""Describe the output of ``induction_tokens``.
+
+    Returns:
+        The description of the tokens of a step.
+    """
+    return Var("int", (2,), categories=num_symbols + 1)
+
+
+@op(infer=_infer_induction_tokens, axis="time")
+def induction_tokens(
+    steps: torch.Tensor, keys: torch.Tensor, *, period: int, **_: object
+) -> torch.Tensor:
+    r"""Make the input and the target of a
     repeated block of distinct symbols.
 
     The inputs are the time steps, of shape ``(num_examples, length)``,
@@ -30,18 +40,23 @@ class InductionTokens(TokenOp):
     and target.
 
     Args:
-        num_symbols: The number of symbols.
+        steps: The values described above.
+        keys: The values described above.
         period: The length of the block, at most ``num_symbols``.
+
+    Returns:
+        The tokens.
 
     Example usage:
 
     ```pycon
 
+    >>> from functools import partial
     >>> import torch
-    >>> from startorch.datasets.sequence.induction import InductionTokens
-    >>> op = InductionTokens(num_symbols=3, period=2)
+    >>> from startorch.datasets.sequence.induction import induction_tokens
+    >>> op = partial(induction_tokens.apply, num_symbols=3, period=2)
     >>> keys = torch.tensor([[[0.2, 0.9, 0.1]]]).expand(1, 5, 3)
-    >>> op.apply(torch.arange(5).view(1, 5), keys)
+    >>> op(torch.arange(5).view(1, 5), keys)
     tensor([[[3, 0],
              [1, 0],
              [3, 1],
@@ -50,27 +65,16 @@ class InductionTokens(TokenOp):
 
     ```
     """
-
-    num_inputs: ClassVar[int | None] = 2
-
-    def __init__(self, *, num_symbols: int, period: int) -> None:
-        super().__init__(num_columns=2, num_tokens=num_symbols + 1)
-        self._num_symbols = num_symbols
-        self._period = period
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        steps, keys = inputs
-        if not steps.shape[1]:
-            # there is no key to read
-            return steps.new_empty((*steps.shape, 2))
-        # distinct symbols: the first ones of a random order
-        block = keys[:, 0].argsort(dim=1)[:, : self._period] + 1
-        tokens = block.gather(1, steps % self._period)
-        following = block.gather(1, (steps + 1) % self._period)
-        # a symbol has a known successor from its second occurrence
-        target = following.masked_fill(steps < self._period, 0)
-        return torch.stack([tokens, target], dim=-1)
+    if not steps.shape[1]:
+        # there is no key to read
+        return steps.new_empty((*steps.shape, 2))
+    # distinct symbols: the first ones of a random order
+    block = keys[:, 0].argsort(dim=1)[:, :period] + 1
+    tokens = block.gather(1, steps % period)
+    following = block.gather(1, (steps + 1) % period)
+    # a symbol has a known successor from its second occurrence
+    target = following.masked_fill(steps < period, 0)
+    return torch.stack([tokens, target], dim=-1)
 
 
 @recipe
@@ -107,11 +111,10 @@ def induction_heads(*, num_symbols: int = 32, period: int = 8) -> Model:
     validate_ge(num_symbols, period, name="num_symbols")
     num_symbols = int(num_symbols)
     period = int(period)
-    op = InductionTokens(num_symbols=num_symbols, period=period)
     variables = {
         "steps": Arange(),
         "keys": Uniform(shape=(num_symbols,)),
-        "tokens": op("steps", "keys"),
+        "tokens": induction_tokens("steps", "keys", num_symbols=num_symbols, period=period),
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }

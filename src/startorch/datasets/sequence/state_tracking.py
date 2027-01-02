@@ -2,25 +2,42 @@ r"""Contain the state tracking task."""
 
 from __future__ import annotations
 
-__all__ = ["TrackingTokens", "state_tracking"]
-
-from typing import ClassVar
+__all__ = ["state_tracking", "tracking_tokens"]
 
 import torch
 from coola.validation import validate_ge, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.datasets.sequence.utils import TokenOp, check_length
+from startorch.core.op import op
+from startorch.core.var import Var
+from startorch.datasets.sequence.utils import check_length
 from startorch.laws import Integer
 from startorch.ops import Select
 from startorch.processes import Arange
 
 
-class TrackingTokens(TokenOp):
-    r"""Implement the operation that makes the input and the target of
+def _infer_tracking_tokens(*_variables: Var, num_objects: int, **_: object) -> Var:
+    r"""Describe the output of ``tracking_tokens``.
+
+    Returns:
+        The description of the tokens of a step.
+    """
+    return Var("int", (2,), categories=1 + num_objects)
+
+
+@op(infer=_infer_tracking_tokens, axis="time")
+def tracking_tokens(
+    steps: torch.Tensor,
+    first: torch.Tensor,
+    distance: torch.Tensor,
+    query: torch.Tensor,
+    *,
+    num_objects: int,
+    num_swaps: int,
+) -> torch.Tensor:
+    r"""Make the input and the target of
     the state tracking task.
 
     The inputs are the time steps, of shape
@@ -31,55 +48,45 @@ class TrackingTokens(TokenOp):
     ``(num_examples, length, 2)``: input and target.
 
     Args:
+        steps: The values described above.
+        first: The values described above.
+        distance: The values described above.
+        query: The values described above.
         num_objects: The number of objects.
         num_swaps: The number of swaps.
+
+    Returns:
+        The tokens.
 
     Example usage:
 
     ```pycon
 
     >>> import torch
-    >>> from startorch.datasets.sequence.state_tracking import TrackingTokens
-    >>> TrackingTokens(num_objects=3, num_swaps=1).apply(
-    ...     torch.arange(3).view(1, 3),
-    ...     torch.zeros(1, 3, 1, dtype=torch.long),
-    ...     torch.ones(1, 3, 1, dtype=torch.long),
-    ...     torch.zeros(1, 3, dtype=torch.long),
-    ... )[0].tolist()
+    >>> from startorch.datasets.sequence.state_tracking import tracking_tokens
+    >>> tracking_tokens.apply(torch.arange(3).view(1, 3), torch.zeros(1, 3, 1, dtype=torch.long), torch.ones(1, 3, 1, dtype=torch.long), torch.zeros(1, 3, dtype=torch.long), num_objects=3, num_swaps=1)[0].tolist()
     [[1, 0], [2, 0], [1, 2]]
 
     ```
     """
-
-    num_inputs: ClassVar[int | None] = 4
-
-    def __init__(self, *, num_objects: int, num_swaps: int) -> None:
-        super().__init__(num_columns=2, num_tokens=1 + num_objects)
-        self._num_objects = num_objects
-        self._num_swaps = num_swaps
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        steps, first, distance, query = inputs
-        length = steps.shape[1]
-        num_swaps = self._num_swaps
-        check_length(length, 2 * num_swaps + 1)
-        first = first[:, 0]
-        second = (first + distance[:, 0]) % self._num_objects
-        # the object at each position, which starts as its own position
-        state = torch.arange(1, self._num_objects + 1, device=steps.device)
-        state = state.repeat(len(steps), 1)
-        for i in range(num_swaps):
-            pair = torch.stack([first[:, i], second[:, i]], dim=1)
-            state = state.scatter(1, pair, state.gather(1, pair.flip(1)))
-        query = query[:, :1]
-        tokens = first.new_zeros(steps.shape)
-        tokens[:, : 2 * num_swaps : 2] = first + 1
-        tokens[:, 1 : 2 * num_swaps : 2] = second + 1
-        tokens[:, 2 * num_swaps : 2 * num_swaps + 1] = query + 1
-        target = first.new_zeros(steps.shape)
-        target[:, 2 * num_swaps : 2 * num_swaps + 1] = state.gather(1, query)
-        return torch.stack([tokens, target], dim=-1)
+    length = steps.shape[1]
+    check_length(length, 2 * num_swaps + 1)
+    first = first[:, 0]
+    second = (first + distance[:, 0]) % num_objects
+    # the object at each position, which starts as its own position
+    state = torch.arange(1, num_objects + 1, device=steps.device)
+    state = state.repeat(len(steps), 1)
+    for i in range(num_swaps):
+        pair = torch.stack([first[:, i], second[:, i]], dim=1)
+        state = state.scatter(1, pair, state.gather(1, pair.flip(1)))
+    query = query[:, :1]
+    tokens = first.new_zeros(steps.shape)
+    tokens[:, : 2 * num_swaps : 2] = first + 1
+    tokens[:, 1 : 2 * num_swaps : 2] = second + 1
+    tokens[:, 2 * num_swaps : 2 * num_swaps + 1] = query + 1
+    target = first.new_zeros(steps.shape)
+    target[:, 2 * num_swaps : 2 * num_swaps + 1] = state.gather(1, query)
+    return torch.stack([tokens, target], dim=-1)
 
 
 @recipe
@@ -120,13 +127,14 @@ def state_tracking(*, num_objects: int = 5, num_swaps: int = 4) -> Model:
     validate_ge(num_swaps, 1, name="num_swaps")
     num_objects = int(num_objects)
     num_swaps = int(num_swaps)
-    op = TrackingTokens(num_objects=num_objects, num_swaps=num_swaps)
     variables = {
         "steps": Arange(),
         "first": Integer(0, num_objects, shape=(num_swaps,)),
         "distance": Integer(1, num_objects, shape=(num_swaps,)),
         "query": Integer(0, num_objects),
-        "tokens": op("steps", "first", "distance", "query"),
+        "tokens": tracking_tokens(
+            "steps", "first", "distance", "query", num_objects=num_objects, num_swaps=num_swaps
+        ),
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }

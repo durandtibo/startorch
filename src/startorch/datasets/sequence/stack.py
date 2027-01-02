@@ -2,9 +2,7 @@ r"""Contain the task of the operations of a stack."""
 
 from __future__ import annotations
 
-__all__ = ["StackTokens", "stack_operations"]
-
-from typing import ClassVar
+__all__ = ["stack_operations", "stack_tokens"]
 
 import torch
 from coola.validation import (
@@ -13,17 +11,29 @@ from coola.validation import (
     validate_number,
     validate_range,
 )
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.datasets.sequence.utils import TokenOp
+from startorch.core.op import op
+from startorch.core.var import Var
 from startorch.laws import Integer, Uniform
 from startorch.ops import Select
 
 
-class StackTokens(TokenOp):
+def _infer_stack_tokens(*_variables: Var, num_symbols: int, **_: object) -> Var:
+    r"""Describe the output of ``stack_tokens``.
+
+    Returns:
+        The description of the tokens of a step.
+    """
+    return Var("int", (2,), categories=num_symbols + 2)
+
+
+@op(infer=_infer_stack_tokens, axis="time")
+def stack_tokens(
+    symbols: torch.Tensor, uniform: torch.Tensor, *, num_symbols: int, push_prob: float
+) -> torch.Tensor:
     r"""Implement the operation that applies pushes and pops to an empty
     stack.
 
@@ -34,17 +44,23 @@ class StackTokens(TokenOp):
     input and target.
 
     Args:
+        symbols: The values described above.
+        uniform: The values described above.
         num_symbols: The number of symbols.
         push_prob: The probability of a push.
+
+    Returns:
+        The tokens.
 
     Example usage:
 
     ```pycon
 
+    >>> from functools import partial
     >>> import torch
-    >>> from startorch.datasets.sequence.stack import StackTokens
-    >>> op = StackTokens(num_symbols=2, push_prob=0.5)
-    >>> op.apply(torch.tensor([[0, 1, 0, 0]]), torch.tensor([[0.0, 0.0, 0.9, 0.9]]))
+    >>> from startorch.datasets.sequence.stack import stack_tokens
+    >>> op = partial(stack_tokens.apply, num_symbols=2, push_prob=0.5)
+    >>> op(torch.tensor([[0, 1, 0, 0]]), torch.tensor([[0.0, 0.0, 0.9, 0.9]]))
     tensor([[[1, 1],
              [2, 2],
              [3, 1],
@@ -52,33 +68,20 @@ class StackTokens(TokenOp):
 
     ```
     """
-
-    num_inputs: ClassVar[int | None] = 2
-
-    def __init__(self, *, num_symbols: int, push_prob: float) -> None:
-        super().__init__(num_columns=2, num_tokens=num_symbols + 2)
-        self._num_symbols = num_symbols
-        self._push_prob = push_prob
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        symbols, uniform = inputs
-        batch_size, length = symbols.shape
-        push = uniform < self._push_prob
-        tokens = torch.where(push, symbols + 1, self._num_symbols + 1)
-        target = symbols.new_zeros(symbols.shape)
-        # the position 0 is the blank of the empty stack
-        stack = symbols.new_zeros(batch_size, length + 1)
-        depth = symbols.new_zeros(batch_size, 1)
-        for t in range(length):
-            pushed = push[:, t : t + 1]
-            top = depth + pushed.long()
-            stack.scatter_(
-                1, top, torch.where(pushed, symbols[:, t : t + 1] + 1, stack.gather(1, top))
-            )
-            depth = torch.where(pushed, top, (depth - 1).clamp(min=0))
-            target[:, t : t + 1] = stack.gather(1, depth)
-        return torch.stack([tokens, target], dim=-1)
+    batch_size, length = symbols.shape
+    push = uniform < push_prob
+    tokens = torch.where(push, symbols + 1, num_symbols + 1)
+    target = symbols.new_zeros(symbols.shape)
+    # the position 0 is the blank of the empty stack
+    stack = symbols.new_zeros(batch_size, length + 1)
+    depth = symbols.new_zeros(batch_size, 1)
+    for t in range(length):
+        pushed = push[:, t : t + 1]
+        top = depth + pushed.long()
+        stack.scatter_(1, top, torch.where(pushed, symbols[:, t : t + 1] + 1, stack.gather(1, top)))
+        depth = torch.where(pushed, top, (depth - 1).clamp(min=0))
+        target[:, t : t + 1] = stack.gather(1, depth)
+    return torch.stack([tokens, target], dim=-1)
 
 
 @recipe
@@ -118,11 +121,10 @@ def stack_operations(*, num_symbols: int = 8, push_prob: float = 0.6) -> Model:
     validate_range(push_prob, 0.0, 1.0, name="push_prob")
     num_symbols = int(num_symbols)
     push_prob = float(push_prob)
-    op = StackTokens(num_symbols=num_symbols, push_prob=push_prob)
     variables = {
         "symbols": Integer(0, num_symbols, axes="time"),
         "uniform": Uniform(axes="time"),
-        "tokens": op("symbols", "uniform"),
+        "tokens": stack_tokens("symbols", "uniform", num_symbols=num_symbols, push_prob=push_prob),
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }

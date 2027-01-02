@@ -4,24 +4,25 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch.core import Var
 from startorch.datasets.sequence import palindromes
-from startorch.datasets.sequence.palindrome import PalindromeTokens
+from startorch.datasets.sequence.palindrome import _infer_palindrome_tokens, palindrome_tokens
 
 ######################################
-#     Tests for PalindromeTokens     #
+#     Tests for palindrome_tokens     #
 ######################################
 
 
 def test_palindrome_tokens_palindrome() -> None:
-    output = PalindromeTokens(num_symbols=3, prob=1.0).apply(
-        torch.tensor([[0, 2, 1]]), torch.zeros(1, 3, 3)
+    output = palindrome_tokens.apply(
+        torch.tensor([[0, 2, 1]]), torch.zeros(1, 3, 3), num_symbols=3, prob=1.0
     )
     assert objects_are_equal(output, torch.tensor([[[1, 0], [3, 0], [1, 2]]]))
 
 
 def test_palindrome_tokens_not_palindrome() -> None:
-    output = PalindromeTokens(num_symbols=3, prob=0.0).apply(
-        torch.tensor([[0, 2, 1]]), torch.zeros(1, 3, 3)
+    output = palindrome_tokens.apply(
+        torch.tensor([[0, 2, 1]]), torch.zeros(1, 3, 3), num_symbols=3, prob=0.0
     )
     # the first symbol is changed from 0 to 1
     assert objects_are_equal(output, torch.tensor([[[2, 0], [3, 0], [1, 1]]]))
@@ -58,3 +59,12 @@ def test_palindromes_length_too_short() -> None:
 def test_palindromes_incorrect_argument(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
         palindromes(**{name: value})
+
+
+##############################################
+#     Tests for _infer_palindrome_tokens     #
+##############################################
+
+
+def test_infer_palindrome_tokens() -> None:
+    assert _infer_palindrome_tokens(num_symbols=2) == Var("int", (2,), categories=3)

@@ -3,36 +3,8 @@ from __future__ import annotations
 import pytest
 import torch
 from coola.equality import objects_are_equal
-from typing_extensions import override
 
-from startorch.core import Var
-from startorch.datasets.sequence.utils import TokenOp, check_length, draw_lengths
-
-
-class Zeros(TokenOp):
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        return inputs[0]
-
-
-#############################
-#     Tests for TokenOp     #
-#############################
-
-
-def test_token_op_over_time() -> None:
-    assert Zeros(num_columns=2, num_tokens=5).axis == "time"
-
-
-def test_token_op_infer_categories() -> None:
-    assert Zeros(num_columns=2, num_tokens=5).infer(Var("int")).categories == 5
-
-
-def test_token_op_infer() -> None:
-    assert Zeros(num_columns=2, num_tokens=5).infer(Var("int", ())) == Var(
-        "int", (2,), categories=5
-    )
-
+from startorch.datasets.sequence.utils import check_length, draw_lengths
 
 ##################################
 #     Tests for check_length     #

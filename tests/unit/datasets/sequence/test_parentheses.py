@@ -1,15 +1,19 @@
 from __future__ import annotations
 
+from functools import partial
+
 import pytest
 import torch
 from coola.equality import objects_are_equal
 from coola.random import make_torch_generator
 
+from startorch.core import Var
 from startorch.datasets.sequence import parentheses
 from startorch.datasets.sequence.parentheses import (
-    ParenthesesTokens,
+    _infer_parentheses_tokens,
     _make_brackets,
     _make_dyck_tokens,
+    parentheses_tokens,
 )
 
 ####################################
@@ -55,14 +59,14 @@ def test_make_dyck_tokens() -> None:
 
 
 #######################################
-#     Tests for ParenthesesTokens     #
+#     Tests for parentheses_tokens     #
 #######################################
 
 
 def test_parentheses_tokens_apply_mask() -> None:
-    op = ParenthesesTokens(num_types=1, min_pairs=1)
+    op = partial(parentheses_tokens.apply, num_types=1, min_pairs=1)
     fraction = torch.tensor([[0.0] * 4, [0.9] * 4])
-    output = op.apply(torch.rand(2, 4, 2), torch.zeros(2, 4, dtype=torch.long), fraction)
+    output = op(torch.rand(2, 4, 2), torch.zeros(2, 4, dtype=torch.long), fraction)
     assert output[..., 2].sum(dim=1).tolist() == [2, 4]
 
 
@@ -113,3 +117,12 @@ def test_parentheses_incorrect_value(name: str) -> None:
 def test_parentheses_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
         parentheses(**{name: 1.5})
+
+
+###############################################
+#     Tests for _infer_parentheses_tokens     #
+###############################################
+
+
+def test_infer_parentheses_tokens() -> None:
+    assert _infer_parentheses_tokens(num_types=2) == Var("int", (3,), categories=5)

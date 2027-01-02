@@ -4,19 +4,26 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch.core import Var
 from startorch.datasets.sequence import multi_hop_recall
-from startorch.datasets.sequence.multi_hop import HopTokens
+from startorch.datasets.sequence.multi_hop import _infer_hop_tokens, hop_tokens
 
 ###############################
-#     Tests for HopTokens     #
+#     Tests for hop_tokens     #
 ###############################
 
 
 def test_hop_tokens_apply() -> None:
     keys = torch.tensor([[[0.1, 0.2, 0.3]]]).expand(1, 5, 3)
     order = torch.tensor([[[0.1, 0.9]]]).expand(1, 5, 2)
-    output = HopTokens(num_pairs=2, num_keys=3, num_hops=1).apply(
-        torch.arange(5).view(1, 5), keys, order, torch.ones(1, 5, dtype=torch.long)
+    output = hop_tokens.apply(
+        torch.arange(5).view(1, 5),
+        keys,
+        order,
+        torch.ones(1, 5, dtype=torch.long),
+        num_pairs=2,
+        num_keys=3,
+        num_hops=1,
     )
     assert objects_are_equal(output, torch.tensor([[[1, 0], [2, 0], [2, 0], [3, 0], [2, 3]]]))
 
@@ -63,3 +70,12 @@ def test_multi_hop_recall_length_too_short() -> None:
 def test_multi_hop_recall_incorrect_argument(kwargs: dict, name: str) -> None:
     with pytest.raises(ValueError, match=name):
         multi_hop_recall(**kwargs)
+
+
+#######################################
+#     Tests for _infer_hop_tokens     #
+#######################################
+
+
+def test_infer_hop_tokens() -> None:
+    assert _infer_hop_tokens(num_keys=3) == Var("int", (2,), categories=4)

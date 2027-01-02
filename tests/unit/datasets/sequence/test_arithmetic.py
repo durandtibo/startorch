@@ -4,8 +4,13 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch.core import Var
 from startorch.datasets.sequence import arithmetic
-from startorch.datasets.sequence.arithmetic import AdditionTokens, _make_addition
+from startorch.datasets.sequence.arithmetic import (
+    _infer_addition_tokens,
+    _make_addition,
+    addition_tokens,
+)
 
 ####################################
 #     Tests for _make_addition     #
@@ -27,14 +32,14 @@ def test_make_addition() -> None:
 
 
 ####################################
-#     Tests for AdditionTokens     #
+#     Tests for addition_tokens     #
 ####################################
 
 
 def test_addition_tokens_apply_mask() -> None:
     digits = torch.zeros(2, 9, 2, dtype=torch.long)
     fraction = torch.tensor([[0.0] * 9, [0.9] * 9])
-    output = AdditionTokens(min_digits=1).apply(digits, fraction)
+    output = addition_tokens.apply(digits, fraction, min_digits=1)
     assert output[..., 2].sum(dim=1).tolist() == [6, 9]
 
 
@@ -81,3 +86,12 @@ def test_arithmetic_incorrect_value() -> None:
 def test_arithmetic_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"min_digits"):
         arithmetic(min_digits=1.5)
+
+
+############################################
+#     Tests for _infer_addition_tokens     #
+############################################
+
+
+def test_infer_addition_tokens() -> None:
+    assert _infer_addition_tokens() == Var("int", (3,), categories=13)

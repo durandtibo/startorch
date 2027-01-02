@@ -385,6 +385,22 @@ class FunctionOp(Op):
         self._axis = axis
         self._params = dict(params or {})
 
+    def __getstate__(self) -> dict[str, Any]:
+        # ``op`` replaces a function by its operation in its module, so
+        # such a function cannot be pickled: its path is pickled
+        state = self.__dict__.copy()
+        state.pop("__wrapped__", None)
+        for key in ("_function", "_infer"):
+            state[key] = _find_reference(state[key])
+        return state
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        for key in ("_function", "_infer"):
+            state[key] = _import_function(state[key], name=key.removeprefix("_"))
+        if "__name__" in state:
+            state["__wrapped__"] = state["_function"]
+        self.__dict__.update(state)
+
     @property
     @override
     def axis(self) -> str | None:
@@ -398,6 +414,20 @@ class FunctionOp(Op):
             FunctionOp(self._function, self._infer, axis=self._axis, params=self._params | params),
             inputs,
         )
+
+    @override
+    def apply(self, *inputs: torch.Tensor, **params: object) -> torch.Tensor:
+        r"""Compute the value of the inputs.
+
+        Args:
+            *inputs: The inputs. They are not modified.
+            **params: The keyword arguments of the function, over the
+                ones of the operation.
+
+        Returns:
+            A new tensor, on the device of the inputs.
+        """
+        return self._function(*inputs, **self._params | params)
 
     @override
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
@@ -459,6 +489,8 @@ def op(
         made.__doc__ = function.__doc__
         made.__module__ = function.__module__
         made.__dict__["__name__"] = getattr(function, "__name__", "")
+        # the doctest finder only collects the objects that wrap a function
+        made.__dict__["__wrapped__"] = function
         return made
 
     return decorate
@@ -493,6 +525,24 @@ def _import_function(value: object, *, name: str) -> Callable[..., Any]:
         msg = f"`{name}` has to be a function (received {value!r})"
         raise TypeError(msg)
     return found
+
+
+def _find_reference(function: Callable[..., Any]) -> Callable[..., Any] | str:
+    r"""Find what to pickle for a function.
+
+    Args:
+        function: The function.
+
+    Returns:
+        The import path of a function that ``op`` replaced by its
+            operation in its module, otherwise the function itself.
+    """
+    module = sys.modules.get(getattr(function, "__module__", ""))
+    name = getattr(function, "__qualname__", "")
+    found = getattr(module, name, None)
+    if isinstance(found, FunctionOp) and found._function is function:
+        return f"{function.__module__}.{name}"
+    return function
 
 
 def _find_import_path(function: Callable[..., Any]) -> str:

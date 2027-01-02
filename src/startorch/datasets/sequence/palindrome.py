@@ -2,9 +2,7 @@ r"""Contain the task of the recognition of palindromes."""
 
 from __future__ import annotations
 
-__all__ = ["PalindromeTokens", "palindromes"]
-
-from typing import ClassVar
+__all__ = ["palindrome_tokens", "palindromes"]
 
 import torch
 from coola.validation import (
@@ -13,18 +11,31 @@ from coola.validation import (
     validate_number,
     validate_range,
 )
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.datasets.sequence.utils import TokenOp, check_length, draw_lengths
+from startorch.core.op import op
+from startorch.core.var import Var
+from startorch.datasets.sequence.utils import check_length, draw_lengths
 from startorch.laws import Integer, Uniform
 from startorch.ops import Select
 
 
-class PalindromeTokens(TokenOp):
-    r"""Implement the operation that makes the input and the target of the
+def _infer_palindrome_tokens(*_variables: Var, num_symbols: int, **_: object) -> Var:
+    r"""Describe the output of ``palindrome_tokens``.
+
+    Returns:
+        The description of the tokens of a step.
+    """
+    return Var("int", (2,), categories=num_symbols + 1)
+
+
+@op(infer=_infer_palindrome_tokens, axis="time")
+def palindrome_tokens(
+    symbols: torch.Tensor, uniform: torch.Tensor, *, num_symbols: int, prob: float
+) -> torch.Tensor:
+    r"""Make the input and the target of the
     recognition of palindromes.
 
     The inputs are symbols in ``[0, num_symbols)``, of shape
@@ -35,17 +46,23 @@ class PalindromeTokens(TokenOp):
     ``(num_examples, length, 2)``: input and target.
 
     Args:
+        symbols: The values described above.
+        uniform: The values described above.
         num_symbols: The number of symbols.
         prob: The probability of a palindrome.
+
+    Returns:
+        The tokens.
 
     Example usage:
 
     ```pycon
 
+    >>> from functools import partial
     >>> import torch
-    >>> from startorch.datasets.sequence.palindrome import PalindromeTokens
-    >>> op = PalindromeTokens(num_symbols=3, prob=1.0)
-    >>> op.apply(torch.tensor([[0, 2, 1, 1]]), torch.zeros(1, 4, 3))
+    >>> from startorch.datasets.sequence.palindrome import palindrome_tokens
+    >>> op = partial(palindrome_tokens.apply, num_symbols=3, prob=1.0)
+    >>> op(torch.tensor([[0, 2, 1, 1]]), torch.zeros(1, 4, 3))
     tensor([[[1, 0],
              [3, 0],
              [3, 0],
@@ -53,30 +70,19 @@ class PalindromeTokens(TokenOp):
 
     ```
     """
-
-    num_inputs: ClassVar[int | None] = 2
-
-    def __init__(self, *, num_symbols: int, prob: float) -> None:
-        super().__init__(num_columns=2, num_tokens=num_symbols + 1)
-        self._num_symbols = num_symbols
-        self._prob = prob
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        symbols, uniform = inputs
-        length = symbols.shape[1]
-        check_length(length, 2)
-        palindrome = uniform[:, 0, 0] < self._prob
-        steps = torch.arange(length, device=symbols.device)
-        tokens = symbols.gather(1, torch.minimum(steps, length - 1 - steps).expand_as(symbols))
-        # change one symbol of the first half, which breaks the symmetry
-        position = draw_lengths(uniform[:, 0, 1], 0, length // 2 - 1)
-        shift = draw_lengths(uniform[:, 0, 2], 1, self._num_symbols - 1)
-        changed = (steps == position.unsqueeze(1)) & ~palindrome.unsqueeze(1)
-        tokens = torch.where(changed, (tokens + shift.unsqueeze(1)) % self._num_symbols, tokens)
-        target = symbols.new_zeros(symbols.shape)
-        target[:, -1] = palindrome.long() + 1
-        return torch.stack([tokens + 1, target], dim=-1)
+    length = symbols.shape[1]
+    check_length(length, 2)
+    palindrome = uniform[:, 0, 0] < prob
+    steps = torch.arange(length, device=symbols.device)
+    tokens = symbols.gather(1, torch.minimum(steps, length - 1 - steps).expand_as(symbols))
+    # change one symbol of the first half, which breaks the symmetry
+    position = draw_lengths(uniform[:, 0, 1], 0, length // 2 - 1)
+    shift = draw_lengths(uniform[:, 0, 2], 1, num_symbols - 1)
+    changed = (steps == position.unsqueeze(1)) & ~palindrome.unsqueeze(1)
+    tokens = torch.where(changed, (tokens + shift.unsqueeze(1)) % num_symbols, tokens)
+    target = symbols.new_zeros(symbols.shape)
+    target[:, -1] = palindrome.long() + 1
+    return torch.stack([tokens + 1, target], dim=-1)
 
 
 @recipe
@@ -116,11 +122,10 @@ def palindromes(*, num_symbols: int = 8, prob: float = 0.5) -> Model:
     validate_range(prob, 0.0, 1.0, name="prob")
     num_symbols = int(num_symbols)
     prob = float(prob)
-    op = PalindromeTokens(num_symbols=num_symbols, prob=prob)
     variables = {
         "symbols": Integer(0, num_symbols, axes="time"),
         "uniform": Uniform(shape=(3,)),
-        "tokens": op("symbols", "uniform"),
+        "tokens": palindrome_tokens("symbols", "uniform", num_symbols=num_symbols, prob=prob),
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }

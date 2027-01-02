@@ -1,22 +1,30 @@
 from __future__ import annotations
 
+from functools import partial
+
 import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch.core import Var
 from startorch.datasets.sequence import context_free_grammar
-from startorch.datasets.sequence.grammar import GrammarTokens
+from startorch.datasets.sequence.grammar import _infer_grammar_tokens, grammar_tokens
 
 ###################################
-#     Tests for GrammarTokens     #
+#     Tests for grammar_tokens     #
 ###################################
 
 
 def test_grammar_tokens_apply() -> None:
     # S -> a b
-    op = GrammarTokens(torch.tensor([[1, 2]]), torch.ones(1, 1), num_terminals=2)
+    op = partial(
+        grammar_tokens.apply,
+        rules=torch.tensor([[1, 2]]),
+        probabilities=torch.ones(1, 1),
+        num_terminals=2,
+    )
     assert objects_are_equal(
-        op.apply(torch.zeros(1, 3, 4)), torch.tensor([[[1, 2, 1], [2, 0, 1], [0, 0, 0]]])
+        op(torch.zeros(1, 3, 4)), torch.tensor([[[1, 2, 1], [2, 0, 1], [0, 0, 0]]])
     )
 
 
@@ -126,3 +134,12 @@ def test_context_free_grammar_rules_not_iterable() -> None:
 def test_context_free_grammar_rule_not_a_tuple() -> None:
     with pytest.raises(TypeError, match=r"rule must be an instance of"):
         context_free_grammar([1.0])
+
+
+###########################################
+#     Tests for _infer_grammar_tokens     #
+###########################################
+
+
+def test_infer_grammar_tokens() -> None:
+    assert _infer_grammar_tokens(num_terminals=4) == Var("int", (3,), categories=5)
