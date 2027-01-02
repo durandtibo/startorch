@@ -9,6 +9,8 @@ from startorch.datasets.decision.tasks import (
     _check_size,
     _payoff_values,
     _sample_index,
+    _solve_games,
+    _solve_supports,
     _state_rewards,
     arm_means,
     belief_states,
@@ -128,9 +130,16 @@ def test_qmdp_actions_without_steps() -> None:
 #########################################
 
 
+def exploitability(payoff: torch.Tensor, strategies: torch.Tensor) -> torch.Tensor:
+    r"""Compute what the best deviations of the two players gain."""
+    gains = (payoff @ strategies[:, 1, :, None]).squeeze(-1)
+    losses = (strategies[:, 0, None, :] @ payoff).squeeze(1)
+    return gains.amax(dim=-1) - losses.amin(dim=-1)
+
+
 def test_zero_sum_strategies_dominant_action() -> None:
     strategies = zero_sum_strategies.apply(torch.tensor([[[2.0, 1.0], [0.0, -1.0]]]))
-    assert objects_are_allclose(strategies, torch.tensor([[[1.0, 0.0], [0.0, 1.0]]]), atol=0.01)
+    assert objects_are_equal(strategies, torch.tensor([[[1.0, 0.0], [0.0, 1.0]]]))
 
 
 def test_zero_sum_strategies_mixed_equilibrium() -> None:
@@ -139,8 +148,85 @@ def test_zero_sum_strategies_mixed_equilibrium() -> None:
     assert objects_are_allclose(
         strategies,
         torch.tensor([[[0.42857143, 0.57142857], [0.28571429, 0.71428571]]]),
-        atol=0.01,
     )
+
+
+@pytest.mark.parametrize("num_actions", [2, 3, 6])
+def test_zero_sum_strategies_is_exact(num_actions: int) -> None:
+    generator = torch.Generator().manual_seed(1)
+    payoff = torch.randn(16, num_actions, num_actions, dtype=torch.float64, generator=generator)
+    assert exploitability(payoff, zero_sum_strategies.apply(payoff)).max() < 1e-9
+
+
+def test_zero_sum_strategies_degenerate_game() -> None:
+    assert objects_are_equal(
+        zero_sum_strategies.apply(torch.zeros(1, 2, 2)),
+        torch.tensor([[[1.0, 0.0], [1.0, 0.0]]]),
+    )
+
+
+def test_zero_sum_strategies_more_games_than_a_chunk() -> None:
+    payoff = torch.tensor([[2.0, 1.0], [0.0, -1.0]]).expand(300, 2, 2)
+    expected = torch.tensor([[1.0, 0.0], [0.0, 1.0]]).expand(300, 2, 2)
+    assert objects_are_equal(zero_sum_strategies.apply(payoff), expected)
+
+
+def test_zero_sum_strategies_empty_batch() -> None:
+    assert zero_sum_strategies.apply(torch.zeros(0, 3, 3)).shape == (0, 2, 3)
+
+
+def test_zero_sum_strategies_does_not_change_the_payoff() -> None:
+    payoff = torch.tensor([[[3.0, -1.0], [-2.0, 1.0]]])
+    zero_sum_strategies.apply(payoff)
+    assert objects_are_equal(payoff, torch.tensor([[[3.0, -1.0], [-2.0, 1.0]]]))
+
+
+def test_zero_sum_strategies_payoff_not_finite() -> None:
+    strategies = zero_sum_strategies.apply(torch.full((1, 2, 2), torch.nan))
+    assert strategies.isnan().all()
+
+
+@pytest.mark.parametrize("shape", [(1, 7, 7), (1, 2, 3)])
+def test_zero_sum_strategies_incorrect_shape(shape: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"square with at most 6 actions"):
+        zero_sum_strategies.apply(torch.zeros(shape))
+
+
+##################################
+#     Tests for _solve_games     #
+##################################
+
+
+def test_solve_games() -> None:
+    payoff = torch.tensor([[[3.0, -1.0], [-2.0, 1.0]]], dtype=torch.float64)
+    assert objects_are_allclose(
+        _solve_games(payoff),
+        torch.tensor(
+            [[[0.42857142857142855, 0.5714285714285714], [0.2857142857142857, 0.7142857142857143]]],
+            dtype=torch.float64,
+        ),
+    )
+
+
+#####################################
+#     Tests for _solve_supports     #
+#####################################
+
+
+def test_solve_supports_of_one_action() -> None:
+    payoff = torch.tensor([[[2.0, 1.0], [0.0, -1.0]]], dtype=torch.float64)
+    strategies, gap = _solve_supports(payoff, 1)
+    # the pairs (0, 0), (0, 1), (1, 0) and (1, 1): only the second is an equilibrium
+    assert objects_are_equal(
+        (strategies.shape, gap),
+        (torch.Size([1, 4, 2, 2]), torch.tensor([[1.0, 0.0, 3.0, 2.0]], dtype=torch.float64)),
+    )
+
+
+def test_solve_supports_without_strategies() -> None:
+    # the only pair of supports of 2 actions gives negative weights
+    payoff = torch.tensor([[[2.0, 1.0], [0.0, -1.0]]], dtype=torch.float64)
+    assert _solve_supports(payoff, 2)[1].isinf().all()
 
 
 ####################################
@@ -228,6 +314,11 @@ def test_matrix_game_reward() -> None:
 def test_matrix_game_strategies_sum_to_one() -> None:
     strategy = matrix_game().sample(4, sizes={"time": 1}, rng=1)["strategy"]
     assert objects_are_allclose(strategy.sum(dim=-1), torch.ones(4, 2))
+
+
+def test_matrix_game_too_many_actions() -> None:
+    with pytest.raises(ValueError, match=r"num_actions"):
+        matrix_game(num_actions=7)
 
 
 @pytest.mark.parametrize("name", ["num_actions", "noise_std"])
