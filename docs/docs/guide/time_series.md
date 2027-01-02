@@ -240,7 +240,20 @@ torch.Size([1, 5])
 
 ```
 
-`prev` and `lags` build the expressions `Prev` and `Lags`. `Arma`, `Garch` and the other
+`position("time")` is the index of the step, 0 at the first value of the output:
+
+```pycon
+>>> from startorch.processes import Scan, position, prev
+>>> total = Scan(init={"x": 0}, step={"x": prev("x") + position("time")}, output="x")
+>>> total.sample(1, sizes={"time": 5})
+tensor([[ 0,  1,  3,  6, 10]])
+
+```
+
+The recurrence loops over the time by default. `over` names another dimension of the output,
+such as the nodes of a graph in topological order.
+
+`prev`, `lags` and `position` build the expressions `Prev`, `Lags` and `Position`. `Arma`, `Garch` and the other
 recurrences derive from `Process`, and the series computed for all the steps at once, such as
 `Arange` or `Wiener`, from `Signal`.
 

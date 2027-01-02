@@ -252,7 +252,7 @@ CASES: dict[str, Callable[[], Model]] = (
 )
 
 # The expressions that are only valid inside another object.
-NESTED = {Apply, Ref, processes.Lags, processes.Prev}
+NESTED = {Apply, Ref, processes.Lags, processes.Position, processes.Prev}
 
 # The cases that need a minimum number of steps.
 NEEDS_STEPS = {

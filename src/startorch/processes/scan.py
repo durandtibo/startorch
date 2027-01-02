@@ -3,7 +3,7 @@ steps."""
 
 from __future__ import annotations
 
-__all__ = ["Lags", "Prev", "Scan", "lags", "prev"]
+__all__ = ["Lags", "Position", "Prev", "Scan", "lags", "position", "prev"]
 
 import functools
 from collections import deque
@@ -25,6 +25,7 @@ from startorch.core.graph import find_reads, find_references, is_random, sort_va
 from startorch.core.law import Law
 from startorch.core.optimize import find_accumulation, find_foldable, find_invariant
 from startorch.core.plan import NamePath, Plan, assign_paths, compute_node
+from startorch.core.var import Var
 from startorch.utils.mask import apply_masks
 from startorch.utils.tensor import insert_dims
 
@@ -34,7 +35,6 @@ if TYPE_CHECKING:
     from startorch.core.density import DensityInputs
     from startorch.core.expr import Context
     from startorch.core.stream import Stream
-    from startorch.core.var import Var
 
 
 class Prev(Ref):
@@ -177,6 +177,68 @@ def lags(name: str, num: int) -> Lags:
     return Lags(name, num)
 
 
+class Position(Ref):
+    r"""Implement the index of the current step, in the step of a
+    ``Scan``.
+
+    The index is 0 at the first value of the output, so it is negative
+    during the warmup.
+
+    Args:
+        name: The name of the dimension of the recurrence, see
+            ``Scan(over=...)``.
+
+    Raises:
+        TypeError: if ``name`` is not a string.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.processes import Scan, position, prev
+    >>> scan = Scan(init={"x": 0}, step={"x": prev("x") + position("time")}, output="x")
+    >>> scan.sample(1, sizes={"time": 5})
+    tensor([[ 0,  1,  3,  6, 10]])
+
+    ```
+    """
+
+    @property
+    @override
+    def key(self) -> str:
+        return f"position:{self._name}"
+
+    @override
+    def infer(self, variables: Mapping[str, Var]) -> Var:
+        msg = f"The position along {self._name!r} can only be read in the step of a Scan"
+        raise ValueError(msg)
+
+
+def position(name: str) -> Position:
+    r"""Get the index of the current step, see ``Position``.
+
+    Args:
+        name: The name of the dimension of the recurrence.
+
+    Returns:
+        The expression.
+
+    Raises:
+        TypeError: if ``name`` is not a string.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.processes import position
+    >>> position("time")
+    Position(name='time')
+
+    ```
+    """
+    return Position(name)
+
+
 class _Graph(NamedTuple):
     r"""Describe the step of a ``Scan`` for given inputs.
 
@@ -194,15 +256,17 @@ class _Graph(NamedTuple):
 
 
 class Scan(Expr):
-    r"""Implement a recurrence: a step that is computed for each time step
-    from the values of the previous ones.
+    r"""Implement a recurrence: a step that is computed for each step of
+    a dimension, by default the time, from the values of the previous
+    ones.
 
     The step is a graph of named expressions, like a ``Model``. In the
     step, a name is the value of a variable at the current step,
     ``prev(name)`` the one at the previous step and ``lags(name, p)``
-    the last ``p`` ones. A name that is not a variable of the step is a
-    variable of the model that contains the ``Scan``: a value with a
-    time axis is read at the current step.
+    the last ``p`` ones, and ``position(over)`` the index of the step. A
+    name that is not a variable of the step is a variable of the model
+    that contains the ``Scan``: a value with the axis ``over`` is read
+    at the current step.
 
     The recurrence has a density if its past before the first step is
     not random, ``warmup`` is 0, and the random values of each step can
@@ -222,15 +286,17 @@ class Scan(Expr):
         output: The variable that the recurrence gives.
         warmup: The number of steps that are computed and discarded
             before the first one.
+        over: The name of the dimension of the steps, which the output
+            has as an axis.
 
     Raises:
         TypeError: if an argument has not the right type, or a kind is
             not the same in ``init`` and in ``step``.
         ValueError: if the step is empty, has a cycle or reads the past
             of a value without ``init``, ``output`` is not a variable of
-            the step, ``warmup`` is negative, a variable of the step has
-            a time axis, shapes do not match, or at sampling if the
-            values diverge.
+            the step, ``warmup`` is negative, ``position`` does not name
+            ``over``, a variable of the step has an axis, shapes do not
+            match, or at sampling if the values diverge.
 
     Example usage:
 
@@ -252,6 +318,7 @@ class Scan(Expr):
         *,
         output: str,
         warmup: int = 0,
+        over: str = "time",
     ) -> None:
         super().__init__()
         validate_isinstance(init, Mapping, name="init")
@@ -269,10 +336,17 @@ class Scan(Expr):
         validate_int(warmup, name="warmup")
         validate_ge(warmup, 0, name="warmup")
         self._warmup = int(warmup)
+        validate_isinstance(over, str, name="over")
+        self._over = over
 
         self._draws = any(is_random(expr) for expr in self._step.values())
 
         references = [ref for expr in self._step.values() for ref in find_references(expr)]
+        positions = [ref.name for ref in references if isinstance(ref, Position)]
+        if any(name != over for name in positions):
+            msg = f"`position` has to name the dimension of the recurrence, {over!r}"
+            raise ValueError(msg)
+        self._positional = bool(positions)
         self._lags: dict[str, int] = {}
         for ref in references:
             if not isinstance(ref, (Prev, Lags)):
@@ -332,17 +406,18 @@ class Scan(Expr):
             "step": unwrap(self._step),
             "output": self._output,
             "warmup": self._warmup,
+            "over": self._over,
         }
 
     @property
     @override
     def axis(self) -> str | None:
-        return "time"
+        return self._over
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:
         graph = self._describe(variables)
-        return replace(graph.variables[self._output], axes=("time",))
+        return replace(graph.variables[self._output], axes=(self._over,))
 
     @override
     def compute(
@@ -354,7 +429,7 @@ class Scan(Expr):
         stream: Stream,
     ) -> torch.Tensor:
         if context.length is None:
-            msg = "The size of the 'time' axis is required, see `sizes`"
+            msg = f"The size of the {self._over!r} axis is required, see `sizes`"
             raise ValueError(msg)
         graph = self._describe(variables)
         var = graph.variables[self._output]
@@ -377,7 +452,12 @@ class Scan(Expr):
     @override
     def has_transition(self) -> bool:
         # the state is the output, which is all that the next step reads
-        return self._lags == {self._output: 1} and not self._external and not self._warmup
+        return (
+            self._lags == {self._output: 1}
+            and not self._external
+            and not self._warmup
+            and not self._positional
+        )
 
     @override
     def initial_state(
@@ -466,6 +546,31 @@ class Scan(Expr):
                 raise ValueError(msg)
         return graph
 
+    def _position_keys(self) -> list[str]:
+        r"""Get the keys of the positions that the step reads.
+
+        Returns:
+            The keys.
+        """
+        return [key for kind, key, _ in self._reads if kind is Position]
+
+    def _positions(
+        self, num_examples: int, num_steps: int, device: torch.device
+    ) -> dict[str, torch.Tensor]:
+        r"""Make the positions of the steps that the step reads.
+
+        Args:
+            num_examples: The number of examples.
+            num_steps: The number of steps, with the warmup.
+            device: The device.
+
+        Returns:
+            The positions, of shape ``(num_examples, num_steps)``, by
+                key.
+        """
+        steps = torch.arange(num_steps, device=device) - self._warmup
+        return dict.fromkeys(self._position_keys(), steps.expand(num_examples, num_steps))
+
     def _describe_step(self, past: Mapping[str, Var], external: Mapping[str, Var]) -> _Graph:
         r"""Describe the variables of the step from the description of
         their past.
@@ -490,6 +595,7 @@ class Scan(Expr):
             elif kind is Lags:
                 num = int(key.split(":")[1])
                 env[key] = replace(past[name], shape=(num, *past[name].shape))
+        env.update({key: Var("int") for key in self._position_keys()})
         plan = Plan()
         inputs = {key: plan.add_input(key, var) for key, var in env.items()}
         paths: dict = {}
@@ -540,11 +646,13 @@ class Scan(Expr):
         """
         step_context = replace(context, length=None, mask=None, loop={}, noise=None)
         history = self._start_history(values, graph, context.num_examples)
-        feed = self._feed_steps(values, variables, graph, history)
+        positions = self._positions(context.num_examples, num_steps, context.device)
+        feed = self._feed_steps({**values, **positions}, variables, graph, history)
         fixed, temporal = {}, {}
         for name in self._external:
             target = temporal if variables[f"external.{name}"].axes else fixed
             target[graph.inputs[name]] = values[f"external.{name}"]
+        temporal.update({graph.inputs[key]: value for key, value in positions.items()})
         static, per_step = _hoist(
             graph.plan,
             num_steps,
@@ -731,6 +839,9 @@ class Scan(Expr):
                 temporal.append((graph.inputs[name], value.unbind(dim=1)))
             else:
                 fixed[graph.inputs[name]] = value
+        temporal.extend(
+            (graph.inputs[key], values[key].unbind(dim=1)) for key in self._position_keys()
+        )
         previous, lagged = [], []
         for kind, key, name in self._reads:
             if kind is Prev:
@@ -782,7 +893,7 @@ class Scan(Expr):
             density = self._all_steps_density(value, values, graph, inputs=inputs, context=context)
         else:
             density = self._each_step_density(value, values, graph, inputs=inputs, context=context)
-        return apply_masks(density, ("time",), inputs.context.masks)
+        return apply_masks(density, (self._over,), inputs.context.masks)
 
     def _all_steps_density(
         self,
@@ -828,6 +939,8 @@ class Scan(Expr):
             if not inputs.variables[f"external.{name}"].axes:
                 item = item.unsqueeze(1).expand(num_examples, length, *item.shape[1:])
             env[graph.inputs[name]] = item.flatten(0, 1)
+        steps = torch.arange(length, device=value.device).expand(num_examples, length).flatten()
+        env.update({graph.inputs[key]: steps for key in self._position_keys()})
         for kind, key, name in self._reads:
             if kind is not Prev and kind is not Lags:
                 continue
@@ -880,7 +993,8 @@ class Scan(Expr):
             NotImplementedError: if there is no density.
         """
         history = self._start_history(values, graph, len(value))
-        feed = self._feed_steps(values, inputs.variables, graph, history)
+        positions = self._positions(len(value), value.shape[1], value.device)
+        feed = self._feed_steps({**values, **positions}, inputs.variables, graph, history)
         densities = []
         for t in range(value.shape[1]):
             known = feed(t)
