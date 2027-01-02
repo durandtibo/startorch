@@ -11,13 +11,17 @@ __all__ = [
     "make_tensor",
     "shuffle_batch",
     "sine_wave",
+    "solve_linear_recurrence",
     "to_data_tensor",
 ]
 
 import math
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import torch
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 from coola.utils.tensor import to_tensor
 
 from startorch.utils.device import get_device
@@ -332,3 +336,47 @@ def to_data_tensor(data: Any) -> torch.Tensor:
         return torch.stack([to_data_tensor(item).to(tensor.device) for item in data])
     with torch.device("cpu"):
         return to_tensor(data)
+
+
+def solve_linear_recurrence(forcing: torch.Tensor, coefficients: Sequence[float]) -> torch.Tensor:
+    r"""Solve ``x[t] = forcing[t] + c[0] * x[t-1] + ... + c[p-1] *
+    x[t-p]`` along the second dimension, with an FFT.
+
+    The values before the first step are 0. The solution is the
+    convolution of the forcing with the response of the recurrence to an
+    impulse. The recurrence has to be stable: the large values of an
+    unstable one would drown the small ones in rounding. The rounding of
+    a value depends on the length and on the later values.
+
+    Args:
+        forcing: The forcing, of shape ``(num_examples, length, *)``, of
+            data type ``float32`` or ``float64``.
+        coefficients: The coefficients ``c``, the one of the previous
+            value first.
+
+    Returns:
+        The solution, of the shape and data type of the forcing.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.tensor import solve_linear_recurrence
+    >>> solve_linear_recurrence(torch.tensor([[1.0, 0.0, 0.0]]), [0.5])
+    tensor([[1.0000, 0.5000, 0.2500]])
+
+    ```
+    """
+    length = forcing.shape[1]
+    if not length or not coefficients:
+        return forcing.clone()
+    response = [1.0]
+    for t in range(1, length):
+        response.append(sum(c * response[t - 1 - i] for i, c in enumerate(coefficients[:t])))
+    # long enough for the convolution not to be circular
+    size = 1 << (2 * length - 1).bit_length()
+    kernel = torch.tensor(response, dtype=forcing.dtype, device=forcing.device)
+    kernel = kernel.reshape(1, length, *[1] * (forcing.ndim - 2))
+    spectrum = torch.fft.rfft(forcing, n=size, dim=1) * torch.fft.rfft(kernel, n=size, dim=1)
+    return torch.fft.irfft(spectrum, n=size, dim=1)[:, :length].to(forcing.dtype)

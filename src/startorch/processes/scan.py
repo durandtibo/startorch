@@ -554,26 +554,26 @@ class Scan(Expr):
             stream=stream,
         )
         program = graph.plan.lower(step_context, stream, check=False, given={*static, *per_step})
-        accumulated = self._accumulate(
+        solved = self._solve(
             graph,
             num_steps,
             history,
             {**program.constants, **fixed, **static},
             {**temporal, **per_step},
         )
-        if accumulated is not None:
-            # what reads the accumulated variable does not depend on the past anymore
+        if solved is not None:
+            # what reads the solved variable does not depend on the past anymore
             more_static, more_per_step = _hoist(
                 graph.plan,
                 num_steps,
                 fixed={**fixed, **static},
-                temporal={**temporal, **per_step, **accumulated},
+                temporal={**temporal, **per_step, **solved},
                 context=step_context,
                 stream=stream,
             )
             static.update(more_static)
-            name = next(iter(self._lags))
-            per_step[graph.outputs[name]] = accumulated[graph.outputs[name]]
+            inputs = set(graph.inputs.values()) - set(graph.outputs.values())
+            per_step.update({i: value for i, value in solved.items() if i not in inputs})
             per_step.update(more_per_step)
             program = graph.plan.lower(
                 step_context, stream, check=False, given={*static, *per_step}
@@ -594,6 +594,35 @@ class Scan(Expr):
             for past, slot in pushes:
                 past.appendleft(step[slot])
             yield step[output]
+
+    def _solve(
+        self,
+        graph: _Graph,
+        num_steps: int,
+        history: Mapping[str, deque[torch.Tensor]],
+        fixed: Mapping[int, torch.Tensor],
+        temporal: Mapping[int, torch.Tensor],
+    ) -> dict[int, torch.Tensor] | None:
+        r"""Compute all the steps of a variable without the loop, if
+        there is a way to.
+
+        A child class that knows how to solve its recurrence overrides
+        it.
+
+        Args:
+            graph: The description of the step.
+            num_steps: The number of steps.
+            history: The past of the variables, before the first step.
+            fixed: The known values that are the same at each step, by
+                index.
+            temporal: The known values that have one value per step, by
+                index.
+
+        Returns:
+            The values of all the steps, by index of the node, or
+                ``None``.
+        """
+        return self._accumulate(graph, num_steps, history, fixed, temporal)
 
     def _accumulate(
         self,
