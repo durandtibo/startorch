@@ -15,7 +15,7 @@ from startorch.core.plan import Plan, assign_paths
 from startorch.corruptions import outliers
 from startorch.laws import Normal, Poisson, Uniform
 from startorch.ops import Argmax, Sum
-from startorch.processes import Lags, Prev, Scan, lags, prev
+from startorch.processes import Lags, Position, Prev, Scan, lags, position, prev
 from startorch.processes.scan import _broadcasts_to, _check_no_shared, _Graph, _has_shared, _hoist
 from startorch.queries.inputs import NodeInputs
 
@@ -648,3 +648,107 @@ def test_scan_accumulated_gives_the_values_of_the_loop(step: dict) -> None:
     with patch("startorch.processes.scan.find_accumulation", return_value=None):
         looped = scan.sample(2, sizes={"time": 20}, rng=1)
     assert objects_are_allclose(batched, looped)
+
+
+##############################
+#     Tests for Position     #
+##############################
+
+
+def test_position_key() -> None:
+    assert Position("time").key == "position:time"
+
+
+def test_position_infer() -> None:
+    with pytest.raises(ValueError, match=r"can only be read in the step of a Scan"):
+        Position("time").infer({})
+
+
+def test_position_factory() -> None:
+    assert repr(position("node")) == "Position(name='node')"
+
+
+def test_position_incorrect_name() -> None:
+    with pytest.raises(TypeError, match=r"name"):
+        position(1)
+
+
+def test_scan_position() -> None:
+    scan = Scan(init={"x": 0}, step={"x": prev("x") * 0 + position("time")}, output="x")
+    assert scan.sample(2, sizes={"time": 3}).tolist() == [[0, 1, 2], [0, 1, 2]]
+
+
+def test_scan_position_warmup() -> None:
+    scan = Scan(init={"x": 0}, step={"x": prev("x") + position("time")}, output="x", warmup=2)
+    # the positions of the warmup are -2 and -1
+    assert scan.sample(1, sizes={"time": 3}).tolist() == [[-3, -2, 0]]
+
+
+def test_scan_position_of_another_dimension() -> None:
+    with pytest.raises(ValueError, match=r"`position` has to name the dimension"):
+        Scan(init={"x": 0}, step={"x": prev("x") + position("node")}, output="x")
+
+
+def test_scan_position_has_no_transition() -> None:
+    scan = Scan(init={"x": 0}, step={"x": prev("x") + position("time")}, output="x")
+    assert not scan.has_transition
+
+
+def test_scan_position_log_density() -> None:
+    mean = position("time") * 1.0
+    model = Model({"x": Scan(init={}, step={"x": Normal(mean=mean)}, output="x")})
+    log_prob = model.log_prob({"x": torch.tensor([[0.0, 1.0, 2.0]])})
+    # three standard Normal densities at 0
+    assert objects_are_allclose(log_prob, torch.tensor([-2.756815599614018]))
+
+
+def test_scan_position_log_density_each_step() -> None:
+    step = {"x": prev("y") + Normal(mean=position("time") * 1.0), "y": Ref("x") * 1.0}
+    model = Model({"x": Scan(init={"y": 0.0}, step=step, output="x")})
+    log_prob = model.log_prob({"x": torch.tensor([[0.0, 1.0, 3.0]])})
+    assert objects_are_allclose(log_prob, torch.tensor([-2.756815599614018]))
+
+
+def test_scan_over() -> None:
+    scan = Scan(init={"x": 0}, step={"x": prev("x") + 1}, output="x", over="node")
+    assert scan.sample(1, sizes={"node": 3}).tolist() == [[1, 2, 3]]
+
+
+def test_scan_over_missing_size() -> None:
+    scan = Scan(init={"x": 0}, step={"x": prev("x") + 1}, output="x", over="node")
+    with pytest.raises(ValueError, match=r"node"):
+        scan.sample(1)
+
+
+def test_scan_over_reads_the_current_value() -> None:
+    model = Model(
+        {
+            "cost": Normal(axes="node"),
+            "total": Scan(
+                init={"x": 0.0}, step={"x": prev("x") + Ref("cost")}, output="x", over="node"
+            ),
+        }
+    )
+    values = model.sample(2, sizes={"node": 4}, rng=1)
+    assert objects_are_allclose(values["total"], values["cost"].cumsum(dim=1))
+
+
+def test_scan_over_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"over"):
+        Scan(init={"x": 0}, step={"x": prev("x") + 1}, output="x", over=1)
+
+
+def test_scan_repr_over() -> None:
+    scan = Scan(init={"x": 0}, step={"x": prev("x") + 1}, output="x", over="node")
+    assert "(over): 'node'" in repr(scan)
+
+
+def test_scan_positions() -> None:
+    scan = Scan(init={"x": 0}, step={"x": prev("x") + position("time")}, output="x", warmup=1)
+    assert objects_are_equal(
+        scan._positions(2, 3, CPU), {"position:time": torch.tensor([[-1, 0, 1], [-1, 0, 1]])}
+    )
+
+
+def test_scan_position_keys() -> None:
+    assert walk_scan()._position_keys() == []

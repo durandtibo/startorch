@@ -27,6 +27,7 @@ __all__ = [
     "OrnsteinUhlenbeck",
     "Periodic",
     "PoissonProcess",
+    "Position",
     "Prev",
     "Process",
     "QueueNetwork",
@@ -36,6 +37,7 @@ __all__ = [
     "Signal",
     "Wiener",
     "lags",
+    "position",
     "prev",
 ]
 
@@ -59,7 +61,7 @@ from startorch.processes.interleave import Interleave
 from startorch.processes.markov import BirthDeathProcess, ContinuousTimeMarkov, Markov
 from startorch.processes.ode import ODE
 from startorch.processes.process import Process, Signal
-from startorch.processes.scan import Lags, Prev, Scan, lags, prev
+from startorch.processes.scan import Lags, Position, Prev, Scan, lags, position, prev
 from startorch.processes.sde import SDE
 from startorch.processes.signals import Arange, ColoredNoise, Hold
 from startorch.processes.volatility import Garch, Heston
