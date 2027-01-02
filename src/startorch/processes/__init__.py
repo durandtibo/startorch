@@ -9,13 +9,17 @@ __all__ = [
     "Arma",
     "AutoRegressive",
     "ColoredNoise",
+    "CoxIngersollRoss",
+    "FractionalBrownianMotion",
     "Garch",
     "HawkesProcess",
+    "Heston",
     "Hold",
     "Interleave",
     "Lags",
     "LogisticMap",
     "Markov",
+    "MertonJumpDiffusion",
     "OrnsteinUhlenbeck",
     "Periodic",
     "PoissonProcess",
@@ -33,7 +37,13 @@ __all__ = [
 from startorch.processes.autoregressive import Arma, AutoRegressive
 from startorch.processes.chaos import LogisticMap
 from startorch.processes.combine import Periodic, SegmentIndex, Segments
-from startorch.processes.diffusion import OrnsteinUhlenbeck, Wiener
+from startorch.processes.diffusion import (
+    CoxIngersollRoss,
+    FractionalBrownianMotion,
+    MertonJumpDiffusion,
+    OrnsteinUhlenbeck,
+    Wiener,
+)
 from startorch.processes.events import HawkesProcess, PoissonProcess
 from startorch.processes.interleave import Interleave
 from startorch.processes.markov import Markov
@@ -41,4 +51,4 @@ from startorch.processes.process import Process, Signal
 from startorch.processes.scan import Lags, Prev, Scan, lags, prev
 from startorch.processes.sde import SDE
 from startorch.processes.signals import Arange, ColoredNoise, Hold
-from startorch.processes.volatility import Garch
+from startorch.processes.volatility import Garch, Heston
