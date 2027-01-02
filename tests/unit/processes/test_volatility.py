@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from startorch.processes import Garch
+from startorch.processes import Garch, Heston
 
 ###########################
 #     Tests for Garch     #
@@ -71,3 +71,32 @@ def test_garch_incorrect_beta() -> None:
 def test_garch_not_stationary() -> None:
     with pytest.raises(ValueError, match=r"has to be lower than 1"):
         Garch(alpha=0.5, beta=0.5)
+
+
+############################
+#     Tests for Heston     #
+############################
+
+
+def test_heston_mean() -> None:
+    values = Heston(drift=0.5, dt=0.1).sample(100000, sizes={"time": 10}, rng=1)
+    # exp(drift * 1)
+    assert values[:, -1].double().mean().item() == pytest.approx(1.6487212707001282, rel=0.02)
+
+
+def test_heston_positive() -> None:
+    values = Heston(xi=2.0).sample(100, sizes={"time": 50}, rng=1)
+    assert torch.all(values > 0)
+
+
+def test_heston_leverage() -> None:
+    # a negative correlation gives a negative skew of the returns
+    values = Heston(rho=-0.9, xi=1.0, dt=0.1).sample(20000, sizes={"time": 20}, rng=1)
+    returns = values[:, -1].double().log()
+    assert ((returns - returns.mean()) ** 3).mean().item() < 0
+
+
+@pytest.mark.parametrize("rho", [-1.5, 1.5])
+def test_heston_incorrect_rho(rho: float) -> None:
+    with pytest.raises(ValueError, match=r"rho"):
+        Heston(rho=rho)
