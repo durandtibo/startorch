@@ -56,71 +56,37 @@ True
 `SDE` solves `dx = drift * dt + diffusion * dW` with the Euler-Maruyama scheme. The drift and the
 diffusion read the previous value with `prev("x")`.
 
-The usual models are recipes. A geometric Brownian motion, and a Cox-Ingersoll-Ross process whose
-square root ignores the negative values that the scheme can give:
+A geometric Brownian motion is such a recipe:
 
 ```pycon
->>> from startorch.ops import Clamp, Sqrt
 >>> from startorch.processes import SDE, prev
 >>> gbm = SDE(drift=0.05 * prev("x"), diffusion=0.2 * prev("x"), init=1.0, dt=1 / 252)
 >>> gbm.sample(4, sizes={"time": 252}, rng=1).shape
 torch.Size([4, 252])
->>> cir = SDE(
-...     drift=2.0 * (0.04 - prev("x")),
-...     diffusion=0.3 * Sqrt()(Clamp(min_value=0.0)(prev("x"))),
-...     init=0.04,
-...     dt=1 / 252,
-... )
->>> cir.sample(4, sizes={"time": 252}, rng=1).shape
-torch.Size([4, 252])
 
 ```
 
-A Heston model has two states, so it is a `Scan`. The two noises have a correlation of -0.7:
+## Financial and long memory processes
+
+`CoxIngersollRoss` is a positive process that returns to its mean, such as an interest rate.
+`Heston` is a price with a stochastic volatility, `MertonJumpDiffusion` a price with jumps, and
+`FractionalBrownianMotion` a process whose increments are correlated.
 
 ```pycon
->>> import math
->>> from startorch.laws import Normal
->>> from startorch.core import Ref
->>> from startorch.processes import Scan
->>> dt, rho = 1 / 252, -0.7
->>> volatility = Sqrt()(Clamp(min_value=0.0)(prev("var")))
->>> heston = Scan(
-...     init={"var": 0.04, "price": 1.0},
-...     step={
-...         "z": Normal(),
-...         "var": prev("var")
-...         + 2.0 * (0.04 - prev("var")) * dt
-...         + 0.3 * math.sqrt(dt) * volatility * Ref("z"),
-...         "price": prev("price")
-...         * (
-...             1.0
-...             + 0.05 * dt
-...             + math.sqrt(dt) * volatility * (Ref("z") * rho + math.sqrt(1 - rho**2) * Normal())
-...         ),
-...     },
-...     output="price",
+>>> from startorch.processes import (
+...     CoxIngersollRoss,
+...     FractionalBrownianMotion,
+...     Heston,
+...     MertonJumpDiffusion,
 ... )
->>> heston.sample(4, sizes={"time": 252}, rng=1).shape
-torch.Size([4, 252])
-
-```
-
-A jump diffusion adds to a geometric Brownian motion a Poisson number of Normal jumps of the
-log price:
-
-```pycon
->>> from startorch.laws import Poisson
->>> from startorch.ops import Cast, Exp
->>> number = Cast("float")(Poisson(rate=5.0 * dt))
->>> jump = Exp()(-0.05 * number + 0.1 * Sqrt()(number) * Normal())
->>> jumps = Scan(
-...     init={"price": 1.0},
-...     step={"price": prev("price") * (1.0 + 0.05 * dt + 0.2 * math.sqrt(dt) * Normal()) * jump},
-...     output="price",
-... )
->>> jumps.sample(4, sizes={"time": 252}, rng=1).shape
-torch.Size([4, 252])
+>>> processes = [
+...     CoxIngersollRoss(mean=0.04, theta=2.0, sigma=0.3, dt=1 / 252),
+...     Heston(mean=0.04, theta=2.0, xi=0.3, rho=-0.7, dt=1 / 252),
+...     MertonJumpDiffusion(jump_rate=5.0, jump_mean=-0.05, jump_std=0.1, dt=1 / 252),
+...     FractionalBrownianMotion(hurst=0.7),
+... ]
+>>> all(process.sample(4, sizes={"time": 252}, rng=1).shape == (4, 252) for process in processes)
+True
 
 ```
 
