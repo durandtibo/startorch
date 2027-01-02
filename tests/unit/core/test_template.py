@@ -7,7 +7,7 @@ import pytest
 from coola.random import make_torch_generator
 
 from startorch.core import Stream
-from startorch.core.recipe import _sample_value, sample_recipe
+from startorch.core.template import _sample_value, sample_recipe
 
 
 def sample_many(spec: dict[str, Any]) -> list[Any]:

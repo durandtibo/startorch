@@ -22,7 +22,9 @@
 
 ::: startorch.core.arithmetic
 
-::: startorch.core.recipe
+::: startorch.core.template
+
+::: startorch.core.factory
 
 ::: startorch.core.stream
 

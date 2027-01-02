@@ -453,6 +453,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "FullLike": {"fill_value": 0.5},
     "Clamp": {"min_value": 0.0},
     "ops.sequential.Sequential": {"ops": [ops.Round()]},
+    "FunctionOp": {"function": "torch.nn.functional.relu", "infer": "startorch.core.Var"},
     "Lookup": {"table": [[1.0]]},
     "VectorAutoRegressive": {"coefficients": [[0.5]]},
     "Model": {"variables": {"a": 1.0}},
