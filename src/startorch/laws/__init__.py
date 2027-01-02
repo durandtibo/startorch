@@ -32,6 +32,7 @@ __all__ = [
     "LogNormal",
     "LogUniform",
     "Logistic",
+    "Mallows",
     "Mixture",
     "Multinomial",
     "MultivariateNormal",
@@ -40,6 +41,7 @@ __all__ = [
     "Normal",
     "Pareto",
     "Permutation",
+    "PlackettLuce",
     "Poisson",
     "SkewNormal",
     "StudentT",
@@ -90,6 +92,7 @@ from startorch.laws.normal import Normal
 from startorch.laws.pareto import Pareto
 from startorch.laws.permutation import Permutation
 from startorch.laws.poisson import Poisson
+from startorch.laws.ranking import Mallows, PlackettLuce
 from startorch.laws.skew_normal import SkewNormal
 from startorch.laws.student_t import StudentT
 from startorch.laws.triangular import Triangular

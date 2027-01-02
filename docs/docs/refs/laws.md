@@ -97,3 +97,5 @@
 ::: startorch.laws.triangular
 
 ::: startorch.laws.wishart
+
+::: startorch.laws.ranking
