@@ -23,3 +23,7 @@
 ::: startorch.processes.volatility
 
 ::: startorch.processes.sde
+
+::: startorch.processes.ode
+
+::: startorch.processes.pde
