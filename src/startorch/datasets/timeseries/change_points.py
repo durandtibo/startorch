@@ -122,6 +122,8 @@ class ChangePoints(DatasetModel):
     ```
     """
 
+    roles: ClassVar[Mapping[str, str]] = {ct.VALUE: "input", ct.TARGET: "target"}
+
     def __init__(
         self, *, rate: float = 0.05, level_std: float = 2.0, noise_std: float = 0.5
     ) -> None:

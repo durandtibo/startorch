@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["StaggeredAdoption"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_finite, validate_ge, validate_int
@@ -69,6 +69,12 @@ class StaggeredAdoption(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {
+        "treatment": "input",
+        "adoption": "input",
+        "effect": "latent",
+    }
 
     def __init__(
         self,

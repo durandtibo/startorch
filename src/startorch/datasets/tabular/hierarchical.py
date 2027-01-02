@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["Hierarchical"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge, validate_int
 from typing_extensions import override
@@ -52,6 +52,8 @@ class Hierarchical(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {ct.GROUP: "input"}
 
     def __init__(
         self,

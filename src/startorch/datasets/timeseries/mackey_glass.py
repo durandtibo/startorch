@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["MackeyGlass"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 from typing_extensions import override
@@ -58,6 +58,8 @@ class MackeyGlass(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {ct.VALUE: "target"}
 
     def __init__(
         self,

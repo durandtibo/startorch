@@ -5,7 +5,7 @@ from __future__ import annotations
 __all__ = ["UserItemEvents"]
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge, validate_int
 from typing_extensions import override
@@ -64,6 +64,15 @@ class UserItemEvents(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {
+        "user_feature": "input",
+        "item_feature": "input",
+        ct.USER: "input",
+        ct.ITEM: "input",
+        "user_factor": "latent",
+        "item_factor": "latent",
+    }
 
     def __init__(
         self,

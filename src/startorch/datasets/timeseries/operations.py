@@ -5,7 +5,7 @@ from __future__ import annotations
 
 __all__ = ["Inventory", "Queue"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 from typing_extensions import override
@@ -52,6 +52,15 @@ class Queue(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {
+        "inter_arrival_time": "input",
+        "service_time": "input",
+        "waiting_time": "target",
+        "demand": "input",
+        "stock": "input",
+        "order": "target",
+    }
 
     def __init__(self, *, arrival_rate: float = 0.8, service_rate: float = 1.0) -> None:
         for name, value in (("arrival_rate", arrival_rate), ("service_rate", service_rate)):
@@ -111,6 +120,15 @@ class Inventory(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {
+        "inter_arrival_time": "input",
+        "service_time": "input",
+        "waiting_time": "target",
+        "demand": "input",
+        "stock": "input",
+        "order": "target",
+    }
 
     def __init__(
         self,

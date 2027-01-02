@@ -817,3 +817,13 @@ def test_range_of_tasks_is_a_slice(name: str) -> None:
         sample(model, tasks=range(1, 3)),
         equal_nan=True,
     )
+
+
+# the datasets of all the domains
+ALL_DATASETS = {**TABULAR, **GRAPHS, **RELATIONAL, **DECISION, **SERIES, **EVENTS, **CAUSAL}
+
+
+@pytest.mark.parametrize("name", sorted(ALL_DATASETS))
+def test_dataset_outputs_have_a_role(name: str) -> None:
+    model = ALL_DATASETS[name]()
+    assert [key for key, var in model.schema.items() if var.role is None] == []

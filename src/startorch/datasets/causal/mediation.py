@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["Mediation"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge, validate_int
 from typing_extensions import override
@@ -63,6 +63,13 @@ class Mediation(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {
+        "treatment": "input",
+        "mediator": "input",
+        "direct_effect": "latent",
+        "indirect_effect": "latent",
+    }
 
     def __init__(
         self,

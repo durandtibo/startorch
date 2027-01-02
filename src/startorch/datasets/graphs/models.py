@@ -5,7 +5,7 @@ from __future__ import annotations
 __all__ = ["ErdosRenyi", "PreferentialAttachment", "StochasticBlockModel"]
 
 from abc import ABC
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import (
     validate_finite,
@@ -84,6 +84,8 @@ class ErdosRenyi(_GraphModel):
     ```
     """
 
+    roles: ClassVar[Mapping[str, str]] = {"adjacency": "input"}
+
     def __init__(self, *, edge_prob: float = 0.1, feature_size: int = 8) -> None:
         _check_feature_size(feature_size)
         validate_number(edge_prob, name="edge_prob")
@@ -133,6 +135,8 @@ class StochasticBlockModel(_GraphModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {"adjacency": "input"}
 
     def __init__(
         self,
@@ -206,6 +210,8 @@ class PreferentialAttachment(_GraphModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {"adjacency": "input"}
 
     def __init__(self, *, num_edges: int = 2, feature_size: int = 8) -> None:
         _check_feature_size(feature_size)

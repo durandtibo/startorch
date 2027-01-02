@@ -11,7 +11,7 @@ from coola.equality import objects_are_allclose, objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch import Model, ref, shared
-from startorch.core import Constant, Expr, Ref, Stream, Var
+from startorch.core import Component, Constant, Expr, Ref, Stream, Var
 from startorch.core.expr import make_context
 from startorch.core.keys import Keys
 from startorch.core.model import (
@@ -1687,3 +1687,71 @@ def test_make_tasks_invalid(tasks: object, error: type[Exception], match: str) -
 @pytest.mark.parametrize(("leading", "shape"), [(4, (4,)), ((2, 2), (2, 2))])
 def test_split_tasks_of_model(leading: int | tuple[int, int], shape: tuple[int, ...]) -> None:
     assert _split_tasks(torch.zeros(4), leading).shape == shape
+
+
+###########################
+#     Tests for roles     #
+###########################
+
+
+def make_task(**kwargs: object) -> Model:
+    return Model(
+        {"x": Normal(), "z": Normal(), "y": Normal("x")},
+        **{"roles": {"x": "input", "y": "target"}, **kwargs},
+    )
+
+
+def roles_of(model: Model) -> dict[str, str | None]:
+    return {name: var.role for name, var in model.graph.schema.items()}
+
+
+def test_model_roles() -> None:
+    assert roles_of(make_task()) == {"x": "input", "z": None, "y": "target"}
+
+
+def test_model_roles_of_hidden_variables() -> None:
+    assert roles_of(make_task(outputs=["x", "y"]))["z"] == "latent"
+
+
+def test_model_roles_in_schema() -> None:
+    assert make_task().schema["y"].role == "target"
+
+
+def test_model_roles_default() -> None:
+    assert roles_of(Model({"x": Normal()})) == {"x": None}
+
+
+def test_model_roles_of_a_nested_model() -> None:
+    assert roles_of(Model({"a": make_task()}))["a/y"] == "target"
+
+
+def test_model_roles_replace_the_ones_of_a_nested_model() -> None:
+    assert roles_of(Model({"a": make_task()}, roles={"a/y": "input"}))["a/y"] == "input"
+
+
+def test_model_roles_kept_by_do() -> None:
+    assert roles_of(make_task().do(x=1.0))["x"] == "input"
+
+
+def test_model_roles_kept_by_update() -> None:
+    assert roles_of(make_task().update(y=Ref("y") + 1.0))["y"] == "target"
+
+
+def test_model_roles_in_config() -> None:
+    model = Component.resolve(make_task().to_config())
+    assert roles_of(model)["y"] == "target"
+
+
+def test_model_roles_unknown_variable() -> None:
+    with pytest.raises(ValueError, match=r"unknown variable 'w'"):
+        make_task(roles={"w": "input"})
+
+
+def test_model_roles_unknown_role() -> None:
+    with pytest.raises(ValueError, match=r"role of 'x'"):
+        make_task(roles={"x": "feature"})
+
+
+def test_model_roles_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"roles"):
+        make_task(roles=["x"])

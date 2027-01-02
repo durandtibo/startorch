@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["CompetingRisks"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 from typing_extensions import override
@@ -50,6 +50,8 @@ class CompetingRisks(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {ct.TIME: "target", ct.EVENT: "target"}
 
     def __init__(
         self,

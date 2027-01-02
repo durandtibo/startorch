@@ -5,10 +5,11 @@ from __future__ import annotations
 __all__ = ["DatasetModel", "add_noise"]
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from typing_extensions import override
 
+from startorch import constants as ct
 from startorch.core.model import Model
 from startorch.laws import Normal
 
@@ -18,12 +19,20 @@ if TYPE_CHECKING:
     from startorch.core.expr import Expr
 
 
+# the roles that the names of the constants give
+_ROLES_OF_NAMES = {ct.FEATURE: "input", ct.INPUT: "input", ct.TARGET: "target"}
+
+
 class DatasetModel(Model, ABC):
     r"""Define the base class of the datasets: the models with fixed
     variables.
 
     A child class implements ``_define``. It reads the arguments of the
     child class in ``self._args``.
+
+    The outputs ``'feature'`` and ``'input'`` are inputs and the output
+    ``'target'`` is a target. A child class gives the other roles in
+    ``roles``.
 
     Args:
         args: The arguments of the child class, used by its
@@ -41,10 +50,15 @@ class DatasetModel(Model, ABC):
     ```
     """
 
+    # the roles of the variables whose name does not give it
+    roles: ClassVar[Mapping[str, str]] = {}
+
     def __init__(self, **args: object) -> None:
         self._args: dict[str, Any] = args
         variables, outputs = self._define()
-        super().__init__(variables, outputs=outputs)
+        named = {name: _ROLES_OF_NAMES[name] for name in outputs if name in _ROLES_OF_NAMES}
+        roles = {name: role for name, role in self.roles.items() if name in variables}
+        super().__init__(variables, outputs=outputs, roles=named | roles)
 
     @override
     def _get_repr_args(self) -> dict[str, Any]:

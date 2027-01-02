@@ -40,7 +40,7 @@ before any sampling. `schema` describes the outputs.
 
 ```pycon
 >>> model.schema["label"]
-Var(kind='int', shape=(1,), axes=(), categories=2, random=True, shared=False)
+Var(kind='int', shape=(1,), axes=(), categories=2, random=True, shared=False, role=None)
 
 ```
 
@@ -171,3 +171,15 @@ only the values of the examples are masked.
 The queries take the shared values of a batch as they are: `log_prob` gives the log densities of the
 examples given them, of shape `(num_tasks, num_examples)` with tasks. `condition` draws the shared
 values of each particle.
+
+## Roles
+
+`roles` says which variables are the inputs, the targets and the latent variables of the task of a
+model. A variable that is not an output is latent. The [scores of an oracle](queries.md) read them:
+
+```pycon
+>>> model = Model({"x": Normal(), "y": Normal(mean="x")}, roles={"x": "input", "y": "target"})
+>>> model.schema["y"].role
+'target'
+
+```

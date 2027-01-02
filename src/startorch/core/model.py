@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 import torch
 from coola.validation import (
     validate_ge,
+    validate_in,
     validate_int,
     validate_isinstance,
     validate_not_empty,
@@ -41,7 +42,7 @@ from startorch.core.plan import (
     execute,
     task_contexts,
 )
-from startorch.core.var import kind_of
+from startorch.core.var import ROLES, kind_of
 from startorch.utils.mask import apply_masks, make_mask
 from startorch.utils.tensor import to_data_tensor
 
@@ -149,6 +150,11 @@ class Model(Component):
             ``update``.
         interventions: The expressions that replace the ones of
             variables, see ``do``.
+        roles: The role of variables in the task, by name:
+            ``'input'``, ``'target'`` or ``'latent'``. The variables of a
+            nested model keep their roles, which the ones given here
+            replace. A variable that is not an output and has no role is
+            ``'latent'``.
 
     Raises:
         TypeError: if ``variables``, an update or ``interventions``
@@ -193,6 +199,7 @@ class Model(Component):
         outputs: Sequence[str] | None = None,
         updates: Sequence[Mapping[str, object]] | None = None,
         interventions: Mapping[str, object] | None = None,
+        roles: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__()
         validate_isinstance(variables, Mapping, name="variables")
@@ -203,6 +210,8 @@ class Model(Component):
             validate_isinstance(update, Mapping, name="update")
         if interventions is not None:
             validate_isinstance(interventions, Mapping, name="interventions")
+        if roles is not None:
+            validate_isinstance(roles, Mapping, name="roles")
         for name in variables:
             _check_name(name, NAMESPACE + SEPARATOR)
         # a name of an update or of an intervention can be the one of a nested variable
@@ -215,6 +224,7 @@ class Model(Component):
         self._interventions = {
             name: as_expr(value) for name, value in (interventions or {}).items()
         }
+        self._roles = None if roles is None else dict(roles)
         flat = _flatten(self)
         graph = _compile(flat)
         self._plan, self._current = graph.plan, graph.current
@@ -222,14 +232,17 @@ class Model(Component):
         self._outputs = None if outputs is None else _validate_outputs(outputs, self._names)
         self._defined = graph.defined
         self._order = graph.order
-        self._full_schema = {
-            name: self._plan.nodes[index].var for name, index in self._current.items()
-        }
+        full_schema = {name: self._plan.nodes[index].var for name, index in self._current.items()}
         self._axes = tuple(
             dict.fromkeys(axis for node in self._plan.nodes for axis in node.var.axes)
         )
         selected = flat.outputs if self._outputs is None else _expand(self._outputs, flat.groups)
         self._selected = tuple(selected)
+        _check_roles(flat.roles, full_schema)
+        self._full_schema = {
+            name: replace(var, role=flat.roles.get(name, None if name in selected else "latent"))
+            for name, var in full_schema.items()
+        }
         self._schema = {name: self._full_schema[name] for name in self._selected}
 
     @property
@@ -275,6 +288,7 @@ class Model(Component):
             "outputs": outputs,
             "updates": updates,
             "interventions": unwrap(self._interventions) or None,
+            "roles": self._roles,
         }
 
     def sample(
@@ -436,6 +450,7 @@ class Model(Component):
             outputs=self._outputs,
             updates=updates or None,
             interventions=interventions,
+            roles=self._roles,
         )
         for name in values:
             var, previous = model._full_schema[name], self._full_schema[name]
@@ -502,6 +517,7 @@ class Model(Component):
             outputs=outputs,
             updates=[*self._updates, variables],
             interventions=self._interventions or None,
+            roles=self._roles,
         )
 
     def log_prob(
@@ -915,6 +931,7 @@ class _Flat(NamedTuple):
         updates: The successive updates.
         outputs: The names that the model returns by default.
         groups: The outputs of each nested model, by its name.
+        roles: The role of variables.
     """
 
     variables: dict[str, _Definition]
@@ -922,6 +939,7 @@ class _Flat(NamedTuple):
     updates: list[dict[str, _Definition]]
     outputs: list[str]
     groups: dict[str, list[str]]
+    roles: dict[str, str]
 
 
 def _flatten(model: Model, prefix: str = "") -> _Flat:
@@ -934,7 +952,7 @@ def _flatten(model: Model, prefix: str = "") -> _Flat:
     Returns:
         The flat description.
     """
-    flat = _Flat({}, {}, [], [], {})
+    flat = _Flat({}, {}, [], [], {}, {})
     names = []
     for name, value in model._variables.items():
         full = f"{prefix}{name}"
@@ -947,6 +965,7 @@ def _flatten(model: Model, prefix: str = "") -> _Flat:
         flat.interventions.update(child.interventions)
         flat.updates.extend(child.updates)
         flat.groups.update(child.groups)
+        flat.roles.update(child.roles)
         outputs = value._outputs
         selected = (
             child.outputs
@@ -964,6 +983,7 @@ def _flatten(model: Model, prefix: str = "") -> _Flat:
         flat.updates.append(
             {f"{prefix}{name}": _Definition(expr, prefix) for name, expr in update.items()}
         )
+    flat.roles.update({f"{prefix}{name}": role for name, role in (model._roles or {}).items()})
     flat.outputs.extend(names)
     # a variable that only an update or an intervention creates
     created = [*flat.interventions, *(name for update in flat.updates for name in update)]
@@ -973,6 +993,23 @@ def _flatten(model: Model, prefix: str = "") -> _Flat:
         if name not in flat.variables and name not in flat.outputs
     )
     return flat
+
+
+def _check_roles(roles: Mapping[str, str], schema: Schema) -> None:
+    r"""Check the roles of variables.
+
+    Args:
+        roles: The role of variables, by name.
+        schema: The description of the variables.
+
+    Raises:
+        ValueError: if a name is not a variable or a role is unknown.
+    """
+    for name, role in roles.items():
+        if name not in schema:
+            msg = f"`roles` has an unknown variable {name!r} (available: {list(schema)})"
+            raise ValueError(msg)
+        validate_in(role, ROLES, name=f"role of {name!r}")
 
 
 def _expand(names: Sequence[str], groups: Mapping[str, Sequence[str]]) -> list[str]:

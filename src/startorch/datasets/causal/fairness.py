@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["BiasedClassification"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import (
     validate_finite,
@@ -61,6 +61,8 @@ class BiasedClassification(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {"sensitive": "input", "merit_prob": "latent"}
 
     def __init__(
         self,

@@ -124,8 +124,20 @@ torch.Size([3, 2])
 
 ```
 
-`bayes_accuracy(model, "target", observed=("feature",))`, in `startorch.datasets.bayes`, gives the
-best accuracy of a classifier that reads these variables.
+## Roles and generic scores
+
+The `roles` of a model say which variables are the inputs and the targets of its task. The datasets
+declare them, so they are evaluated without any name:
+
+```pycon
+>>> from startorch.queries import bayes_accuracy
+>>> round(bayes_accuracy(dataset, num_examples=1000, rng=1), 1)
+0.8
+
+```
+
+`bayes_accuracy` is the best accuracy of a classifier that reads the inputs. `oracle_log_score` and
+`oracle_crps` are the scores of an oracle that also knows the latent variables of each example.
 
 ## Conditioning on observed values
 

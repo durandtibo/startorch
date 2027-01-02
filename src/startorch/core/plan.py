@@ -307,7 +307,7 @@ class Plan:
         >>> expr, paths = Ref("x") * 2, {}
         >>> assign_paths(expr, paths)
         >>> plan.nodes[plan.add(expr, inputs={"x": x}, paths=paths)].var
-        Var(kind='float', shape=(), axes=(), categories=None, random=False, shared=False)
+        Var(kind='float', shape=(), axes=(), categories=None, random=False, shared=False, role=None)
 
         ```
         """

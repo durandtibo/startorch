@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["TreatmentEffect"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import (
     validate_finite,
@@ -70,6 +70,8 @@ class TreatmentEffect(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {"treatment": "input", "effect": "latent"}
 
     def __init__(
         self,
