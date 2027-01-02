@@ -176,6 +176,8 @@ def boolean_circuit(*, num_inputs: int = 4, num_gates: int = 8) -> Model:
     ``'target'``, the value of each node: the intermediate results, and
     last the output of the circuit.
 
+    Difficulty: ``num_gates``.
+
     Args:
         num_inputs: The number of inputs, at least 2.
         num_gates: The number of gates, at least 1.

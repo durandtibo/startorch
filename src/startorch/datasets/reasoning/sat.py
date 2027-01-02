@@ -118,6 +118,9 @@ def k_sat(*, num_variables: int = 8, num_clauses: int = 34, k: int = 3) -> Model
     the lexicographic order, or zeros. The hardest formulas with 3
     variables by clause have about 4.3 clauses by variable.
 
+    Difficulty: ``num_variables``, and ``num_clauses / num_variables``
+    close to 4.3 for ``k=3``.
+
     Args:
         num_variables: The number of variables, at most 16.
         num_clauses: The number of clauses, at least 1.

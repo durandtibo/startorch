@@ -139,6 +139,9 @@ def ngram(
     next token at each step. The tokens are sampled one by one in a
     Python loop.
 
+    Difficulty: ``order``, the number of tokens that the next one
+    depends on.
+
     Args:
         num_tokens: The number of tokens, at least 2.
         order: The number of previous tokens, at least 1. The table has

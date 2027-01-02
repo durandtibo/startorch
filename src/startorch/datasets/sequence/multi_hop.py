@@ -149,6 +149,8 @@ def multi_hop_recall(
     The token 0 is the blank and the keys are ``1 .. num_keys``. A batch
     needs ``length >= 2 * num_pairs + 1``.
 
+    Difficulty: ``num_hops`` and ``num_pairs``.
+
     Args:
         num_pairs: The number of links, at least 1.
         num_hops: The number of links to follow, in

@@ -141,6 +141,8 @@ def stack_operations(
     The token 0 is the blank, the symbols are ``1 .. num_symbols`` and
     ``num_symbols + 1`` is the pop.
 
+    Difficulty: ``push_prob``, which gives the depth of the stack.
+
     Args:
         num_symbols: The number of symbols, at least 1.
         push_prob: The probability of a push, in ``[0, 1]``.

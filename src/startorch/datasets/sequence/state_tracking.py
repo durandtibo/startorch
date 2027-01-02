@@ -154,6 +154,8 @@ def state_tracking(*, num_objects: int = 5, num_swaps: int = 4, scratchpad: bool
     The token 0 is the blank, and the positions and objects are
     ``1 .. num_objects``. A batch needs ``length >= 2 * num_swaps + 1``.
 
+    Difficulty: ``num_swaps`` and ``num_objects``.
+
     Args:
         num_objects: The number of objects, at least 2.
         num_swaps: The number of swaps, at least 1.

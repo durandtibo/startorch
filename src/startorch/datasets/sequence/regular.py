@@ -93,6 +93,8 @@ def regular_grammar(
 
     The token 0 is the blank and the symbol ``s`` is the token ``s + 1``.
 
+    Difficulty: the length of the sequences.
+
     Args:
         transitions: The next state of each state and symbol: a tensor or
             nested lists of integers of shape

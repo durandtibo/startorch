@@ -31,6 +31,8 @@ def in_context_regression(*, feature_size: int = 5, noise_std: float = 0.1) -> M
     shape ``(num_examples, rows)``, and ``'weights'``, the truth, of
     shape ``(num_examples, feature_size)``.
 
+    Difficulty: ``feature_size`` and ``noise_std``.
+
     Args:
         feature_size: The number of features, at least 1.
         noise_std: The standard deviation of the noise of the target.

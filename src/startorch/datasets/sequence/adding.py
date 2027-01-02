@@ -81,6 +81,9 @@ def adding() -> Model:
     elsewhere. ``target``, of shape ``(num_examples,)``, is the sum of
     the two marked values. A batch needs ``length >= 2``.
 
+    Difficulty: the length of the sequences, which ``sample`` takes in
+    ``sizes``.
+
     Raises:
         ValueError: at sampling, if ``length`` is lower than 2.
 

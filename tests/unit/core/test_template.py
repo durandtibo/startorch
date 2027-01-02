@@ -7,7 +7,7 @@ import pytest
 from coola.random import make_torch_generator
 
 from startorch.core import Stream
-from startorch.core.template import _sample_value, sample_recipe
+from startorch.core.template import _ramp_value, _sample_choice, _sample_value, sample_recipe
 
 
 def sample_many(spec: dict[str, Any]) -> list[Any]:
@@ -146,3 +146,35 @@ def test_sample_value_choice_empty() -> None:
 def test_sample_value_uniform_range_overflow() -> None:
     with pytest.raises(ValueError, match=r"high - low must be finite"):
         sample_recipe({"_sample_": "uniform", "low": -1e308, "high": 1e308})
+
+
+@pytest.mark.parametrize(("level", "expected"), [(0.0, 2), (0.5, 6), (1.0, 10)])
+def test_sample_recipe_ramp_int(level: float, expected: int) -> None:
+    spec = {"_sample_": "ramp", "low": 2, "high": 10}
+    assert sample_recipe(spec, level=level) == expected
+
+
+def test_sample_recipe_ramp_float_nested() -> None:
+    template = {
+        "a": [{"_sample_": "choice", "values": [{"_sample_": "ramp", "low": 1.0, "high": 2.0}]}]
+    }
+    assert sample_recipe(template, rng=1, level=0.25) == {"a": [1.25]}
+
+
+def test_sample_recipe_ramp_without_level() -> None:
+    with pytest.raises(ValueError, match=r"`level` is required"):
+        sample_recipe({"_sample_": "ramp", "low": 0, "high": 1})
+
+
+@pytest.mark.parametrize("level", [-0.1, 1.5])
+def test_sample_recipe_incorrect_level(level: float) -> None:
+    with pytest.raises(ValueError, match=r"level"):
+        sample_recipe({}, level=level)
+
+
+def test_sample_choice() -> None:
+    assert _sample_choice([3], stream=Stream.from_rng(1), level=None) == 3
+
+
+def test_ramp_value() -> None:
+    assert _ramp_value(1.0, 3.0, 0.5) == 2.0
