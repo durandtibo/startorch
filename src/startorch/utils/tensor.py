@@ -5,6 +5,7 @@ from __future__ import annotations
 __all__ = [
     "add_gaussian_noise",
     "compute_cholesky",
+    "find_grad_tensor",
     "insert_dims",
     "linear",
     "make_tensor",
@@ -262,11 +263,46 @@ def _decode_floats(data: Any) -> Any:
     return make_float(data) if isinstance(data, str) else data
 
 
+def find_grad_tensor(data: Any) -> torch.Tensor | None:
+    r"""Find a tensor that requires a gradient in nested lists or tuples.
+
+    Args:
+        data: The data.
+
+    Returns:
+        The first tensor that requires a gradient, or ``None``. A tensor
+            alone is not in a list, so it gives ``None``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.utils.tensor import find_grad_tensor
+    >>> find_grad_tensor([1.0, torch.ones((), requires_grad=True)])
+    tensor(1., requires_grad=True)
+    >>> find_grad_tensor([1.0, 2.0]) is None
+    True
+
+    ```
+    """
+    if not isinstance(data, (list, tuple)):
+        return None
+    for item in data:
+        if isinstance(item, torch.Tensor) and item.requires_grad:
+            return item
+        if (tensor := find_grad_tensor(item)) is not None:
+            return tensor
+    return None
+
+
 def to_data_tensor(data: Any) -> torch.Tensor:
     r"""Convert stored data, such as weights, to a tensor.
 
     Data that is not a tensor is put on the CPU, so that an object can be
-    built under any default device of ``torch``.
+    built under any default device of ``torch``. Nested lists with a
+    tensor that requires a gradient are stacked, so that the gradient is
+    kept, on the device of that tensor.
 
     Args:
         data: A tensor, a number, nested lists or a NumPy array.
@@ -286,5 +322,7 @@ def to_data_tensor(data: Any) -> torch.Tensor:
     """
     if isinstance(data, torch.Tensor):
         return data
+    if (tensor := find_grad_tensor(data)) is not None:
+        return torch.stack([to_data_tensor(item).to(tensor.device) for item in data])
     with torch.device("cpu"):
         return to_tensor(data)

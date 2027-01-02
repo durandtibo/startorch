@@ -90,7 +90,6 @@ False
 - The samples of the laws drawn by rejection (`law.reparameterized` is `False`, such as `Gamma`,
   `Poisson` and `Beta`) and discrete samples give no reliable gradient. Fit them with `log_prob`.
 - A gradient does not flow through every argument. An argument that has to be a number, such as the
-  ones of `Wiener` and `OrnsteinUhlenbeck`, rejects a tensor. The coefficients of `AutoRegressive`
-  and `Arma` are read as numbers, so their gradient is lost without an error: write the recurrence
-  with `Scan` to fit them.
+  ones of `Wiener`, `OrnsteinUhlenbeck` and `Arma`, rejects a tensor: write the recurrence with
+  `Scan` to fit them.
 - Check that `parameter.grad` is not `None` after the first `backward()`.

@@ -11,6 +11,7 @@ from startorch.utils.tensor import (
     _decode_floats,
     add_gaussian_noise,
     compute_cholesky,
+    find_grad_tensor,
     insert_dims,
     linear,
     make_tensor,
@@ -230,3 +231,29 @@ def test_insert_dims_same_ndim() -> None:
 
 def test_insert_dims_empty_batch() -> None:
     assert insert_dims(torch.ones(0, 3), 3).shape == (0, 1, 3)
+
+
+######################################
+#     Tests for find_grad_tensor     #
+######################################
+
+
+@pytest.mark.parametrize("data", [1.0, [], [1.0, 2.0], [torch.ones(2)], torch.ones(2)])
+def test_find_grad_tensor_none(data: object) -> None:
+    assert find_grad_tensor(data) is None
+
+
+def test_find_grad_tensor_nested() -> None:
+    tensor = torch.ones((), requires_grad=True)
+    assert find_grad_tensor([[1.0], (2.0, tensor)]) is tensor
+
+
+def test_to_data_tensor_list_keeps_gradients() -> None:
+    tensor = torch.tensor(2.0, requires_grad=True)
+    to_data_tensor([[tensor, 1.0], [3, tensor]]).sum().backward()
+    assert objects_are_equal(tensor.grad, torch.tensor(2.0))
+
+
+def test_to_data_tensor_list_with_gradients_values() -> None:
+    tensor = torch.tensor(2.0, requires_grad=True)
+    assert objects_are_equal(to_data_tensor([tensor, 1]).detach(), torch.tensor([2.0, 1.0]))
