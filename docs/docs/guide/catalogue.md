@@ -236,22 +236,22 @@ such as the effect of the treatment for each example.
 
 ```pycon
 >>> from startorch.datasets.causal import (
-...     BiasedClassification,
-...     InstrumentalVariable,
-...     Mediation,
-...     StaggeredAdoption,
-...     TreatmentEffect,
+...     biased_classification,
+...     instrumental_variable,
+...     mediation,
+...     staggered_adoption,
+...     treatment_effect,
 ... )
->>> sorted(TreatmentEffect().sample(4, rng=1))
+>>> sorted(treatment_effect().sample(4, rng=1))
 ['effect', 'feature', 'target', 'treatment']
->>> sorted(InstrumentalVariable().sample(4, rng=1))
+>>> sorted(instrumental_variable().sample(4, rng=1))
 ['instrument', 'target', 'treatment']
->>> sorted(Mediation().sample(4, rng=1))
+>>> sorted(mediation().sample(4, rng=1))
 ['direct_effect', 'feature', 'indirect_effect', 'mediator', 'target', 'treatment']
->>> panel = StaggeredAdoption(num_units=4).sample(2, sizes={"time": 12}, rng=1)
+>>> panel = staggered_adoption(num_units=4).sample(2, sizes={"time": 12}, rng=1)
 >>> panel["target"].shape, panel["adoption"].shape
 (torch.Size([2, 12, 4]), torch.Size([2, 4]))
->>> sorted(BiasedClassification().sample(4, rng=1))
+>>> sorted(biased_classification().sample(4, rng=1))
 ['feature', 'merit_prob', 'sensitive', 'target']
 
 ```

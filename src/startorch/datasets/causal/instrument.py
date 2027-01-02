@@ -2,23 +2,27 @@ r"""Contain the data of instrumental variables."""
 
 from __future__ import annotations
 
-__all__ = ["InstrumentalVariable"]
+__all__ = ["instrumental_variable"]
 
-from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import Ref
-from startorch.datasets.base import DatasetModel, add_noise
+from startorch.core.factory import recipe
+from startorch.core.model import Model
+from startorch.datasets.base import add_noise
 from startorch.laws import Normal
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
-
-class InstrumentalVariable(DatasetModel):
+@recipe
+def instrumental_variable(
+    *,
+    effect: float = 1.0,
+    strength: float = 1.0,
+    confounding: float = 1.0,
+    noise_std: float = 0.1,
+) -> Model:
     r"""Implement data with an instrument: a variable that changes the
     treatment, and changes the outcome only through the treatment.
 
@@ -46,44 +50,32 @@ class InstrumentalVariable(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.causal import InstrumentalVariable
-    >>> sorted(InstrumentalVariable().sample(4, rng=1))
+    >>> from startorch.datasets.causal import instrumental_variable
+    >>> sorted(instrumental_variable().sample(4, rng=1))
     ['instrument', 'target', 'treatment']
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {"instrument": "input", "treatment": "input"}
-
-    def __init__(
-        self,
-        *,
-        effect: float = 1.0,
-        strength: float = 1.0,
-        confounding: float = 1.0,
-        noise_std: float = 0.1,
-    ) -> None:
-        validate_finite(effect, name="effect")
-        validate_finite(strength, name="strength")
-        for name, value in (("confounding", confounding), ("noise_std", noise_std)):
-            validate_finite(value, name=name)
-            validate_ge(value, 0, name=name)
-        super().__init__(
-            effect=float(effect),
-            strength=float(strength),
-            confounding=float(confounding),
-            noise_std=float(noise_std),
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        confounder = self._args["confounding"] * Ref("confounder")
-        treatment = self._args["strength"] * Ref("instrument") + confounder
-        outcome = self._args["effect"] * Ref("treatment") + confounder
-        variables = {
-            "instrument": Normal(),
-            "confounder": Normal(),
-            "treatment": Normal(mean=treatment),
-            ct.TARGET: add_noise(outcome, self._args["noise_std"]),
-        }
-        return variables, ["instrument", "treatment", ct.TARGET]
+    validate_finite(effect, name="effect")
+    validate_finite(strength, name="strength")
+    for name, value in (("confounding", confounding), ("noise_std", noise_std)):
+        validate_finite(value, name=name)
+        validate_ge(value, 0, name=name)
+    effect = float(effect)
+    strength = float(strength)
+    confounding = float(confounding)
+    noise_std = float(noise_std)
+    confounder = confounding * Ref("confounder")
+    treatment = strength * Ref("instrument") + confounder
+    outcome = effect * Ref("treatment") + confounder
+    variables = {
+        "instrument": Normal(),
+        "confounder": Normal(),
+        "treatment": Normal(mean=treatment),
+        ct.TARGET: add_noise(outcome, noise_std),
+    }
+    return Model(
+        variables,
+        outputs=["instrument", "treatment", ct.TARGET],
+        roles={"target": "target", "instrument": "input", "treatment": "input"},
+    )

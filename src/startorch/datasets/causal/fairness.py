@@ -2,9 +2,8 @@ r"""Contain the data of fairness studies."""
 
 from __future__ import annotations
 
-__all__ = ["BiasedClassification"]
+__all__ = ["biased_classification"]
 
-from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import (
     validate_finite,
@@ -13,19 +12,24 @@ from coola.validation import (
     validate_number,
     validate_range,
 )
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import Ref, shared
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.laws import Bernoulli, Normal
 from startorch.ops import Normalize, Sigmoid, Stack
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
-
-class BiasedClassification(DatasetModel):
+@recipe
+def biased_classification(
+    *,
+    feature_size: int = 5,
+    group_prob: float = 0.5,
+    bias: float = 1.0,
+    proxy: float = 1.0,
+    sharpness: float = 3.0,
+) -> Model:
     r"""Implement a binary classification whose labels are biased against a
     group, with a sensitive attribute, for fairness studies.
 
@@ -55,56 +59,47 @@ class BiasedClassification(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.causal import BiasedClassification
-    >>> sorted(BiasedClassification().sample(4, rng=1))
+    >>> from startorch.datasets.causal import biased_classification
+    >>> sorted(biased_classification().sample(4, rng=1))
     ['feature', 'merit_prob', 'sensitive', 'target']
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {"sensitive": "input", "merit_prob": "latent"}
-
-    def __init__(
-        self,
-        *,
-        feature_size: int = 5,
-        group_prob: float = 0.5,
-        bias: float = 1.0,
-        proxy: float = 1.0,
-        sharpness: float = 3.0,
-    ) -> None:
-        validate_int(feature_size, name="feature_size")
-        validate_ge(feature_size, 1, name="feature_size")
-        validate_number(group_prob, name="group_prob")
-        validate_range(group_prob, 0.0, 1.0, name="group_prob")
-        validate_finite(bias, name="bias")
-        for name, value in (("proxy", proxy), ("sharpness", sharpness)):
-            validate_finite(value, name=name)
-            validate_ge(value, 0, name=name)
-        super().__init__(
-            feature_size=int(feature_size),
-            group_prob=float(group_prob),
-            bias=float(bias),
-            proxy=float(proxy),
-            sharpness=float(sharpness),
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        args = self._args
-        size = args["feature_size"]
-        group = Ref("sensitive") * 1.0
-        mean = Stack()("merit") * Ref("merit_weights") + Stack()("sensitive") * Ref("proxy_weights")
-        logit = args["sharpness"] * Ref("merit") - args["bias"] * group
-        variables = {
-            "merit_raw": shared(Normal(shape=(size,))),
-            "merit_weights": Normalize(p=2.0)("merit_raw"),
-            "proxy_raw": shared(Normal(shape=(size,))),
-            "proxy_weights": args["proxy"] * Normalize(p=2.0)("proxy_raw"),
-            "sensitive": Bernoulli(args["group_prob"]),
-            "merit": Normal(),
-            ct.FEATURE: Normal(mean=mean, std=0.5, shape=(size,)),
-            ct.TARGET: Bernoulli(Sigmoid()(logit)),
-            "merit_prob": Sigmoid()(args["sharpness"] * Ref("merit")),
-        }
-        return variables, [ct.FEATURE, "sensitive", ct.TARGET, "merit_prob"]
+    validate_int(feature_size, name="feature_size")
+    validate_ge(feature_size, 1, name="feature_size")
+    validate_number(group_prob, name="group_prob")
+    validate_range(group_prob, 0.0, 1.0, name="group_prob")
+    validate_finite(bias, name="bias")
+    for name, value in (("proxy", proxy), ("sharpness", sharpness)):
+        validate_finite(value, name=name)
+        validate_ge(value, 0, name=name)
+    feature_size = int(feature_size)
+    group_prob = float(group_prob)
+    bias = float(bias)
+    proxy = float(proxy)
+    sharpness = float(sharpness)
+    size = feature_size
+    group = Ref("sensitive") * 1.0
+    mean = Stack()("merit") * Ref("merit_weights") + Stack()("sensitive") * Ref("proxy_weights")
+    logit = sharpness * Ref("merit") - bias * group
+    variables = {
+        "merit_raw": shared(Normal(shape=(size,))),
+        "merit_weights": Normalize(p=2.0)("merit_raw"),
+        "proxy_raw": shared(Normal(shape=(size,))),
+        "proxy_weights": proxy * Normalize(p=2.0)("proxy_raw"),
+        "sensitive": Bernoulli(group_prob),
+        "merit": Normal(),
+        ct.FEATURE: Normal(mean=mean, std=0.5, shape=(size,)),
+        ct.TARGET: Bernoulli(Sigmoid()(logit)),
+        "merit_prob": Sigmoid()(sharpness * Ref("merit")),
+    }
+    return Model(
+        variables,
+        outputs=[ct.FEATURE, "sensitive", ct.TARGET, "merit_prob"],
+        roles={
+            "feature": "input",
+            "target": "target",
+            "sensitive": "input",
+            "merit_prob": "latent",
+        },
+    )
