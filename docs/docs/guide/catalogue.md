@@ -303,6 +303,19 @@ with the true graph, shared by the examples of a task:
 
 ```
 
+## Retail demand
+
+`datasets.timeseries.retail_demand` gives the daily sales of the items of stores, with promotions,
+stock-outs and the true price elasticity of each item, shared by the stores of a task:
+
+```pycon
+>>> from startorch.datasets.timeseries import retail_demand
+>>> batch = retail_demand(num_items=6).sample(4, sizes={"time": 28}, rng=1)
+>>> batch["target"].shape, batch["elasticity"].shape
+(torch.Size([4, 28, 6]), torch.Size([4, 6]))
+
+```
+
 ## Reasoning
 
 The module is `startorch.datasets.reasoning`. Each problem comes with its solution.
