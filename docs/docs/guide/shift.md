@@ -11,8 +11,8 @@ The features change, and the target follows them with the same relation:
 ```pycon
 >>> import torch
 >>> from startorch.core import Ref
->>> from startorch.datasets.tabular import LinearRegression
->>> source = LinearRegression(weights=[1.0, 2.0])
+>>> from startorch.datasets.tabular import linear_regression
+>>> source = linear_regression(weights=[1.0, 2.0])
 >>> shifted = source.update(feature=Ref("feature") + 2.0)
 >>> before, after = source.sample(1000, rng=1), shifted.sample(1000, rng=1)
 >>> torch.allclose(after["target"] - before["target"], torch.tensor(6.0))
@@ -22,13 +22,13 @@ True
 
 ## Label shift
 
-The frequencies of the classes change, and the features of a class do not. In `Classification` the
+The frequencies of the classes change, and the features of a class do not. In `classification` the
 features are drawn from the target, so a new target is enough:
 
 ```pycon
->>> from startorch.datasets.tabular import Classification
+>>> from startorch.datasets.tabular import classification
 >>> from startorch.laws import Categorical
->>> source = Classification()
+>>> source = classification()
 >>> shifted = source.update(target=Categorical([0.9, 0.1]))
 >>> bool(shifted.sample(1000, rng=1)["target"].float().mean() < 0.2)
 True
@@ -40,7 +40,7 @@ True
 The features do not change, but their relation with the target does:
 
 ```pycon
->>> source = LinearRegression(weights=[1.0, 2.0])
+>>> source = linear_regression(weights=[1.0, 2.0])
 >>> shifted = source.update(target=Ref("target") - 2.0 * Ref("feature") @ torch.tensor([1.0, 0.0]))
 >>> before, after = source.sample(1000, rng=1), shifted.sample(1000, rng=1)
 >>> torch.equal(before["feature"], after["feature"])

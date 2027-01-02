@@ -2,9 +2,9 @@ r"""Contain the tables of numerical and categorical features."""
 
 from __future__ import annotations
 
-__all__ = ["CategoryEffects", "MixedTable"]
+__all__ = ["CategoryEffects", "mixed_table"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import validate_finite, validate_ge, validate_int
@@ -12,14 +12,12 @@ from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import Ref, shared
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.core.op import Op
 from startorch.core.var import Var
-from startorch.datasets.base import DatasetModel
 from startorch.laws import Categorical, Normal
 from startorch.ops import Exp
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 
 class CategoryEffects(Op):
@@ -69,7 +67,15 @@ class CategoryEffects(Op):
         return Var("float", (*categories.shape[:-1], effects.shape[-1]))
 
 
-class MixedTable(DatasetModel):
+@recipe
+def mixed_table(
+    *,
+    num_numerical: int = 5,
+    num_categorical: int = 3,
+    num_categories: int = 10,
+    num_classes: int = 2,
+    exponent: float = 0.0,
+) -> Model:
     r"""Implement a classification table with numerical and categorical
     features.
 
@@ -99,60 +105,42 @@ class MixedTable(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.tabular import MixedTable
-    >>> sorted(MixedTable().sample(4, rng=1))
+    >>> from startorch.datasets.tabular import mixed_table
+    >>> sorted(mixed_table().sample(4, rng=1))
     ['categorical', 'numerical', 'target']
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {"numerical": "input", "categorical": "input"}
-
-    def __init__(
-        self,
-        *,
-        num_numerical: int = 5,
-        num_categorical: int = 3,
-        num_categories: int = 10,
-        num_classes: int = 2,
-        exponent: float = 0.0,
-    ) -> None:
-        for name, value, low in (
-            ("num_numerical", num_numerical, 1),
-            ("num_categorical", num_categorical, 1),
-            ("num_categories", num_categories, 2),
-            ("num_classes", num_classes, 2),
-        ):
-            validate_int(value, name=name)
-            validate_ge(value, low, name=name)
-        validate_finite(exponent, name="exponent")
-        validate_ge(exponent, 0, name="exponent")
-        super().__init__(
-            num_numerical=int(num_numerical),
-            num_categorical=int(num_categorical),
-            num_categories=int(num_categories),
-            num_classes=int(num_classes),
-            exponent=float(exponent),
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_numerical, num_categorical = (
-            self._args["num_numerical"],
-            self._args["num_categorical"],
-        )
-        num_categories, num_classes = self._args["num_categories"], self._args["num_classes"]
-        weights = Normal(std=num_numerical**-0.5, shape=(num_numerical, num_classes))
-        effects = Normal(
-            std=num_categorical**-0.5, shape=(num_categorical, num_categories, num_classes)
-        )
-        score = Ref("numerical") @ Ref("weights") + CategoryEffects()("categorical", "effects")
-        ranks = torch.arange(1, num_categories + 1, dtype=torch.float32, device="cpu")
-        variables = {
-            "weights": shared(weights),
-            "effects": shared(effects),
-            "numerical": Normal(shape=(num_numerical,)),
-            "categorical": Categorical(ranks ** -self._args["exponent"], shape=(num_categorical,)),
-            ct.TARGET: Categorical(Exp()(score)),
-        }
-        return variables, ["numerical", "categorical", ct.TARGET]
+    for name, value, low in (
+        ("num_numerical", num_numerical, 1),
+        ("num_categorical", num_categorical, 1),
+        ("num_categories", num_categories, 2),
+        ("num_classes", num_classes, 2),
+    ):
+        validate_int(value, name=name)
+        validate_ge(value, low, name=name)
+    validate_finite(exponent, name="exponent")
+    validate_ge(exponent, 0, name="exponent")
+    num_numerical = int(num_numerical)
+    num_categorical = int(num_categorical)
+    num_categories = int(num_categories)
+    num_classes = int(num_classes)
+    exponent = float(exponent)
+    weights = Normal(std=num_numerical**-0.5, shape=(num_numerical, num_classes))
+    effects = Normal(
+        std=num_categorical**-0.5, shape=(num_categorical, num_categories, num_classes)
+    )
+    score = Ref("numerical") @ Ref("weights") + CategoryEffects()("categorical", "effects")
+    ranks = torch.arange(1, num_categories + 1, dtype=torch.float32, device="cpu")
+    variables = {
+        "weights": shared(weights),
+        "effects": shared(effects),
+        "numerical": Normal(shape=(num_numerical,)),
+        "categorical": Categorical(ranks**-exponent, shape=(num_categorical,)),
+        ct.TARGET: Categorical(Exp()(score)),
+    }
+    return Model(
+        variables,
+        outputs=["numerical", "categorical", ct.TARGET],
+        roles={"target": "target", "numerical": "input", "categorical": "input"},
+    )

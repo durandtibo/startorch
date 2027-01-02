@@ -37,9 +37,9 @@ def dataset_card(dataset: Model) -> str:
     ```pycon
 
     >>> from startorch.datasets.cards import dataset_card
-    >>> from startorch.datasets.tabular import CheckerboardClassification
-    >>> print(dataset_card(CheckerboardClassification()))
-    # CheckerboardClassification
+    >>> from startorch.datasets.tabular import checkerboard_classification
+    >>> print(dataset_card(checkerboard_classification()))
+    # checkerboard_classification
     <BLANKLINE>
     ## Variables
     <BLANKLINE>
@@ -52,9 +52,7 @@ def dataset_card(dataset: Model) -> str:
     <BLANKLINE>
     ```json
     {
-      "_target_": "startorch.datasets.tabular.CheckerboardClassification",
-      "num_squares": 4,
-      "noise_std": 0.0
+      "_target_": "startorch.datasets.tabular.checkerboard_classification"
     }
     ```
     <BLANKLINE>
@@ -63,7 +61,8 @@ def dataset_card(dataset: Model) -> str:
     """
     validate_isinstance(dataset, Model, name="dataset")
     lines = [
-        f"# {type(dataset).__qualname__}",
+        # the name of the recipe, or of the class
+        f"# {repr(dataset).partition('(')[0]}",
         "",
         "## Variables",
         "",

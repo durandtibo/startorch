@@ -153,29 +153,29 @@ TEMPORAL: dict[str, Callable[[], Expr]] = {
 }
 
 TABULAR: dict[str, Callable[[], Model]] = {
-    "Anomaly": tabular.Anomaly,
-    "BlobsClassification": partial(tabular.BlobsClassification, [[0.0, 1.0]]),
-    "CheckerboardClassification": tabular.CheckerboardClassification,
-    "CirclesClassification": tabular.CirclesClassification,
-    "Classification": tabular.Classification,
-    "Friedman1Regression": tabular.Friedman1Regression,
-    "Friedman2Regression": tabular.Friedman2Regression,
-    "Friedman3Regression": tabular.Friedman3Regression,
-    "HypercubeClassification": tabular.HypercubeClassification,
-    "Interactions": tabular.Interactions,
-    "LinearRegression": partial(tabular.LinearRegression, weights=[1.0, 2.0]),
-    "MoonsClassification": tabular.MoonsClassification,
-    "MultiLabel": tabular.MultiLabel,
-    "Ranking": tabular.Ranking,
-    "RecommenderLogs": tabular.RecommenderLogs,
-    "SparseParity": tabular.SparseParity,
-    "SCurve": tabular.SCurve,
-    "SparseUncorrelated": tabular.SparseUncorrelated,
-    "SpiralsClassification": tabular.SpiralsClassification,
-    "Survival": tabular.Survival,
-    "SwissRoll": tabular.SwissRoll,
-    "MixedTable": tabular.MixedTable,
-    "Hierarchical": tabular.Hierarchical,
+    "Anomaly": tabular.anomaly,
+    "BlobsClassification": partial(tabular.blobs_classification, [[0.0, 1.0]]),
+    "CheckerboardClassification": tabular.checkerboard_classification,
+    "CirclesClassification": tabular.circles_classification,
+    "Classification": tabular.classification,
+    "Friedman1Regression": tabular.friedman1_regression,
+    "Friedman2Regression": tabular.friedman2_regression,
+    "Friedman3Regression": tabular.friedman3_regression,
+    "HypercubeClassification": tabular.hypercube_classification,
+    "Interactions": tabular.interactions,
+    "LinearRegression": partial(tabular.linear_regression, weights=[1.0, 2.0]),
+    "MoonsClassification": tabular.moons_classification,
+    "MultiLabel": tabular.multi_label,
+    "Ranking": tabular.ranking,
+    "RecommenderLogs": tabular.recommender_logs,
+    "SparseParity": tabular.sparse_parity,
+    "SCurve": tabular.s_curve,
+    "SparseUncorrelated": tabular.sparse_uncorrelated,
+    "SpiralsClassification": tabular.spirals_classification,
+    "Survival": tabular.survival,
+    "SwissRoll": tabular.swiss_roll,
+    "MixedTable": tabular.mixed_table,
+    "Hierarchical": tabular.hierarchical,
 }
 
 GRAPHS: dict[str, Callable[[], Model]] = {
@@ -262,8 +262,8 @@ PRIORS: dict[str, Callable[[], priors.Prior]] = {
 }
 
 DATA: dict[str, Callable[[], Component]] = {
-    "Dataset": partial(data.Dataset, tabular.SwissRoll(), num_examples=8, seed=1),
-    "IterableDataset": partial(data.IterableDataset, tabular.SwissRoll(), batch_size=4, seed=1),
+    "Dataset": partial(data.Dataset, tabular.swiss_roll(), num_examples=8, seed=1),
+    "IterableDataset": partial(data.IterableDataset, tabular.swiss_roll(), batch_size=4, seed=1),
 }
 
 
@@ -477,7 +477,7 @@ def test_device(name: str, device: str) -> None:
         partial(processes.Wiener, math.nan),
         partial(processes.Garch, omega=math.nan),
         partial(processes.Arma, ar=[math.nan]),
-        partial(tabular.SwissRoll, noise_std=math.nan),
+        partial(tabular.swiss_roll, noise_std=math.nan),
         partial(timeseries.lorenz, sigma=math.nan),
     ],
 )
@@ -499,8 +499,8 @@ def test_log_prob_of_samples_is_finite(name: str) -> None:
 @pytest.mark.parametrize(
     "factory",
     [
-        partial(tabular.LinearRegression, weights=[1.0, 2.0], noise_std=0.5),
-        partial(tabular.Friedman1Regression, noise_std=0.5),
+        partial(tabular.linear_regression, weights=[1.0, 2.0], noise_std=0.5),
+        partial(tabular.friedman1_regression, noise_std=0.5),
     ],
 )
 def test_log_prob_of_noisy_dataset(factory: Callable[[], Model]) -> None:

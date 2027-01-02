@@ -2,8 +2,8 @@
 
 ## Datasets with random weights
 
-The weights, tables and functions of the datasets, such as the ones of `Classification`,
-`TreatmentEffect` or `NGram`, are [shared variables](models.md#shared-values): `rng` draws
+The weights, tables and functions of the datasets, such as the ones of `classification`,
+`treatment_effect` or `ngram`, are [shared variables](models.md#shared-values): `rng` draws
 them, with the examples.
 
 - The same `rng` gives the same weights. Two seeds are two different problems, so do not use one
@@ -11,8 +11,8 @@ them, with the examples.
 - `keep="all"` returns the weights. A query, such as `log_prob` or `posterior`, needs them.
 
 ```pycon
->>> from startorch.datasets.tabular import Hierarchical
->>> model = Hierarchical(num_groups=3, feature_size=2)
+>>> from startorch.datasets.tabular import hierarchical
+>>> model = hierarchical(num_groups=3, feature_size=2)
 >>> train = model.sample(4, rng=1, split="train", keep="all")
 >>> test = model.sample(4, rng=1, split="test", keep="all")
 >>> bool((train["weights"] == test["weights"]).all())
@@ -31,9 +31,9 @@ and queried like any model. The
 
 ```pycon
 >>> from startorch.datasets.sequence import copy
->>> from startorch.datasets.tabular import LinearRegression
+>>> from startorch.datasets.tabular import linear_regression
 >>> from startorch.datasets.timeseries import lorenz
->>> sorted(LinearRegression(weights=[1.0, 2.0]).sample(4, rng=1))
+>>> sorted(linear_regression(weights=[1.0, 2.0]).sample(4, rng=1))
 ['feature', 'target']
 >>> sorted(copy().sample(4, sizes={"time": 10}, rng=1))
 ['input', 'target']
@@ -44,12 +44,12 @@ and queried like any model. The
 
 ## Tabular data
 
-`MixedTable` has numerical and categorical features. Many categories with a positive `exponent`
+`mixed_table` has numerical and categorical features. Many categories with a positive `exponent`
 give high-cardinality features with a long tail of rare categories:
 
 ```pycon
->>> from startorch.datasets.tabular import MixedTable
->>> table = MixedTable(num_categories=10000, exponent=1.0)
+>>> from startorch.datasets.tabular import mixed_table
+>>> table = mixed_table(num_categories=10000, exponent=1.0)
 >>> table.schema["categorical"].categories
 10000
 >>> table.sample(8, rng=1)["categorical"].shape
@@ -57,11 +57,11 @@ torch.Size([8, 3])
 
 ```
 
-Imbalanced data is a `Classification` with class weights:
+Imbalanced data is `classification` with class weights:
 
 ```pycon
->>> from startorch.datasets.tabular import Classification
->>> rare = Classification(weights=[0.99, 0.01])
+>>> from startorch.datasets.tabular import classification
+>>> rare = classification(weights=[0.99, 0.01])
 >>> target = rare.sample(10000, rng=1)["target"]
 >>> bool(target.float().mean() < 0.02)
 True
@@ -70,7 +70,7 @@ True
 
 ## Relational data
 
-`UserItemEvents` gives a database for each example: a table of users, a table of items and the
+`user_item_events` gives a database for each example: a table of users, a table of items and the
 events that link them by foreign keys, with the latent factors behind the ratings. The events are
 the axis `event`, and `ops.TakeRows` reads the rows that the keys point to:
 
@@ -84,8 +84,8 @@ the axis `event`, and `ops.TakeRows` reads the rows that the keys point to:
 
 ## Processes on graphs
 
-`NetworkSIR` runs an epidemic and `NetworkDiffusion` a diffusion on a random graph per example,
-and `NetworkSCM` computes a structural causal model by message passing on a random directed
+`network_sir` runs an epidemic and `network_diffusion` a diffusion on a random graph per example,
+and `network_scm` computes a structural causal model by message passing on a random directed
 acyclic graph, which takes interventions with `do(intervened=..., setting=...)`:
 
 ```pycon
@@ -98,7 +98,7 @@ acyclic graph, which takes interventions with `do(intervened=..., setting=...)`:
 
 ## Decision problems
 
-`Bandit`, `RandomMDP` and `GridWorld` give one task per example, as a trajectory of actions and
+`bandit`, `random_mdp` and `grid_world` give one task per example, as a trajectory of actions and
 rewards with the optimal action at each step, for in-context reinforcement learning. `epsilon` goes
 from the optimal policy (0) to a uniform one (1):
 
@@ -118,8 +118,8 @@ seed, the split and its index.
 ```pycon
 >>> from torch.utils.data import DataLoader
 >>> from startorch.data import Dataset
->>> train = Dataset(LinearRegression(weights=[1.0]), num_examples=1000, seed=1)
->>> test = Dataset(LinearRegression(weights=[1.0]), num_examples=100, seed=1, split="test")
+>>> train = Dataset(linear_regression(weights=[1.0]), num_examples=1000, seed=1)
+>>> test = Dataset(linear_regression(weights=[1.0]), num_examples=100, seed=1, split="test")
 >>> loader = DataLoader(train, batch_size=100, shuffle=True)
 >>> len(loader)
 10
@@ -138,7 +138,7 @@ to resume, give the index of the next example as `start`.
 ```pycon
 >>> import torch
 >>> from startorch.data import IterableDataset
->>> stream = IterableDataset(LinearRegression(weights=[1.0]), batch_size=32, seed=1)
+>>> stream = IterableDataset(linear_regression(weights=[1.0]), batch_size=32, seed=1)
 >>> loader = DataLoader(stream, batch_size=None)
 >>> batch = next(iter(loader))
 >>> torch.equal(batch["feature"], train.generate(range(32))["feature"])
@@ -168,7 +168,7 @@ variants of a dataset.
 >>> from startorch import Model
 >>> from startorch.core import sample_recipe
 >>> template = {
-...     "_target_": "startorch.datasets.tabular.Friedman1Regression",
+...     "_target_": "startorch.datasets.tabular.friedman1_regression",
 ...     "feature_size": {"_sample_": "int", "low": 5, "high": 20},
 ...     "noise_std": {"_sample_": "log_uniform", "low": 0.01, "high": 1.0},
 ... }

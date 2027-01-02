@@ -9,7 +9,7 @@ from coola.equality import objects_are_equal
 from torch.utils.data import DataLoader
 
 from startorch.data import Dataset, IterableDataset, write_shards
-from startorch.datasets.tabular import LinearRegression
+from startorch.datasets.tabular import linear_regression
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -19,10 +19,10 @@ if TYPE_CHECKING:
 ######################################
 
 
-# These tests do not use Friedman1Regression: with it, the workers started with spawn do not
+# These tests do not use friedman1_regression: with it, the workers started with spawn do not
 # exit, and the loader waits 5 seconds for each of them before it stops them.
 def load(batch_size: int, num_workers: int) -> list:
-    dataset = Dataset(LinearRegression(weights=[1.0, 2.0]), num_examples=20, seed=1)
+    dataset = Dataset(linear_regression(weights=[1.0, 2.0]), num_examples=20, seed=1)
     loader = DataLoader(dataset, batch_size=batch_size, num_workers=num_workers)
     return [value for batch in loader for value in batch["feature"]]
 
@@ -35,7 +35,7 @@ def test_data_loader_does_not_depend_on_batches_or_workers(
 
 
 def test_data_loader_shuffled_keeps_the_values() -> None:
-    dataset = Dataset(LinearRegression(weights=[1.0, 2.0]), num_examples=20, seed=1)
+    dataset = Dataset(linear_regression(weights=[1.0, 2.0]), num_examples=20, seed=1)
     loader = DataLoader(
         dataset,
         batch_size=3,
@@ -49,7 +49,7 @@ def test_data_loader_shuffled_keeps_the_values() -> None:
 
 
 def stream(num_workers: int, num_batches: int) -> list:
-    dataset = IterableDataset(LinearRegression(weights=[1.0, 2.0]), batch_size=4, seed=1)
+    dataset = IterableDataset(linear_regression(weights=[1.0, 2.0]), batch_size=4, seed=1)
     loader = DataLoader(dataset, batch_size=None, num_workers=num_workers)
     return list(itertools.islice(loader, num_batches))
 
@@ -64,7 +64,7 @@ def test_data_loader_iterable_gives_the_examples_of_one_process() -> None:
 
 
 def test_write_shards_in_parallel(tmp_path: Path) -> None:
-    dataset = Dataset(LinearRegression(weights=[1.0, 2.0]), num_examples=20, seed=1)
+    dataset = Dataset(linear_regression(weights=[1.0, 2.0]), num_examples=20, seed=1)
     shards = write_shards(dataset, tmp_path, shard_size=6, num_workers=2)
     values = torch.cat([torch.load(shard, weights_only=True)["feature"] for shard in shards])
     assert objects_are_equal(values, dataset.generate(range(20))["feature"])

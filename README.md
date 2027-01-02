@@ -121,9 +121,9 @@ Ready-made datasets are models, which can also be read by index with a
 from torch.utils.data import DataLoader
 
 from startorch.data import Dataset
-from startorch.datasets.tabular import SwissRoll
+from startorch.datasets.tabular import swiss_roll
 
-dataset = Dataset(SwissRoll(), num_examples=1000, seed=42)
+dataset = Dataset(swiss_roll(), num_examples=1000, seed=42)
 loader = DataLoader(dataset, batch_size=100, shuffle=True)
 ```
 

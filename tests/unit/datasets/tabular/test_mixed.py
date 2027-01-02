@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Var
-from startorch.datasets.tabular import MixedTable
+from startorch.datasets.tabular import mixed_table
 from startorch.datasets.tabular.mixed import CategoryEffects
 
 #####################################
@@ -33,12 +33,12 @@ def test_category_effects_infer_incorrect_effects(shape: tuple[int, ...]) -> Non
 
 
 ################################
-#     Tests for MixedTable     #
+#     Tests for mixed_table     #
 ################################
 
 
 def test_mixed_table_schema() -> None:
-    assert MixedTable(num_categories=7).schema == {
+    assert mixed_table(num_categories=7).schema == {
         "numerical": Var("float", (5,)),
         "categorical": Var("int", (3,), categories=7),
         "target": Var("int", (), categories=2),
@@ -46,7 +46,7 @@ def test_mixed_table_schema() -> None:
 
 
 def test_mixed_table_target_depends_on_categories() -> None:
-    dataset = MixedTable(num_numerical=1, num_categorical=1, num_categories=2)
+    dataset = mixed_table(num_numerical=1, num_categorical=1, num_categories=2)
     batch = dataset.sample(20000, rng=1)
     rates = [
         batch["target"][batch["categorical"][:, 0] == category].float().mean().item()
@@ -56,13 +56,13 @@ def test_mixed_table_target_depends_on_categories() -> None:
 
 
 def test_mixed_table_weights_depend_on_the_rng() -> None:
-    first = MixedTable().sample(1, rng=1, keep="all")
-    second = MixedTable().sample(1, rng=2, keep="all")
+    first = mixed_table().sample(1, rng=1, keep="all")
+    second = mixed_table().sample(1, rng=2, keep="all")
     assert not torch.equal(first["weights"], second["weights"])
 
 
 def test_mixed_table_log_prob() -> None:
-    dataset = MixedTable()
+    dataset = mixed_table()
     assert torch.isfinite(dataset.log_prob(dataset.sample(8, rng=1, keep="all"))).all()
 
 
@@ -72,21 +72,21 @@ def test_mixed_table_log_prob() -> None:
 )
 def test_mixed_table_incorrect_argument(name: str, value: int) -> None:
     with pytest.raises(ValueError, match=name):
-        MixedTable(**{name: value})
+        mixed_table(**{name: value})
 
 
 def test_mixed_table_long_tail() -> None:
-    dataset = MixedTable(num_categorical=1, num_categories=3, exponent=1.0)
+    dataset = mixed_table(num_categorical=1, num_categories=3, exponent=1.0)
     categories = dataset.sample(20000, rng=1)["categorical"]
     # 1 / (1 + 1 / 2 + 1 / 3)
     assert (categories == 0).float().mean().item() == pytest.approx(0.5454, abs=0.02)
 
 
 def test_mixed_table_high_cardinality() -> None:
-    dataset = MixedTable(num_categories=5000, exponent=1.0)
+    dataset = mixed_table(num_categories=5000, exponent=1.0)
     assert int(dataset.sample(1000, rng=1)["categorical"].max()) > 1000
 
 
 def test_mixed_table_incorrect_exponent() -> None:
     with pytest.raises(ValueError, match=r"exponent"):
-        MixedTable(exponent=-1.0)
+        mixed_table(exponent=-1.0)

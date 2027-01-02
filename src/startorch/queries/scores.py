@@ -85,9 +85,9 @@ def bayes_accuracy(
 
     ```pycon
 
-    >>> from startorch.datasets.tabular import BlobsClassification
+    >>> from startorch.datasets.tabular import blobs_classification
     >>> from startorch.queries import bayes_accuracy
-    >>> dataset = BlobsClassification([[0.0], [20.0]])
+    >>> dataset = blobs_classification([[0.0], [20.0]])
     >>> bayes_accuracy(dataset, num_examples=100, rng=1)
     1.0
 

@@ -12,33 +12,33 @@ The module is `startorch.datasets.tabular`.
 
 ```pycon
 >>> from startorch.datasets.tabular import (
-...     BlobsClassification,
-...     CheckerboardClassification,
-...     CirclesClassification,
-...     Classification,
-...     HypercubeClassification,
-...     MixedTable,
-...     MoonsClassification,
-...     MultiLabel,
-...     SparseParity,
-...     SpiralsClassification,
+...     blobs_classification,
+...     checkerboard_classification,
+...     circles_classification,
+...     classification,
+...     hypercube_classification,
+...     mixed_table,
+...     moons_classification,
+...     multi_label,
+...     sparse_parity,
+...     spirals_classification,
 ...     make_uniform_blobs,
 ... )
 >>> datasets = [
-...     BlobsClassification([[0.0, 0.0], [5.0, 5.0]]),
-...     CheckerboardClassification(),
-...     CirclesClassification(noise_std=0.1),
-...     Classification(),
-...     HypercubeClassification(num_classes=3, feature_size=4),
-...     MoonsClassification(noise_std=0.1),
-...     MultiLabel(),
-...     SparseParity(),
-...     SpiralsClassification(),
+...     blobs_classification([[0.0, 0.0], [5.0, 5.0]]),
+...     checkerboard_classification(),
+...     circles_classification(noise_std=0.1),
+...     classification(),
+...     hypercube_classification(num_classes=3, feature_size=4),
+...     moons_classification(noise_std=0.1),
+...     multi_label(),
+...     sparse_parity(),
+...     spirals_classification(),
 ...     make_uniform_blobs(random_seed=1),
 ... ]
 >>> all("target" in dataset.sample(4, rng=1) for dataset in datasets)
 True
->>> sorted(MixedTable().sample(4, rng=1))
+>>> sorted(mixed_table().sample(4, rng=1))
 ['categorical', 'numerical', 'target']
 
 ```
@@ -47,25 +47,25 @@ True
 
 ```pycon
 >>> from startorch.datasets.tabular import (
-...     Friedman1Regression,
-...     Friedman2Regression,
-...     Friedman3Regression,
-...     Hierarchical,
-...     LinearRegression,
-...     SparseUncorrelated,
+...     friedman1_regression,
+...     friedman2_regression,
+...     friedman3_regression,
+...     hierarchical,
+...     linear_regression,
+...     sparse_uncorrelated,
 ...     make_uniform_linear_regression,
 ... )
 >>> datasets = [
-...     Friedman1Regression(),
-...     Friedman2Regression(),
-...     Friedman3Regression(),
-...     LinearRegression(weights=[1.0, 2.0]),
-...     SparseUncorrelated(),
+...     friedman1_regression(),
+...     friedman2_regression(),
+...     friedman3_regression(),
+...     linear_regression(weights=[1.0, 2.0]),
+...     sparse_uncorrelated(),
 ...     make_uniform_linear_regression(feature_size=20, random_seed=1),
 ... ]
 >>> all(sorted(dataset.sample(4, rng=1)) == ["feature", "target"] for dataset in datasets)
 True
->>> sorted(Hierarchical().sample(4, rng=1))
+>>> sorted(hierarchical().sample(4, rng=1))
 ['feature', 'group', 'target']
 
 ```
@@ -74,27 +74,27 @@ True
 
 ```pycon
 >>> from startorch.datasets.tabular import (
-...     Anomaly,
-...     Interactions,
-...     Ranking,
-...     RecommenderLogs,
-...     SCurve,
-...     Survival,
-...     SwissRoll,
+...     anomaly,
+...     interactions,
+...     ranking,
+...     recommender_logs,
+...     s_curve,
+...     survival,
+...     swiss_roll,
 ... )
->>> SwissRoll().sample(4, rng=1)["feature"].shape
+>>> swiss_roll().sample(4, rng=1)["feature"].shape
 torch.Size([4, 3])
->>> SCurve().sample(4, rng=1)["feature"].shape
+>>> s_curve().sample(4, rng=1)["feature"].shape
 torch.Size([4, 3])
->>> sorted(Anomaly().sample(4, rng=1))
+>>> sorted(anomaly().sample(4, rng=1))
 ['feature', 'target']
->>> sorted(Interactions().sample(4, rng=1))
+>>> sorted(interactions().sample(4, rng=1))
 ['item', 'target', 'user']
->>> Ranking().sample(4, rng=1)["feature"].shape
+>>> ranking().sample(4, rng=1)["feature"].shape
 torch.Size([4, 10, 5])
->>> sorted(RecommenderLogs().sample(4, rng=1))
+>>> sorted(recommender_logs().sample(4, rng=1))
 ['item', 'propensity', 'relevance', 'target', 'user']
->>> sorted(Survival().sample(4, rng=1))
+>>> sorted(survival().sample(4, rng=1))
 ['event', 'feature', 'time']
 
 ```
@@ -102,7 +102,7 @@ torch.Size([4, 10, 5])
 ## Sequence tasks
 
 The module is `startorch.datasets.sequence`. The length of the sequences is the size of the
-`time` axis, except for `InContextRegression`, whose axis is `row`.
+`time` axis, except for `in_context_regression`, whose axis is `row`.
 
 ### Memory and algorithms
 
@@ -159,7 +159,7 @@ True
 
 ### Composition and in-context learning
 
-`FunctionComposition` holds out pairs of functions for the test split. `InContextRegression` has
+`function_composition` holds out pairs of functions for the test split. `in_context_regression` has
 new weights in every sequence.
 
 ```pycon
@@ -258,7 +258,7 @@ such as the effect of the treatment for each example.
 
 ## Events
 
-`MarkedHawkes` gives the times and the types of events that excite each other. `CompetingRisks`
+`marked_hawkes` gives the times and the types of events that excite each other. `competing_risks`
 is a survival dataset with several causes of event.
 
 ```pycon

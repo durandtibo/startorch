@@ -36,7 +36,7 @@ import torch
 
 import startorch
 from startorch import constants as ct
-from startorch.datasets.tabular import CirclesClassification
+from startorch.datasets.tabular import circles_classification
 from startorch.laws import Uniform
 from startorch.processes import Arange
 
@@ -190,7 +190,7 @@ def check_imports() -> None:
     correctly."""
     objects_to_import = [
         "startorch.data.Dataset",
-        "startorch.datasets.tabular.CirclesClassification",
+        "startorch.datasets.tabular.circles_classification",
         "startorch.laws.Uniform",
         "startorch.ops.Add",
         "startorch.processes.Arange",
@@ -208,7 +208,7 @@ def check_imports() -> None:
 
 def check_dataset() -> None:
     logger.info("Checking startorch.datasets package...")
-    data = CirclesClassification().sample(12)
+    data = circles_classification().sample(12)
     assert isinstance(data, dict)
     assert len(data) == 2
     assert isinstance(data[ct.TARGET], torch.Tensor)

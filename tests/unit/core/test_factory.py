@@ -5,10 +5,17 @@ import copy
 import pytest
 import torch
 from coola.equality import objects_are_equal
+from coola.utils.imports import module_available
 
 from startorch import Model
 from startorch.core import Component, recipe
+from startorch.core.factory import _copy
 from startorch.laws import Normal
+
+if module_available("numpy"):
+    import numpy as np
+
+numpy_available = pytest.mark.skipif(not module_available("numpy"), reason="Requires numpy")
 
 
 @recipe
@@ -92,3 +99,34 @@ def test_recipe_incorrect_argument() -> None:
 def test_recipe_not_a_model() -> None:
     with pytest.raises(TypeError, match=r"has to return a Model"):
         broken()
+
+
+###########################
+#     Tests for _copy     #
+###########################
+
+
+@pytest.mark.parametrize("value", [1, "a", None, [1, 2], (1, 2), {"a": 1}])
+def test_copy(value: object) -> None:
+    assert _copy(value) == value
+
+
+def test_copy_tensor() -> None:
+    value = torch.ones(2)
+    assert _copy(value) is not value
+
+
+def test_copy_nested_list() -> None:
+    value = [[1]]
+    _copy(value)[0].append(2)
+    assert value == [[1]]
+
+
+@numpy_available
+def test_copy_numpy_scalar() -> None:
+    assert type(_copy(np.float32(0.5))) is float
+
+
+@numpy_available
+def test_copy_numpy_array_in_dict() -> None:
+    assert _copy({"a": np.array([1, 2])}) == {"a": [1, 2]}

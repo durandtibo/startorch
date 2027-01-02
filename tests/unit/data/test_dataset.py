@@ -14,7 +14,7 @@ from startorch import shared
 from startorch.core import Component, Model
 from startorch.data import Dataset, IterableDataset
 from startorch.data.dataset import _get_example, _get_rank, _shared_keys, _validate_sizes
-from startorch.datasets.tabular import SwissRoll
+from startorch.datasets.tabular import swiss_roll
 from startorch.laws import Normal
 
 if TYPE_CHECKING:
@@ -92,7 +92,7 @@ def test_dataset_pickle_keeps_data() -> None:
 
 
 def test_dataset_to_config() -> None:
-    dataset = Dataset(SwissRoll(), num_examples=5, seed=1)
+    dataset = Dataset(swiss_roll(), num_examples=5, seed=1)
     assert objects_are_equal(Component.resolve(dataset.to_config())[4], dataset[4])
 
 
@@ -122,13 +122,13 @@ def test_dataset_generate_negative() -> None:
 
 def test_dataset_incorrect_value() -> None:
     with pytest.raises(ValueError, match=r"num_examples"):
-        Dataset(SwissRoll(), num_examples=-1, seed=1)
+        Dataset(swiss_roll(), num_examples=-1, seed=1)
 
 
 @pytest.mark.parametrize("name", ["num_examples", "seed"])
 def test_dataset_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
-        Dataset(SwissRoll(), **{"seed": 1, "num_examples": 1, name: 1.5})
+        Dataset(swiss_roll(), **{"seed": 1, "num_examples": 1, name: 1.5})
 
 
 def test_dataset_getitems() -> None:
@@ -187,7 +187,7 @@ def test_dataset_missing_sizes() -> None:
 
 def test_dataset_sizes_without_axis() -> None:
     with pytest.raises(ValueError, match=r"no value has such an axis"):
-        Dataset(SwissRoll(), num_examples=1, sizes={"time": 5}, seed=1)
+        Dataset(swiss_roll(), num_examples=1, sizes={"time": 5}, seed=1)
 
 
 @pytest.mark.parametrize("size", [1.5, (1.5, 5)])
@@ -229,7 +229,7 @@ def test_dataset_splits_are_independent() -> None:
 
 def test_dataset_incorrect_split() -> None:
     with pytest.raises(TypeError, match=r"split"):
-        Dataset(SwissRoll(), num_examples=1, seed=1, split=1)
+        Dataset(swiss_roll(), num_examples=1, seed=1, split=1)
 
 
 #####################################
@@ -328,13 +328,13 @@ def test_iterable_dataset_pickle() -> None:
 @pytest.mark.parametrize(("name", "value"), [("batch_size", 0), ("start", -1)])
 def test_iterable_dataset_incorrect_value(name: str, value: int) -> None:
     with pytest.raises(ValueError, match=name):
-        IterableDataset(SwissRoll(), **{"seed": 1, "batch_size": 1, name: value})
+        IterableDataset(swiss_roll(), **{"seed": 1, "batch_size": 1, name: value})
 
 
 @pytest.mark.parametrize("name", ["batch_size", "seed", "start", "split"])
 def test_iterable_dataset_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
-        IterableDataset(SwissRoll(), **{"seed": 1, "batch_size": 1, name: 1.5})
+        IterableDataset(swiss_roll(), **{"seed": 1, "batch_size": 1, name: 1.5})
 
 
 def test_iterable_dataset_generate_batch_negative() -> None:

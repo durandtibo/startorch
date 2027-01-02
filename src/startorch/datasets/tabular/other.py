@@ -3,10 +3,9 @@ datasets."""
 
 from __future__ import annotations
 
-__all__ = ["Anomaly", "Interactions", "Ranking", "Survival"]
+__all__ = ["anomaly", "interactions", "ranking", "survival"]
 
 import math
-from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import (
     validate_finite,
@@ -16,11 +15,12 @@ from coola.validation import (
     validate_number,
     validate_range,
 )
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import Ref, shared
-from startorch.datasets.base import DatasetModel, add_noise
+from startorch.core.factory import recipe
+from startorch.core.model import Model
+from startorch.datasets.base import add_noise
 from startorch.laws import Bernoulli, Exponential, Integer, Normal, Uniform
 from startorch.ops import (
     Cast,
@@ -36,11 +36,15 @@ from startorch.ops import (
     Where,
 )
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
-
-class Anomaly(DatasetModel):
+@recipe
+def anomaly(
+    *,
+    feature_size: int = 10,
+    latent_size: int = 2,
+    rate: float = 0.05,
+    scale: float = 3.0,
+) -> Model:
     r"""Implement an anomaly detection dataset: the normal examples are
     close to a subspace, and the anomalies are uniform.
 
@@ -58,57 +62,43 @@ class Anomaly(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.tabular import Anomaly
-    >>> Anomaly().sample(4, rng=1)["feature"].shape
+    >>> from startorch.datasets.tabular import anomaly
+    >>> anomaly().sample(4, rng=1)["feature"].shape
     torch.Size([4, 10])
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {
-        ct.USER: "input",
-        ct.ITEM: "input",
-        ct.TIME: "target",
-        ct.EVENT: "target",
+    for name, value in (("feature_size", feature_size), ("latent_size", latent_size)):
+        validate_int(value, name=name)
+        validate_ge(value, 1, name=name)
+    validate_number(rate, name="rate")
+    validate_range(rate, 0.0, 1.0, name="rate")
+    validate_finite(scale, name="scale")
+    validate_gt(scale, 0, name="scale")
+    feature_size = int(feature_size)
+    latent_size = int(latent_size)
+    rate = float(rate)
+    scale = float(scale)
+    variables = {
+        "factors": shared(Normal(std=latent_size**-0.5, shape=(latent_size, feature_size))),
+        ct.TARGET: Bernoulli(rate),
+        "latent": Normal(shape=(latent_size,)),
+        "normal": add_noise(Ref("latent") @ Ref("factors"), 0.1, (feature_size,)),
+        ct.FEATURE: Where()(ct.TARGET, Uniform(-scale, scale, shape=(feature_size,)), "normal"),
     }
-
-    def __init__(
-        self,
-        *,
-        feature_size: int = 10,
-        latent_size: int = 2,
-        rate: float = 0.05,
-        scale: float = 3.0,
-    ) -> None:
-        for name, value in (("feature_size", feature_size), ("latent_size", latent_size)):
-            validate_int(value, name=name)
-            validate_ge(value, 1, name=name)
-        validate_number(rate, name="rate")
-        validate_range(rate, 0.0, 1.0, name="rate")
-        validate_finite(scale, name="scale")
-        validate_gt(scale, 0, name="scale")
-        super().__init__(
-            feature_size=int(feature_size),
-            latent_size=int(latent_size),
-            rate=float(rate),
-            scale=float(scale),
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        feature_size, latent_size = self._args["feature_size"], self._args["latent_size"]
-        scale = self._args["scale"]
-        variables = {
-            "factors": shared(Normal(std=latent_size**-0.5, shape=(latent_size, feature_size))),
-            ct.TARGET: Bernoulli(self._args["rate"]),
-            "latent": Normal(shape=(latent_size,)),
-            "normal": add_noise(Ref("latent") @ Ref("factors"), 0.1, (feature_size,)),
-            ct.FEATURE: Where()(ct.TARGET, Uniform(-scale, scale, shape=(feature_size,)), "normal"),
-        }
-        return variables, [ct.TARGET, ct.FEATURE]
+    return Model(
+        variables, outputs=[ct.TARGET, ct.FEATURE], roles={"target": "target", "feature": "input"}
+    )
 
 
-class Interactions(DatasetModel):
+@recipe
+def interactions(
+    *,
+    num_users: int = 1000,
+    num_items: int = 500,
+    num_factors: int = 8,
+    noise_std: float = 0.1,
+) -> Model:
     r"""Implement the ratings of items by users: the rating is the scalar
     product of the factors of the user and of the item, plus a noise.
 
@@ -126,61 +116,49 @@ class Interactions(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.tabular import Interactions
-    >>> sorted(Interactions().sample(4, rng=1))
+    >>> from startorch.datasets.tabular import interactions
+    >>> sorted(interactions().sample(4, rng=1))
     ['item', 'target', 'user']
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {
-        ct.USER: "input",
-        ct.ITEM: "input",
-        ct.TIME: "target",
-        ct.EVENT: "target",
+    for name, value in (
+        ("num_users", num_users),
+        ("num_items", num_items),
+        ("num_factors", num_factors),
+    ):
+        validate_int(value, name=name)
+        validate_ge(value, 1, name=name)
+    validate_finite(noise_std, name="noise_std")
+    validate_ge(noise_std, 0, name="noise_std")
+    num_users = int(num_users)
+    num_items = int(num_items)
+    num_factors = int(num_factors)
+    noise_std = float(noise_std)
+    users = Normal(std=num_factors**-0.5, shape=(num_users, num_factors))
+    rating = Sum()(ReadRow()(ct.USER, "user_factors") * ReadRow()(ct.ITEM, "item_factors"))
+    variables = {
+        "user_factors": shared(users),
+        "item_factors": shared(Normal(shape=(num_items, num_factors))),
+        ct.USER: Integer(0, num_users),
+        ct.ITEM: Integer(0, num_items),
+        ct.TARGET: add_noise(rating, noise_std),
     }
-
-    def __init__(
-        self,
-        *,
-        num_users: int = 1000,
-        num_items: int = 500,
-        num_factors: int = 8,
-        noise_std: float = 0.1,
-    ) -> None:
-        for name, value in (
-            ("num_users", num_users),
-            ("num_items", num_items),
-            ("num_factors", num_factors),
-        ):
-            validate_int(value, name=name)
-            validate_ge(value, 1, name=name)
-        validate_finite(noise_std, name="noise_std")
-        validate_ge(noise_std, 0, name="noise_std")
-        super().__init__(
-            num_users=int(num_users),
-            num_items=int(num_items),
-            num_factors=int(num_factors),
-            noise_std=float(noise_std),
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_users, num_items = self._args["num_users"], self._args["num_items"]
-        num_factors = self._args["num_factors"]
-        users = Normal(std=num_factors**-0.5, shape=(num_users, num_factors))
-        rating = Sum()(ReadRow()(ct.USER, "user_factors") * ReadRow()(ct.ITEM, "item_factors"))
-        variables = {
-            "user_factors": shared(users),
-            "item_factors": shared(Normal(shape=(num_items, num_factors))),
-            ct.USER: Integer(0, num_users),
-            ct.ITEM: Integer(0, num_items),
-            ct.TARGET: add_noise(rating, self._args["noise_std"]),
-        }
-        return variables, [ct.USER, ct.ITEM, ct.TARGET]
+    return Model(
+        variables,
+        outputs=[ct.USER, ct.ITEM, ct.TARGET],
+        roles={"target": "target", "user": "input", "item": "input"},
+    )
 
 
-class Ranking(DatasetModel):
+@recipe
+def ranking(
+    *,
+    num_items: int = 10,
+    feature_size: int = 5,
+    num_levels: int = 5,
+    noise_std: float = 0.1,
+) -> Model:
     r"""Implement a learning to rank dataset: each item of an example has
     features and a relevance level.
 
@@ -198,61 +176,47 @@ class Ranking(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.tabular import Ranking
-    >>> Ranking().sample(4, rng=1)["feature"].shape
+    >>> from startorch.datasets.tabular import ranking
+    >>> ranking().sample(4, rng=1)["feature"].shape
     torch.Size([4, 10, 5])
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {
-        ct.USER: "input",
-        ct.ITEM: "input",
-        ct.TIME: "target",
-        ct.EVENT: "target",
+    for name, value, low in (
+        ("num_items", num_items, 1),
+        ("feature_size", feature_size, 1),
+        ("num_levels", num_levels, 2),
+    ):
+        validate_int(value, name=name)
+        validate_ge(value, low, name=name)
+    validate_finite(noise_std, name="noise_std")
+    validate_ge(noise_std, 0, name="noise_std")
+    num_items = int(num_items)
+    feature_size = int(feature_size)
+    num_levels = int(num_levels)
+    noise_std = float(noise_std)
+    score = add_noise(Ref(ct.FEATURE) @ Ref("weights"), noise_std, (num_items,))
+    # the probability of a lower score
+    rank = Ndtr()(score / math.hypot(1.0, noise_std))
+    level = Clamp(max_value=num_levels - 1)(Floor()(rank * float(num_levels)))
+    variables = {
+        "weights": shared(Normalize(p=2.0)(Normal(shape=(feature_size,)))),
+        ct.FEATURE: Normal(shape=(num_items, feature_size)),
+        ct.TARGET: Cast("long", num_categories=num_levels)(level),
     }
-
-    def __init__(
-        self,
-        *,
-        num_items: int = 10,
-        feature_size: int = 5,
-        num_levels: int = 5,
-        noise_std: float = 0.1,
-    ) -> None:
-        for name, value, low in (
-            ("num_items", num_items, 1),
-            ("feature_size", feature_size, 1),
-            ("num_levels", num_levels, 2),
-        ):
-            validate_int(value, name=name)
-            validate_ge(value, low, name=name)
-        validate_finite(noise_std, name="noise_std")
-        validate_ge(noise_std, 0, name="noise_std")
-        super().__init__(
-            num_items=int(num_items),
-            feature_size=int(feature_size),
-            num_levels=int(num_levels),
-            noise_std=float(noise_std),
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_items, feature_size = self._args["num_items"], self._args["feature_size"]
-        num_levels, noise_std = self._args["num_levels"], self._args["noise_std"]
-        score = add_noise(Ref(ct.FEATURE) @ Ref("weights"), noise_std, (num_items,))
-        # the probability of a lower score
-        rank = Ndtr()(score / math.hypot(1.0, noise_std))
-        level = Clamp(max_value=num_levels - 1)(Floor()(rank * float(num_levels)))
-        variables = {
-            "weights": shared(Normalize(p=2.0)(Normal(shape=(feature_size,)))),
-            ct.FEATURE: Normal(shape=(num_items, feature_size)),
-            ct.TARGET: Cast("long", num_categories=num_levels)(level),
-        }
-        return variables, [ct.TARGET, ct.FEATURE]
+    return Model(
+        variables, outputs=[ct.TARGET, ct.FEATURE], roles={"target": "target", "feature": "input"}
+    )
 
 
-class Survival(DatasetModel):
+@recipe
+def survival(
+    *,
+    feature_size: int = 5,
+    shape: float = 1.0,
+    scale: float = 1.0,
+    censoring_scale: float | None = 1.0,
+) -> Model:
     r"""Implement a survival dataset with a Weibull proportional hazards
     model and exponential censoring.
 
@@ -274,60 +238,40 @@ class Survival(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.tabular import Survival
-    >>> sorted(Survival().sample(4, rng=1))
+    >>> from startorch.datasets.tabular import survival
+    >>> sorted(survival().sample(4, rng=1))
     ['event', 'feature', 'time']
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {
-        ct.USER: "input",
-        ct.ITEM: "input",
-        ct.TIME: "target",
-        ct.EVENT: "target",
+    validate_int(feature_size, name="feature_size")
+    validate_ge(feature_size, 1, name="feature_size")
+    for name, value in (("shape", shape), ("scale", scale)):
+        validate_finite(value, name=name)
+        validate_gt(value, 0, name=name)
+    if censoring_scale is not None:
+        validate_finite(censoring_scale, name="censoring_scale")
+        validate_gt(censoring_scale, 0, name="censoring_scale")
+        censoring_scale = float(censoring_scale)
+    feature_size = int(feature_size)
+    shape = float(shape)
+    scale = float(scale)
+    risk = Ref(ct.FEATURE) @ Ref("coefficients")
+    hazard = Exponential() * Exp()(-risk)
+    variables = {
+        "coefficients": shared(Normal(std=feature_size**-0.5, shape=(feature_size,))),
+        ct.FEATURE: Normal(shape=(feature_size,)),
+        "event_time": scale * Pow(1.0 / shape)(hazard),
     }
-
-    def __init__(
-        self,
-        *,
-        feature_size: int = 5,
-        shape: float = 1.0,
-        scale: float = 1.0,
-        censoring_scale: float | None = 1.0,
-    ) -> None:
-        validate_int(feature_size, name="feature_size")
-        validate_ge(feature_size, 1, name="feature_size")
-        for name, value in (("shape", shape), ("scale", scale)):
-            validate_finite(value, name=name)
-            validate_gt(value, 0, name=name)
-        if censoring_scale is not None:
-            validate_finite(censoring_scale, name="censoring_scale")
-            validate_gt(censoring_scale, 0, name="censoring_scale")
-            censoring_scale = float(censoring_scale)
-        super().__init__(
-            feature_size=int(feature_size),
-            shape=float(shape),
-            scale=float(scale),
-            censoring_scale=censoring_scale,
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        feature_size = self._args["feature_size"]
-        censoring_scale = self._args["censoring_scale"]
-        risk = Ref(ct.FEATURE) @ Ref("coefficients")
-        hazard = Exponential() * Exp()(-risk)
-        variables = {
-            "coefficients": shared(Normal(std=feature_size**-0.5, shape=(feature_size,))),
-            ct.FEATURE: Normal(shape=(feature_size,)),
-            "event_time": self._args["scale"] * Pow(1.0 / self._args["shape"])(hazard),
-        }
-        if censoring_scale is None:
-            variables[ct.TIME] = Ref("event_time")
-            variables[ct.EVENT] = LessEqual()("event_time", "event_time")
-        else:
-            variables["censoring"] = censoring_scale * Exponential()
-            variables[ct.EVENT] = LessEqual()("event_time", "censoring")
-            variables[ct.TIME] = Where()(ct.EVENT, "event_time", "censoring")
-        return variables, [ct.FEATURE, ct.TIME, ct.EVENT]
+    if censoring_scale is None:
+        variables[ct.TIME] = Ref("event_time")
+        variables[ct.EVENT] = LessEqual()("event_time", "event_time")
+    else:
+        variables["censoring"] = censoring_scale * Exponential()
+        variables[ct.EVENT] = LessEqual()("event_time", "censoring")
+        variables[ct.TIME] = Where()(ct.EVENT, "event_time", "censoring")
+    return Model(
+        variables,
+        outputs=[ct.FEATURE, ct.TIME, ct.EVENT],
+        roles={"feature": "input", "time": "target", "event": "target"},
+    )
