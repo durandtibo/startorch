@@ -3,19 +3,18 @@ has pairs of functions that the training split does not have."""
 
 from __future__ import annotations
 
-__all__ = ["CompositionTokens", "function_composition"]
-
-from typing import ClassVar
+__all__ = ["composition_tokens", "function_composition"]
 
 import torch
 from coola.validation import validate_ge, validate_in, validate_int, validate_range
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import shared
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.datasets.sequence.utils import TokenOp, check_length
+from startorch.core.op import op
+from startorch.core.var import Var
+from startorch.datasets.sequence.utils import check_length
 from startorch.laws import Integer, Permutation
 from startorch.ops import Select
 from startorch.processes import Arange
@@ -28,8 +27,29 @@ _NUM_SPECIAL = 2
 _SPLITS = ("train", "test")
 
 
-class CompositionTokens(TokenOp):
-    r"""Implement the operation that makes the input and the target of the
+def _infer_composition_tokens(
+    *_variables: Var, num_symbols: int, num_functions: int, **_: object
+) -> Var:
+    r"""Describe the output of ``composition_tokens``.
+
+    Returns:
+        The description of the tokens of a step.
+    """
+    return Var("int", (2,), categories=_NUM_SPECIAL + num_symbols + num_functions)
+
+
+@op(infer=_infer_composition_tokens, axis="time")
+def composition_tokens(
+    steps: torch.Tensor,
+    symbol: torch.Tensor,
+    pair: torch.Tensor,
+    matrices: torch.Tensor,
+    *,
+    pairs: torch.Tensor,
+    num_symbols: int,
+    **_: object,
+) -> torch.Tensor:
+    r"""Make the input and the target of the
     composition of two functions.
 
     The inputs are the time steps, of shape
@@ -39,55 +59,48 @@ class CompositionTokens(TokenOp):
     ``(num_functions, num_symbols, num_symbols)``. The output has the shape ``(num_examples, length, 2)``: input and target.
 
     Args:
+        steps: The values described above.
+        symbol: The values described above.
+        pair: The values described above.
+        matrices: The values described above.
         pairs: The pairs ``(first, second)`` of functions that can be
             drawn, of shape ``(num_pairs, 2)``.
         num_symbols: The number of symbols.
-        num_functions: The number of functions.
+
+    Returns:
+        The tokens.
 
     Example usage:
 
     ```pycon
 
+    >>> from functools import partial
     >>> import torch
-    >>> from startorch.datasets.sequence.composition import CompositionTokens
-    >>> op = CompositionTokens(torch.tensor([[0, 1]]), num_symbols=2, num_functions=2)
+    >>> from startorch.datasets.sequence.composition import composition_tokens
+    >>> op = partial(composition_tokens.apply, pairs=torch.tensor([[0, 1]]), num_symbols=2, num_functions=2)
     >>> steps = torch.arange(4).view(1, 4)
     >>> functions = torch.tensor([[[0.0, 1.0], [1.0, 0.0]], [[1.0, 0.0], [0.0, 1.0]]])
     >>> zeros = torch.zeros(1, 4).long()
-    >>> op.apply(steps, zeros, zeros, functions.expand(1, 4, 2, 2, 2))[0].tolist()
+    >>> op(steps, zeros, zeros, functions.expand(1, 4, 2, 2, 2))[0].tolist()
     [[2, 0], [4, 0], [5, 0], [1, 3]]
 
     ```
     """
-
-    num_inputs: ClassVar[int | None] = 4
-
-    def __init__(self, pairs: torch.Tensor, *, num_symbols: int, num_functions: int) -> None:
-        super().__init__(num_columns=2, num_tokens=_NUM_SPECIAL + num_symbols + num_functions)
-        self._pairs = pairs
-        self._num_symbols = num_symbols
-        self._num_functions = num_functions
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        steps, symbol, pair, matrices = inputs
-        check_length(steps.shape[1], 4)
-        # the value of each function on each symbol, of each example
-        functions = matrices[:, 0].argmax(dim=-1)
-        num_symbols = functions.shape[2]
-        examples = torch.arange(len(steps), device=steps.device)
-        symbol = symbol[:, 0]
-        first, second = self._pairs.to(steps.device)[pair[:, 0]].unbind(dim=-1)
-        tokens = steps.new_full(steps.shape, _BLANK)
-        tokens[:, 0] = symbol + _NUM_SPECIAL
-        tokens[:, 1] = first + _NUM_SPECIAL + num_symbols
-        tokens[:, 2] = second + _NUM_SPECIAL + num_symbols
-        tokens[:, 3] = _EQUALS
-        target = steps.new_full(steps.shape, _BLANK)
-        target[:, 3] = (
-            functions[examples, second, functions[examples, first, symbol]] + _NUM_SPECIAL
-        )
-        return torch.stack([tokens, target], dim=-1)
+    check_length(steps.shape[1], 4)
+    # the value of each function on each symbol, of each example
+    functions = matrices[:, 0].argmax(dim=-1)
+    num_symbols = functions.shape[2]
+    examples = torch.arange(len(steps), device=steps.device)
+    symbol = symbol[:, 0]
+    first, second = pairs.to(steps.device)[pair[:, 0]].unbind(dim=-1)
+    tokens = steps.new_full(steps.shape, _BLANK)
+    tokens[:, 0] = symbol + _NUM_SPECIAL
+    tokens[:, 1] = first + _NUM_SPECIAL + num_symbols
+    tokens[:, 2] = second + _NUM_SPECIAL + num_symbols
+    tokens[:, 3] = _EQUALS
+    target = steps.new_full(steps.shape, _BLANK)
+    target[:, 3] = functions[examples, second, functions[examples, first, symbol]] + _NUM_SPECIAL
+    return torch.stack([tokens, target], dim=-1)
 
 
 def _make_pairs(num_functions: int, num_held_out: int, split: str) -> torch.Tensor:
@@ -173,8 +186,14 @@ def function_composition(
         "symbol": Integer(0, num_symbols),
         "pair": Integer(0, len(pairs)),
         "functions": shared(Permutation(num_symbols, shape=(num_functions,))),
-        "tokens": CompositionTokens(pairs, num_symbols=num_symbols, num_functions=num_functions)(
-            "steps", "symbol", "pair", "functions"
+        "tokens": composition_tokens(
+            "steps",
+            "symbol",
+            "pair",
+            "functions",
+            pairs=pairs,
+            num_symbols=num_symbols,
+            num_functions=num_functions,
         ),
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),

@@ -2,58 +2,12 @@ r"""Contain the functions shared by the datasets of sequence tasks."""
 
 from __future__ import annotations
 
-__all__ = ["TokenOp", "check_length", "draw_lengths"]
+__all__ = ["check_length", "draw_lengths"]
 
-from abc import ABC
-from typing import TYPE_CHECKING, ClassVar
-
-from typing_extensions import override
-
-from startorch.core.op import Op
-from startorch.core.var import Var
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     import torch
-
-
-class TokenOp(Op, ABC):
-    r"""Define the base class of the operations that make the tokens of a
-    task over time.
-
-    The values of a step are integers of shape ``(num_columns,)``, one
-    column for each part of the task.
-
-    Args:
-        num_columns: The number of columns.
-        num_tokens: The number of different tokens.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.datasets.sequence.copy import CopyTokens
-    >>> op = CopyTokens(num_symbols=8, min_length=None, answer="copy")
-    >>> op.axis
-    'time'
-
-    ```
-    """
-
-    num_inputs: ClassVar[int | None] = None
-
-    def __init__(self, *, num_columns: int, num_tokens: int) -> None:
-        super().__init__()
-        self._num_columns = num_columns
-        self._num_tokens = num_tokens
-
-    @property
-    @override
-    def axis(self) -> str | None:
-        return "time"
-
-    @override
-    def infer(self, *variables: Var) -> Var:
-        return Var("int", (self._num_columns,), categories=self._num_tokens)
 
 
 def check_length(length: int, required: int) -> None:

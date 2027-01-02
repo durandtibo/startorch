@@ -2,19 +2,19 @@ r"""Contain the task of the recognition of a regular language."""
 
 from __future__ import annotations
 
-__all__ = ["AutomatonTokens", "regular_grammar"]
+__all__ = ["automaton_tokens", "regular_grammar"]
 
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
 from coola.validation import validate_isinstance
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.datasets.sequence.utils import TokenOp
+from startorch.core.op import op
+from startorch.core.var import Var
 from startorch.laws import Integer
 from startorch.ops import Select
 from startorch.utils.tensor import to_data_tensor
@@ -24,7 +24,19 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 
-class AutomatonTokens(TokenOp):
+def _infer_automaton_tokens(*_variables: Var, transitions: torch.Tensor, **_: object) -> Var:
+    r"""Describe the output of ``automaton_tokens``.
+
+    Returns:
+        The description of the tokens of a step.
+    """
+    return Var("int", (2,), categories=max(transitions.shape[1], 2) + 1)
+
+
+@op(infer=_infer_automaton_tokens, axis="time")
+def automaton_tokens(
+    symbols: torch.Tensor, *, transitions: torch.Tensor, accepting: torch.Tensor
+) -> torch.Tensor:
     r"""Implement the operation that reads symbols with a deterministic
     finite automaton.
 
@@ -33,43 +45,37 @@ class AutomatonTokens(TokenOp):
     target.
 
     Args:
+        symbols: The values described above.
         transitions: The next state of each state and symbol, of shape
             ``(num_states, num_symbols)``.
         accepting: Whether each state is accepting.
+
+    Returns:
+        The tokens.
 
     Example usage:
 
     ```pycon
 
+    >>> from functools import partial
     >>> import torch
-    >>> from startorch.datasets.sequence.regular import AutomatonTokens
-    >>> op = AutomatonTokens(torch.tensor([[0, 1], [1, 0]]), torch.tensor([True, False]))
-    >>> op.apply(torch.tensor([[1, 0, 1]]))
+    >>> from startorch.datasets.sequence.regular import automaton_tokens
+    >>> op = partial(automaton_tokens.apply, transitions=torch.tensor([[0, 1], [1, 0]]), accepting=torch.tensor([True, False]))
+    >>> op(torch.tensor([[1, 0, 1]]))
     tensor([[[2, 1],
              [1, 1],
              [2, 2]]])
 
     ```
     """
-
-    num_inputs: ClassVar[int | None] = 1
-
-    def __init__(self, transitions: torch.Tensor, accepting: torch.Tensor) -> None:
-        super().__init__(num_columns=2, num_tokens=max(transitions.shape[1], 2) + 1)
-        self._transitions = transitions
-        self._accepting = accepting
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        (symbols,) = inputs
-        transitions = self._transitions.to(symbols.device)
-        accepting = self._accepting.to(symbols.device)
-        target = symbols.new_zeros(symbols.shape)
-        state = symbols.new_zeros(symbols.shape[0])
-        for t in range(symbols.shape[1]):
-            state = transitions[state, symbols[:, t]]
-            target[:, t] = accepting[state].long() + 1
-        return torch.stack([symbols + 1, target], dim=-1)
+    transitions = transitions.to(symbols.device)
+    accepting = accepting.to(symbols.device)
+    target = symbols.new_zeros(symbols.shape)
+    state = symbols.new_zeros(symbols.shape[0])
+    for t in range(symbols.shape[1]):
+        state = transitions[state, symbols[:, t]]
+        target[:, t] = accepting[state].long() + 1
+    return torch.stack([symbols + 1, target], dim=-1)
 
 
 @recipe
@@ -129,7 +135,7 @@ def regular_grammar(
     final[states] = True
     variables = {
         "symbols": Integer(0, transitions.shape[1], axes="time"),
-        "tokens": AutomatonTokens(transitions, final)("symbols"),
+        "tokens": automaton_tokens("symbols", transitions=transitions, accepting=final),
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }

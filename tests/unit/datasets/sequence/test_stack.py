@@ -4,17 +4,21 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch.core import Var
 from startorch.datasets.sequence import stack_operations
-from startorch.datasets.sequence.stack import StackTokens
+from startorch.datasets.sequence.stack import _infer_stack_tokens, stack_tokens
 
 #################################
-#     Tests for StackTokens     #
+#     Tests for stack_tokens     #
 #################################
 
 
 def test_stack_tokens_apply() -> None:
-    output = StackTokens(num_symbols=2, push_prob=0.5).apply(
-        torch.tensor([[1, 0, 0, 0, 0]]), torch.tensor([[0.0, 0.0, 0.9, 0.9, 0.9]])
+    output = stack_tokens.apply(
+        torch.tensor([[1, 0, 0, 0, 0]]),
+        torch.tensor([[0.0, 0.0, 0.9, 0.9, 0.9]]),
+        num_symbols=2,
+        push_prob=0.5,
     )
     assert objects_are_equal(output, torch.tensor([[[2, 2], [1, 1], [3, 2], [3, 0], [3, 0]]]))
 
@@ -54,3 +58,12 @@ def test_stack_operations_only_pops() -> None:
 def test_stack_operations_incorrect_argument(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
         stack_operations(**{name: value})
+
+
+#########################################
+#     Tests for _infer_stack_tokens     #
+#########################################
+
+
+def test_infer_stack_tokens() -> None:
+    assert _infer_stack_tokens(num_symbols=2) == Var("int", (2,), categories=4)

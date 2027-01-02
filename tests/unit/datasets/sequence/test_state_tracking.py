@@ -5,24 +5,22 @@ import torch
 
 from startorch.core import Var
 from startorch.datasets.sequence import state_tracking
-from startorch.datasets.sequence.state_tracking import TrackingTokens
+from startorch.datasets.sequence.state_tracking import _infer_tracking_tokens, tracking_tokens
 
 ####################################
-#     Tests for TrackingTokens     #
+#     Tests for tracking_tokens     #
 ####################################
 
 
 def tokens(first: list, distance: list, query: int, length: int) -> list:
-    return (
-        TrackingTokens(num_objects=3, num_swaps=len(first))
-        .apply(
-            torch.arange(length).view(1, length),
-            torch.tensor(first).expand(1, length, len(first)),
-            torch.tensor(distance).expand(1, length, len(distance)),
-            torch.full((1, length), query),
-        )[0]
-        .tolist()
-    )
+    return tracking_tokens.apply(
+        torch.arange(length).view(1, length),
+        torch.tensor(first).expand(1, length, len(first)),
+        torch.tensor(distance).expand(1, length, len(distance)),
+        torch.full((1, length), query),
+        num_objects=3,
+        num_swaps=len(first),
+    )[0].tolist()
 
 
 def test_tracking_tokens_apply() -> None:
@@ -44,11 +42,6 @@ def test_tracking_tokens_wraps_the_second_position() -> None:
 def test_tracking_tokens_too_short() -> None:
     with pytest.raises(ValueError, match=r"at least 3"):
         tokens([0], [1], query=0, length=2)
-
-
-def test_tracking_tokens_infer() -> None:
-    var = TrackingTokens(num_objects=3, num_swaps=1).infer(*[Var("int")] * 4)
-    assert var == Var("int", (2,), categories=4)
 
 
 ###################################
@@ -83,3 +76,12 @@ def test_state_tracking_blank_targets() -> None:
 def test_state_tracking_incorrect_argument(name: str, value: int) -> None:
     with pytest.raises(ValueError, match=name):
         state_tracking(**{name: value})
+
+
+############################################
+#     Tests for _infer_tracking_tokens     #
+############################################
+
+
+def test_infer_tracking_tokens() -> None:
+    assert _infer_tracking_tokens(num_objects=3) == Var("int", (2,), categories=4)

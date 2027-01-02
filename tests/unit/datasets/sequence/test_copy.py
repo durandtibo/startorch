@@ -1,23 +1,30 @@
 from __future__ import annotations
 
+from functools import partial
+
 import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.core import Component
+from startorch.core import Component, Var
 from startorch.datasets.sequence import copy, reverse, sort_task
-from startorch.datasets.sequence.copy import CopyTokens, _define_copy
+from startorch.datasets.sequence.copy import (
+    _define_copy,
+    _infer_copy_tokens,
+    _make_answer,
+    copy_tokens,
+)
 
 ################################
-#     Tests for CopyTokens     #
+#     Tests for copy_tokens     #
 ################################
 
 
 def test_copy_tokens_apply() -> None:
-    op = CopyTokens(num_symbols=8, min_length=1, answer="copy")
+    op = partial(copy_tokens.apply, num_symbols=8, min_length=1, answer="copy")
     symbols = torch.tensor([[5, 6, 9, 9, 9, 9], [7, 8, 9, 9, 9, 9]])
     fraction = torch.tensor([[0.9] * 6, [0.0] * 6])
-    output = op.apply(symbols, fraction)
+    output = op(symbols, fraction)
     assert objects_are_equal(
         output.unbind(dim=-1),
         (
@@ -32,14 +39,16 @@ def test_copy_tokens_apply() -> None:
     ("answer", "expected"), [("copy", [5, 3, 4]), ("reverse", [4, 3, 5]), ("sort", [3, 4, 5])]
 )
 def test_copy_tokens_make_answer(answer: str, expected: list[int]) -> None:
-    op = CopyTokens(num_symbols=8, min_length=None, answer=answer)
-    result = op._make_answer(torch.tensor([[5, 3, 4]]), torch.tensor([[3]]))
+    result = _make_answer(
+        torch.tensor([[5, 3, 4]]), torch.tensor([[3]]), num_symbols=8, answer=answer
+    )
     assert objects_are_equal(result, torch.tensor([expected]))
 
 
 def test_copy_tokens_make_answer_sort_ignores_unused_symbols() -> None:
-    op = CopyTokens(num_symbols=8, min_length=None, answer="sort")
-    result = op._make_answer(torch.tensor([[5, 3, 2]]), torch.tensor([[2]]))
+    result = _make_answer(
+        torch.tensor([[5, 3, 2]]), torch.tensor([[2]]), num_symbols=8, answer="sort"
+    )
     assert objects_are_equal(result[:, :2], torch.tensor([[3, 5]]))
 
 
@@ -157,3 +166,12 @@ def test_define_copy() -> None:
 def test_define_copy_incorrect_num_symbols() -> None:
     with pytest.raises(ValueError, match=r"num_symbols"):
         _define_copy("copy", num_symbols=0, min_length=None)
+
+
+########################################
+#     Tests for _infer_copy_tokens     #
+########################################
+
+
+def test_infer_copy_tokens() -> None:
+    assert _infer_copy_tokens(num_symbols=2) == Var("int", (3,), categories=4)

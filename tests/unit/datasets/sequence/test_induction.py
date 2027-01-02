@@ -4,18 +4,19 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch.core import Var
 from startorch.datasets.sequence import induction_heads
-from startorch.datasets.sequence.induction import InductionTokens
+from startorch.datasets.sequence.induction import _infer_induction_tokens, induction_tokens
 
 #####################################
-#     Tests for InductionTokens     #
+#     Tests for induction_tokens     #
 #####################################
 
 
 def test_induction_tokens_apply() -> None:
     keys = torch.tensor([[[0.2, 0.9, 0.1]]]).expand(1, 4, 3)
     assert objects_are_equal(
-        InductionTokens(num_symbols=3, period=2).apply(torch.arange(4).view(1, 4), keys),
+        induction_tokens.apply(torch.arange(4).view(1, 4), keys, num_symbols=3, period=2),
         torch.tensor([[[3, 0], [1, 0], [3, 1], [1, 3]]]),
     )
 
@@ -63,3 +64,12 @@ def test_induction_heads_length_0() -> None:
             "target": torch.zeros(2, 0, dtype=torch.long),
         },
     )
+
+
+#############################################
+#     Tests for _infer_induction_tokens     #
+#############################################
+
+
+def test_infer_induction_tokens() -> None:
+    assert _infer_induction_tokens(num_symbols=2) == Var("int", (2,), categories=3)

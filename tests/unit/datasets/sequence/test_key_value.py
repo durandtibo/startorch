@@ -1,20 +1,23 @@
 from __future__ import annotations
 
+from functools import partial
+
 import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch.core import Var
 from startorch.datasets.sequence import key_value_recall
-from startorch.datasets.sequence.key_value import RecallTokens
+from startorch.datasets.sequence.key_value import _infer_recall_tokens, recall_tokens
 
 ##################################
-#     Tests for RecallTokens     #
+#     Tests for recall_tokens     #
 ##################################
 
 
 def test_recall_tokens_apply() -> None:
-    op = RecallTokens(num_pairs=2, num_keys=3, num_values=4)
-    output = op.apply(
+    op = partial(recall_tokens.apply, num_pairs=2, num_keys=3, num_values=4)
+    output = op(
         torch.arange(6).view(1, 6),
         torch.tensor([0.5, 0.9, 0.1]).expand(1, 6, 3),
         torch.tensor([0, 3]).expand(1, 6, 2),
@@ -98,3 +101,14 @@ def test_key_value_recall_distractors_too_short() -> None:
 def test_key_value_recall_incorrect_num_distractors() -> None:
     with pytest.raises(ValueError, match=r"num_distractors"):
         key_value_recall(num_distractors=-1)
+
+
+##########################################
+#     Tests for _infer_recall_tokens     #
+##########################################
+
+
+def test_infer_recall_tokens() -> None:
+    assert _infer_recall_tokens(num_keys=3, num_values=2, num_distractors=0) == Var(
+        "int", (2,), categories=6
+    )

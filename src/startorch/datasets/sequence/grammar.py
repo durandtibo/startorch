@@ -2,19 +2,19 @@ r"""Contain the strings of a context-free grammar."""
 
 from __future__ import annotations
 
-__all__ = ["GrammarTokens", "context_free_grammar"]
+__all__ = ["context_free_grammar", "grammar_tokens"]
 
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
 from coola.validation import validate_finite, validate_gt, validate_isinstance
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.datasets.sequence.utils import TokenOp
+from startorch.core.op import op
+from startorch.core.var import Var
 from startorch.laws import Uniform
 from startorch.ops import Cast, Select
 
@@ -33,7 +33,19 @@ _EXPRESSIONS = (
 _EXPANSIONS = 4
 
 
-class GrammarTokens(TokenOp):
+def _infer_grammar_tokens(*_variables: Var, num_terminals: int, **_: object) -> Var:
+    r"""Describe the output of ``grammar_tokens``.
+
+    Returns:
+        The description of the tokens of a step.
+    """
+    return Var("int", (3,), categories=max(num_terminals + 1, 2))
+
+
+@op(infer=_infer_grammar_tokens, axis="time")
+def grammar_tokens(
+    uniform: torch.Tensor, *, rules: torch.Tensor, probabilities: torch.Tensor, **_: object
+) -> torch.Tensor:
     r"""Implement the operation that derives strings of a context-free
     grammar, from the leftmost symbol.
 
@@ -46,84 +58,74 @@ class GrammarTokens(TokenOp):
     terminals, whose token is their position among the terminals plus 1.
 
     Args:
+        uniform: The values described above.
         rules: The right side of each rule, of shape
             ``(num_rules, width)``, padded with -1.
         probabilities: The probability of each rule among the rules of its
             nonterminal, of shape ``(num_nonterminals, num_rules)``.
-        num_terminals: The number of terminals.
+
+    Returns:
+        The tokens.
 
     Example usage:
 
     ```pycon
 
+    >>> from functools import partial
     >>> import torch
-    >>> from startorch.datasets.sequence.grammar import GrammarTokens
+    >>> from startorch.datasets.sequence.grammar import grammar_tokens
     >>> # S -> a
-    >>> op = GrammarTokens(torch.tensor([[1]]), torch.ones(1, 1), num_terminals=1)
-    >>> op.apply(torch.zeros(1, 2, 4))
+    >>> op = partial(grammar_tokens.apply, rules=torch.tensor([[1]]), probabilities=torch.ones(1, 1), num_terminals=1)
+    >>> op(torch.zeros(1, 2, 4))
     tensor([[[1, 0, 1],
              [0, 0, 0]]])
 
     ```
     """
-
-    num_inputs: ClassVar[int | None] = 1
-
-    def __init__(
-        self, rules: torch.Tensor, probabilities: torch.Tensor, *, num_terminals: int
-    ) -> None:
-        super().__init__(num_columns=3, num_tokens=max(num_terminals + 1, 2))
-        self._rules = rules
-        self._probabilities = probabilities
-        self._num_terminals = num_terminals
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        (uniform,) = inputs
-        batch_size, length = uniform.shape[:2]
-        device = uniform.device
-        rules = self._rules.to(device)
-        cumulative = self._probabilities.to(device).cumsum(dim=1)
-        cumulative = cumulative / cumulative[:, -1:]
-        num_nonterminals, width = cumulative.shape[0], rules.shape[1]
-        sizes = (rules >= 0).sum(dim=1)
-        # the stack holds the symbols that remain to derive, the next one at the top
-        depth = length + width
-        stack = rules.new_zeros(batch_size, depth + width)
-        height = rules.new_ones(batch_size)
-        count = rules.new_zeros(batch_size)
-        tokens = rules.new_zeros(batch_size, length + 1)
-        rows = torch.arange(batch_size, device=device)
-        for draw in uniform.reshape(batch_size, length * uniform.shape[2]).unbind(dim=1):
-            active = (height > 0) & (count < length)
-            if not active.any():
-                break
-            top = stack[rows, (height - 1).clamp(min=0)]
-            height = height - active.long()
-            emit = active & (top >= num_nonterminals)
-            tokens[rows[emit], count[emit]] = top[emit] - num_nonterminals + 1
-            count = count + emit.long()
-            expand = active & (top < num_nonterminals)
-            choice = torch.searchsorted(
-                cumulative[top.clamp(max=num_nonterminals - 1)].contiguous(),
-                draw.unsqueeze(1).to(cumulative.dtype).contiguous(),
-                right=True,
-            ).squeeze(1)
-            # a string that needs a deeper stack is cut
-            fits = height + sizes[choice] <= depth
-            height = torch.where(expand & ~fits, 0, height)
-            push = expand & fits
-            size = sizes[choice]
-            for i in range(width):
-                inside = push & (i < size)
-                # the first symbol of the rule is pushed last
-                symbol = rules[choice, (size - 1 - i).clamp(min=0)]
-                stack[rows[inside], (height + i)[inside]] = symbol[inside]
-            height = height + torch.where(push, size, 0)
-        string = tokens[:, :length]
-        following = tokens[:, 1:]
-        mask = torch.arange(length, device=device) < count.unsqueeze(1)
-        return torch.stack([string, following, mask.long()], dim=-1)
+    batch_size, length = uniform.shape[:2]
+    device = uniform.device
+    rules = rules.to(device)
+    cumulative = probabilities.to(device).cumsum(dim=1)
+    cumulative = cumulative / cumulative[:, -1:]
+    num_nonterminals, width = cumulative.shape[0], rules.shape[1]
+    sizes = (rules >= 0).sum(dim=1)
+    # the stack holds the symbols that remain to derive, the next one at the top
+    depth = length + width
+    stack = rules.new_zeros(batch_size, depth + width)
+    height = rules.new_ones(batch_size)
+    count = rules.new_zeros(batch_size)
+    tokens = rules.new_zeros(batch_size, length + 1)
+    rows = torch.arange(batch_size, device=device)
+    for draw in uniform.reshape(batch_size, length * uniform.shape[2]).unbind(dim=1):
+        active = (height > 0) & (count < length)
+        if not active.any():
+            break
+        top = stack[rows, (height - 1).clamp(min=0)]
+        height = height - active.long()
+        emit = active & (top >= num_nonterminals)
+        tokens[rows[emit], count[emit]] = top[emit] - num_nonterminals + 1
+        count = count + emit.long()
+        expand = active & (top < num_nonterminals)
+        choice = torch.searchsorted(
+            cumulative[top.clamp(max=num_nonterminals - 1)].contiguous(),
+            draw.unsqueeze(1).to(cumulative.dtype).contiguous(),
+            right=True,
+        ).squeeze(1)
+        # a string that needs a deeper stack is cut
+        fits = height + sizes[choice] <= depth
+        height = torch.where(expand & ~fits, 0, height)
+        push = expand & fits
+        size = sizes[choice]
+        for i in range(width):
+            inside = push & (i < size)
+            # the first symbol of the rule is pushed last
+            symbol = rules[choice, (size - 1 - i).clamp(min=0)]
+            stack[rows[inside], (height + i)[inside]] = symbol[inside]
+        height = height + torch.where(push, size, 0)
+    string = tokens[:, :length]
+    following = tokens[:, 1:]
+    mask = torch.arange(length, device=device) < count.unsqueeze(1)
+    return torch.stack([string, following, mask.long()], dim=-1)
 
 
 @recipe
@@ -208,10 +210,14 @@ def context_free_grammar(rules: Sequence[tuple[str, Sequence[str], float]] | Non
     for i, (left, right, weight) in enumerate(productions):
         table[i, : len(right)] = torch.tensor([index[s] for s in right], device="cpu")
         probabilities[index[left], i] = weight
-    op = GrammarTokens(table, probabilities.to(torch.float32), num_terminals=len(terminals))
     variables = {
         "uniform": Uniform(shape=(_EXPANSIONS,), axes="time"),
-        "tokens": op("uniform"),
+        "tokens": grammar_tokens(
+            "uniform",
+            rules=table,
+            probabilities=probabilities.to(torch.float32),
+            num_terminals=len(terminals),
+        ),
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
         ct.TIME_MASK: Cast("bool")(Select(2)("tokens")),

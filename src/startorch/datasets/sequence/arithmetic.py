@@ -2,18 +2,17 @@ r"""Contain the task of the addition of numbers written as digits."""
 
 from __future__ import annotations
 
-__all__ = ["AdditionTokens", "arithmetic"]
-
-from typing import ClassVar
+__all__ = ["addition_tokens", "arithmetic"]
 
 import torch
 from coola.validation import validate_ge, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.datasets.sequence.utils import TokenOp, check_length, draw_lengths
+from startorch.core.op import op
+from startorch.core.var import Var
+from startorch.datasets.sequence.utils import check_length, draw_lengths
 from startorch.laws import Integer, Uniform
 from startorch.ops import Cast, Select
 from startorch.utils.mask import make_mask
@@ -24,8 +23,20 @@ _PLUS = 11
 _EQUALS = 12
 
 
-class AdditionTokens(TokenOp):
-    r"""Implement the operation that makes the input, the target and the
+def _infer_addition_tokens(*_variables: Var, **_: object) -> Var:
+    r"""Describe the output of ``addition_tokens``.
+
+    Returns:
+        The description of the tokens of a step.
+    """
+    return Var("int", (3,), categories=_EQUALS + 1)
+
+
+@op(infer=_infer_addition_tokens, axis="time")
+def addition_tokens(
+    digits: torch.Tensor, fraction: torch.Tensor, *, min_digits: int | None
+) -> torch.Tensor:
+    r"""Make the input, the target and the
     padding mask of additions.
 
     The inputs are the digits of the two numbers, of shape
@@ -36,39 +47,34 @@ class AdditionTokens(TokenOp):
     and mask.
 
     Args:
+        digits: The values described above.
+        fraction: The values described above.
         min_digits: ``None`` or the minimum number of digits.
+
+    Returns:
+        The tokens.
 
     Example usage:
 
     ```pycon
 
     >>> import torch
-    >>> from startorch.datasets.sequence.arithmetic import AdditionTokens
+    >>> from startorch.datasets.sequence.arithmetic import addition_tokens
     >>> digits = torch.zeros(1, 6, 2, dtype=torch.long)
-    >>> AdditionTokens(min_digits=None).apply(digits, torch.zeros(1, 6))[..., 0]
+    >>> addition_tokens.apply(digits, torch.zeros(1, 6), min_digits=None)[..., 0]
     tensor([[ 1, 11,  1, 12,  0,  0]])
 
     ```
     """
-
-    num_inputs: ClassVar[int | None] = 2
-
-    def __init__(self, *, min_digits: int | None) -> None:
-        super().__init__(num_columns=3, num_tokens=_EQUALS + 1)
-        self._min_digits = min_digits
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        digits, fraction = inputs
-        length = digits.shape[1]
-        check_length(length, 3 * (self._min_digits or 1) + 3)
-        max_digits = (length - 3) // 3
-        min_digits = max_digits if self._min_digits is None else self._min_digits
-        lengths = draw_lengths(fraction[:, 0], min_digits, max_digits)
-        first, second = digits[:, :max_digits].unbind(dim=-1)
-        tokens, target = _make_addition(first, second, lengths, length)
-        mask = make_mask(3 * lengths + 3, length).long()
-        return torch.stack([tokens, target, mask], dim=-1)
+    length = digits.shape[1]
+    check_length(length, 3 * (min_digits or 1) + 3)
+    max_digits = (length - 3) // 3
+    min_digits = max_digits if min_digits is None else min_digits
+    lengths = draw_lengths(fraction[:, 0], min_digits, max_digits)
+    first, second = digits[:, :max_digits].unbind(dim=-1)
+    tokens, target = _make_addition(first, second, lengths, length)
+    mask = make_mask(3 * lengths + 3, length).long()
+    return torch.stack([tokens, target, mask], dim=-1)
 
 
 def _make_addition(
@@ -162,7 +168,7 @@ def arithmetic(*, min_digits: int | None = None) -> Model:
     variables = {
         "digits": Integer(0, 10, shape=(2,), axes="time"),
         "fraction": Uniform(axes="time"),
-        "tokens": AdditionTokens(min_digits=min_digits)("digits", "fraction"),
+        "tokens": addition_tokens("digits", "fraction", min_digits=min_digits),
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }

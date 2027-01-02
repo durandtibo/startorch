@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import copy
+import inspect
+
 import pytest
 import torch
 from coola.equality import objects_are_equal
@@ -8,8 +11,14 @@ from typing_extensions import override
 
 from startorch.core import Apply, Component, Expr, FunctionOp, Op, Stream, Var, op
 from startorch.core.expr import Context
+from startorch.core.op import _find_reference
 from startorch.laws import Normal, Uniform
 from startorch.ops import Abs, Add, Argmax, Cumsum
+
+
+def _infer_int(x: Var) -> Var:
+    return Var("int", x.shape)
+
 
 ########################
 #     Tests for Op     #
@@ -233,3 +242,60 @@ def test_function_op_not_callable() -> None:
 def test_function_op_incorrect_params() -> None:
     with pytest.raises(TypeError, match=r"params"):
         FunctionOp(torch.abs, same, params=[1])
+
+
+def test_function_op_apply_params() -> None:
+    made = FunctionOp(torch.add, lambda *_: Var("int"), params={"alpha": 2})
+    assert made.apply(torch.tensor(1), torch.tensor(1), alpha=3).item() == 4
+
+
+def test_function_op_apply_keeps_params() -> None:
+    made = FunctionOp(torch.add, lambda *_: Var("int"), params={"alpha": 2})
+    assert made.apply(torch.tensor(1), torch.tensor(1)).item() == 3
+
+
+def test_op_wraps_the_function() -> None:
+    def double(x: torch.Tensor) -> torch.Tensor:
+        return x * 2
+
+    assert inspect.unwrap(op(infer=_infer_int)(double)) is double
+
+
+def test_function_op_copy_decorated() -> None:
+    made = copy.deepcopy(_triple)
+    assert made.apply(torch.tensor(1)).item() == 3
+
+
+def test_function_op_copy_keeps_the_wrapped_function() -> None:
+    made = copy.deepcopy(_triple)
+    assert inspect.unwrap(made) is inspect.unwrap(_triple)
+
+
+def test_function_op_copy_params() -> None:
+    made = FunctionOp(torch.add, _infer_int, params={"alpha": 2})
+    loaded = copy.deepcopy(made)
+    assert loaded.apply(torch.tensor(1), torch.tensor(1)).item() == 3
+
+
+@op(infer=_infer_int)
+def _triple(x: torch.Tensor) -> torch.Tensor:
+    return x * 3
+
+
+def test_find_reference_decorated() -> None:
+    assert _find_reference(inspect.unwrap(_triple)) == f"{__name__}._triple"
+
+
+def test_find_reference_function() -> None:
+    assert _find_reference(torch.add) is torch.add
+
+
+def test_function_op_forward() -> None:
+    assert FunctionOp(torch.add, _infer_int, params={"alpha": 2}).forward(
+        torch.tensor(1), torch.tensor(1)
+    ) == torch.tensor(3)
+
+
+def test_function_op_call_without_params() -> None:
+    made = FunctionOp(torch.add, _infer_int)
+    assert made(1, 2).op is made
