@@ -370,6 +370,52 @@ class Scan(Expr):
             raise ValueError(msg)
         return output
 
+    @property
+    @override
+    def has_transition(self) -> bool:
+        # the state is the output, which is all that the next step reads
+        return self._lags == {self._output: 1} and not self._external and not self._warmup
+
+    @override
+    def initial_state(
+        self,
+        values: Mapping[str, torch.Tensor],
+        variables: Mapping[str, Var],
+        num_examples: int,
+    ) -> torch.Tensor:
+        self._check_transition()
+        history = self._start_history(values, self._describe(variables), num_examples)
+        return history[self._output][0]
+
+    @override
+    def next_state(
+        self,
+        previous: torch.Tensor,
+        values: Mapping[str, torch.Tensor],
+        variables: Mapping[str, Var],
+        *,
+        context: Context,
+        stream: Stream,
+    ) -> torch.Tensor:
+        self._check_transition()
+        graph = self._describe(variables)
+        step_context = replace(context, length=None, mask=None, loop={}, noise=None)
+        history = {self._output: deque([previous], maxlen=1)}
+        function = graph.plan.bind(step_context, stream, check=False)
+        step = function(self._step_inputs(0, values, variables, graph, history))
+        return step[graph.outputs[self._output]]
+
+    def _check_transition(self) -> None:
+        r"""Check that the recurrence only reads the previous value of its
+        output.
+
+        Raises:
+            NotImplementedError: if it reads something else.
+        """
+        if not self.has_transition:
+            msg = "The recurrence does not only read the previous value of its output"
+            raise NotImplementedError(msg)
+
     def _describe(self, variables: Mapping[str, Var]) -> _Graph:
         r"""Describe the variables of the step.
 

@@ -204,3 +204,22 @@ torch.Size([4, 50, 2])
 torch.Size([4, 50, 2])
 
 ```
+
+## Hidden states of a recurrence
+
+For a `Scan` of floats that reads its previous value only, `filter` estimates the mean and the
+standard deviation of the state of each step with a particle filter, with its effective sample
+size. For a linear Gaussian state space, `queries.kalman_filter` gives them exactly.
+
+```pycon
+>>> from startorch.datasets.timeseries import linear_gaussian_state_space
+>>> from startorch.queries import kalman_filter
+>>> matrices = {"transition": [[0.9]], "observation": [[1.0]]}
+>>> model = linear_gaussian_state_space(**matrices)
+>>> value = model.sample(2, sizes={"time": 10}, rng=1)["value"]
+>>> model.filter("state", {"value": value}, num_particles=100, rng=1).mean.shape
+torch.Size([2, 10, 1])
+>>> kalman_filter(value, **matrices).mean.shape
+torch.Size([2, 10, 1])
+
+```

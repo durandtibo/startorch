@@ -4,10 +4,10 @@ from __future__ import annotations
 
 __all__ = ["ModelQueries"]
 
-from startorch.queries.chain import filter_states
 from startorch.queries.condition import condition
 from startorch.queries.density import log_prob, resample
 from startorch.queries.effects import effect
+from startorch.queries.filtering import filter_values
 from startorch.queries.posterior import posterior
 
 
@@ -34,4 +34,4 @@ class ModelQueries:
     posterior = staticmethod(posterior)
     condition = staticmethod(condition)
     effect = staticmethod(effect)
-    filter = staticmethod(filter_states)
+    filter = staticmethod(filter_values)

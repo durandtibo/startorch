@@ -3,7 +3,13 @@ by the forward-backward algorithm."""
 
 from __future__ import annotations
 
-__all__ = ["chain_probabilities", "filter_states"]
+__all__ = [
+    "chain_probabilities",
+    "filter_states",
+    "find_descendants",
+    "find_known",
+    "step_densities",
+]
 
 import math
 from collections.abc import Mapping
@@ -121,7 +127,7 @@ def chain_probabilities(
     given, context = read_values(graph, observed)
     given = split_values(graph, given)
     num_examples, length = context.num_examples, context.sizes["time"]
-    known = _find_known(graph, given, context)
+    known = find_known(graph, given, context)
     init, transition = expr.chain_parameters(NodeInputs(graph, target, index, known, context))
     num_states = init.shape[1]
     emissions = _find_emissions(graph, target, given, known, context, num_states=num_states)
@@ -135,7 +141,7 @@ def chain_probabilities(
     return split_tasks(apply_masks(probabilities, ("time",), context.masks), num_tasks)
 
 
-def _find_known(
+def find_known(
     graph: ModelGraph, given: Mapping[str, torch.Tensor], context: Context
 ) -> dict[int, torch.Tensor]:
     r"""Check the given values and make them known by node.
@@ -151,6 +157,22 @@ def _find_known(
     Raises:
         TypeError: if a value has not the kind of its variable.
         ValueError: if a value does not fit in its variable.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch import Model
+    >>> from startorch.core.expr import make_context
+    >>> from startorch.laws import Normal
+    >>> from startorch.queries.chain import find_known
+    >>> graph = Model({"x": Normal()}).graph
+    >>> context = make_context(1, rng=0, device="cpu")
+    >>> find_known(graph, {"x": torch.zeros(1)}, context)
+    {2: tensor([0.])}
+
+    ```
     """
     known = {}
     for name, value in given.items():
@@ -161,7 +183,7 @@ def _find_known(
     return known
 
 
-def _find_descendants(graph: ModelGraph, index: int) -> frozenset[int]:
+def find_descendants(graph: ModelGraph, index: int) -> frozenset[int]:
     r"""Find the nodes that read a node, directly or not.
 
     Args:
@@ -170,6 +192,19 @@ def _find_descendants(graph: ModelGraph, index: int) -> frozenset[int]:
 
     Returns:
         The indices of the node and of the ones that read it.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch import Model
+    >>> from startorch.laws import Normal
+    >>> from startorch.queries.chain import find_descendants
+    >>> graph = Model({"x": Normal(), "y": Normal(mean="x")}).graph
+    >>> graph.current["y"] in find_descendants(graph, graph.current["x"])
+    True
+
+    ```
     """
     found = {index}
     # the nodes of a plan are after the ones that they read
@@ -209,10 +244,10 @@ def _find_emissions(
     """
     shape = (context.num_examples, context.sizes["time"])
     index = graph.current[target]
-    after = _find_descendants(graph, index)
+    after = find_descendants(graph, index)
 
     def densities(states: torch.Tensor) -> torch.Tensor:
-        return _step_densities(
+        return step_densities(
             graph, target, states, given=given, known=known, context=context, after=after
         )
 
@@ -237,7 +272,7 @@ def _find_emissions(
     return emissions
 
 
-def _step_densities(
+def step_densities(
     graph: ModelGraph,
     target: str,
     states: torch.Tensor,
@@ -253,7 +288,7 @@ def _step_densities(
     Args:
         graph: The graph of the model.
         target: The name of the states.
-        states: The states, of shape ``(num_examples, length)``.
+        states: The states, of shape ``(num_examples, length, *event)``.
         given: The values of variables, by name.
         known: The values of nodes, by index.
         context: The context of the call.
@@ -264,8 +299,33 @@ def _step_densities(
 
     Raises:
         NotImplementedError: if a density is not one of each step.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch import Model
+    >>> from startorch.core.expr import make_context
+    >>> from startorch.laws import Normal
+    >>> from startorch.queries.chain import find_descendants, step_densities
+    >>> graph = Model({"s": Normal(axes="time"), "x": Normal(mean="s")}).graph
+    >>> context = make_context(1, sizes={"time": 2}, rng=0, device="cpu")
+    >>> step_densities(
+    ...     graph,
+    ...     "s",
+    ...     torch.zeros(1, 2),
+    ...     given={"x": torch.zeros(1, 2)},
+    ...     known={},
+    ...     context=context,
+    ...     after=find_descendants(graph, graph.current["s"]),
+    ... )
+    tensor([[-0.9189, -0.9189]])
+
+    ```
     """
-    total = torch.zeros(states.shape, device=context.device)
+    steps = states.shape[:2]
+    total = torch.zeros(steps, device=context.device)
     values = dict(known)
     values[graph.current[target]] = states
     for name in graph.order:
@@ -298,15 +358,15 @@ def _step_densities(
                 same = torch.isclose(computed, value, rtol=1e-5, atol=1e-5, equal_nan=True)
             else:
                 same = computed == value
-            same = same.reshape(*states.shape, math.prod(same.shape[2:])).all(dim=2)
+            same = same.reshape(*steps, math.prod(same.shape[2:])).all(dim=2)
             same = same | ~context.masks.get("time", torch.ones_like(same))
             total = total.masked_fill(~same, -torch.inf)
             continue
         density = node_log_density(graph, name, index, value=value, known=values, context=context)
-        if density.shape[:2] != states.shape:
+        if density.shape[:2] != steps:
             msg = f"{target!r} cannot be inferred exactly: {name!r} has no density for each step"
             raise NotImplementedError(msg)
-        total = total + density.reshape(*states.shape, math.prod(density.shape[2:])).sum(dim=2)
+        total = total + density.reshape(*steps, math.prod(density.shape[2:])).sum(dim=2)
     return total
 
 
