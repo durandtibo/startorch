@@ -89,8 +89,8 @@ and `NetworkSCM` computes a structural causal model by message passing on a rand
 acyclic graph, which takes interventions with `do(intervened=..., setting=...)`:
 
 ```pycon
->>> from startorch.datasets.graphs import NetworkSIR
->>> epidemic = NetworkSIR(num_nodes=30).sample(4, sizes={"time": 25}, rng=1)
+>>> from startorch.datasets.graphs import network_sir
+>>> epidemic = network_sir(num_nodes=30).sample(4, sizes={"time": 25}, rng=1)
 >>> epidemic["adjacency"].shape, epidemic["state"].shape
 (torch.Size([4, 30, 30]), torch.Size([4, 25, 30]))
 

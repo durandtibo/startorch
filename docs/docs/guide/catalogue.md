@@ -278,23 +278,23 @@ of the `node` axis. The processes on graphs take it as `num_nodes`.
 
 ```pycon
 >>> from startorch.datasets.graphs import (
-...     ErdosRenyi,
-...     NetworkDiffusion,
-...     NetworkSCM,
-...     NetworkSIR,
-...     PreferentialAttachment,
-...     StochasticBlockModel,
+...     erdos_renyi,
+...     network_diffusion,
+...     network_scm,
+...     network_sir,
+...     preferential_attachment,
+...     stochastic_block_model,
 ... )
->>> for graph in [ErdosRenyi(), PreferentialAttachment(), StochasticBlockModel()]:
+>>> for graph in [erdos_renyi(), preferential_attachment(), stochastic_block_model()]:
 ...     print(graph.sample(2, sizes={"node": 6}, rng=1)["adjacency"].shape)
 torch.Size([2, 6, 6])
 torch.Size([2, 6, 6])
 torch.Size([2, 6, 6])
->>> NetworkSIR(num_nodes=5).sample(2, sizes={"time": 8}, rng=1)["state"].shape
+>>> network_sir(num_nodes=5).sample(2, sizes={"time": 8}, rng=1)["state"].shape
 torch.Size([2, 8, 5])
->>> NetworkDiffusion(num_nodes=5).sample(2, sizes={"time": 8}, rng=1)["value"].shape
+>>> network_diffusion(num_nodes=5).sample(2, sizes={"time": 8}, rng=1)["value"].shape
 torch.Size([2, 8, 5])
->>> NetworkSCM(num_nodes=5).sample(2, rng=1)["value"].shape
+>>> network_scm(num_nodes=5).sample(2, rng=1)["value"].shape
 torch.Size([2, 5])
 
 ```

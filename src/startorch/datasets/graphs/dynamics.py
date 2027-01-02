@@ -3,17 +3,17 @@ graphs."""
 
 from __future__ import annotations
 
-__all__ = ["NetworkDiffusion", "NetworkSCM", "NetworkSIR"]
+__all__ = ["network_diffusion", "network_scm", "network_sir"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
 from coola.validation import validate_ge, validate_int, validate_number, validate_range
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core import Constant, Ref
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.graphs.ops import MessagePassing, UndirectedEdges
 from startorch.laws import Bernoulli, Normal, Uniform
 from startorch.ops import Cast, Clamp, Lut, Sum
@@ -21,8 +21,6 @@ from startorch.processes import Scan, prev
 from startorch.utils.validation import validate_noise_std
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
-
     from startorch.core import Expr
 
 
@@ -73,7 +71,15 @@ def _random_graph(num_nodes: int, edge_prob: float) -> dict[str, Expr]:
     }
 
 
-class NetworkSIR(DatasetModel):
+@recipe
+def network_sir(
+    *,
+    num_nodes: int = 20,
+    edge_prob: float = 0.2,
+    infection_prob: float = 0.3,
+    recovery_prob: float = 0.2,
+    initial_prob: float = 0.1,
+) -> Model:
     r"""Implement SIR epidemics on random graphs.
 
     Each example has its own Erdős-Rényi graph. A node is susceptible
@@ -106,67 +112,52 @@ class NetworkSIR(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.graphs import NetworkSIR
-    >>> batch = NetworkSIR(num_nodes=5).sample(2, sizes={"time": 8}, rng=1)
+    >>> from startorch.datasets.graphs import network_sir
+    >>> batch = network_sir(num_nodes=5).sample(2, sizes={"time": 8}, rng=1)
     >>> batch["state"].shape
     torch.Size([2, 8, 5])
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {
-        "adjacency": "input",
-        ct.STATE: "target",
-        ct.VALUE: "target",
-        "intervened": "input",
+    _check_num_nodes(num_nodes)
+    probabilities = {
+        "edge_prob": edge_prob,
+        "infection_prob": infection_prob,
+        "recovery_prob": recovery_prob,
+        "initial_prob": initial_prob,
     }
-
-    def __init__(
-        self,
-        *,
-        num_nodes: int = 20,
-        edge_prob: float = 0.2,
-        infection_prob: float = 0.3,
-        recovery_prob: float = 0.2,
-        initial_prob: float = 0.1,
-    ) -> None:
-        _check_num_nodes(num_nodes)
-        probabilities = {
-            "edge_prob": edge_prob,
-            "infection_prob": infection_prob,
-            "recovery_prob": recovery_prob,
-            "initial_prob": initial_prob,
-        }
-        _check_probabilities(**probabilities)
-        super().__init__(
-            num_nodes=int(num_nodes),
-            **{name: float(value) for name, value in probabilities.items()},
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_nodes = self._args["num_nodes"]
-        infected = (prev("state") > 0) * (prev("state") < 2)
-        pressure = Cast("float")(Ref("adjacency")) @ Cast("float")(infected)
-        # the probability of an infection for each number of infected neighbors
-        table = [1.0 - (1.0 - self._args["infection_prob"]) ** k for k in range(num_nodes + 1)]
-        infection = Lut(table)(Cast("long", num_categories=num_nodes + 1)(pressure))
-        uniform = Uniform(shape=(num_nodes,))
-        infects = (prev("state") < 1) * (uniform < infection)
-        recovers = infected * (uniform < self._args["recovery_prob"])
-        variables = {
-            **_random_graph(num_nodes, self._args["edge_prob"]),
-            "seeds": Bernoulli(self._args["initial_prob"], shape=(num_nodes,)),
-            ct.STATE: Scan(
-                init={"state": Ref("seeds")},
-                step={"state": Cast("long", num_categories=3)(prev("state") + infects + recovers)},
-                output="state",
-            ),
-        }
-        return variables, ["adjacency", ct.STATE]
+    _check_probabilities(**probabilities)
+    num_nodes = int(num_nodes)
+    infected = (prev("state") > 0) * (prev("state") < 2)
+    pressure = Cast("float")(Ref("adjacency")) @ Cast("float")(infected)
+    # the probability of an infection for each number of infected neighbors
+    table = [1.0 - (1.0 - infection_prob) ** k for k in range(num_nodes + 1)]
+    infection = Lut(table)(Cast("long", num_categories=num_nodes + 1)(pressure))
+    uniform = Uniform(shape=(num_nodes,))
+    infects = (prev("state") < 1) * (uniform < infection)
+    recovers = infected * (uniform < recovery_prob)
+    variables = {
+        **_random_graph(num_nodes, edge_prob),
+        "seeds": Bernoulli(initial_prob, shape=(num_nodes,)),
+        ct.STATE: Scan(
+            init={"state": Ref("seeds")},
+            step={"state": Cast("long", num_categories=3)(prev("state") + infects + recovers)},
+            output="state",
+        ),
+    }
+    return Model(
+        variables, outputs=["adjacency", ct.STATE], roles={"adjacency": "input", "state": "target"}
+    )
 
 
-class NetworkDiffusion(DatasetModel):
+@recipe
+def network_diffusion(
+    *,
+    num_nodes: int = 20,
+    edge_prob: float = 0.2,
+    rate: float = 0.5,
+    noise_std: float = 0.0,
+) -> Model:
     r"""Implement the diffusion of a signal on random graphs.
 
     Each example has its own Erdős-Rényi graph and a standard Normal
@@ -195,58 +186,45 @@ class NetworkDiffusion(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.graphs import NetworkDiffusion
-    >>> batch = NetworkDiffusion(num_nodes=5).sample(2, sizes={"time": 8}, rng=1)
+    >>> from startorch.datasets.graphs import network_diffusion
+    >>> batch = network_diffusion(num_nodes=5).sample(2, sizes={"time": 8}, rng=1)
     >>> batch["value"].shape
     torch.Size([2, 8, 5])
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {
-        "adjacency": "input",
-        ct.STATE: "target",
-        ct.VALUE: "target",
-        "intervened": "input",
+    _check_num_nodes(num_nodes)
+    _check_probabilities(edge_prob=edge_prob, rate=rate)
+    num_nodes = int(num_nodes)
+    edge_prob = float(edge_prob)
+    rate = float(rate)
+    noise_std = validate_noise_std(noise_std)
+    adjacency = Cast("float")(Ref("adjacency"))
+    degree = Sum()(adjacency)
+    neighbors = (adjacency @ prev("x")) / Clamp(min_value=1.0)(degree)
+    # a node without a neighbor has a share of 0, so it keeps its value
+    share = rate * Clamp(max_value=1.0)(degree)
+    value = prev("x") + share * (neighbors - prev("x"))
+    if noise_std:
+        value = value + Normal(std=noise_std, shape=(num_nodes,))
+    variables = {
+        **_random_graph(num_nodes, edge_prob),
+        "initial": Normal(shape=(num_nodes,)),
+        ct.VALUE: Scan(init={"x": Ref("initial")}, step={"x": value}, output="x"),
     }
-
-    def __init__(
-        self,
-        *,
-        num_nodes: int = 20,
-        edge_prob: float = 0.2,
-        rate: float = 0.5,
-        noise_std: float = 0.0,
-    ) -> None:
-        _check_num_nodes(num_nodes)
-        _check_probabilities(edge_prob=edge_prob, rate=rate)
-        super().__init__(
-            num_nodes=int(num_nodes),
-            edge_prob=float(edge_prob),
-            rate=float(rate),
-            noise_std=validate_noise_std(noise_std),
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_nodes, rate = self._args["num_nodes"], self._args["rate"]
-        adjacency = Cast("float")(Ref("adjacency"))
-        degree = Sum()(adjacency)
-        neighbors = (adjacency @ prev("x")) / Clamp(min_value=1.0)(degree)
-        # a node without a neighbor has a share of 0, so it keeps its value
-        share = rate * Clamp(max_value=1.0)(degree)
-        value = prev("x") + share * (neighbors - prev("x"))
-        if self._args["noise_std"]:
-            value = value + Normal(std=self._args["noise_std"], shape=(num_nodes,))
-        variables = {
-            **_random_graph(num_nodes, self._args["edge_prob"]),
-            "initial": Normal(shape=(num_nodes,)),
-            ct.VALUE: Scan(init={"x": Ref("initial")}, step={"x": value}, output="x"),
-        }
-        return variables, ["adjacency", ct.VALUE]
+    return Model(
+        variables, outputs=["adjacency", ct.VALUE], roles={"adjacency": "input", "value": "target"}
+    )
 
 
-class NetworkSCM(DatasetModel):
+@recipe
+def network_scm(
+    *,
+    num_nodes: int = 10,
+    edge_prob: float = 0.3,
+    noise_std: float = 0.1,
+    intervention_prob: float = 0.0,
+) -> Model:
     r"""Implement the structural causal models on random graphs, computed
     by message passing.
 
@@ -279,54 +257,36 @@ class NetworkSCM(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.graphs import NetworkSCM
-    >>> batch = NetworkSCM(num_nodes=5).sample(2, rng=1)
+    >>> from startorch.datasets.graphs import network_scm
+    >>> batch = network_scm(num_nodes=5).sample(2, rng=1)
     >>> batch["adjacency"].shape, batch["value"].shape
     (torch.Size([2, 5, 5]), torch.Size([2, 5]))
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {
-        "adjacency": "input",
-        ct.STATE: "target",
-        ct.VALUE: "target",
-        "intervened": "input",
+    _check_num_nodes(num_nodes)
+    _check_probabilities(edge_prob=edge_prob, intervention_prob=intervention_prob)
+    num_nodes = int(num_nodes)
+    edge_prob = float(edge_prob)
+    noise_std = validate_noise_std(noise_std)
+    intervention_prob = float(intervention_prob)
+    upper = torch.ones(num_nodes, num_nodes, device="cpu").triu(diagonal=1)
+    variables = {
+        "edges": Bernoulli(edge_prob, shape=(num_nodes, num_nodes)),
+        "adjacency": Cast("bool")(Ref("edges") * Constant(upper)),
+        "weight": Normal(shape=(num_nodes, num_nodes)),
+        "noise": Normal(std=1.0, shape=(num_nodes,)) * noise_std,
+        "intervened": Bernoulli(intervention_prob, shape=(num_nodes,)),
+        "setting": Normal(shape=(num_nodes,)),
+        ct.VALUE: MessagePassing()(
+            Cast("float")(Ref("adjacency")) * Ref("weight"),
+            "noise",
+            Cast("bool")("intervened"),
+            "setting",
+        ),
     }
-
-    def __init__(
-        self,
-        *,
-        num_nodes: int = 10,
-        edge_prob: float = 0.3,
-        noise_std: float = 0.1,
-        intervention_prob: float = 0.0,
-    ) -> None:
-        _check_num_nodes(num_nodes)
-        _check_probabilities(edge_prob=edge_prob, intervention_prob=intervention_prob)
-        super().__init__(
-            num_nodes=int(num_nodes),
-            edge_prob=float(edge_prob),
-            noise_std=validate_noise_std(noise_std),
-            intervention_prob=float(intervention_prob),
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_nodes = self._args["num_nodes"]
-        upper = torch.ones(num_nodes, num_nodes, device="cpu").triu(diagonal=1)
-        variables = {
-            "edges": Bernoulli(self._args["edge_prob"], shape=(num_nodes, num_nodes)),
-            "adjacency": Cast("bool")(Ref("edges") * Constant(upper)),
-            "weight": Normal(shape=(num_nodes, num_nodes)),
-            "noise": Normal(std=1.0, shape=(num_nodes,)) * self._args["noise_std"],
-            "intervened": Bernoulli(self._args["intervention_prob"], shape=(num_nodes,)),
-            "setting": Normal(shape=(num_nodes,)),
-            ct.VALUE: MessagePassing()(
-                Cast("float")(Ref("adjacency")) * Ref("weight"),
-                "noise",
-                Cast("bool")("intervened"),
-                "setting",
-            ),
-        }
-        return variables, ["adjacency", ct.VALUE, "intervened"]
+    return Model(
+        variables,
+        outputs=["adjacency", ct.VALUE, "intervened"],
+        roles={"adjacency": "input", "value": "target", "intervened": "input"},
+    )
