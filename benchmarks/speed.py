@@ -40,7 +40,7 @@ def make_samplers() -> dict[str, Callable[..., object]]:
         "Markov (100 states)": processes.Markov(torch.ones(100, 100)),
         "OrnsteinUhlenbeck": processes.OrnsteinUhlenbeck(),
         "Lorenz": timeseries.lorenz(),
-        "NGram": sequence.NGram(),
+        "NGram": sequence.ngram(),
         "VectorAutoRegressive": timeseries.vector_auto_regressive([[0.5, 0.1], [0.0, 0.5]]),
     }
     return {

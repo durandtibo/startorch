@@ -4,39 +4,39 @@ values and has to give the answer."""
 from __future__ import annotations
 
 __all__ = [
-    "Adding",
-    "Arithmetic",
-    "ContextFreeGrammar",
-    "Copy",
-    "FunctionComposition",
-    "InContextRegression",
-    "InductionHeads",
-    "KeyValueRecall",
-    "ModularArithmetic",
-    "MultiHopRecall",
-    "NGram",
-    "Palindromes",
-    "Parentheses",
-    "RegularGrammar",
-    "Reverse",
-    "SortTask",
-    "StackOperations",
-    "StateTracking",
+    "adding",
+    "arithmetic",
+    "context_free_grammar",
+    "copy",
+    "function_composition",
+    "in_context_regression",
+    "induction_heads",
+    "key_value_recall",
+    "modular_arithmetic",
+    "multi_hop_recall",
+    "ngram",
+    "palindromes",
+    "parentheses",
+    "regular_grammar",
+    "reverse",
+    "sort_task",
+    "stack_operations",
+    "state_tracking",
 ]
 
-from startorch.datasets.sequence.adding import Adding
-from startorch.datasets.sequence.arithmetic import Arithmetic
-from startorch.datasets.sequence.composition import FunctionComposition
-from startorch.datasets.sequence.copy import Copy, Reverse, SortTask
-from startorch.datasets.sequence.grammar import ContextFreeGrammar
-from startorch.datasets.sequence.in_context import InContextRegression
-from startorch.datasets.sequence.induction import InductionHeads
-from startorch.datasets.sequence.key_value import KeyValueRecall
-from startorch.datasets.sequence.modular import ModularArithmetic
-from startorch.datasets.sequence.multi_hop import MultiHopRecall
-from startorch.datasets.sequence.ngram import NGram
-from startorch.datasets.sequence.palindrome import Palindromes
-from startorch.datasets.sequence.parentheses import Parentheses
-from startorch.datasets.sequence.regular import RegularGrammar
-from startorch.datasets.sequence.stack import StackOperations
-from startorch.datasets.sequence.state_tracking import StateTracking
+from startorch.datasets.sequence.adding import adding
+from startorch.datasets.sequence.arithmetic import arithmetic
+from startorch.datasets.sequence.composition import function_composition
+from startorch.datasets.sequence.copy import copy, reverse, sort_task
+from startorch.datasets.sequence.grammar import context_free_grammar
+from startorch.datasets.sequence.in_context import in_context_regression
+from startorch.datasets.sequence.induction import induction_heads
+from startorch.datasets.sequence.key_value import key_value_recall
+from startorch.datasets.sequence.modular import modular_arithmetic
+from startorch.datasets.sequence.multi_hop import multi_hop_recall
+from startorch.datasets.sequence.ngram import ngram
+from startorch.datasets.sequence.palindrome import palindromes
+from startorch.datasets.sequence.parentheses import parentheses
+from startorch.datasets.sequence.regular import regular_grammar
+from startorch.datasets.sequence.stack import stack_operations
+from startorch.datasets.sequence.state_tracking import state_tracking

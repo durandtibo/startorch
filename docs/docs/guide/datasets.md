@@ -30,12 +30,12 @@ and queried like any model. The
 [catalogue](catalogue.md) shows all of them.
 
 ```pycon
->>> from startorch.datasets.sequence import Copy
+>>> from startorch.datasets.sequence import copy
 >>> from startorch.datasets.tabular import LinearRegression
 >>> from startorch.datasets.timeseries import lorenz
 >>> sorted(LinearRegression(weights=[1.0, 2.0]).sample(4, rng=1))
 ['feature', 'target']
->>> sorted(Copy().sample(4, sizes={"time": 10}, rng=1))
+>>> sorted(copy().sample(4, sizes={"time": 10}, rng=1))
 ['input', 'target']
 >>> sorted(lorenz().sample(2, sizes={"time": 20}, rng=1))
 ['value']

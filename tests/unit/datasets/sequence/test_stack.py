@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.datasets.sequence import StackOperations
+from startorch.datasets.sequence import stack_operations
 from startorch.datasets.sequence.stack import StackTokens
 
 #################################
@@ -20,7 +20,7 @@ def test_stack_tokens_apply() -> None:
 
 
 #####################################
-#     Tests for StackOperations     #
+#     Tests for stack_operations     #
 #####################################
 
 
@@ -36,21 +36,21 @@ def expected_target(tokens: list[int], pop: int) -> list[int]:
 
 
 def test_stack_operations_target_is_the_top() -> None:
-    batch = StackOperations(num_symbols=4).sample(20, sizes={"time": 30}, rng=1)
+    batch = stack_operations(num_symbols=4).sample(20, sizes={"time": 30}, rng=1)
     assert batch["target"].tolist() == [expected_target(row, 5) for row in batch["input"].tolist()]
 
 
 def test_stack_operations_only_pushes() -> None:
-    batch = StackOperations(push_prob=1.0).sample(3, sizes={"time": 5}, rng=1)
+    batch = stack_operations(push_prob=1.0).sample(3, sizes={"time": 5}, rng=1)
     assert objects_are_equal(batch["target"], batch["input"])
 
 
 def test_stack_operations_only_pops() -> None:
-    batch = StackOperations(push_prob=0.0).sample(3, sizes={"time": 5}, rng=1)
+    batch = stack_operations(push_prob=0.0).sample(3, sizes={"time": 5}, rng=1)
     assert objects_are_equal(batch["target"], torch.zeros(3, 5, dtype=torch.long))
 
 
 @pytest.mark.parametrize(("name", "value"), [("num_symbols", 0), ("push_prob", -0.5)])
 def test_stack_operations_incorrect_argument(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
-        StackOperations(**{name: value})
+        stack_operations(**{name: value})

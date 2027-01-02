@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.datasets.sequence import KeyValueRecall
+from startorch.datasets.sequence import key_value_recall
 from startorch.datasets.sequence.key_value import RecallTokens
 
 ##################################
@@ -28,75 +28,73 @@ def test_recall_tokens_apply() -> None:
 
 
 ####################################
-#     Tests for KeyValueRecall     #
+#     Tests for key_value_recall     #
 ####################################
 
 
 def test_key_value_recall_repr() -> None:
-    assert repr(KeyValueRecall()) == (
-        "KeyValueRecall(num_pairs=4, num_keys=16, num_values=16, num_distractors=0)"
-    )
+    assert repr(key_value_recall()) == "key_value_recall()"
 
 
 @pytest.mark.parametrize("size", [(4, 9), (4, 12), (0, 9)])
 def test_key_value_recall_sample_shape(size: tuple[int, int]) -> None:
-    batch = KeyValueRecall().sample(size[0], sizes={"time": size[1]}, rng=1)
+    batch = key_value_recall().sample(size[0], sizes={"time": size[1]}, rng=1)
     assert {key: value.shape for key, value in batch.items()} == {"input": size, "target": size}
 
 
 def test_key_value_recall_sample_distinct_keys() -> None:
-    batch = KeyValueRecall(num_pairs=3, num_keys=3).sample(100, sizes={"time": 7}, rng=1)
+    batch = key_value_recall(num_pairs=3, num_keys=3).sample(100, sizes={"time": 7}, rng=1)
     assert objects_are_equal(
         batch["input"][:, :6:2].sort(dim=1).values, torch.tensor([1, 2, 3]).expand(100, 3)
     )
 
 
 def test_key_value_recall_sample_target_is_value_of_query() -> None:
-    batch = KeyValueRecall(num_pairs=3).sample(100, sizes={"time": 7}, rng=1)
+    batch = key_value_recall(num_pairs=3).sample(100, sizes={"time": 7}, rng=1)
     matches = batch["input"][:, :6:2] == batch["input"][:, 6:7]
     assert objects_are_equal(batch["input"][:, 1:6:2][matches], batch["target"][:, 6])
 
 
 def test_key_value_recall_sample_too_short() -> None:
     with pytest.raises(ValueError, match=r"at least 9"):
-        KeyValueRecall().sample(2, sizes={"time": 8})
+        key_value_recall().sample(2, sizes={"time": 8})
 
 
 @pytest.mark.parametrize(("name", "value"), [("num_pairs", 0), ("num_values", 0), ("num_keys", 3)])
 def test_key_value_recall_incorrect_value(name: str, value: int) -> None:
     with pytest.raises(ValueError, match=name):
-        KeyValueRecall(**{name: value})
+        key_value_recall(**{name: value})
 
 
 @pytest.mark.parametrize("name", ["num_pairs", "num_keys", "num_values"])
 def test_key_value_recall_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
-        KeyValueRecall(**{name: 1.5})
+        key_value_recall(**{name: 1.5})
 
 
 def test_key_value_recall_distractors() -> None:
-    dataset = KeyValueRecall(num_pairs=2, num_keys=3, num_values=4, num_distractors=3)
+    dataset = key_value_recall(num_pairs=2, num_keys=3, num_values=4, num_distractors=3)
     batch = dataset.sample(20, sizes={"time": 10}, rng=1, keep="all")
     # the tokens of the distractors follow the ones of the keys and values
     assert objects_are_equal(batch["input"][:, 4:7], batch["distractors"] + 8)
 
 
 def test_key_value_recall_distractors_query_follows() -> None:
-    dataset = KeyValueRecall(num_pairs=2, num_distractors=3)
+    dataset = key_value_recall(num_pairs=2, num_distractors=3)
     target = dataset.sample(20, sizes={"time": 10}, rng=1)["target"]
     assert target.nonzero()[:, 1].tolist() == [7] * 20
 
 
 def test_key_value_recall_distractors_categories() -> None:
-    dataset = KeyValueRecall(num_keys=5, num_values=4, num_distractors=1)
+    dataset = key_value_recall(num_keys=5, num_values=4, num_distractors=1)
     assert dataset.schema["input"].categories == 14
 
 
 def test_key_value_recall_distractors_too_short() -> None:
     with pytest.raises(ValueError, match=r"at least 12"):
-        KeyValueRecall(num_distractors=3).sample(1, sizes={"time": 11})
+        key_value_recall(num_distractors=3).sample(1, sizes={"time": 11})
 
 
 def test_key_value_recall_incorrect_num_distractors() -> None:
     with pytest.raises(ValueError, match=r"num_distractors"):
-        KeyValueRecall(num_distractors=-1)
+        key_value_recall(num_distractors=-1)
