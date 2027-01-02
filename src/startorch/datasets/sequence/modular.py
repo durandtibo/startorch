@@ -95,6 +95,8 @@ def modular_arithmetic(*, modulus: int = 97, operation: str = "add") -> Model:
     The token 0 is the blank, 1 the operator, 2 is ``=`` and the number
     ``n`` is the token ``n + 3``. A batch needs ``length >= 4``.
 
+    Difficulty: ``modulus``.
+
     Args:
         modulus: The modulus, at least 2.
         operation: ``'add'``, ``'subtract'`` or ``'multiply'``.

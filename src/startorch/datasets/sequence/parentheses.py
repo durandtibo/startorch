@@ -99,6 +99,8 @@ def parentheses(*, num_types: int = 2, min_pairs: int | None = None) -> Model:
     is uniform. A batch needs ``length >= 2``, and ``n`` is at most
     ``length // 2``. The steps after the string are blanks.
 
+    Difficulty: the length of the sequences, and ``num_types``.
+
     Args:
         num_types: The number of types of brackets, at least 1.
         min_pairs: ``None`` means that all the strings have the largest

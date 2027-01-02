@@ -97,6 +97,8 @@ def palindromes(*, num_symbols: int = 8, prob: float = 0.5) -> Model:
     The token 0 is the blank and the symbols are ``1 .. num_symbols``. A
     batch needs ``length >= 2``.
 
+    Difficulty: ``num_symbols``, and the length of the sequences.
+
     Args:
         num_symbols: The number of symbols, at least 2.
         prob: The probability of a palindrome, in ``[0, 1]``.

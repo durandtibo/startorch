@@ -198,6 +198,8 @@ def function_composition(
     ``s + 2`` and the function ``f`` is ``f + 2 + num_symbols``. A batch
     needs ``length >= 4``.
 
+    Difficulty: ``num_symbols`` and ``num_functions``.
+
     Args:
         num_symbols: The number of symbols, at least 2.
         num_functions: The number of functions, at least 2.

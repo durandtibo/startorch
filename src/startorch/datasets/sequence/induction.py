@@ -87,6 +87,8 @@ def induction_heads(*, num_symbols: int = 32, period: int = 8) -> Model:
     been seen, and blanks during the first block. The token 0 is the blank
     and the symbols are ``1 .. num_symbols``.
 
+    Difficulty: ``period``, the distance to the token to recall.
+
     Args:
         num_symbols: The number of symbols, at least ``period``.
         period: The length of the block, at least 1.

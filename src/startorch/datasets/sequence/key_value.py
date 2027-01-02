@@ -116,6 +116,8 @@ def key_value_recall(
     they are the next ``num_values`` tokens. A batch needs
     ``length >= 2 * num_pairs + num_distractors + 1``.
 
+    Difficulty: ``num_pairs`` and ``num_distractors``.
+
     Args:
         num_pairs: The number of pairs of a sequence, at least 1.
         num_keys: The number of keys, at least ``num_pairs``.

@@ -179,6 +179,8 @@ def copy(*, num_symbols: int = 8, min_length: int | None = None) -> Model:
     ``length >= 3``, and ``n`` is at most ``(length - 1) // 2``. The
     steps after the sequence are blanks.
 
+    Difficulty: ``num_symbols``, and the length of the sequences.
+
     Args:
         num_symbols: The number of symbols, at least 1.
         min_length: ``None`` means that all the sequences have the
@@ -215,6 +217,8 @@ def reverse(*, num_symbols: int = 8, min_length: int | None = None) -> Model:
     The sequences and the tokens are those of ``copy``, with the symbols
     of the target in reverse order.
 
+    Difficulty: ``num_symbols``, and the length of the sequences.
+
     Args:
         num_symbols: The number of symbols, at least 1.
         min_length: ``None`` or the minimum number of symbols of a
@@ -246,6 +250,8 @@ def sort_task(*, num_symbols: int = 8, min_length: int | None = None) -> Model:
 
     The sequences and the tokens are those of ``copy``, with the symbols
     of the target sorted.
+
+    Difficulty: ``num_symbols``, and the length of the sequences.
 
     Args:
         num_symbols: The number of symbols, at least 1.

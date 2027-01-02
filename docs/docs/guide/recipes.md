@@ -225,3 +225,19 @@ feature. With the same `rng`, the steps share their noise, so only the shift dif
 [0.1, 0.6, 1.1, 2.1]
 
 ```
+
+## Curricula
+
+The docstring of each task says which argument makes it harder. A `ramp` value of a template
+follows a difficulty between 0 and 1, so a curriculum is a list of recipes of increasing levels:
+
+```pycon
+>>> from startorch.core import sample_recipe
+>>> template = {
+...     "_target_": "startorch.datasets.sequence.state_tracking",
+...     "num_swaps": {"_sample_": "ramp", "low": 2, "high": 10},
+... }
+>>> [sample_recipe(template, level=level)["num_swaps"] for level in (0.0, 0.5, 1.0)]
+[2, 6, 10]
+
+```

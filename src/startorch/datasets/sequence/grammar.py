@@ -149,6 +149,8 @@ def context_free_grammar(rules: Sequence[tuple[str, Sequence[str], float]] | Non
     For balanced brackets, see also ``parentheses``, whose strings are
     uniform.
 
+    Difficulty: the length of the sequences.
+
     Args:
         rules: The rules, each one ``(left, right, weight)``: a symbol, a
             non-empty list of symbols and a positive weight. The

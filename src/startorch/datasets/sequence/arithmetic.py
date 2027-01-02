@@ -139,6 +139,9 @@ def arithmetic(*, min_digits: int | None = None) -> Model:
     12 is ``=``. A batch needs ``length >= 6``, and ``n`` is at most
     ``(length - 3) // 3``. The steps after the problem are blanks.
 
+    Difficulty: the length of the sequences, which gives the number of
+    digits.
+
     Args:
         min_digits: ``None`` means that all the numbers have the largest
             number of digits. Otherwise ``n`` is uniform between

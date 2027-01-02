@@ -255,6 +255,8 @@ def graph_connectivity(*, num_nodes: int = 10, edge_prob: float = 0.15) -> Model
     nodes connected to the source, of shape
     ``(num_examples, num_nodes)``.
 
+    Difficulty: ``num_nodes``.
+
     Args:
         num_nodes: The number of nodes, at least 2.
         edge_prob: The probability of each edge, in ``[0, 1]``.
@@ -294,6 +296,8 @@ def shortest_path(*, num_nodes: int = 10, edge_prob: float = 0.2) -> Model:
     The batch has the keys of ``graph_connectivity``, where
     ``'target'`` is the distance, ``-1`` for the nodes that cannot be
     reached.
+
+    Difficulty: ``num_nodes``.
 
     Args:
         num_nodes: The number of nodes, at least 2.
@@ -335,6 +339,8 @@ def topological_order(*, num_nodes: int = 10, edge_prob: float = 0.3) -> Model:
     ``adjacency[i, j]`` is ``True`` for an edge from ``i`` to ``j``, and
     ``'target'``, the rank of each node in the order that always takes
     the available node of lowest index.
+
+    Difficulty: ``num_nodes``.
 
     Args:
         num_nodes: The number of nodes, at least 2.
