@@ -14,8 +14,16 @@ __all__ = [
     "zero_sum_strategies",
 ]
 
+import itertools
+
 import torch
-from coola.validation import validate_ge, validate_int, validate_number, validate_range
+from coola.validation import (
+    validate_ge,
+    validate_int,
+    validate_le,
+    validate_number,
+    validate_range,
+)
 
 from startorch import constants as ct
 from startorch.core.expr import Ref
@@ -27,6 +35,11 @@ from startorch.datasets.base import add_noise
 from startorch.laws import Dirichlet, Integer, Normal, Uniform
 from startorch.ops import Argmax, Lut, Sum
 from startorch.utils.validation import validate_noise_std
+
+# the largest number of actions whose supports are enumerated
+_MAX_ACTIONS = 6
+# the number of games solved at once
+_CHUNK_SIZE = 256
 
 
 def _check_size(value: int, name: str, minimum: int = 2) -> int:
@@ -286,22 +299,29 @@ def _infer_strategies(*variables: Var, **_: object) -> Var:
 
 
 @op(infer=_infer_strategies)
-def zero_sum_strategies(
-    payoff: torch.Tensor, *, num_iterations: int = 2000, step_size: float = 0.1
-) -> torch.Tensor:
-    r"""Approximate the equilibrium of zero-sum matrix games by
-    optimistic multiplicative weights.
+def zero_sum_strategies(payoff: torch.Tensor) -> torch.Tensor:
+    r"""Compute the equilibrium of zero-sum matrix games by support
+    enumeration.
+
+    Each game has an equilibrium of two strategies whose supports have the
+    same size, so the linear system of every pair of supports is solved
+    and the pair of the lowest exploitability is kept. The equilibrium is
+    then exact up to rounding. The cost grows as the number of pairs of
+    supports, so the games have at most 6 actions.
 
     Args:
         payoff: The payoffs of the row player, of shape
             ``(num_examples, num_actions, num_actions)``. The column
             player receives their opposite.
-        num_iterations: The number of iterations.
-        step_size: The step size of the weights.
 
     Returns:
-        The average strategies of the row then of the column player, of
-            shape ``(num_examples, 2, num_actions)``.
+        The strategies of the row then of the column player, of shape
+            ``(num_examples, 2, num_actions)``. They are ``nan`` for a
+            game whose payoffs are not finite.
+
+    Raises:
+        ValueError: if the games are not square or have more than 6
+            actions.
 
     Example usage:
 
@@ -315,22 +335,89 @@ def zero_sum_strategies(
 
     ```
     """
-    matrix = payoff.double()
-    shape = matrix.shape[:2]
-    row_score, column_score = matrix.new_zeros(shape), matrix.new_zeros(shape)
-    row_gain, column_gain = matrix.new_zeros(shape), matrix.new_zeros(shape)
-    row_total, column_total = matrix.new_zeros(shape), matrix.new_zeros(shape)
-    for _ in range(num_iterations):
-        # the last gains are counted twice, which makes the weights converge faster
-        row = (step_size * (row_score + row_gain)).softmax(dim=-1)
-        column = (step_size * (column_score + column_gain)).softmax(dim=-1)
-        row_gain = (matrix @ column.unsqueeze(-1)).squeeze(-1)
-        column_gain = -(row.unsqueeze(1) @ matrix).squeeze(1)
-        row_score = row_score + row_gain
-        column_score = column_score + column_gain
-        row_total = row_total + row
-        column_total = column_total + column
-    return (torch.stack([row_total, column_total], dim=1) / num_iterations).to(payoff.dtype)
+    num_actions = payoff.shape[-1]
+    if payoff.shape[-2] != num_actions or num_actions > _MAX_ACTIONS:
+        msg = (
+            f"The games have to be square with at most {_MAX_ACTIONS} actions "
+            f"(received the shape {tuple(payoff.shape)})"
+        )
+        raise ValueError(msg)
+    # in chunks, which bounds the memory of the linear systems
+    chunks = [_solve_games(chunk) for chunk in payoff.double().split(_CHUNK_SIZE)]
+    return torch.cat(chunks).to(payoff.dtype)
+
+
+def _solve_games(payoff: torch.Tensor) -> torch.Tensor:
+    r"""Find the equilibrium of zero-sum matrix games among all the pairs
+    of supports of the same size.
+
+    Args:
+        payoff: The payoffs of the row player, of shape
+            ``(num_games, num_actions, num_actions)``.
+
+    Returns:
+        The strategies, of shape ``(num_games, 2, num_actions)``.
+    """
+    num_actions = payoff.shape[-1]
+    candidates = [_solve_supports(payoff, size) for size in range(1, num_actions + 1)]
+    strategies = torch.cat([strategy for strategy, _ in candidates], dim=1)
+    gaps = torch.cat([gap for _, gap in candidates], dim=1)
+    # the first pair, of the smallest supports, among the ones that are as good
+    best = (gaps <= gaps.amin(dim=1, keepdim=True) + 1e-9).int().argmax(dim=1)
+    games = torch.arange(len(payoff), device=payoff.device)
+    output = strategies[games, best]
+    return output.masked_fill(gaps[games, best].isinf()[:, None, None], torch.nan)
+
+
+def _solve_supports(payoff: torch.Tensor, size: int) -> tuple[torch.Tensor, torch.Tensor]:
+    r"""Solve the games for all the pairs of supports of one size.
+
+    On its support, each strategy makes the other player indifferent
+    between the actions of its own support.
+
+    Args:
+        payoff: The payoffs of the row player, of shape
+            ``(num_games, num_actions, num_actions)``.
+        size: The number of actions of each support.
+
+    Returns:
+        The strategies of each pair, of shape
+            ``(num_games, num_pairs, 2, num_actions)``, and their
+            exploitability, of shape ``(num_games, num_pairs)``, infinite
+            if a pair gives no strategies.
+    """
+    num_games, num_actions = payoff.shape[:2]
+    supports = torch.tensor(
+        list(itertools.combinations(range(num_actions), size)), device=payoff.device
+    )
+    rows = supports.repeat_interleave(len(supports), dim=0)
+    columns = supports.repeat(len(supports), 1)
+    num_pairs = len(rows)
+    matrix = payoff[:, rows[:, :, None], columns[:, None, :]]
+    rhs = payoff.new_zeros(num_games, num_pairs, size + 1, 1)
+    rhs[..., size, 0] = 1.0
+    strategies, valid = [], None
+    # the row player makes the column one indifferent, so its system is transposed
+    for block, support in ((matrix.mT, rows), (matrix, columns)):
+        system = payoff.new_zeros(num_games, num_pairs, size + 1, size + 1)
+        system[..., :size, :size] = block
+        system[..., :size, size] = -1.0
+        system[..., size, :size] = 1.0
+        solution, info = torch.linalg.solve_ex(system, rhs)
+        weights = solution[..., :size, 0]
+        # a singular system gives no weights, and a negative weight no strategy
+        ok = (info == 0) & (weights >= -1e-9).all(dim=-1)
+        valid = ok if valid is None else valid & ok
+        full = payoff.new_zeros(num_games, num_pairs, num_actions).scatter_(
+            -1, support.expand(num_games, num_pairs, size), weights.clamp(min=0.0)
+        )
+        strategies.append(full / full.sum(dim=-1, keepdim=True))
+    row, column = strategies
+    gains = (payoff.unsqueeze(1) @ column.unsqueeze(-1)).squeeze(-1)
+    losses = (row.unsqueeze(-2) @ payoff.unsqueeze(1)).squeeze(-2)
+    gap = gains.amax(dim=-1) - losses.amin(dim=-1)
+    gap = gap.masked_fill(~valid | gap.isnan(), torch.inf)
+    return torch.stack(strategies, dim=2), gap
 
 
 def _infer_payoff_values(*_: Var, **__: object) -> Var:
@@ -536,7 +623,7 @@ def partially_observed_mdp(
     )
 
 
-@recipe(difficulty=("num_actions", "noise_std"), budget_ms=500.0, defaults={"time": 100})
+@recipe(difficulty=("num_actions", "noise_std"), budget_ms=10.0, defaults={"time": 100})
 def matrix_game(*, num_actions: int = 3, noise_std: float = 0.1) -> Model:
     r"""Implement repeated zero-sum matrix games, with their equilibrium.
 
@@ -548,12 +635,12 @@ def matrix_game(*, num_actions: int = 3, noise_std: float = 0.1) -> Model:
     ``'reward'``, the payoff of the row player plus a Gaussian noise, of
     shape ``(num_examples, time)``, ``'strategy'``, of shape
     ``(num_examples, 2, num_actions)``, the equilibrium strategies of the
-    row then the column player, approximated as in
-    ``zero_sum_strategies``, and ``'payoff'``, of shape
+    row then the column player, computed by ``zero_sum_strategies``, and ``'payoff'``, of shape
     ``(num_examples, num_actions, num_actions)``.
 
     Args:
-        num_actions: The number of actions of each player, at least 2.
+        num_actions: The number of actions of each player, from 2 to 6,
+            see ``zero_sum_strategies``.
         noise_std: The standard deviation of the noise of the rewards.
 
     Raises:
@@ -572,6 +659,7 @@ def matrix_game(*, num_actions: int = 3, noise_std: float = 0.1) -> Model:
     ```
     """
     num_actions = _check_size(num_actions, "num_actions")
+    validate_le(num_actions, _MAX_ACTIONS, name="num_actions")
     noise_std = validate_noise_std(noise_std)
     variables = {
         "payoff": Normal(shape=(num_actions, num_actions)),
