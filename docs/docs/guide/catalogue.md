@@ -316,11 +316,11 @@ torch.Size([2, 4, 3, 4])
 
 ## Relational data
 
-`startorch.datasets.relational.UserItemEvents` gives three linked tables.
+`startorch.datasets.relational.user_item_events` gives three linked tables.
 
 ```pycon
->>> from startorch.datasets.relational import UserItemEvents
->>> database = UserItemEvents(num_users=5).sample(2, sizes={"event": 7}, rng=1)
+>>> from startorch.datasets.relational import user_item_events
+>>> database = user_item_events(num_users=5).sample(2, sizes={"event": 7}, rng=1)
 >>> database["user_feature"].shape, database["target"].shape
 (torch.Size([2, 5, 4]), torch.Size([2, 7]))
 
