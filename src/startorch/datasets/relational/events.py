@@ -7,13 +7,11 @@ __all__ = ["UserItemEvents"]
 import math
 from typing import TYPE_CHECKING
 
-import torch
-from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.core import Constant, Ref
+from startorch.core.expr import Ref, shared
 from startorch.datasets.base import DatasetModel, add_noise
 from startorch.laws import Integer, Normal
 from startorch.ops import Sum, TakeRows
@@ -50,8 +48,6 @@ class UserItemEvents(DatasetModel):
             at least 1.
         noise_std: The standard deviation of the noise of the features
             and of the ratings, non-negative.
-        seed: The seed of the functions that make the features, which
-            all the databases share.
 
     Raises:
         TypeError: if an argument has not the right type.
@@ -62,7 +58,7 @@ class UserItemEvents(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.relational import UserItemEvents
-    >>> batch = UserItemEvents(num_users=5, seed=1).sample(2, sizes={"event": 7}, rng=1)
+    >>> batch = UserItemEvents(num_users=5).sample(2, sizes={"event": 7}, rng=1)
     >>> batch["user_feature"].shape, batch["target"].shape
     (torch.Size([2, 5, 4]), torch.Size([2, 7]))
 
@@ -77,7 +73,6 @@ class UserItemEvents(DatasetModel):
         num_factors: int = 2,
         feature_size: int = 4,
         noise_std: float = 0.1,
-        seed: int,
     ) -> None:
         sizes = {
             "num_users": num_users,
@@ -90,30 +85,27 @@ class UserItemEvents(DatasetModel):
             validate_ge(value, 1, name=name)
         validate_finite(noise_std, name="noise_std")
         validate_ge(noise_std, 0, name="noise_std")
-        validate_int(seed, name="seed")
         super().__init__(
             **{name: int(value) for name, value in sizes.items()},
             noise_std=float(noise_std),
-            seed=int(seed),
         )
 
     @override
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         num_factors, feature_size = self._args["num_factors"], self._args["feature_size"]
         noise_std = self._args["noise_std"]
-        generator = make_torch_generator(self._args["seed"])
         variables: dict[str, object] = {}
         outputs = []
         for table, key, size in (
             ("user", ct.USER, self._args["num_users"]),
             ("item", ct.ITEM, self._args["num_items"]),
         ):
-            loading = torch.randn(
-                num_factors, feature_size, generator=generator, device="cpu"
-            ) / math.sqrt(num_factors)
+            variables[f"{table}_loading"] = shared(
+                Normal(std=num_factors**-0.5, shape=(num_factors, feature_size))
+            )
             variables[f"{table}_factor"] = Normal(shape=(size, num_factors))
             variables[f"{table}_feature"] = add_noise(
-                Ref(f"{table}_factor") @ Constant(loading), noise_std, (size, feature_size)
+                Ref(f"{table}_factor") @ Ref(f"{table}_loading"), noise_std, (size, feature_size)
             )
             variables[key] = Integer(0, size, axes="event")
             variables[f"{table}_row"] = TakeRows(axis="event")(key, f"{table}_factor")

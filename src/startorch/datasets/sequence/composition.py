@@ -8,14 +8,14 @@ __all__ = ["CompositionTokens", "FunctionComposition"]
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
-from coola.random import make_torch_generator
 from coola.validation import validate_ge, validate_in, validate_int, validate_range
 from typing_extensions import override
 
 from startorch import constants as ct
+from startorch.core.expr import shared
 from startorch.datasets.base import DatasetModel
 from startorch.datasets.sequence.utils import TokenOp, check_length
-from startorch.laws import Integer
+from startorch.laws import Integer, Permutation
 from startorch.ops import Select
 from startorch.processes import Arange
 
@@ -36,14 +36,15 @@ class CompositionTokens(TokenOp):
 
     The inputs are the time steps, of shape
     ``(num_examples, length)``, then, repeated over time, the symbol and
-    the index of the pair of functions, both of the same shape. The
-    output has the shape ``(num_examples, length, 2)``: input and target.
+    the index of the pair of functions, both of the same shape, and the
+    permutation matrices of the functions, of shape
+    ``(num_functions, num_symbols, num_symbols)``. The output has the shape ``(num_examples, length, 2)``: input and target.
 
     Args:
-        functions: The value of each function on each symbol, of shape
-            ``(num_functions, num_symbols)``.
         pairs: The pairs ``(first, second)`` of functions that can be
             drawn, of shape ``(num_pairs, 2)``.
+        num_symbols: The number of symbols.
+        num_functions: The number of functions.
 
     Example usage:
 
@@ -51,28 +52,32 @@ class CompositionTokens(TokenOp):
 
     >>> import torch
     >>> from startorch.datasets.sequence.composition import CompositionTokens
-    >>> op = CompositionTokens(torch.tensor([[1, 0], [0, 1]]), torch.tensor([[0, 1]]))
+    >>> op = CompositionTokens(torch.tensor([[0, 1]]), num_symbols=2, num_functions=2)
     >>> steps = torch.arange(4).view(1, 4)
-    >>> op.apply(steps, torch.zeros(1, 4).long(), torch.zeros(1, 4).long())[0].tolist()
+    >>> functions = torch.tensor([[[0.0, 1.0], [1.0, 0.0]], [[1.0, 0.0], [0.0, 1.0]]])
+    >>> zeros = torch.zeros(1, 4).long()
+    >>> op.apply(steps, zeros, zeros, functions.expand(1, 4, 2, 2, 2))[0].tolist()
     [[2, 0], [4, 0], [5, 0], [1, 3]]
 
     ```
     """
 
-    num_inputs: ClassVar[int | None] = 3
+    num_inputs: ClassVar[int | None] = 4
 
-    def __init__(self, functions: torch.Tensor, pairs: torch.Tensor) -> None:
-        num_functions, num_symbols = functions.shape
+    def __init__(self, pairs: torch.Tensor, *, num_symbols: int, num_functions: int) -> None:
         super().__init__(num_columns=2, num_tokens=_NUM_SPECIAL + num_symbols + num_functions)
-        self._functions = functions
         self._pairs = pairs
+        self._num_symbols = num_symbols
+        self._num_functions = num_functions
 
     @override
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        steps, symbol, pair = inputs
+        steps, symbol, pair, matrices = inputs
         check_length(steps.shape[1], 4)
-        functions = self._functions.to(steps.device)
-        num_symbols = functions.shape[1]
+        # the value of each function on each symbol, of each example
+        functions = matrices[:, 0].argmax(dim=-1)
+        num_symbols = functions.shape[2]
+        examples = torch.arange(len(steps), device=steps.device)
         symbol = symbol[:, 0]
         first, second = self._pairs.to(steps.device)[pair[:, 0]].unbind(dim=-1)
         tokens = steps.new_full(steps.shape, _BLANK)
@@ -81,7 +86,9 @@ class CompositionTokens(TokenOp):
         tokens[:, 2] = second + _NUM_SPECIAL + num_symbols
         tokens[:, 3] = _EQUALS
         target = steps.new_full(steps.shape, _BLANK)
-        target[:, 3] = functions[second, functions[first, symbol]] + _NUM_SPECIAL
+        target[:, 3] = (
+            functions[examples, second, functions[examples, first, symbol]] + _NUM_SPECIAL
+        )
         return torch.stack([tokens, target], dim=-1)
 
 
@@ -89,8 +96,8 @@ class FunctionComposition(DatasetModel):
     r"""Implement the composition of two functions, a task to study
     compositional generalization.
 
-    The functions are random permutations of the symbols, drawn from
-    ``seed``. ``input`` is a symbol ``x``, a function ``f``, a function
+    The functions are random permutations of the symbols, shared by the
+    examples of a task. ``input`` is a symbol ``x``, a function ``f``, a function
     ``g``, ``=``, then blanks. ``target`` is blanks, except at the step of
     ``=``, where it is ``g(f(x))``.
 
@@ -111,8 +118,6 @@ class FunctionComposition(DatasetModel):
         num_held_out: The number of functions ``g`` that are held out for
             each function ``f``, in ``[1, num_functions - 1]``.
         split: ``'train'`` or ``'test'``.
-        seed: The seed of the functions. The two splits of a task need the
-            same seed.
 
     Raises:
         TypeError: if an argument has not the right type.
@@ -124,8 +129,8 @@ class FunctionComposition(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.sequence import FunctionComposition
-    >>> train = FunctionComposition(seed=1)
-    >>> test = FunctionComposition(split="test", seed=1)
+    >>> train = FunctionComposition()
+    >>> test = FunctionComposition(split="test")
     >>> test.sample(4, sizes={"time": 6}, rng=1)["input"].shape
     torch.Size([4, 6])
 
@@ -139,7 +144,6 @@ class FunctionComposition(DatasetModel):
         num_functions: int = 6,
         num_held_out: int = 1,
         split: str = "train",
-        seed: int,
     ) -> None:
         for name, value in (("num_symbols", num_symbols), ("num_functions", num_functions)):
             validate_int(value, name=name)
@@ -147,43 +151,29 @@ class FunctionComposition(DatasetModel):
         validate_int(num_held_out, name="num_held_out")
         validate_range(num_held_out, 1, num_functions - 1, name="num_held_out")
         validate_in(split, _SPLITS, name="split")
-        validate_int(seed, name="seed")
         super().__init__(
             num_symbols=int(num_symbols),
             num_functions=int(num_functions),
             num_held_out=int(num_held_out),
             split=split,
-            seed=int(seed),
         )
 
     @override
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_symbols = self._args["num_symbols"]
+        num_symbols, num_functions = self._args["num_symbols"], self._args["num_functions"]
         pairs = self._make_pairs()
         variables = {
             "steps": Arange(),
             "symbol": Integer(0, num_symbols),
             "pair": Integer(0, len(pairs)),
-            "tokens": CompositionTokens(self._make_functions(), pairs)("steps", "symbol", "pair"),
+            "functions": shared(Permutation(num_symbols, shape=(num_functions,))),
+            "tokens": CompositionTokens(
+                pairs, num_symbols=num_symbols, num_functions=num_functions
+            )("steps", "symbol", "pair", "functions"),
             ct.INPUT: Select(0)("tokens"),
             ct.TARGET: Select(1)("tokens"),
         }
         return variables, [ct.INPUT, ct.TARGET]
-
-    def _make_functions(self) -> torch.Tensor:
-        r"""Draw the functions from the seed.
-
-        Returns:
-            The value of each function on each symbol, of shape
-                ``(num_functions, num_symbols)``.
-        """
-        generator = make_torch_generator(self._args["seed"])
-        return torch.stack(
-            [
-                torch.randperm(self._args["num_symbols"], generator=generator, device="cpu")
-                for _ in range(self._args["num_functions"])
-            ]
-        )
 
     def _make_pairs(self) -> torch.Tensor:
         r"""Make the pairs of functions of the split.

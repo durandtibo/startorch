@@ -2,8 +2,9 @@
 
 ## Datasets with random weights
 
-The weights of the tabular datasets such as `Classification` or `Hierarchical` are
-[shared variables](models.md#shared-values): `rng` draws them, with the examples.
+The weights, tables and functions of the datasets, such as the ones of `Classification`,
+`TreatmentEffect` or `NGram`, are [shared variables](models.md#shared-values): `rng` draws
+them, with the examples.
 
 - The same `rng` gives the same weights. Two seeds are two different problems, so do not use one
   seed to train and another one to test: use `split`, or `Dataset` with `split=`.
@@ -25,7 +26,7 @@ torch.Size([4])
 
 The datasets are models, in the sub-packages `tabular`, `sequence`, `timeseries`, `causal`,
 `events`, `graphs`, `decision` and `relational` of `startorch.datasets`, so they can be sampled
-and queried like any model. A dataset with random weights requires a `seed`. The
+and queried like any model. The
 [catalogue](catalogue.md) shows all of them.
 
 ```pycon
@@ -75,7 +76,7 @@ the axis `event`, and `ops.TakeRows` reads the rows that the keys point to:
 
 ```pycon
 >>> from startorch.datasets.relational import UserItemEvents
->>> database = UserItemEvents(num_users=20, num_items=10, seed=1).sample(2, sizes={"event": 50}, rng=1)
+>>> database = UserItemEvents(num_users=20, num_items=10).sample(2, sizes={"event": 50}, rng=1)
 >>> database["user"].shape, database["item_feature"].shape
 (torch.Size([2, 50]), torch.Size([2, 10, 4]))
 
