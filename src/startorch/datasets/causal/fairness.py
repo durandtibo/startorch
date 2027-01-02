@@ -21,7 +21,7 @@ from startorch.laws import Bernoulli, Normal
 from startorch.ops import Normalize, Sigmoid, Stack
 
 
-@recipe
+@recipe(difficulty=("bias", "proxy"), budget_ms=5.0)
 def biased_classification(
     *,
     feature_size: int = 5,

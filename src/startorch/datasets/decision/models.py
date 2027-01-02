@@ -129,7 +129,7 @@ def _make_grid_tables(size: int) -> tuple[torch.Tensor, torch.Tensor]:
     return transition.to(torch.get_default_dtype()), policy
 
 
-@recipe
+@recipe(difficulty=("num_arms", "noise_std"), budget_ms=5.0, defaults={"time": 100})
 def bandit(*, num_arms: int = 5, noise_std: float = 0.1) -> Model:
     r"""Implement the trajectories of multi-armed bandits.
 
@@ -176,7 +176,9 @@ def bandit(*, num_arms: int = 5, noise_std: float = 0.1) -> Model:
     )
 
 
-@recipe
+@recipe(
+    difficulty=("num_states", "num_actions", "noise_std"), budget_ms=50.0, defaults={"time": 100}
+)
 def random_mdp(
     *,
     num_states: int = 10,
@@ -256,7 +258,7 @@ def random_mdp(
     )
 
 
-@recipe
+@recipe(difficulty=("size", "epsilon"), budget_ms=25.0, defaults={"time": 100})
 def grid_world(*, size: int = 5, epsilon: float = 1.0) -> Model:
     r"""Implement the trajectories of grid worlds with a hidden goal.
 

@@ -73,7 +73,9 @@ def factor_series(
     return (loadings @ factors.unsqueeze(-1)).squeeze(-1)
 
 
-@recipe
+@recipe(
+    difficulty=("max_period", "num_factors", "missing_bias"), budget_ms=25.0, defaults={"time": 100}
+)
 def irregular_series(
     *,
     num_series: int = 5,

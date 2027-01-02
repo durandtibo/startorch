@@ -17,7 +17,7 @@ from startorch.laws import Bernoulli, Integer, Normal
 from startorch.ops import Cast, Cumsum, Sigmoid
 
 
-@recipe
+@recipe(difficulty=("selection", "noise_std"), budget_ms=25.0, defaults={"time": 100})
 def staggered_adoption(
     *,
     num_units: int = 20,

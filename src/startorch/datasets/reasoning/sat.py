@@ -106,7 +106,7 @@ def solve_sat(clauses: torch.Tensor, *, num_variables: int) -> torch.Tensor:
     return torch.cat([found.long().unsqueeze(1), solution], dim=1)
 
 
-@recipe
+@recipe(difficulty=("num_variables", "num_clauses"), budget_ms=25.0)
 def k_sat(*, num_variables: int = 8, num_clauses: int = 34, k: int = 3) -> Model:
     r"""Implement the satisfiability of random formulas in conjunctive
     normal form, with ``k`` distinct variables by clause.

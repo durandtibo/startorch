@@ -85,7 +85,7 @@ def palindrome_tokens(
     return torch.stack([tokens + 1, target], dim=-1)
 
 
-@recipe
+@recipe(difficulty=("num_symbols",), budget_ms=5.0, defaults={"time": 100})
 def palindromes(*, num_symbols: int = 8, prob: float = 0.5) -> Model:
     r"""Implement the recognition of palindromes.
 

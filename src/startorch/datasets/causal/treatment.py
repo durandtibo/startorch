@@ -21,7 +21,9 @@ from startorch.laws import Bernoulli, Normal
 from startorch.ops import Normalize, Sigmoid
 
 
-@recipe
+@recipe(
+    difficulty=("confounding", "hidden_confounding", "heterogeneity", "noise_std"), budget_ms=5.0
+)
 def treatment_effect(
     *,
     feature_size: int = 5,

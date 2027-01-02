@@ -25,17 +25,7 @@ from coola.utils.tensor import is_cuda_available, is_mps_available
 import startorch
 from startorch import data, laws, ops, priors, processes
 from startorch.core import Apply, Component, Constant, Expr, FunctionOp, Model, Ref, Shared
-from startorch.datasets import (
-    causal,
-    decision,
-    events,
-    graphs,
-    reasoning,
-    relational,
-    sequence,
-    tabular,
-    timeseries,
-)
+from startorch.datasets import catalogue, sequence, tabular, timeseries
 from startorch.laws import kernels
 
 if TYPE_CHECKING:
@@ -48,51 +38,51 @@ DEVICES = [
 LENGTH = 9
 # The cases that draw float64 values, which MPS does not support.
 MPS_UNSUPPORTED = {
-    "ContextualBandit",
-    "PartiallyObservedMDP",
-    "MatrixGame",
-    "CausalQueries",
-    "IrregularSeries",
-    "RetailDemand",
-    "GraphConnectivity",
-    "KSat",
-    "ShortestPath",
+    "contextual_bandit",
+    "partially_observed_mdp",
+    "matrix_game",
+    "causal_queries",
+    "irregular_series",
+    "retail_demand",
+    "graph_connectivity",
+    "k_sat",
+    "shortest_path",
     "SumKernel",
     "ProductKernel",
-    "Mediation",
-    "StaggeredAdoption",
-    "Bandit",
-    "GridWorld",
-    "RandomMDP",
-    "RecommenderLogs",
-    "UserItemEvents",
-    "Arithmetic",
-    "TimeSeriesAnomalies",
-    "BlobsClassification",
-    "Copy",
+    "mediation",
+    "staggered_adoption",
+    "bandit",
+    "grid_world",
+    "random_mdp",
+    "recommender_logs",
+    "user_item_events",
+    "arithmetic",
+    "time_series_anomalies",
+    "blobs_classification",
+    "copy",
     "GaussianProcess",
-    "Hierarchical",
-    "HypercubeClassification",
+    "hierarchical",
+    "hypercube_classification",
     "Integer",
-    "Interactions",
+    "interactions",
     "Interleave",
-    "KeyValueRecall",
-    "StateTracking",
-    "FunctionComposition",
-    "NGram",
-    "Parentheses",
-    "Reverse",
-    "SortTask",
+    "key_value_recall",
+    "state_tracking",
+    "function_composition",
+    "ngram",
+    "parentheses",
+    "reverse",
+    "sort_task",
     "Truncated",
     "VonMises",
     "Zipf",
-    "ModularArithmetic",
-    "Palindromes",
-    "RegularGrammar",
-    "StackOperations",
-    "MultiHopRecall",
-    "ErdosRenyi",
-    "StochasticBlockModel",
+    "modular_arithmetic",
+    "palindromes",
+    "regular_grammar",
+    "stack_operations",
+    "multi_hop_recall",
+    "erdos_renyi",
+    "stochastic_block_model",
     "RBF",
     "Matern",
     "PeriodicKernel",
@@ -188,105 +178,6 @@ TEMPORAL: dict[str, Callable[[], Expr]] = {
     "SDE": processes.SDE,
 }
 
-TABULAR: dict[str, Callable[[], Model]] = {
-    "Anomaly": tabular.anomaly,
-    "DirichletProcessMixture": tabular.dirichlet_process_mixture,
-    "BlobsClassification": partial(tabular.blobs_classification, [[0.0, 1.0]]),
-    "CheckerboardClassification": tabular.checkerboard_classification,
-    "CirclesClassification": tabular.circles_classification,
-    "Classification": tabular.classification,
-    "Friedman1Regression": tabular.friedman1_regression,
-    "Friedman2Regression": tabular.friedman2_regression,
-    "Friedman3Regression": tabular.friedman3_regression,
-    "HypercubeClassification": tabular.hypercube_classification,
-    "Interactions": tabular.interactions,
-    "LinearRegression": partial(tabular.linear_regression, weights=[1.0, 2.0]),
-    "MoonsClassification": tabular.moons_classification,
-    "MultiLabel": tabular.multi_label,
-    "Ranking": tabular.ranking,
-    "RecommenderLogs": tabular.recommender_logs,
-    "SparseParity": tabular.sparse_parity,
-    "SCurve": tabular.s_curve,
-    "SparseUncorrelated": tabular.sparse_uncorrelated,
-    "SpiralsClassification": tabular.spirals_classification,
-    "Survival": tabular.survival,
-    "SwissRoll": tabular.swiss_roll,
-    "MixedTable": tabular.mixed_table,
-    "Hierarchical": tabular.hierarchical,
-}
-
-GRAPHS: dict[str, Callable[[], Model]] = {
-    "ErdosRenyi": graphs.erdos_renyi,
-    "NetworkDiffusion": graphs.network_diffusion,
-    "NetworkSCM": graphs.network_scm,
-    "NetworkSIR": graphs.network_sir,
-    "PreferentialAttachment": graphs.preferential_attachment,
-    "StochasticBlockModel": graphs.stochastic_block_model,
-}
-
-RELATIONAL: dict[str, Callable[[], Model]] = {
-    "UserItemEvents": relational.user_item_events,
-}
-
-DECISION: dict[str, Callable[[], Model]] = {
-    "Bandit": decision.bandit,
-    "ContextualBandit": decision.contextual_bandit,
-    "PartiallyObservedMDP": decision.partially_observed_mdp,
-    "MatrixGame": decision.matrix_game,
-    "GridWorld": decision.grid_world,
-    "RandomMDP": decision.random_mdp,
-}
-
-SERIES: dict[str, Callable[[], Model]] = {
-    "Adding": sequence.adding,
-    "Arithmetic": sequence.arithmetic,
-    "Copy": sequence.copy,
-    "KeyValueRecall": sequence.key_value_recall,
-    "StateTracking": sequence.state_tracking,
-    "FunctionComposition": sequence.function_composition,
-    "NGram": sequence.ngram,
-    "Parentheses": sequence.parentheses,
-    "Reverse": sequence.reverse,
-    "SortTask": sequence.sort_task,
-    "TimeSeriesAnomalies": timeseries.time_series_anomalies,
-    "ChangePoints": timeseries.change_points,
-    "Lorenz": timeseries.lorenz,
-    "VectorAutoRegressive": partial(timeseries.vector_auto_regressive, [[0.5]]),
-    "RegimeSwitching": partial(
-        timeseries.regime_switching, [[9.0, 1.0], [1.0, 9.0]], means=[0.0, 1.0], stds=[1.0, 2.0]
-    ),
-    "LinearGaussianStateSpace": partial(
-        timeseries.linear_gaussian_state_space, [[0.5]], [[1.0], [2.0]]
-    ),
-    "LotkaVolterra": timeseries.lotka_volterra,
-    "SIR": timeseries.sir,
-    "MackeyGlass": timeseries.mackey_glass,
-    "DoublePendulum": timeseries.double_pendulum,
-    "Queue": timeseries.queue,
-    "Inventory": timeseries.inventory,
-    "ModularArithmetic": sequence.modular_arithmetic,
-    "RetailDemand": timeseries.retail_demand,
-    "CausalQueries": causal.causal_queries,
-    **{
-        f"InContextFunction-{name}": partial(sequence.in_context_function, function_class=name)
-        for name in ("linear", "sparse", "tree", "gp", "network")
-    },
-    "IrregularSeries": timeseries.irregular_series,
-    "TemporalCausalGraph": causal.temporal_causal_graph,
-    "BooleanCircuit": reasoning.boolean_circuit,
-    "GraphConnectivity": reasoning.graph_connectivity,
-    "KSat": reasoning.k_sat,
-    "ShortestPath": reasoning.shortest_path,
-    "TopologicalOrder": reasoning.topological_order,
-    "InductionHeads": sequence.induction_heads,
-    "Palindromes": sequence.palindromes,
-    "RegularGrammar": partial(sequence.regular_grammar, [[0, 1], [1, 0]], accepting=[0]),
-    "ContextFreeGrammar": sequence.context_free_grammar,
-    "StackOperations": sequence.stack_operations,
-    "MultiHopRecall": sequence.multi_hop_recall,
-    "InContextRegression": sequence.in_context_regression,
-}
-
 
 def sizes_of(model: Model) -> dict[str, int] | None:
     return {axis: LENGTH for var in model.schema.values() for axis in var.axes} or None
@@ -329,18 +220,12 @@ def make_model(factory: Callable[[], Expr]) -> Model:
     return Model({"x": factory()})
 
 
-EVENTS: dict[str, Callable[[], Model]] = {
-    "MarkedHawkes": partial(events.marked_hawkes, [1.0, 0.5], [[0.2, 0.1], [0.0, 0.3]]),
-    "CompetingRisks": events.competing_risks,
-}
-
-
-CAUSAL: dict[str, Callable[[], Model]] = {
-    "TreatmentEffect": causal.treatment_effect,
-    "Mediation": causal.mediation,
-    "StaggeredAdoption": causal.staggered_adoption,
-    "InstrumentalVariable": causal.instrumental_variable,
-    "BiasedClassification": causal.biased_classification,
+INFOS = catalogue()
+DATASETS: dict[str, Callable[[], Model]] = {name: info.model for name, info in INFOS.items()}
+# the other models of the datasets
+VARIANTS: dict[str, Callable[[], Model]] = {
+    f"in_context_function-{name}": partial(INFOS["in_context_function"].model, function_class=name)
+    for name in ("sparse", "tree", "gp", "network")
 }
 
 
@@ -349,13 +234,8 @@ SHARED: dict[str, Callable[[], Expr]] = {"Shared": partial(Shared, laws.Normal()
 
 CASES: dict[str, Callable[[], Model]] = (
     {name: partial(make_model, factory) for name, factory in (LAWS | TEMPORAL | SHARED).items()}
-    | TABULAR
-    | SERIES
-    | EVENTS
-    | CAUSAL
-    | GRAPHS
-    | RELATIONAL
-    | DECISION
+    | DATASETS
+    | VARIANTS
     | {name: partial(make_gaussian_process, name) for name in KERNELS}
     | {"Interleave": make_interleave}
 )
@@ -365,31 +245,31 @@ NESTED = {Apply, Ref, processes.Lags, processes.Prev}
 
 # The cases that need a minimum number of steps.
 NEEDS_STEPS = {
-    "Adding",
-    "Arithmetic",
-    "Copy",
-    "KeyValueRecall",
-    "FunctionComposition",
-    "StateTracking",
-    "ModularArithmetic",
-    "MultiHopRecall",
-    "Palindromes",
-    "Parentheses",
-    "Reverse",
+    "adding",
+    "arithmetic",
+    "copy",
+    "key_value_recall",
+    "function_composition",
+    "state_tracking",
+    "modular_arithmetic",
+    "multi_hop_recall",
+    "palindromes",
+    "parentheses",
+    "reverse",
     "SegmentIndex",
     "Segments",
-    "SortTask",
+    "sort_task",
 }
 
 # The cases that compute a recurrence from the noise of its steps only. The
 # other recurrences read variables with a time axis, whose noise changes with
 # the length.
 RECURRENCES = [
-    "PartiallyObservedMDP",
-    "IrregularSeries",
+    "partially_observed_mdp",
+    "irregular_series",
     "Arma",
     "AutoRegressive",
-    "DoublePendulum",
+    "double_pendulum",
     "Garch",
     "CoxIngersollRoss",
     "Heston",
@@ -399,17 +279,17 @@ RECURRENCES = [
     "MertonJumpDiffusion",
     "HawkesProcess",
     "LogisticMap",
-    "Lorenz",
-    "LotkaVolterra",
-    "MackeyGlass",
-    "MarkedHawkes",
+    "lorenz",
+    "lotka_volterra",
+    "mackey_glass",
+    "marked_hawkes",
     "Markov",
     "OrnsteinUhlenbeck",
-    "RegimeSwitching",
+    "regime_switching",
     "SDE",
-    "SIR",
+    "sir",
     "Scan",
-    "VectorAutoRegressive",
+    "vector_auto_regressive",
 ]
 
 # ``Interleave`` is not a model, so its variables cannot be changed.
@@ -445,20 +325,7 @@ def float64_default() -> Iterator[None]:
 
 
 def test_every_class_has_a_case() -> None:
-    factories = (
-        LAWS
-        | TEMPORAL
-        | TABULAR
-        | SERIES
-        | EVENTS
-        | CAUSAL
-        | GRAPHS
-        | RELATIONAL
-        | DECISION
-        | PRIORS
-        | DATA
-        | SHARED
-    )
+    factories = LAWS | TEMPORAL | DATASETS | PRIORS | DATA | SHARED
     covered = {type(factory()) for factory in [*factories.values(), *KERNELS.values()]}
     covered |= NESTED | {Component, Constant, FunctionOp, Model, processes.Interleave}
     covered |= {getattr(ops, name) for name in ops.__all__}
@@ -569,10 +436,10 @@ def test_log_prob_of_noisy_dataset(factory: Callable[[], Model]) -> None:
     assert torch.isfinite(model.log_prob(model.sample(8, rng=1, keep="all"))).all()
 
 
-# the cases whose samples have no density, and why
+# the cases whose samples have no density, and why. The ones of the datasets are in their
+# description.
 NO_LOG_PROB = {
     "AlphaStable": "the law has no density",
-    "Anomaly": "a variable is not a law",
     "Arma": "warmup steps that are not observed",
     "AutoRegressive": "warmup steps that are not observed",
     "ColoredNoise": "a variable is not a law",
@@ -583,26 +450,18 @@ NO_LOG_PROB = {
     "Heston": "a part of it is used elsewhere",
     "Hold": "a variable is not a law",
     "InhomogeneousPoissonProcess": "a variable is not a law",
-    "Inventory": "an operation changes its random input",
-    "LinearGaussianStateSpace": "a latent initial state",
     "LogisticMap": "a latent initial state",
-    "Lorenz": "a latent initial state",
-    "MarkedHawkes": "an operation has 2 random inputs",
     "MertonJumpDiffusion": "an operation has 2 random inputs",
     "Mixture": "a component is not a law",
-    "NetworkSIR": "an operation changes its random input",
     "Permutation": "the law has no density",
     "QueueNetwork": "a variable is not a law",
-    "Ranking": "a variable is not a law",
-    "SCurve": "a variable is not a law",
-    "Survival": "Pow cannot be inverted",
-    "SwissRoll": "a variable is not a law",
-    "TemporalCausalGraph": "a variable is not a law",
-    "TimeSeriesAnomalies": "warmup steps that are not observed",
-    "VectorAutoRegressive": "warmup steps that are not observed",
+} | {
+    name: ", ".join(info.metadata.no_density.values())
+    for name, info in INFOS.items()
+    if info.metadata.no_density
 }
 # the cases that need more than ``LENGTH`` steps
-MIN_LENGTH = {"Arithmetic": 6, "KeyValueRecall": 9, "MultiHopRecall": 9, "StateTracking": 9}
+MIN_LENGTH = {"arithmetic": 6, "key_value_recall": 9, "multi_hop_recall": 9, "state_tracking": 9}
 
 
 @pytest.mark.parametrize("length", [LENGTH, LENGTH + 4])
@@ -769,13 +628,13 @@ def test_log_prob_outside_support(name: str, value: int) -> None:
 
 # the outputs that are class labels, groups or identifiers, and their number
 LABELS = {
-    "BlobsClassification": {"target": 1},
-    "CheckerboardClassification": {"target": 2},
-    "HypercubeClassification": {"target": 50},
-    "Ranking": {"target": 5},
-    "Hierarchical": {"group": 10},
-    "Interactions": {"user": 1000, "item": 500},
-    "StochasticBlockModel": {"target": 4},
+    "blobs_classification": {"target": 1},
+    "checkerboard_classification": {"target": 2},
+    "hypercube_classification": {"target": 50},
+    "ranking": {"target": 5},
+    "hierarchical": {"group": 10},
+    "interactions": {"user": 1000, "item": 500},
+    "stochastic_block_model": {"target": 4},
 }
 
 
@@ -955,7 +814,7 @@ def test_range_of_tasks_is_a_slice(name: str) -> None:
 
 
 # the datasets of all the domains
-ALL_DATASETS = {**TABULAR, **GRAPHS, **RELATIONAL, **DECISION, **SERIES, **EVENTS, **CAUSAL}
+ALL_DATASETS = DATASETS | VARIANTS
 
 
 @pytest.mark.parametrize("name", sorted(ALL_DATASETS))
@@ -975,3 +834,12 @@ def test_dataset_outputs_have_a_role(name: str) -> None:
 )
 def test_dataset_mask_has_a_role(factory: Callable[[], Model]) -> None:
     assert factory().schema["time_mask"].role == "input"
+
+
+@pytest.mark.parametrize("name", DATASETS)
+def test_dataset_is_described(name: str) -> None:
+    info = INFOS[name]
+    model = info.model()
+    assert info.metadata.budget_ms is not None
+    info.sizes(model)  # raises if an axis has no default size
+    assert set(info.metadata.no_density) <= set(model.graph.schema)

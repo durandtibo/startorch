@@ -170,7 +170,7 @@ def composition_steps(
     return functions[examples, first, symbol] + _NUM_SPECIAL
 
 
-@recipe
+@recipe(difficulty=("num_symbols", "num_functions"), budget_ms=5.0, defaults={"time": 100})
 def function_composition(
     *,
     num_symbols: int = 8,

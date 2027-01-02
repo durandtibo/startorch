@@ -134,7 +134,15 @@ class InjectAnomalies(Op):
         return Var("float")
 
 
-@recipe
+@recipe(
+    difficulty=("rate", "magnitude"),
+    budget_ms=25.0,
+    defaults={"time": 100},
+    no_density={
+        "clean": "warmup steps that are not observed",
+        "kind": "an operation has 2 random inputs",
+    },
+)
 def time_series_anomalies(
     *,
     rate: float = 0.5,

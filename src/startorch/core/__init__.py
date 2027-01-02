@@ -15,6 +15,7 @@ __all__ = [
     "Op",
     "Particles",
     "Queries",
+    "RecipeInfo",
     "Ref",
     "RejectionLaw",
     "Schema",
@@ -24,6 +25,7 @@ __all__ = [
     "Var",
     "op",
     "recipe",
+    "recipe_info",
     "sample_recipe",
 ]
 
@@ -31,7 +33,7 @@ from startorch.core.arithmetic import BroadcastOp
 from startorch.core.component import Component
 from startorch.core.density import DensityInputs, Particles, Queries
 from startorch.core.expr import Constant, Expr, Ref, Shared
-from startorch.core.factory import recipe
+from startorch.core.factory import RecipeInfo, recipe, recipe_info
 from startorch.core.law import Law, RejectionLaw, Truncation
 from startorch.core.model import Model
 from startorch.core.op import Apply, FunctionOp, Op, op

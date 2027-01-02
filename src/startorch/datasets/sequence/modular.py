@@ -82,7 +82,7 @@ def modular_tokens(
     return torch.stack([tokens, target], dim=-1)
 
 
-@recipe
+@recipe(difficulty=("modulus",), budget_ms=5.0, defaults={"time": 100})
 def modular_arithmetic(*, modulus: int = 97, operation: str = "add") -> Model:
     r"""Implement modular arithmetic, a usual task to study
     generalization.

@@ -16,7 +16,7 @@ from startorch.laws import Exponential, Normal
 from startorch.ops import Cast, Exp, LessEqual, Where
 
 
-@recipe
+@recipe(difficulty=("num_causes", "censoring_scale"), budget_ms=5.0)
 def competing_risks(
     *,
     num_causes: int = 2,

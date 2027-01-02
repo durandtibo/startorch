@@ -14,7 +14,7 @@ from startorch.laws import Categorical, Normal, StickBreaking
 from startorch.ops import ReadRow
 
 
-@recipe
+@recipe(difficulty=("concentration", "noise_std", "center_std"), budget_ms=5.0)
 def dirichlet_process_mixture(
     *,
     feature_size: int = 2,

@@ -133,7 +133,7 @@ def hop_steps(
     return chain.gather(1, positions)
 
 
-@recipe
+@recipe(difficulty=("num_hops", "num_pairs"), budget_ms=5.0, defaults={"time": 100})
 def multi_hop_recall(
     *, num_pairs: int = 4, num_hops: int = 2, num_keys: int = 16, scratchpad: bool = False
 ) -> Model:

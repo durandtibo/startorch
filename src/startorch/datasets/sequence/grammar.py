@@ -128,7 +128,7 @@ def grammar_tokens(
     return torch.stack([string, following, mask.long()], dim=-1)
 
 
-@recipe
+@recipe(budget_ms=10.0, defaults={"time": 100})
 def context_free_grammar(rules: Sequence[tuple[str, Sequence[str], float]] | None = None) -> Model:
     r"""Implement the strings of a probabilistic context-free grammar, to
     learn a language model of it.

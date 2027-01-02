@@ -383,7 +383,9 @@ def _state_rewards(state: torch.Tensor, action: torch.Tensor, reward: torch.Tens
     return per_action.gather(-1, action.unsqueeze(-1)).squeeze(-1)
 
 
-@recipe
+@recipe(
+    difficulty=("num_arms", "feature_size", "noise_std"), budget_ms=10.0, defaults={"time": 100}
+)
 def contextual_bandit(*, num_arms: int = 5, feature_size: int = 5, noise_std: float = 0.1) -> Model:
     r"""Implement the trajectories of linear contextual bandits.
 
@@ -443,7 +445,11 @@ def contextual_bandit(*, num_arms: int = 5, feature_size: int = 5, noise_std: fl
     )
 
 
-@recipe
+@recipe(
+    difficulty=("num_states", "num_observations", "noise_std"),
+    budget_ms=50.0,
+    defaults={"time": 100},
+)
 def partially_observed_mdp(
     *,
     num_states: int = 4,
@@ -530,7 +536,7 @@ def partially_observed_mdp(
     )
 
 
-@recipe
+@recipe(difficulty=("num_actions", "noise_std"), budget_ms=500.0, defaults={"time": 100})
 def matrix_game(*, num_actions: int = 3, noise_std: float = 0.1) -> Model:
     r"""Implement repeated zero-sum matrix games, with their equilibrium.
 

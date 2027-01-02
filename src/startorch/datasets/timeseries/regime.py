@@ -21,7 +21,12 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 
-@recipe
+@recipe(
+    difficulty=("means", "stds"),
+    budget_ms=25.0,
+    defaults={"time": 100},
+    example={"transition": [[9.0, 1.0], [1.0, 9.0]], "means": [0.0, 1.0], "stds": [1.0, 2.0]},
+)
 def regime_switching(
     transition: torch.Tensor | Sequence[Sequence[float]],
     *,

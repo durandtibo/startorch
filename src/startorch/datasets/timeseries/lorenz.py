@@ -65,7 +65,12 @@ class LorenzStep(ODEStep):
         )
 
 
-@recipe
+@recipe(
+    difficulty=("rho",),
+    budget_ms=150.0,
+    defaults={"time": 100},
+    no_density={"value": "a latent initial state"},
+)
 def lorenz(
     *,
     sigma: float = 10.0,
