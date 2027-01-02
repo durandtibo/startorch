@@ -2,7 +2,7 @@ r"""Contain the time series that are not a recurrence."""
 
 from __future__ import annotations
 
-__all__ = ["Arange", "ColoredNoise", "Constant"]
+__all__ = ["Arange", "ColoredNoise", "Hold"]
 
 import math
 from dataclasses import replace
@@ -93,7 +93,7 @@ class ColoredNoise(Signal):
         return torch.fft.ifft(torch.fft.fft(noise, dim=1) * gain, dim=1).real
 
 
-class Constant(Expr):
+class Hold(Expr):
     r"""Implement the time series with the same value at all the steps of
     an example.
 
@@ -109,8 +109,8 @@ class Constant(Expr):
     ```pycon
 
     >>> from startorch.laws import Uniform
-    >>> from startorch.processes import Constant
-    >>> Constant(Uniform(2.0, 2.0)).sample(1, sizes={"time": 3})
+    >>> from startorch.processes import Hold
+    >>> Hold(Uniform(2.0, 2.0)).sample(1, sizes={"time": 3})
     tensor([[2., 2., 2.]])
 
     ```
@@ -134,7 +134,7 @@ class Constant(Expr):
     def infer(self, variables: Mapping[str, Var]) -> Var:
         var = variables["value"]
         if var.axes:
-            msg = "The `value` of a constant time series cannot have a time axis"
+            msg = "The `value` of a held time series cannot have a time axis"
             raise ValueError(msg)
         return replace(var, axes=("time",))
 

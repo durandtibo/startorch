@@ -23,8 +23,13 @@ from startorch.core.expr import (
     check_value,
     make_context,
     make_indices,
+    make_tasks,
+    mask_name,
     repeat_over_axis,
     run_checked,
+    sample_masks,
+    split_sizes,
+    split_tasks,
     unwrap,
 )
 from startorch.core.keys import Keys, NoiseRequest
@@ -777,3 +782,147 @@ def test_shared_infer() -> None:
 def test_shared_compute() -> None:
     value = torch.ones(2)
     assert Shared(1.0).compute({"value": value}, {}, context=None, stream=None) is value
+
+
+#################################
+#     Tests for split_sizes     #
+#################################
+
+
+def test_split_sizes() -> None:
+    assert split_sizes({"time": (2, 5), "node": 3}, ["time", "node"], ["x"]) == (
+        {"time": 5, "node": 3},
+        {"time": 2},
+    )
+
+
+def test_split_sizes_none() -> None:
+    assert split_sizes(None, [], ["x"]) == ({}, {})
+
+
+@pytest.mark.parametrize("size", [1.5, (1, 1.5), (1.5, 2)])
+def test_split_sizes_incorrect_type(size: object) -> None:
+    with pytest.raises(TypeError, match=r"sizes\['time'\]"):
+        split_sizes({"time": size}, ["time"], ["x"])
+
+
+@pytest.mark.parametrize("size", [-1, (-1, 5), (6, 5), (1, 2, 3)])
+def test_split_sizes_incorrect_value(size: object) -> None:
+    with pytest.raises(ValueError, match=r"sizes\['time'\]"):
+        split_sizes({"time": size}, ["time"], ["x"])
+
+
+def test_split_sizes_incorrect_mapping() -> None:
+    with pytest.raises(TypeError, match=r"sizes"):
+        split_sizes([("time", 2)], ["time"], ["x"])
+
+
+def test_split_sizes_mask_variable() -> None:
+    with pytest.raises(ValueError, match=r"already a variable"):
+        split_sizes({"time": (1, 5)}, ["time"], ["x", "time_mask"])
+
+
+################################
+#     Tests for make_tasks     #
+################################
+
+
+@pytest.mark.parametrize(
+    ("tasks", "expected"), [(2, [0, 1]), (range(3, 5), [3, 4]), ([5], [5]), (0, [])]
+)
+def testmake_tasks(tasks: object, expected: list[int]) -> None:
+    assert make_tasks(tasks, torch.device("cpu")).tolist() == expected
+
+
+@pytest.mark.parametrize(
+    ("tasks", "error", "match"),
+    [
+        (-1, ValueError, r"tasks"),
+        ([-1], ValueError, r"non-negative|negative"),
+        (1.5, TypeError, r"`tasks` has to be an integer"),
+    ],
+)
+def test_make_tasks_invalid(tasks: object, error: type[Exception], match: str) -> None:
+    with pytest.raises(error, match=match):
+        make_tasks(tasks, torch.device("cpu"))
+
+
+#################################
+#     Tests for split_tasks     #
+#################################
+
+
+@pytest.mark.parametrize(("leading", "shape"), [(4, (4,)), ((2, 2), (2, 2))])
+def test_split_tasks(leading: int | tuple[int, int], shape: tuple[int, ...]) -> None:
+    assert split_tasks(torch.zeros(4), leading).shape == shape
+
+
+###############################
+#     Tests for mask_name     #
+###############################
+
+
+def test_mask_name() -> None:
+    assert mask_name("time") == "time_mask"
+
+
+##################################
+#     Tests for sample_masks     #
+##################################
+
+
+def test_sample_masks_shape() -> None:
+    context = make_context(4, sizes={"time": 5}, rng=1, device="cpu")
+    assert sample_masks({"time": 2}, context)["time"].shape == (4, 5)
+
+
+def test_sample_masks_minimum() -> None:
+    context = make_context(100, sizes={"time": 5}, rng=1, device="cpu")
+    assert sample_masks({"time": 2}, context)["time"].sum(dim=1).min().item() == 2
+
+
+def test_sample_masks_no_axis() -> None:
+    assert sample_masks({}, make_context(2, rng=1, device="cpu")) == {}
+
+
+#################################
+#     Tests for Expr.sample     #
+#################################
+
+
+def test_expr_sample_variable_size_padding() -> None:
+    value = Normal(axes="time").sample(100, sizes={"time": (0, 3)}, rng=1)
+    assert (value == 0).any()
+
+
+def test_expr_sample_variable_size_as_model() -> None:
+    sizes = {"time": (1, 5)}
+    assert objects_are_equal(
+        Normal(axes="time").sample(4, sizes=sizes, rng=1).shape,
+        torch.Size([4, 5]),
+    )
+
+
+def test_expr_sample_incorrect_minimum() -> None:
+    with pytest.raises(ValueError, match=r"sizes\['time'\]"):
+        Normal(axes="time").sample(1, sizes={"time": (3, 2)}, rng=1)
+
+
+def test_expr_sample_split() -> None:
+    assert not objects_are_equal(
+        Normal().sample(3, rng=1, split="train"), Normal().sample(3, rng=1, split="test")
+    )
+
+
+def test_expr_sample_incorrect_split() -> None:
+    with pytest.raises(TypeError, match=r"split"):
+        Normal().sample(3, rng=1, split=1)
+
+
+@pytest.mark.parametrize(("tasks", "shape"), [(2, (2, 3)), ([4], (1, 3)), (0, (0, 3))])
+def test_expr_sample_tasks(tasks: object, shape: tuple[int, int]) -> None:
+    assert Normal().sample(3, rng=1, tasks=tasks).shape == shape
+
+
+def test_expr_sample_shared_tasks() -> None:
+    assert Shared(Normal()).sample(3, rng=1, tasks=2).shape == (2,)

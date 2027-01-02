@@ -20,6 +20,8 @@ if module_available("matplotlib"):
 from startorch.core.stream import Stream
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     import numpy as np
     import torch
 
@@ -30,8 +32,8 @@ def hist_sequence(
     expr: Expr,
     *,
     bins: int = 500,
-    seq_len: int = 1000,
-    batch_size: int = 10000,
+    num_examples: int = 10000,
+    sizes: Mapping[str, int] | None = None,
     num_batches: int = 1,
     rng: torch.Generator | int | None = None,
     figsize: tuple[float, float] = (16, 5),
@@ -43,8 +45,9 @@ def hist_sequence(
     Args:
         expr: The expression of a time series, with a time axis.
         bins: The number of histogram bins.
-        seq_len: The sequence length.
-        batch_size: The batch size.
+        num_examples: The number of examples of each batch.
+        sizes: The number of steps of each axis, at least 1. ``None``
+            means ``{"time": 1000}``.
         num_batches: The number of batches to generate.
         rng: An optional random number generator.
         figsize: The figure size.
@@ -74,8 +77,8 @@ def hist_sequence(
     check_package("matplotlib")
     values = _prepare_values(
         expr,
-        seq_len=seq_len,
-        batch_size=batch_size,
+        num_examples=num_examples,
+        sizes={"time": 1000} if sizes is None else sizes,
         num_batches=num_batches,
         rng=rng,
         scale=scale,
@@ -88,8 +91,8 @@ def hist_sequence(
 def plot_sequence(
     expr: Expr,
     *,
-    seq_len: int = 128,
-    batch_size: int = 1,
+    num_examples: int = 1,
+    sizes: Mapping[str, int] | None = None,
     num_batches: int = 1,
     rng: torch.Generator | int | None = None,
     figsize: tuple[float, float] = (16, 5),
@@ -101,8 +104,9 @@ def plot_sequence(
 
     Args:
         expr: The expression of a time series, with a time axis.
-        seq_len: The sequence length.
-        batch_size: The batch size.
+        num_examples: The number of examples of each batch.
+        sizes: The number of steps of each axis, at least 1. ``None``
+            means ``{"time": 128}``.
         num_batches: The number of batches.
         rng: An optional random number generator.
         figsize: The figure size.
@@ -124,15 +128,15 @@ def plot_sequence(
 
     >>> from startorch.plot import plot_sequence
     >>> from startorch.laws import Uniform
-    >>> fig = plot_sequence(Uniform(low=-5, high=5, axes="time"), batch_size=4)
+    >>> fig = plot_sequence(Uniform(low=-5, high=5, axes="time"), num_examples=4)
 
     ```
     """
     check_package("matplotlib")
     lines = _prepare_lines(
         expr,
-        seq_len=seq_len,
-        batch_size=batch_size,
+        num_examples=num_examples,
+        sizes={"time": 128} if sizes is None else sizes,
         num_batches=num_batches,
         rng=rng,
     )
@@ -147,8 +151,8 @@ def plot_sequence(
 def _prepare_values(
     expr: Expr,
     *,
-    seq_len: int,
-    batch_size: int,
+    num_examples: int,
+    sizes: Mapping[str, int],
     num_batches: int,
     rng: torch.Generator | int | None,
     scale: str = "identity",
@@ -157,8 +161,8 @@ def _prepare_values(
 
     Args:
         expr: The expression of a time series, with a time axis.
-        seq_len: The sequence length.
-        batch_size: The batch size.
+        num_examples: The number of examples of each batch.
+        sizes: The number of steps of each axis, at least 1.
         num_batches: The number of batches to generate.
         rng: An optional random number generator.
         scale: The scaling transformation.
@@ -176,17 +180,18 @@ def _prepare_values(
     ```pycon
 
     >>> from startorch.plot.sequence import _prepare_values
-    >>> from startorch.processes import Constant
-    >>> _prepare_values(Constant(1.0), seq_len=2, batch_size=1, num_batches=2, rng=None)
+    >>> from startorch.processes import Hold
+    >>> _prepare_values(Hold(1.0), num_examples=1, sizes={"time": 2}, num_batches=2, rng=None)
     array([1., 1., 1., 1.], dtype=float32)
 
     ```
     """
-    _validate_sizes(seq_len=seq_len, batch_size=batch_size, num_batches=num_batches)
+    _validate_sizes(num_examples=num_examples, num_batches=num_batches)
+    _validate_sizes(**{f"sizes[{axis!r}]": size for axis, size in sizes.items()})
     stream = Stream.from_rng(rng)
     batch = cat_along_batch(
         [
-            expr.sample(batch_size, sizes={"time": seq_len}, rng=stream.child(str(i)))
+            expr.sample(num_examples, sizes=sizes, rng=stream.child(str(i)))
             for i in range(num_batches)
         ]
     )
@@ -196,8 +201,8 @@ def _prepare_values(
 def _prepare_lines(
     expr: Expr,
     *,
-    seq_len: int,
-    batch_size: int,
+    num_examples: int,
+    sizes: Mapping[str, int],
     num_batches: int,
     rng: torch.Generator | int | None,
 ) -> list[np.ndarray]:
@@ -205,13 +210,13 @@ def _prepare_lines(
 
     Args:
         expr: The expression of a time series, with a time axis.
-        seq_len: The sequence length.
-        batch_size: The batch size.
+        num_examples: The number of examples of each batch.
+        sizes: The number of steps of each axis, at least 1.
         num_batches: The number of batches to generate.
         rng: An optional random number generator.
 
     Returns:
-        One 1D array of length ``seq_len`` for each feature of each
+        One 1D array of one value per step for each feature of each
             sequence of each batch.
 
     Raises:
@@ -224,21 +229,22 @@ def _prepare_lines(
     ```pycon
 
     >>> from startorch.plot.sequence import _prepare_lines
-    >>> from startorch.processes import Constant
+    >>> from startorch.processes import Hold
     >>> _prepare_lines(
-    ...     Constant([1.0, 1.0]), seq_len=2, batch_size=1, num_batches=1, rng=None
+    ...     Hold([1.0, 1.0]), num_examples=1, sizes={"time": 2}, num_batches=1, rng=None
     ... )
     [array([1., 1.], dtype=float32), array([1., 1.], dtype=float32)]
 
     ```
     """
-    _validate_sizes(seq_len=seq_len, batch_size=batch_size, num_batches=num_batches)
+    _validate_sizes(num_examples=num_examples, num_batches=num_batches)
+    _validate_sizes(**{f"sizes[{axis!r}]": size for axis, size in sizes.items()})
     stream = Stream.from_rng(rng)
     lines = []
     for index in range(num_batches):
-        sample = expr.sample(batch_size, sizes={"time": seq_len}, rng=stream.child(str(index)))
-        batch = to_array(sample.reshape(batch_size, seq_len, math.prod(sample.shape[2:])))
-        lines.extend(batch[i, :, j] for i in range(batch_size) for j in range(batch.shape[2]))
+        sample = expr.sample(num_examples, sizes=sizes, rng=stream.child(str(index)))
+        batch = to_array(sample.reshape(*sample.shape[:2], math.prod(sample.shape[2:])))
+        lines.extend(batch[i, :, j] for i in range(num_examples) for j in range(batch.shape[2]))
     return lines
 
 
@@ -257,7 +263,7 @@ def _validate_sizes(**sizes: int) -> None:
     ```pycon
 
     >>> from startorch.plot.sequence import _validate_sizes
-    >>> _validate_sizes(seq_len=4, batch_size=1)
+    >>> _validate_sizes(num_examples=4, num_batches=1)
 
     ```
     """

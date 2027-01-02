@@ -137,7 +137,7 @@ TEMPORAL: dict[str, Callable[[], Expr]] = {
     "Arma": partial(processes.Arma, ar=[0.5], ma=[0.5]),
     "AutoRegressive": partial(processes.AutoRegressive, [0.5]),
     "ColoredNoise": processes.ColoredNoise,
-    "Constant": partial(processes.Constant, laws.Uniform()),
+    "Hold": partial(processes.Hold, laws.Uniform()),
     "Garch": processes.Garch,
     "HawkesProcess": processes.HawkesProcess,
     "LogisticMap": processes.LogisticMap,
