@@ -32,6 +32,9 @@ torch.Size([4, 3])
 | `InverseGamma`            | inverse of a gamma                         |
 | `Beta`                    | beta                                       |
 | `Weibull`                 | Weibull                                    |
+| `Triangular`              | triangular                                 |
+| `ChiSquare`               | chi-square                                 |
+| `BetaPrime`               | beta prime, or inverted beta               |
 | `Pareto`                  | Pareto                                     |
 | `Gumbel`                  | Gumbel law of the maximum                  |
 | `GeneralizedExtremeValue` | generalized extreme value                  |
@@ -43,7 +46,9 @@ torch.Size([4, 3])
 ...     AlphaStable,
 ...     AsinhUniform,
 ...     Beta,
+...     BetaPrime,
 ...     Cauchy,
+...     ChiSquare,
 ...     Exponential,
 ...     Gamma,
 ...     GeneralizedExtremeValue,
@@ -58,6 +63,7 @@ torch.Size([4, 3])
 ...     Pareto,
 ...     SkewNormal,
 ...     StudentT,
+...     Triangular,
 ...     Uniform,
 ...     VonMises,
 ...     Weibull,
@@ -79,6 +85,9 @@ torch.Size([4, 3])
 ...     InverseGamma(concentration=3.0, rate=1.0),
 ...     Beta(alpha=2.0, beta=5.0),
 ...     Weibull(concentration=1.5),
+...     Triangular(low=-1.0, high=1.0, mode=0.0),
+...     ChiSquare(df=3.0),
+...     BetaPrime(alpha=2.0, beta=3.0),
 ...     Pareto(concentration=3.0),
 ...     Gumbel(),
 ...     GeneralizedExtremeValue(concentration=0.1),
@@ -89,6 +98,25 @@ torch.Size([4, 3])
 True
 
 ```
+
+## Laws of vectors and matrices
+
+`MultivariateStudentT` gives vectors with heavy tails. `Wishart` and `InverseWishart` give
+symmetric positive definite matrices, such as random covariance matrices.
+
+```pycon
+>>> from startorch.laws import InverseWishart, MultivariateStudentT, Wishart
+>>> scale = [[1.0, 0.5], [0.5, 2.0]]
+>>> MultivariateStudentT(df=3.0, loc=[0.0, 1.0], scale_matrix=scale).sample(5, rng=1).shape
+torch.Size([5, 2])
+>>> Wishart(df=4.0, scale_matrix=scale).sample(5, rng=1).shape
+torch.Size([5, 2, 2])
+>>> InverseWishart(df=4.0, scale_matrix=scale).sample(5, rng=1).shape
+torch.Size([5, 2, 2])
+
+```
+
+`Geometric` is a discrete law: the number of failures before the first success.
 
 ## Discrete laws
 

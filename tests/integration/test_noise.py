@@ -10,6 +10,7 @@ import math
 
 import pytest
 import torch
+from coola.equality import objects_are_allclose
 
 from startorch import laws
 from startorch.core import Stream
@@ -106,6 +107,14 @@ SAMPLERS = {
     "binomial-small": (laws.Binomial(30, 0.1), D.Binomial(30, 0.1)),
     "binomial-large": (laws.Binomial(400, 0.7), D.Binomial(400, 0.7)),
     "negative-binomial": (laws.NegativeBinomial(4.0, 0.3), D.NegativeBinomial(4.0, 0.7)),
+    "chi-square": (laws.ChiSquare(3.0), D.Chi2(3.0)),
+    "geometric": (laws.Geometric(0.2), D.Geometric(0.2)),
+    "beta-prime": (
+        laws.BetaPrime(2.0, 3.0, 2.0),
+        D.TransformedDistribution(
+            D.Beta(2.0, 3.0), [D.SigmoidTransform().inv, D.ExpTransform(), D.AffineTransform(0, 2)]
+        ),
+    ),
     "normal": (laws.Normal(), D.Normal(0.0, 1.0)),
     "exponential": (laws.Exponential(2.0), D.Exponential(2.0)),
     "cauchy": (laws.Cauchy(), D.Cauchy(0.0, 1.0)),
@@ -140,3 +149,39 @@ def test_dirichlet_has_the_law() -> None:
     expected = D.Dirichlet(concentration).sample((NUM,))
     values = laws.Dirichlet(concentration).sample(NUM, rng=1)
     assert max(ks_distance(values[:, i], expected[:, i]) for i in range(3)) < KS_BOUND
+
+
+def test_triangular_has_the_law() -> None:
+    values = laws.Triangular(0.0, 4.0, 1.0).sample(NUM, rng=1)
+    # the mean is (low + high + mode) / 3
+    assert values.double().mean().item() == pytest.approx(1.6666666666666667, abs=0.02)
+
+
+def test_multivariate_student_t_has_the_law() -> None:
+    scale = torch.tensor([[1.0, 0.5], [0.5, 2.0]])
+    values = laws.MultivariateStudentT(8.0, [1.0, -1.0], scale).sample(NUM, rng=1)
+    # the covariance is scale * df / (df - 2)
+    assert objects_are_allclose(
+        torch.cov(values.T),
+        torch.tensor([[1.3333334, 0.6666667], [0.6666667, 2.6666667]]),
+        atol=0.1,
+    )
+
+
+def test_wishart_has_the_law() -> None:
+    scale = torch.tensor([[1.0, 0.5], [0.5, 2.0]])
+    values = laws.Wishart(5.0, scale).sample(NUM, rng=1)
+    assert objects_are_allclose(
+        values.mean(dim=0), torch.tensor([[5.0, 2.5], [2.5, 10.0]]), atol=0.1
+    )
+
+
+def test_inverse_wishart_has_the_law() -> None:
+    scale = torch.tensor([[1.0, 0.5], [0.5, 2.0]])
+    values = laws.InverseWishart(9.0, scale).sample(NUM, rng=1)
+    # the mean is scale / (df - d - 1)
+    assert objects_are_allclose(
+        values.mean(dim=0),
+        torch.tensor([[0.16666667, 0.083333336], [0.083333336, 0.33333334]]),
+        atol=0.01,
+    )

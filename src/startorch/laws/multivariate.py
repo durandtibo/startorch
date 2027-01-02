@@ -11,7 +11,7 @@ from typing_extensions import override
 
 from startorch.core.law import Law
 from startorch.utils.domain import REAL, Domain
-from startorch.utils.linalg import cholesky_ex
+from startorch.utils.linalg import cholesky_ex, covariance_relations
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -101,9 +101,4 @@ class MultivariateNormal(Law):
     def relations(
         self, mean: torch.Tensor, covariance: torch.Tensor
     ) -> list[tuple[torch.Tensor, str]]:
-        symmetric = torch.isclose(covariance, covariance.mT).all()
-        positive = (cholesky_ex(covariance)[1] == 0).all()
-        return [
-            (symmetric, "`covariance` has to be symmetric"),
-            (positive.to(covariance.device), "`covariance` has to be positive definite"),
-        ]
+        return covariance_relations(covariance, "covariance")
