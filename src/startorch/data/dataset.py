@@ -101,6 +101,24 @@ class Dataset(Component, data.Dataset):
         shared = _shared_keys(self._model)
         return [_get_example(batch, i, shared=shared) for i in range(len(indices))]
 
+    @property
+    def shared_keys(self) -> frozenset[str]:
+        r"""The keys of the values shared by the examples, which have
+        no dimension of examples in the batches.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.data import Dataset
+        >>> from startorch.datasets.tabular import swiss_roll
+        >>> Dataset(swiss_roll(), num_examples=2, seed=1).shared_keys
+        frozenset()
+
+        ```
+        """
+        return _shared_keys(self._model)
+
     def generate(self, index: Sequence[int] | torch.Tensor) -> dict[str, torch.Tensor]:
         r"""Generate a batch of examples.
 

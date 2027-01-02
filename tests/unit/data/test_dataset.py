@@ -477,3 +477,13 @@ def test_get_example_shared() -> None:
         _get_example(block, 1, shared=frozenset({"w"})),
         {"w": torch.tensor([1.0, 2.0]), "y": torch.tensor(4.0)},
     )
+
+
+#################################
+#     Tests for shared_keys     #
+#################################
+
+
+def test_dataset_shared_keys() -> None:
+    model = Model({"s": shared(Normal()), "x": Normal()})
+    assert Dataset(model, num_examples=2, seed=1).shared_keys == frozenset({"s"})

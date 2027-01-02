@@ -72,6 +72,8 @@ optional dependencies:
 pip install 'startorch[matplotlib]'
 ```
 
+`write_shards` needs `pip install 'startorch[arrow]'` to write Parquet or Arrow files.
+
 ## Quick start
 
 Laws describe values, and the caller gives the number of examples:
