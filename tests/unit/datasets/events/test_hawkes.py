@@ -7,7 +7,7 @@ import torch
 from coola.equality import objects_are_allclose
 
 from startorch.core import Var
-from startorch.datasets.events import MarkedHawkes
+from startorch.datasets.events import marked_hawkes
 from startorch.datasets.events.hawkes import HawkesGaps
 
 ################################
@@ -34,30 +34,30 @@ def test_hawkes_gaps_infer() -> None:
 
 
 ##################################
-#     Tests for MarkedHawkes     #
+#     Tests for marked_hawkes     #
 ##################################
 
 
 def test_marked_hawkes_schema() -> None:
-    assert MarkedHawkes([1.0, 1.0], [[0.0, 0.0], [0.0, 0.0]]).schema["mark"] == Var(
+    assert marked_hawkes([1.0, 1.0], [[0.0, 0.0], [0.0, 0.0]]).schema["mark"] == Var(
         "int", (), axes="time", categories=2
     )
 
 
 def test_marked_hawkes_times_increase() -> None:
-    batch = MarkedHawkes([1.0, 0.5], [[0.2, 0.4], [0.1, 0.3]]).sample(4, sizes={"time": 20}, rng=1)
+    batch = marked_hawkes([1.0, 0.5], [[0.2, 0.4], [0.1, 0.3]]).sample(4, sizes={"time": 20}, rng=1)
     assert bool((batch["time"][:, 1:] >= batch["time"][:, :-1]).all())
 
 
 def test_marked_hawkes_marks_of_poisson_processes() -> None:
-    batch = MarkedHawkes([3.0, 1.0], [[0.0, 0.0], [0.0, 0.0]]).sample(
+    batch = marked_hawkes([3.0, 1.0], [[0.0, 0.0], [0.0, 0.0]]).sample(
         1000, sizes={"time": 20}, rng=1
     )
     assert (batch["mark"] == 0).float().mean().item() == pytest.approx(0.75, abs=0.01)
 
 
 def test_marked_hawkes_rate() -> None:
-    batch = MarkedHawkes([1.0, 1.0], [[0.0, 0.5], [0.5, 0.0]], decay=5.0).sample(
+    batch = marked_hawkes([1.0, 1.0], [[0.0, 0.5], [0.5, 0.0]], decay=5.0).sample(
         200, sizes={"time": 400}, rng=1
     )
     # each type has the stationary rate 1 / (1 - 0.5)
@@ -67,7 +67,7 @@ def test_marked_hawkes_rate() -> None:
 
 def test_marked_hawkes_excitation_of_one_type() -> None:
     # the events of the type 0 cause events of the type 1 only
-    batch = MarkedHawkes([0.5, 1e-6], [[0.0, 0.0], [0.8, 0.0]]).sample(
+    batch = marked_hawkes([0.5, 1e-6], [[0.0, 0.0], [0.8, 0.0]]).sample(
         500, sizes={"time": 50}, rng=1
     )
     assert (batch["mark"] == 1).float().mean().item() == pytest.approx(0.444, abs=0.02)
@@ -85,9 +85,9 @@ def test_marked_hawkes_excitation_of_one_type() -> None:
 )
 def test_marked_hawkes_incorrect_argument(baseline: list, branching: list, message: str) -> None:
     with pytest.raises(ValueError, match=message):
-        MarkedHawkes(baseline, branching)
+        marked_hawkes(baseline, branching)
 
 
 def test_marked_hawkes_incorrect_decay() -> None:
     with pytest.raises(ValueError, match=r"decay"):
-        MarkedHawkes([1.0], [[0.5]], decay=0.0)
+        marked_hawkes([1.0], [[0.5]], decay=0.0)

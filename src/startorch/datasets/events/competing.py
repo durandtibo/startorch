@@ -2,25 +2,27 @@ r"""Contain the survival data with competing risks."""
 
 from __future__ import annotations
 
-__all__ = ["CompetingRisks"]
+__all__ = ["competing_risks"]
 
-from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import Ref, shared
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.events.utils import FirstIndex, FirstTime
 from startorch.laws import Exponential, Normal
 from startorch.ops import Cast, Exp, LessEqual, Where
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
-
-class CompetingRisks(DatasetModel):
+@recipe
+def competing_risks(
+    *,
+    num_causes: int = 2,
+    feature_size: int = 5,
+    censoring_scale: float | None = 1.0,
+) -> Model:
     r"""Implement a survival dataset with competing risks: several causes
     of event, of which only the first one is observed.
 
@@ -44,58 +46,43 @@ class CompetingRisks(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.events import CompetingRisks
-    >>> sorted(CompetingRisks().sample(4, rng=1))
+    >>> from startorch.datasets.events import competing_risks
+    >>> sorted(competing_risks().sample(4, rng=1))
     ['event', 'feature', 'time']
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {ct.TIME: "target", ct.EVENT: "target"}
-
-    def __init__(
-        self,
-        *,
-        num_causes: int = 2,
-        feature_size: int = 5,
-        censoring_scale: float | None = 1.0,
-    ) -> None:
-        for name, value in (("num_causes", num_causes), ("feature_size", feature_size)):
-            validate_int(value, name=name)
-            validate_ge(value, 1, name=name)
-        if censoring_scale is not None:
-            validate_finite(censoring_scale, name="censoring_scale")
-            validate_gt(censoring_scale, 0, name="censoring_scale")
-            censoring_scale = float(censoring_scale)
-        super().__init__(
-            num_causes=int(num_causes),
-            feature_size=int(feature_size),
-            censoring_scale=censoring_scale,
+    for name, value in (("num_causes", num_causes), ("feature_size", feature_size)):
+        validate_int(value, name=name)
+        validate_ge(value, 1, name=name)
+    if censoring_scale is not None:
+        validate_finite(censoring_scale, name="censoring_scale")
+        validate_gt(censoring_scale, 0, name="censoring_scale")
+        censoring_scale = float(censoring_scale)
+    num_causes = int(num_causes)
+    feature_size = int(feature_size)
+    first_time, cause = FirstTime()("cause_time"), FirstIndex()("cause_time")
+    variables = {
+        "coefficients": shared(Normal(std=feature_size**-0.5, shape=(feature_size, num_causes))),
+        ct.FEATURE: Normal(shape=(feature_size,)),
+        "cause_time": Exponential(shape=(num_causes,))
+        * Exp()(-(Ref(ct.FEATURE) @ Ref("coefficients"))),
+        "first_time": first_time,
+        "cause": cause,
+    }
+    observed = Ref("cause") + 1
+    if censoring_scale is None:
+        variables[ct.TIME] = Ref("first_time")
+        variables[ct.EVENT] = Cast("long", num_categories=num_causes + 1)(observed)
+    else:
+        variables["censoring"] = censoring_scale * Exponential()
+        not_censored = LessEqual()("first_time", "censoring")
+        variables[ct.TIME] = Where()(not_censored, "first_time", "censoring")
+        variables[ct.EVENT] = Cast("long", num_categories=num_causes + 1)(
+            Where()(not_censored, observed, 0)
         )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_causes, feature_size = self._args["num_causes"], self._args["feature_size"]
-        first_time, cause = FirstTime()("cause_time"), FirstIndex()("cause_time")
-        variables = {
-            "coefficients": shared(
-                Normal(std=feature_size**-0.5, shape=(feature_size, num_causes))
-            ),
-            ct.FEATURE: Normal(shape=(feature_size,)),
-            "cause_time": Exponential(shape=(num_causes,))
-            * Exp()(-(Ref(ct.FEATURE) @ Ref("coefficients"))),
-            "first_time": first_time,
-            "cause": cause,
-        }
-        observed = Ref("cause") + 1
-        if self._args["censoring_scale"] is None:
-            variables[ct.TIME] = Ref("first_time")
-            variables[ct.EVENT] = Cast("long", num_categories=num_causes + 1)(observed)
-        else:
-            variables["censoring"] = self._args["censoring_scale"] * Exponential()
-            not_censored = LessEqual()("first_time", "censoring")
-            variables[ct.TIME] = Where()(not_censored, "first_time", "censoring")
-            variables[ct.EVENT] = Cast("long", num_categories=num_causes + 1)(
-                Where()(not_censored, observed, 0)
-            )
-        return variables, [ct.FEATURE, ct.TIME, ct.EVENT]
+    return Model(
+        variables,
+        outputs=[ct.FEATURE, ct.TIME, ct.EVENT],
+        roles={"feature": "input", "time": "target", "event": "target"},
+    )

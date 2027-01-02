@@ -70,6 +70,9 @@ def recipe(function: Callable[P, Model]) -> Callable[P, Model]:
         model.set_recipe(make, arguments)
         return model
 
+    # the configuration of a model checks the return type, and the ones of the
+    # arguments may only be imported for the type checkers
+    make.__annotations__ = {"return": Model}
     return make
 
 

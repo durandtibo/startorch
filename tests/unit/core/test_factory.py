@@ -80,6 +80,10 @@ def test_recipe_keeps_the_name() -> None:
     assert noise.__name__ == "noise"
 
 
+def test_recipe_annotations_of_the_arguments_are_not_needed() -> None:
+    assert noise.__annotations__ == {"return": Model}
+
+
 def test_recipe_incorrect_argument() -> None:
     with pytest.raises(TypeError, match=r"scale"):
         noise(scale=1.0)
