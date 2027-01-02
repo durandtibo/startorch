@@ -6,6 +6,7 @@ from coola.equality import objects_are_equal
 
 from startorch import Model, laws, shared
 from startorch.laws import Bernoulli, Normal, Uniform
+from startorch.processes import Markov
 from startorch.queries.posterior import _find_ancestors, posterior
 
 ###############################
@@ -46,3 +47,9 @@ def test_posterior_shared_target() -> None:
     model = Model({"w": shared(Bernoulli()), "y": Normal(mean="w")})
     with pytest.raises(ValueError, match=r"target cannot be shared"):
         posterior(model, "w", {"y": torch.zeros(2)})
+
+
+def test_posterior_states_of_a_chain() -> None:
+    model = Model({"s": Markov([[0.9, 0.1], [0.1, 0.9]]), "x": "s"})
+    result = posterior(model, "s", {"x": torch.tensor([[1, 0]])})
+    assert objects_are_equal(result, torch.tensor([[[0.0, 1.0], [1.0, 0.0]]]))

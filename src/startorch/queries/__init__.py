@@ -8,6 +8,7 @@ __all__ = [
     "bayes_accuracy",
     "condition",
     "effect",
+    "filter_states",
     "log_prob",
     "oracle_crps",
     "oracle_log_score",
@@ -15,6 +16,7 @@ __all__ = [
     "resample",
 ]
 
+from startorch.queries.chain import filter_states
 from startorch.queries.condition import condition
 from startorch.queries.density import log_prob, resample
 from startorch.queries.effects import effect

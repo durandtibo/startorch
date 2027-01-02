@@ -318,6 +318,42 @@ class Expr(Component, ABC):
         overrides ``log_density``."""
         return type(self).log_density is not Expr.log_density
 
+    @property
+    def is_chain(self) -> bool:
+        r"""Indicate if the values are the states of a Markov chain,
+        whose probabilities ``chain_parameters`` gives."""
+        return type(self).chain_parameters is not Expr.chain_parameters
+
+    def chain_parameters(self, inputs: DensityInputs) -> tuple[torch.Tensor, torch.Tensor]:
+        r"""Compute the probabilities of the Markov chain whose states are
+        the values of the expression.
+
+        Args:
+            inputs: The values of the inputs.
+
+        Returns:
+            The probabilities of the first state, of shape
+                ``(num_examples, num_states)``, and of the transitions,
+                of shape ``(num_examples, num_states, num_states)``.
+
+        Raises:
+            NotImplementedError: if the values are not the states of a
+                chain, or its probabilities are random.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.core import Constant
+        >>> Constant(1.0).is_chain
+        False
+
+        ```
+        """
+        del inputs  # not a chain by default
+        msg = f"{type(self).__qualname__} is not a Markov chain"
+        raise NotImplementedError(msg)
+
     def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor | None:
         r"""Compute the log density of values of the expression, from
         the values and densities of its inputs.
