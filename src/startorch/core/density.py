@@ -255,3 +255,6 @@ class Queries(Protocol):
         tasks: int | Sequence[int] | torch.Tensor | None,
     ) -> torch.Tensor:
         r"""See ``Model.effect``."""
+
+    def filter(self, model: Model, target: str, values: Mapping[str, torch.Tensor]) -> torch.Tensor:
+        r"""See ``Model.filter``."""

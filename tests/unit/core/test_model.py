@@ -37,7 +37,7 @@ from startorch.laws import (
     Uniform,
 )
 from startorch.ops import Cast, Cumsum, Exp, Log, Quantize, Sort
-from startorch.processes import Periodic, Scan, prev
+from startorch.processes import Markov, Periodic, Scan, prev
 
 ###########################
 #     Tests for Model     #
@@ -1753,3 +1753,9 @@ def test_model_no_base_and_no_variables() -> None:
 def test_model_base_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"Model"):
         Model(base=1)
+
+
+def test_model_filter() -> None:
+    model = Model({"s": Markov([[0.5, 0.5], [0.5, 0.5]]), "x": "s"})
+    result = model.filter("s", {"x": torch.tensor([[1]])})
+    assert objects_are_equal(result, torch.tensor([[[0.0, 1.0]]]))

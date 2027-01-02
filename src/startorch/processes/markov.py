@@ -110,26 +110,11 @@ class Markov(Expr):
 
     @override
     def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
-        for key in self.inputs:
-            if inputs.is_random(key):
-                msg = (
-                    f"{inputs.name!r} has no density: its parameter {key!r} is random and is "
-                    "not a variable of the model"
-                )
-                raise NotImplementedError(msg)
         batch_size, length, n = len(value), value.shape[1], self._num_states
         check_in_categories(value, n)
         states = value.reshape(batch_size, length, math.prod(self._shape))
         num_chains = states.shape[2]
-        transition = inputs.value("transition")
-        # the probabilities of the rows, from the same cumulative ones as the samples
-        transition = _make_probabilities(transition, "transition")
-        init = (
-            inputs.value("init")
-            if self._init is not None
-            else torch.ones(batch_size, n, device=value.device)
-        )
-        init = _make_probabilities(init, "init")
+        init, transition = self.chain_parameters(inputs)
         if not length:
             return init.new_zeros(batch_size)
         first = init.gather(1, states[:, 0])
@@ -138,6 +123,24 @@ class Markov(Expr):
         probabilities = torch.cat([first.reshape(batch_size, 1, num_chains), after], dim=1)
         density = probabilities.log().sum(dim=2)
         return apply_masks(density, ("time",), inputs.context.masks).sum(dim=1)
+
+    @override
+    def chain_parameters(self, inputs: DensityInputs) -> tuple[torch.Tensor, torch.Tensor]:
+        for key in self.inputs:
+            if inputs.is_random(key):
+                msg = (
+                    f"{inputs.name!r} has no density: its parameter {key!r} is random and is "
+                    "not a variable of the model"
+                )
+                raise NotImplementedError(msg)
+        # the probabilities of the rows, from the same cumulative ones as the samples
+        transition = _make_probabilities(inputs.value("transition"), "transition")
+        init = (
+            inputs.value("init")
+            if self._init is not None
+            else torch.ones(len(transition), self._num_states, device=transition.device)
+        )
+        return _make_probabilities(init, "init"), transition
 
     @override
     def infer(self, variables: Mapping[str, Var]) -> Var:

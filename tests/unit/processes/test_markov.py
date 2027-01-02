@@ -199,3 +199,7 @@ def test_make_probabilities() -> None:
 def test_markov_log_density_no_step() -> None:
     model = Model({"x": Markov([[0.9, 0.1], [0.2, 0.8]])})
     assert model.log_prob({"x": torch.zeros(2, 0, dtype=torch.long)}).tolist() == [0.0, 0.0]
+
+
+def test_markov_is_chain() -> None:
+    assert Markov([[1.0]]).is_chain

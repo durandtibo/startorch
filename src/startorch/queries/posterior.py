@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 import torch
 from coola.validation import validate_isinstance
 
+from startorch.queries.chain import chain_probabilities
 from startorch.queries.density import log_joint
 from startorch.queries.values import join_tasks, read_values, split_tasks
 
@@ -58,6 +59,9 @@ def posterior(model: Model, target: str, values: Mapping[str, torch.Tensor]) -> 
     graph = model.graph
     graph.check_names([target])
     var = graph.schema[target]
+    # the states of a chain are inferred by forward-backward, not by enumeration
+    if var.axes and graph.plan.nodes[graph.current[target]].expr.is_chain:
+        return chain_probabilities(model, target, values, smooth=True)
     if var.categories is None or var.axes:
         msg = f"The target has to have categories and no axes (received {var} for {target!r})"
         raise ValueError(msg)

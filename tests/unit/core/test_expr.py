@@ -926,3 +926,17 @@ def test_expr_sample_tasks(tasks: object, shape: tuple[int, int]) -> None:
 
 def test_expr_sample_shared_tasks() -> None:
     assert Shared(Normal()).sample(3, rng=1, tasks=2).shape == (2,)
+
+
+##########################################
+#     Tests for Expr.chain_parameters    #
+##########################################
+
+
+def test_expr_is_chain() -> None:
+    assert not Constant(1.0).is_chain
+
+
+def test_expr_chain_parameters_not_a_chain() -> None:
+    with pytest.raises(NotImplementedError, match=r"not a Markov chain"):
+        Constant(1.0).chain_parameters(None)
