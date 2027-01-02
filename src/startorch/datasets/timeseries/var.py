@@ -2,17 +2,17 @@ r"""Contain the vector auto-regressive processes."""
 
 from __future__ import annotations
 
-__all__ = ["VectorAutoRegressive"]
+__all__ = ["vector_auto_regressive"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
 from coola.validation import validate_finite, validate_ge, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import Constant
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.laws import Normal
 from startorch.processes import Scan, prev
 from startorch.utils.tensor import to_data_tensor
@@ -24,10 +24,16 @@ from startorch.utils.validation import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
 
-class VectorAutoRegressive(DatasetModel):
+@recipe
+def vector_auto_regressive(
+    coefficients: torch.Tensor | Sequence[Sequence[float]],
+    *,
+    noise_std: float = 1.0,
+    warmup: int = 100,
+) -> Model:
     r"""Implement vector auto-regressive processes of order 1, whose
     features drive each other.
 
@@ -59,48 +65,35 @@ class VectorAutoRegressive(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.timeseries import VectorAutoRegressive
-    >>> dataset = VectorAutoRegressive([[0.5, 0.4], [0.0, 0.5]])
+    >>> from startorch.datasets.timeseries import vector_auto_regressive
+    >>> dataset = vector_auto_regressive([[0.5, 0.4], [0.0, 0.5]])
     >>> dataset.sample(2, sizes={"time": 5}, rng=1)
     {'value': tensor([[[...]]])}
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {ct.VALUE: "target"}
-
-    def __init__(
-        self,
-        coefficients: torch.Tensor | Sequence[Sequence[float]],
-        *,
-        noise_std: float = 1.0,
-        warmup: int = 100,
-    ) -> None:
-        matrix = to_data_tensor(coefficients).to(dtype=torch.float32, device="cpu", copy=True)
-        validate_ndim(matrix, 2, "coefficients")
-        if matrix.shape[0] != matrix.shape[1]:
-            msg = f"`coefficients` has to be a square matrix (received {tuple(matrix.shape)})"
-            raise ValueError(msg)
-        validate_all_finite(matrix, "coefficients")
-        validate_stationary(matrix, "coefficients")
-        validate_finite(noise_std, name="noise_std")
-        validate_int(warmup, name="warmup")
-        validate_ge(warmup, 0, name="warmup")
-        super().__init__(
-            coefficients=matrix, noise_std=validate_noise_std(noise_std), warmup=int(warmup)
+    matrix = to_data_tensor(coefficients).to(dtype=torch.float32, device="cpu", copy=True)
+    validate_ndim(matrix, 2, "coefficients")
+    if matrix.shape[0] != matrix.shape[1]:
+        msg = f"`coefficients` has to be a square matrix (received {tuple(matrix.shape)})"
+        raise ValueError(msg)
+    validate_all_finite(matrix, "coefficients")
+    validate_stationary(matrix, "coefficients")
+    validate_finite(noise_std, name="noise_std")
+    validate_int(warmup, name="warmup")
+    validate_ge(warmup, 0, name="warmup")
+    coefficients = matrix
+    noise_std = validate_noise_std(noise_std)
+    warmup = int(warmup)
+    matrix = coefficients.to(torch.get_default_dtype())
+    num_features = len(matrix)
+    noise = float(noise_std) * Normal(shape=(num_features,))
+    variables = {
+        ct.VALUE: Scan(
+            init={"value": torch.zeros(num_features, device="cpu")},
+            step={"value": prev("value") @ Constant(matrix.T) + noise},
+            output="value",
+            warmup=warmup,
         )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        matrix = self._args["coefficients"].to(torch.get_default_dtype())
-        num_features = len(matrix)
-        noise = float(self._args["noise_std"]) * Normal(shape=(num_features,))
-        variables = {
-            ct.VALUE: Scan(
-                init={"value": torch.zeros(num_features, device="cpu")},
-                step={"value": prev("value") @ Constant(matrix.T) + noise},
-                output="value",
-                warmup=self._args["warmup"],
-            )
-        }
-        return variables, [ct.VALUE]
+    }
+    return Model(variables, outputs=[ct.VALUE], roles={"value": "target"})

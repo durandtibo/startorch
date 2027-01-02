@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Var
-from startorch.datasets.timeseries import TimeSeriesAnomalies
+from startorch.datasets.timeseries import time_series_anomalies
 from startorch.datasets.timeseries.anomalies import AnomalyLabels, InjectAnomalies
 
 ###################################
@@ -84,12 +84,12 @@ def test_inject_anomalies_axis() -> None:
 
 
 #########################################
-#     Tests for TimeSeriesAnomalies     #
+#     Tests for time_series_anomalies     #
 #########################################
 
 
 def sample(**kwargs: object) -> dict:
-    return TimeSeriesAnomalies(**kwargs).sample(1000, sizes={"time": 30}, rng=1, keep="all")
+    return time_series_anomalies(**kwargs).sample(1000, sizes={"time": 30}, rng=1, keep="all")
 
 
 def test_time_series_anomalies_without_anomaly() -> None:
@@ -123,4 +123,4 @@ def test_time_series_anomalies_rate() -> None:
 )
 def test_time_series_anomalies_incorrect_argument(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
-        TimeSeriesAnomalies(**{name: value})
+        time_series_anomalies(**{name: value})

@@ -208,22 +208,22 @@ SERIES: dict[str, Callable[[], Model]] = {
     "Parentheses": sequence.Parentheses,
     "Reverse": sequence.Reverse,
     "SortTask": sequence.SortTask,
-    "TimeSeriesAnomalies": timeseries.TimeSeriesAnomalies,
-    "ChangePoints": timeseries.ChangePoints,
-    "Lorenz": timeseries.Lorenz,
-    "VectorAutoRegressive": partial(timeseries.VectorAutoRegressive, [[0.5]]),
+    "TimeSeriesAnomalies": timeseries.time_series_anomalies,
+    "ChangePoints": timeseries.change_points,
+    "Lorenz": timeseries.lorenz,
+    "VectorAutoRegressive": partial(timeseries.vector_auto_regressive, [[0.5]]),
     "RegimeSwitching": partial(
-        timeseries.RegimeSwitching, [[9.0, 1.0], [1.0, 9.0]], means=[0.0, 1.0], stds=[1.0, 2.0]
+        timeseries.regime_switching, [[9.0, 1.0], [1.0, 9.0]], means=[0.0, 1.0], stds=[1.0, 2.0]
     ),
     "LinearGaussianStateSpace": partial(
-        timeseries.LinearGaussianStateSpace, [[0.5]], [[1.0], [2.0]]
+        timeseries.linear_gaussian_state_space, [[0.5]], [[1.0], [2.0]]
     ),
-    "LotkaVolterra": timeseries.LotkaVolterra,
-    "SIR": timeseries.SIR,
-    "MackeyGlass": timeseries.MackeyGlass,
-    "DoublePendulum": timeseries.DoublePendulum,
-    "Queue": timeseries.Queue,
-    "Inventory": timeseries.Inventory,
+    "LotkaVolterra": timeseries.lotka_volterra,
+    "SIR": timeseries.sir,
+    "MackeyGlass": timeseries.mackey_glass,
+    "DoublePendulum": timeseries.double_pendulum,
+    "Queue": timeseries.queue,
+    "Inventory": timeseries.inventory,
     "ModularArithmetic": sequence.ModularArithmetic,
     "InductionHeads": sequence.InductionHeads,
     "Palindromes": sequence.Palindromes,
@@ -478,7 +478,7 @@ def test_device(name: str, device: str) -> None:
         partial(processes.Garch, omega=math.nan),
         partial(processes.Arma, ar=[math.nan]),
         partial(tabular.SwissRoll, noise_std=math.nan),
-        partial(timeseries.Lorenz, sigma=math.nan),
+        partial(timeseries.lorenz, sigma=math.nan),
     ],
 )
 def test_nan_parameter_raises_at_construction(factory: Callable[[], object]) -> None:

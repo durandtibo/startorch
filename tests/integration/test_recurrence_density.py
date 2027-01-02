@@ -120,7 +120,7 @@ def test_padded_steps_are_ignored(process: Expr) -> None:
 
 
 def test_regime_switching() -> None:
-    model = timeseries.RegimeSwitching(
+    model = timeseries.regime_switching(
         transition=[[0.9, 0.1], [0.1, 0.9]], means=[0.0, 1.0], stds=[1.0, 2.0]
     )
     batch = model.sample(3, rng=1, sizes={"time": LENGTH}, keep="all")
@@ -129,7 +129,7 @@ def test_regime_switching() -> None:
 
 def test_vector_autoregressive() -> None:
     coefficients = torch.tensor([[0.5, 0.1], [0.0, 0.5]])
-    model = timeseries.VectorAutoRegressive(coefficients, noise_std=1.0, warmup=0)
+    model = timeseries.vector_auto_regressive(coefficients, noise_std=1.0, warmup=0)
     batch = model.sample(3, rng=1, sizes={"time": LENGTH})
     value = batch["value"]
     past = torch.cat([torch.zeros(3, 1, 2), value[:, :-1]], dim=1)

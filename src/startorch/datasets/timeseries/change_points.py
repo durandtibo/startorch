@@ -2,7 +2,7 @@ r"""Contain the time series with changes of level."""
 
 from __future__ import annotations
 
-__all__ = ["ChangeFlags", "ChangePoints", "SegmentValues"]
+__all__ = ["ChangeFlags", "SegmentValues", "change_points"]
 
 from typing import TYPE_CHECKING, ClassVar
 
@@ -10,15 +10,14 @@ from coola.validation import validate_finite, validate_ge, validate_number, vali
 from typing_extensions import override
 
 from startorch import constants as ct
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.core.op import Op
 from startorch.core.var import Var
-from startorch.datasets.base import DatasetModel
 from startorch.laws import Bernoulli, Normal
 from startorch.utils.validation import validate_noise_std
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
-
     import torch
 
 
@@ -90,7 +89,8 @@ class SegmentValues(Op):
         return Var("float")
 
 
-class ChangePoints(DatasetModel):
+@recipe
+def change_points(*, rate: float = 0.05, level_std: float = 2.0, noise_std: float = 0.5) -> Model:
     r"""Implement time series with changes of level.
 
     A series is made of segments of constant level plus a Gaussian
@@ -115,35 +115,25 @@ class ChangePoints(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.timeseries import ChangePoints
-    >>> ChangePoints().sample(2, sizes={"time": 5}, rng=1)
+    >>> from startorch.datasets.timeseries import change_points
+    >>> change_points().sample(2, sizes={"time": 5}, rng=1)
     {'value': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {ct.VALUE: "input", ct.TARGET: "target"}
-
-    def __init__(
-        self, *, rate: float = 0.05, level_std: float = 2.0, noise_std: float = 0.5
-    ) -> None:
-        validate_number(rate, name="rate")
-        validate_range(rate, 0.0, 1.0, name="rate")
-        validate_finite(level_std, name="level_std")
-        validate_ge(level_std, 0, name="level_std")
-        super().__init__(
-            rate=float(rate),
-            level_std=float(level_std),
-            noise_std=validate_noise_std(noise_std),
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        variables = {
-            "change": Bernoulli(self._args["rate"], axes="time"),
-            ct.TARGET: ChangeFlags()("change"),
-            "levels": self._args["level_std"] * Normal(axes="time"),
-            ct.VALUE: SegmentValues()(ct.TARGET, "levels")
-            + self._args["noise_std"] * Normal(axes="time"),
-        }
-        return variables, [ct.VALUE, ct.TARGET]
+    validate_number(rate, name="rate")
+    validate_range(rate, 0.0, 1.0, name="rate")
+    validate_finite(level_std, name="level_std")
+    validate_ge(level_std, 0, name="level_std")
+    rate = float(rate)
+    level_std = float(level_std)
+    noise_std = validate_noise_std(noise_std)
+    variables = {
+        "change": Bernoulli(rate, axes="time"),
+        ct.TARGET: ChangeFlags()("change"),
+        "levels": level_std * Normal(axes="time"),
+        ct.VALUE: SegmentValues()(ct.TARGET, "levels") + noise_std * Normal(axes="time"),
+    }
+    return Model(
+        variables, outputs=[ct.VALUE, ct.TARGET], roles={"target": "target", "value": "input"}
+    )

@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.datasets.timeseries import Lorenz
+from startorch.datasets.timeseries import lorenz
 from startorch.datasets.timeseries.lorenz import LorenzStep
 
 ################################
@@ -24,36 +24,36 @@ def test_lorenz_step_fixed_point() -> None:
 
 
 ############################
-#     Tests for Lorenz     #
+#     Tests for lorenz     #
 ############################
 
 
 def test_lorenz_repr() -> None:
-    assert repr(Lorenz(beta=2.0)) == "Lorenz(sigma=10.0, rho=28.0, beta=2.0, dt=0.01, warmup=500)"
+    assert repr(lorenz(beta=2.0)) == "lorenz(beta=2.0)"
 
 
 @pytest.mark.parametrize("size", [(4, 1), (4, 5), (0, 3), (2, 0)])
 def test_lorenz_sample_shape(size: tuple[int, int]) -> None:
-    batch = Lorenz(warmup=2).sample(size[0], sizes={"time": size[1]}, rng=1)
+    batch = lorenz(warmup=2).sample(size[0], sizes={"time": size[1]}, rng=1)
     assert batch["value"].shape == (*size, 3)
 
 
 def test_lorenz_sample_warmup() -> None:
-    values = Lorenz(warmup=3).sample(2, sizes={"time": 4}, rng=1)["value"]
-    long = Lorenz(warmup=0).sample(2, sizes={"time": 7}, rng=1)["value"]
+    values = lorenz(warmup=3).sample(2, sizes={"time": 4}, rng=1)["value"]
+    long = lorenz(warmup=0).sample(2, sizes={"time": 7}, rng=1)["value"]
     assert objects_are_equal(values, long[:, 3:])
 
 
 def test_lorenz_sample_bounded() -> None:
-    assert Lorenz(warmup=10).sample(4, sizes={"time": 200}, rng=1)["value"].abs().max().item() < 60
+    assert lorenz(warmup=10).sample(4, sizes={"time": 200}, rng=1)["value"].abs().max().item() < 60
 
 
 def test_lorenz_sample_diverges() -> None:
     with pytest.raises(ValueError, match=r"diverges"):
-        Lorenz(dt=1.0, warmup=10).sample(2, sizes={"time": 5}, rng=1)
+        lorenz(dt=1.0, warmup=10).sample(2, sizes={"time": 5}, rng=1)
 
 
 @pytest.mark.parametrize(("name", "value"), [("sigma", float("nan")), ("dt", 0.0), ("warmup", -1)])
 def test_lorenz_incorrect_value(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
-        Lorenz(**{name: value})
+        lorenz(**{name: value})

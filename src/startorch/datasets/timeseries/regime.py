@@ -2,15 +2,15 @@ r"""Contain the regime switching series."""
 
 from __future__ import annotations
 
-__all__ = ["RegimeSwitching"]
+__all__ = ["regime_switching"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import torch
-from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.laws import Normal
 from startorch.ops import Lut
 from startorch.processes import Markov, Scan, prev
@@ -18,10 +18,17 @@ from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_all_finite, validate_ndim
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
 
-class RegimeSwitching(DatasetModel):
+@recipe
+def regime_switching(
+    transition: torch.Tensor | Sequence[Sequence[float]],
+    *,
+    means: torch.Tensor | Sequence[float],
+    stds: torch.Tensor | Sequence[float],
+    coefficients: torch.Tensor | Sequence[float] | None = None,
+) -> Model:
     r"""Implement a series that switches between regimes, with the true
     regime of each step.
 
@@ -50,57 +57,43 @@ class RegimeSwitching(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.timeseries import RegimeSwitching
-    >>> dataset = RegimeSwitching([[9, 1], [1, 9]], means=[-1.0, 1.0], stds=[0.1, 0.5])
+    >>> from startorch.datasets.timeseries import regime_switching
+    >>> dataset = regime_switching([[9, 1], [1, 9]], means=[-1.0, 1.0], stds=[0.1, 0.5])
     >>> sorted(dataset.sample(2, sizes={"time": 5}, rng=1))
     ['state', 'value']
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {ct.VALUE: "input", ct.STATE: "target"}
-
-    def __init__(
-        self,
-        transition: torch.Tensor | Sequence[Sequence[float]],
-        *,
-        means: torch.Tensor | Sequence[float],
-        stds: torch.Tensor | Sequence[float],
-        coefficients: torch.Tensor | Sequence[float] | None = None,
-    ) -> None:
-        matrix = to_data_tensor(transition).to(dtype=torch.float32, device="cpu", copy=True)
-        validate_ndim(matrix, 2, "transition")
-        num_regimes = matrix.shape[0]
-        coefficients = [0.0] * num_regimes if coefficients is None else coefficients
-        vectors = {}
-        for name, value in (("means", means), ("stds", stds), ("coefficients", coefficients)):
-            vector = to_data_tensor(value).to(dtype=torch.float32, device="cpu", copy=True)
-            if vector.shape != (num_regimes,):
-                msg = (
-                    f"`{name}` has to have the shape ({num_regimes},) "
-                    f"(received {tuple(vector.shape)})"
-                )
-                raise ValueError(msg)
-            validate_all_finite(vector, name)
-            vectors[name] = vector
-        if torch.any(vectors["stds"] < 0):
-            msg = "All the `stds` values have to be non-negative"
+    matrix = to_data_tensor(transition).to(dtype=torch.float32, device="cpu", copy=True)
+    validate_ndim(matrix, 2, "transition")
+    num_regimes = matrix.shape[0]
+    coefficients = [0.0] * num_regimes if coefficients is None else coefficients
+    vectors = {}
+    for name, value in (("means", means), ("stds", stds), ("coefficients", coefficients)):
+        vector = to_data_tensor(value).to(dtype=torch.float32, device="cpu", copy=True)
+        if vector.shape != (num_regimes,):
+            msg = (
+                f"`{name}` has to have the shape ({num_regimes},) (received {tuple(vector.shape)})"
+            )
             raise ValueError(msg)
-        super().__init__(transition=matrix, **vectors)
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        dtype = torch.get_default_dtype()
-        means, stds, coefficients = (
-            self._args[name].to(dtype) for name in ("means", "stds", "coefficients")
-        )
-        value = (
-            Lut(means)(ct.STATE)
-            + Lut(coefficients)(ct.STATE) * prev("x")
-            + Lut(stds)(ct.STATE) * Normal()
-        )
-        variables = {
-            ct.STATE: Markov(self._args["transition"]),
-            ct.VALUE: Scan(init={"x": 0.0}, step={"x": value}, output="x"),
-        }
-        return variables, [ct.VALUE, ct.STATE]
+        validate_all_finite(vector, name)
+        vectors[name] = vector
+    if torch.any(vectors["stds"] < 0):
+        msg = "All the `stds` values have to be non-negative"
+        raise ValueError(msg)
+    dtype = torch.get_default_dtype()
+    means, stds, coefficients = (
+        vectors[name].to(dtype) for name in ("means", "stds", "coefficients")
+    )
+    value = (
+        Lut(means)(ct.STATE)
+        + Lut(coefficients)(ct.STATE) * prev("x")
+        + Lut(stds)(ct.STATE) * Normal()
+    )
+    variables = {
+        ct.STATE: Markov(matrix),
+        ct.VALUE: Scan(init={"x": 0.0}, step={"x": value}, output="x"),
+    }
+    return Model(
+        variables, outputs=[ct.VALUE, ct.STATE], roles={"value": "input", "state": "target"}
+    )

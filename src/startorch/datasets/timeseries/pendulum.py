@@ -2,10 +2,9 @@ r"""Contain the double pendulum."""
 
 from __future__ import annotations
 
-__all__ = ["DoublePendulum", "DoublePendulumStep"]
+__all__ = ["DoublePendulumStep", "double_pendulum"]
 
 import math
-from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_finite, validate_gt, validate_range
@@ -13,15 +12,14 @@ from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import Ref
-from startorch.datasets.base import DatasetModel, add_noise
+from startorch.core.factory import recipe
+from startorch.core.model import Model
+from startorch.datasets.base import add_noise
 from startorch.datasets.timeseries.ode import ODEStep
 from startorch.laws import Uniform
 from startorch.ops import Concat
 from startorch.processes import Scan, prev
 from startorch.utils.validation import validate_noise_std
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 
 class DoublePendulumStep(ODEStep):
@@ -100,7 +98,18 @@ class DoublePendulumStep(ODEStep):
         return torch.stack([velocity1, velocity2, acceleration1, acceleration2], dim=-1)
 
 
-class DoublePendulum(DatasetModel):
+@recipe
+def double_pendulum(
+    *,
+    mass1: float = 1.0,
+    mass2: float = 1.0,
+    length1: float = 1.0,
+    length2: float = 1.0,
+    gravity: float = 9.81,
+    max_angle: float = math.pi,
+    dt: float = 0.01,
+    noise_std: float = 0.0,
+) -> Model:
     r"""Implement trajectories of a frictionless double pendulum, a
     chaotic system.
 
@@ -129,60 +138,35 @@ class DoublePendulum(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.timeseries import DoublePendulum
-    >>> DoublePendulum().sample(2, sizes={"time": 5}, rng=1)["value"].shape
+    >>> from startorch.datasets.timeseries import double_pendulum
+    >>> double_pendulum().sample(2, sizes={"time": 5}, rng=1)["value"].shape
     torch.Size([2, 5, 4])
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {ct.VALUE: "target"}
-
-    def __init__(
-        self,
-        *,
-        mass1: float = 1.0,
-        mass2: float = 1.0,
-        length1: float = 1.0,
-        length2: float = 1.0,
-        gravity: float = 9.81,
-        max_angle: float = math.pi,
-        dt: float = 0.01,
-        noise_std: float = 0.0,
-    ) -> None:
-        args = {
-            "mass1": mass1,
-            "mass2": mass2,
-            "length1": length1,
-            "length2": length2,
-            "gravity": gravity,
-            "dt": dt,
-        }
-        for name, value in args.items():
-            validate_finite(value, name=name)
-            validate_gt(value, 0, name=name)
-        validate_finite(max_angle, name="max_angle")
-        validate_range(max_angle, 0.0, math.pi, name="max_angle")
-        super().__init__(
-            **{name: float(value) for name, value in args.items()},
-            max_angle=float(max_angle),
-            noise_std=validate_noise_std(noise_std),
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        step = DoublePendulumStep(
-            **{
-                name: self._args[name]
-                for name in ("mass1", "mass2", "length1", "length2", "gravity", "dt")
-            }
-        )
-        max_angle = self._args["max_angle"]
-        angles = Uniform(-max_angle, max_angle, shape=(2,))
-        variables = {
-            "angles": angles,
-            "start": Concat()("angles", torch.zeros(2, device="cpu")),
-            "state": Scan(init={"x": Ref("start")}, step={"x": step(prev("x"))}, output="x"),
-            ct.VALUE: add_noise(Ref("state"), self._args["noise_std"], (4,)),
-        }
-        return variables, [ct.VALUE]
+    args = {
+        "mass1": mass1,
+        "mass2": mass2,
+        "length1": length1,
+        "length2": length2,
+        "gravity": gravity,
+        "dt": dt,
+    }
+    for name, value in args.items():
+        validate_finite(value, name=name)
+        validate_gt(value, 0, name=name)
+    validate_finite(max_angle, name="max_angle")
+    validate_range(max_angle, 0.0, math.pi, name="max_angle")
+    max_angle = float(max_angle)
+    noise_std = validate_noise_std(noise_std)
+    step = DoublePendulumStep(
+        mass1=mass1, mass2=mass2, length1=length1, length2=length2, gravity=gravity, dt=dt
+    )
+    angles = Uniform(-max_angle, max_angle, shape=(2,))
+    variables = {
+        "angles": angles,
+        "start": Concat()("angles", torch.zeros(2, device="cpu")),
+        "state": Scan(init={"x": Ref("start")}, step={"x": step(prev("x"))}, output="x"),
+        ct.VALUE: add_noise(Ref("state"), noise_std, (4,)),
+    }
+    return Model(variables, outputs=[ct.VALUE], roles={"value": "target"})
