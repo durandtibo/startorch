@@ -279,6 +279,37 @@ class Law(Expr, ABC):
         return shape
 
     @override
+    def lower(
+        self,
+        names: Sequence[str],
+        variables: Mapping[str, Var],
+        *,
+        context: Context,
+        stream: Stream,
+    ) -> Callable[..., torch.Tensor]:
+        # outside a loop, the noise of a stream is a new object at each call
+        if type(self).compute is not Law.compute or context.loop is None:
+            return super().lower(names, variables, context=context, stream=stream)
+        event = self.event_shape(variables)
+        shape = (context.num_examples, *event, *self.core_shape(variables))
+        positions = [(name, names.index(name)) for name in self.parameter_domains]
+        align, cast, check, draw = self._align, self.cast, self._check_values, self.draw
+        checks = context.checks
+        keys = None
+
+        def function(*values: torch.Tensor) -> torch.Tensor:
+            r"""Draw the values of a step."""
+            nonlocal keys
+            if keys is None:
+                # at the first step only: a program that is not run draws nothing
+                keys = context.keys(stream)
+            parameters = [cast(align(name, values[i], event)) for name, i in positions]
+            check(parameters, checks)
+            return draw(shape, parameters, keys=keys)
+
+        return function
+
+    @override
     def compute(
         self,
         values: Mapping[str, torch.Tensor],

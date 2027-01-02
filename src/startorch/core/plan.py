@@ -34,10 +34,11 @@ from startorch.core.axes import (
 )
 from startorch.core.expr import Constant, Ref, Shared, check_value
 from startorch.core.keys import fill_noise
+from startorch.core.program import Instruction, Program
 from startorch.utils.recursion import run_recursion
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 
     from startorch.core.expr import Context, Expr
     from startorch.core.keys import NoiseRequest
@@ -227,7 +228,7 @@ class Plan:
     >>> len(plan.nodes)  # low, high, the law and the subtraction
     4
     >>> context = Context(3, torch.device("cpu"), Stream(1))
-    >>> plan.bind(context, context.stream)({})[index]
+    >>> plan.lower(context, context.stream)({})[index]
     tensor([0., 0., 0.])
 
     ```
@@ -369,38 +370,41 @@ class Plan:
             raise ValueError(msg)
         return index
 
-    def bind(
+    def lower(
         self,
         context: Context,
         stream: Stream,
         *,
         check: bool = True,
         only: frozenset[int] | None = None,
-    ) -> Callable[[Mapping[int, torch.Tensor]], list[torch.Tensor]]:
-        r"""Make the function that computes all the nodes, to call it one
-        or many times, as in the loop of a recurrence.
+        given: Collection[int] = (),
+    ) -> Program:
+        r"""Make the program that computes all the nodes, to run it one or
+        many times, as in the loop of a recurrence.
 
-        The streams of the nodes are made once, and a constant is
-        computed once.
+        The slot of a node is its index. The streams of the nodes and the
+        contexts are made once, and a constant is computed once.
 
         Args:
-            context: The context of the calls.
+            context: The context of the runs.
             stream: The random stream of the plan.
             check: If ``True``, the shape and the data type of each value
                 are checked.
             only: If given, only these nodes are computed. They have to
                 include the ones that they read.
+            given: The indices of the nodes that are not computed because
+                their value is given at each run.
 
         Returns:
-            A function that takes the value of each input, by index, and
-                returns the value of each node. The values must not be
-                modified. A node whose value is given is not computed.
+            The program, which takes the value of each input and of the
+                nodes of ``given``, by index, and returns the value of
+                each node.
 
         Raises:
-            TypeError: at the call, if an expression gives values of
-                another kind than the one of its description.
-            ValueError: at the call, if an expression gives values of
-                another shape than the one of its description.
+            TypeError: when the program runs, if an expression gives
+                values of another kind than the one of its description.
+            ValueError: when the program runs, if an expression gives
+                values of another shape than the one of its description.
 
         Example usage:
 
@@ -413,7 +417,7 @@ class Plan:
         >>> plan = Plan()
         >>> x = plan.add_input("x", Var("float"))
         >>> context = Context(1, torch.device("cpu"), Stream(1))
-        >>> plan.bind(context, context.stream)({x: torch.tensor([2.0])})
+        >>> plan.lower(context, context.stream)({x: torch.tensor([2.0])})
         [tensor([2.])]
 
         ```
@@ -423,51 +427,63 @@ class Plan:
         found: dict[int, Stream] = {}
         streams = [_child(stream, node.path, found) for node in self._nodes]
         contexts = [node_context(context, node) for node in self._nodes]
+        wanted = range(len(self._nodes)) if only is None else only
         constants = {
             i: compute_node(node, {}, {}, context=contexts[i], stream=streams[i], check=check)
             for i, node in enumerate(self._nodes)
-            if isinstance(node.expr, Constant) and (only is None or i in only)
+            if isinstance(node.expr, Constant) and i in wanted
         }
-        # what does not change from a call to the next is found once
-        steps = []
-        for i, node in enumerate(self._nodes):
-            if isinstance(node.expr, Ref) or i in constants or (only is not None and i not in only):
-                continue
-            variables = {name: self._nodes[j].var for name, j in node.inputs.items()}
-            if check or node.var.axes:
-                compute = partial(compute_node, node, check=check)
-            else:
-                # ``compute_node`` only calls ``compute``, which saves a call per step
-                compute = node.expr.compute
-            steps.append(
-                (i, compute, tuple(node.inputs.items()), variables, contexts[i], streams[i])
+        instructions = [
+            Instruction(
+                self._lower_node(node, context=contexts[i], stream=streams[i], check=check),
+                tuple(node.inputs.values()),
+                i,
             )
-
+            for i, node in enumerate(self._nodes)
+            if not isinstance(node.expr, Ref)
+            and i not in constants
+            and i not in given
+            and i in wanted
+        ]
         fused = [
             item
             for item in _find_fused(self._nodes, streams, contexts)
-            if only is None or item[0] in only
+            if item[0] in wanted and item[0] not in given
         ]
+        prepare = None
+        if context.noise is not None and len(fused) > 1:
+            prepare = partial(_prefetch_noise, fused, context.noise)
+        return Program(len(self._nodes), constants, instructions, prepare=prepare)
 
-        def function(given: Mapping[int, torch.Tensor]) -> list[torch.Tensor]:
-            r"""Compute the value of each node."""
-            if context.noise is not None and len(fused) > 1:
-                _prefetch_noise([item for item in fused if item[0] not in given], context.noise)
-            values: list = [None] * len(self._nodes)
-            for i, value in constants.items():
-                values[i] = value
-            for i, value in given.items():
-                values[i] = value
-            for i, compute, inputs, variables, own_context, own_stream in steps:
-                if i in given:
-                    continue
-                values[i] = compute(
-                    {name: values[j] for name, j in inputs},
-                    variables,
-                    context=own_context,
-                    stream=own_stream,
-                )
-            return values
+    def _lower_node(
+        self, node: Node, *, context: Context, stream: Stream, check: bool
+    ) -> Callable[..., torch.Tensor]:
+        r"""Make the function of the instruction of a node.
+
+        Args:
+            node: The node, which is not an input of the plan.
+            context: The context of the node.
+            stream: The random stream of the node.
+            check: If ``True``, the value is checked.
+
+        Returns:
+            The function of the values of the inputs of the node.
+        """
+        names = tuple(node.inputs)
+        variables = {name: self._nodes[j].var for name, j in node.inputs.items()}
+        if not check and not node.var.axes:
+            return node.expr.lower(names, variables, context=context, stream=stream)
+
+        def function(*values: torch.Tensor) -> torch.Tensor:
+            r"""Compute the value of the node."""
+            return compute_node(
+                node,
+                dict(zip(names, values, strict=True)),
+                variables,
+                context=context,
+                stream=stream,
+                check=check,
+            )
 
         return function
 
@@ -569,7 +585,7 @@ def execute(
     given = {} if given is None else given
     found = [i for i, node in enumerate(nodes) if node.var.shared]
     if not found:
-        return plan.bind(context, context.stream)(given)
+        return plan.lower(context, context.stream, given=given)(given)
     wanted: set[int] = set()
     stack = list(found)
     while stack:
@@ -578,13 +594,13 @@ def execute(
             wanted.add(index)
             stack.extend(nodes[index].inputs.values())
     shared = replace(shared, checks=context.checks)
-    per_task = plan.bind(shared, shared.stream, only=frozenset(wanted))(
-        {i: value for i, value in given.items() if nodes[i].var.shared}
-    )
+    of_tasks = {i: value for i, value in given.items() if nodes[i].var.shared}
+    per_task = plan.lower(shared, shared.stream, only=frozenset(wanted), given=of_tasks)(of_tasks)
     # the number of examples of each task, whose number can be 0
     repeat = context.num_examples // max(shared.num_examples, 1)
     expanded = {i: per_task[i].repeat_interleave(repeat, dim=0) for i in found}
-    values = plan.bind(context, context.stream)({**given, **expanded})
+    of_examples = {**given, **expanded}
+    values = plan.lower(context, context.stream, given=of_examples)(of_examples)
     for i in found:
         values[i] = per_task[i]
     return values

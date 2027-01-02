@@ -954,3 +954,20 @@ def test_expr_initial_state_not_a_recurrence() -> None:
 def test_expr_next_state_not_a_recurrence() -> None:
     with pytest.raises(NotImplementedError, match=r"not a recurrence"):
         Constant(1.0).next_state(torch.zeros(1), {}, {}, context=None, stream=None)
+
+
+def test_expr_lower() -> None:
+    context = Context(2, torch.device("cpu"), Stream(1))
+    function = Normal(mean=1.0, std=2.0).lower(
+        ("mean", "std"),
+        {"mean": Var("float"), "std": Var("float")},
+        context=context,
+        stream=Stream(1),
+    )
+    expected = Normal(mean=1.0, std=2.0).compute(
+        {"mean": torch.ones(2), "std": torch.full((2,), 2.0)},
+        {"mean": Var("float"), "std": Var("float")},
+        context=context,
+        stream=Stream(1),
+    )
+    assert objects_are_equal(function(torch.ones(2), torch.full((2,), 2.0)), expected)
