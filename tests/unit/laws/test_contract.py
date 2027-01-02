@@ -63,6 +63,8 @@ LAWS: list[Expr] = [
     laws.MultivariateStudentT(3.0, torch.zeros(3), torch.eye(3)),
     laws.Triangular(),
     laws.Wishart(4.0, torch.eye(3)),
+    laws.PlackettLuce(ONES),
+    laws.Mallows([2, 0, 1]),
 ]
 
 

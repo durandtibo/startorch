@@ -116,7 +116,17 @@ torch.Size([5, 2, 2])
 
 ```
 
-`Geometric` is a discrete law: the number of failures before the first success.
+`PlackettLuce` and `Mallows` give rankings of items, and `Geometric` is the number of failures
+before the first success.
+
+```pycon
+>>> from startorch.laws import Mallows, PlackettLuce
+>>> PlackettLuce(weights=[3.0, 2.0, 1.0]).sample(5, rng=1).shape
+torch.Size([5, 3])
+>>> Mallows(center=[0, 1, 2], dispersion=1.0).sample(5, rng=1).shape
+torch.Size([5, 3])
+
+```
 
 ## Discrete laws
 
