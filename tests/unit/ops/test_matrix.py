@@ -4,10 +4,10 @@ import math
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 
 from startorch.core import Op, Var
-from startorch.ops import MaskSquare, Normalize
+from startorch.ops import MaskSquare, Normalize, Softmax
 
 ###############################
 #     Tests for Normalize     #
@@ -174,3 +174,27 @@ def test_mask_square_infer_var() -> None:
 def test_mask_square_infer_var_incorrect_shape(shape: tuple[int, int]) -> None:
     with pytest.raises(ValueError, match=r"needs square matrices"):
         MaskSquare(num_mask=3).infer_var(Var("float", shape), Var("float"), Var("float"))
+
+
+#############################
+#     Tests for Softmax     #
+#############################
+
+
+def test_softmax_apply() -> None:
+    output = Softmax().apply(torch.tensor([[0.0, 0.0], [100.0, 0.0]]))
+    assert objects_are_allclose(output, torch.tensor([[0.5, 0.5], [1.0, 0.0]]))
+
+
+def test_softmax_infer() -> None:
+    assert Softmax().infer(Var("float", (2, 3))) == Var("float", (2, 3))
+
+
+def test_softmax_infer_incorrect_kind() -> None:
+    with pytest.raises(TypeError, match=r"has to be floating"):
+        Softmax().infer(Var("int", (3,)))
+
+
+def test_softmax_infer_scalar() -> None:
+    with pytest.raises(ValueError, match=r"has to have an event dimension"):
+        Softmax().infer(Var("float", ()))

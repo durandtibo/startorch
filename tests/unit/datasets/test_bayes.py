@@ -36,21 +36,23 @@ def test_bayes_accuracy_shifted_model() -> None:
     "dataset",
     [
         BlobsClassification([[0.0, 0.0], [1.0, 2.0]], cluster_std=[[1.0, 0.5], [2.0, 1.0]]),
-        Classification(num_classes=3, weights=[1.0, 2.0, 3.0], seed=1),
+        Classification(num_classes=3, weights=[1.0, 2.0, 3.0]),
         HypercubeClassification(num_classes=3, feature_size=4, noise_std=0.8),
     ],
 )
 def test_bayes_accuracy_matches_the_empirical_accuracy(dataset: object) -> None:
-    batch = dataset.sample(20000, rng=2)
-    predicted = dataset.posterior("target", {"feature": batch["feature"]}).argmax(dim=1)
+    batch = dataset.sample(20000, rng=2, keep="all")
+    given = ["feature", *(n for n, var in dataset.graph.schema.items() if var.shared)]
+    predicted = dataset.posterior("target", {name: batch[name] for name in given}).argmax(dim=1)
     empirical = (predicted == batch["target"]).float().mean().item()
     assert accuracy(dataset, num_examples=20000, rng=1) == pytest.approx(empirical, abs=0.02)
 
 
 def test_bayes_accuracy_multi_label() -> None:
-    dataset = MultiLabel(num_labels=3, seed=1)
-    batch = dataset.sample(20000, rng=2)
-    predicted = dataset.posterior("target", {"feature": batch["feature"]}).argmax(dim=-1)
+    dataset = MultiLabel(num_labels=3)
+    batch = dataset.sample(20000, rng=2, keep="all")
+    given = ["feature", *(n for n, var in dataset.graph.schema.items() if var.shared)]
+    predicted = dataset.posterior("target", {name: batch[name] for name in given}).argmax(dim=-1)
     empirical = (predicted == batch["target"]).float().mean().item()
     assert accuracy(dataset, num_examples=20000, rng=1) == pytest.approx(empirical, abs=0.02)
 
@@ -66,13 +68,13 @@ def test_bayes_accuracy_hypercube_without_noise() -> None:
 
 
 def test_bayes_accuracy_same_seed() -> None:
-    dataset = Classification(seed=1)
+    dataset = Classification()
     assert accuracy(dataset, num_examples=100, rng=3) == accuracy(dataset, num_examples=100, rng=3)
 
 
 def test_bayes_accuracy_unknown_variable() -> None:
     with pytest.raises(ValueError, match=r"Unknown variables: \['x'\]"):
-        bayes_accuracy(Classification(seed=1), "target", observed=("x",))
+        bayes_accuracy(Classification(), "target", observed=("x",))
 
 
 def test_bayes_accuracy_missing_latent_variable() -> None:
@@ -83,4 +85,4 @@ def test_bayes_accuracy_missing_latent_variable() -> None:
 
 def test_bayes_accuracy_incorrect_num_examples() -> None:
     with pytest.raises(ValueError, match=r"num_examples"):
-        accuracy(Classification(seed=1), num_examples=0)
+        accuracy(Classification(), num_examples=0)

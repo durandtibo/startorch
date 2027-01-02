@@ -10,7 +10,7 @@ from coola.validation import (
     validate_range,
 )
 
-__all__ = ["MaskSquare", "Normalize"]
+__all__ = ["MaskSquare", "Normalize", "Softmax"]
 
 
 from typing import ClassVar
@@ -160,3 +160,44 @@ class MaskSquare(Op):
             )
             raise ValueError(msg)
         return Var(var.kind, shape)
+
+
+class Softmax(Op):
+    r"""Implement the softmax over the last event dimension: the
+    probabilities proportional to ``exp(inputs)``.
+
+    Raises:
+        TypeError: at construction of an expression, if the inputs are
+            not floating.
+        ValueError: at construction of an expression, if the inputs are
+            scalars.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.ops import Softmax
+    >>> Softmax().apply(torch.tensor([[0.0, 0.0]]))
+    tensor([[0.5000, 0.5000]])
+
+    ```
+    """
+
+    min_event_ndim: ClassVar[int] = 1
+
+    @override
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        (tensor,) = inputs
+        return tensor.softmax(dim=-1)
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        (var,) = variables
+        if var.kind != "float":
+            msg = f"`inputs` has to be floating (received the kind {var.kind!r})"
+            raise TypeError(msg)
+        if not var.shape:
+            msg = "`inputs` has to have an event dimension (received a scalar)"
+            raise ValueError(msg)
+        return Var("float", var.shape)

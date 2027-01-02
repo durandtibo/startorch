@@ -32,7 +32,7 @@ numpy_available = pytest.mark.skipif(not module_available("numpy"), reason="Requ
         lambda: Logit(eps=np.float32(0.1)),
         lambda: Normalize(p=np.float32(2.0)),
         lambda: LinearRegression(weights=[1.0], bias=np.float32(1.0)),
-        lambda: Classification(weights=np.array([1.0, 3.0], dtype=np.float32), seed=1),
+        lambda: Classification(weights=np.array([1.0, 3.0], dtype=np.float32)),
     ],
 )
 def test_numpy_option_configuration(factory: Callable[[], Component]) -> None:

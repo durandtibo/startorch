@@ -4,19 +4,16 @@ from __future__ import annotations
 
 __all__ = ["RecommenderLogs"]
 
-import math
 from typing import TYPE_CHECKING
 
-import torch
-from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.core import Ref
+from startorch.core.expr import Ref, shared
 from startorch.datasets.base import DatasetModel
-from startorch.laws import Bernoulli, Categorical, Integer
-from startorch.ops import Lut
+from startorch.laws import Bernoulli, Categorical, Integer, Normal
+from startorch.ops import ReadRow, Sigmoid, Softmax
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -37,7 +34,7 @@ class RecommenderLogs(DatasetModel):
     The batch has the keys ``'user'``, ``'item'``, ``'target'`` (1 for a
     click), ``'propensity'`` and ``'relevance'``, of shape
     ``(num_examples,)``. The factors and the popularity of the items are
-    drawn from ``seed``.
+    shared by the examples.
 
     Args:
         num_users: The number of users, at least 1.
@@ -48,7 +45,6 @@ class RecommenderLogs(DatasetModel):
             logging policy.
         popularity_std: The standard deviation of the popularity of the
             items, non-negative.
-        seed: The seed of the factors and of the popularity.
 
     Raises:
         TypeError: if an argument has not the right type.
@@ -59,7 +55,7 @@ class RecommenderLogs(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.tabular import RecommenderLogs
-    >>> batch = RecommenderLogs(seed=1).sample(4, rng=1)
+    >>> batch = RecommenderLogs().sample(4, rng=1)
     >>> sorted(batch)
     ['item', 'propensity', 'relevance', 'target', 'user']
 
@@ -74,7 +70,6 @@ class RecommenderLogs(DatasetModel):
         num_factors: int = 4,
         exposure_bias: float = 1.0,
         popularity_std: float = 1.0,
-        seed: int,
     ) -> None:
         sizes = {"num_users": num_users, "num_items": num_items, "num_factors": num_factors}
         for name, value in sizes.items():
@@ -84,47 +79,30 @@ class RecommenderLogs(DatasetModel):
         for name, value in scales.items():
             validate_finite(value, name=name)
             validate_ge(value, 0, name=name)
-        validate_int(seed, name="seed")
         super().__init__(
             **{name: int(value) for name, value in sizes.items()},
             **{name: float(value) for name, value in scales.items()},
-            seed=int(seed),
         )
 
     @override
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         num_users, num_items = self._args["num_users"], self._args["num_items"]
-        relevance, exposure = self._make_tables()
-        # the position of the pair (user, item) in the flattened tables
-        pair = Ref(ct.USER) * num_items + Ref(ct.ITEM)
+        num_factors = self._args["num_factors"]
+        users = Normal(std=num_factors**-0.5, shape=(num_users, num_factors))
+        # the items are the columns
+        score = Ref("users") @ Normal(shape=(num_factors, num_items))
+        popularity = self._args["popularity_std"] * Normal(shape=(1, num_items))
+        exposure = Softmax()(self._args["exposure_bias"] * (Ref("score") + popularity))
         variables = {
+            "users": shared(users),
+            "score": shared(score),
+            "relevance_table": shared(Sigmoid()("score")),
+            "exposure_table": shared(exposure),
             ct.USER: Integer(0, num_users),
-            ct.ITEM: Categorical(Lut(exposure)(ct.USER)),
-            "pair": pair,
-            "relevance": Lut(relevance.flatten())("pair"),
-            "propensity": Lut(exposure.flatten())("pair"),
+            "user_exposure": ReadRow()(ct.USER, "exposure_table"),
+            ct.ITEM: Categorical("user_exposure"),
+            "relevance": ReadRow()(ct.ITEM, ReadRow()(ct.USER, "relevance_table")),
+            "propensity": ReadRow()(ct.ITEM, "user_exposure"),
             ct.TARGET: Bernoulli(Ref("relevance")),
         }
         return variables, [ct.USER, ct.ITEM, ct.TARGET, "propensity", "relevance"]
-
-    def _make_tables(self) -> tuple[torch.Tensor, torch.Tensor]:
-        r"""Draw the factors and the popularity, and make the tables of
-        the probabilities.
-
-        Returns:
-            The probability of a click and the probability of showing
-                each item to each user, both of shape
-                ``(num_users, num_items)``.
-        """
-        num_factors = self._args["num_factors"]
-        generator = make_torch_generator(self._args["seed"])
-        users = torch.randn(
-            self._args["num_users"], num_factors, generator=generator, device="cpu"
-        ) / math.sqrt(num_factors)
-        items = torch.randn(self._args["num_items"], num_factors, generator=generator, device="cpu")
-        popularity = self._args["popularity_std"] * torch.randn(
-            self._args["num_items"], generator=generator, device="cpu"
-        )
-        score = users @ items.T
-        exposure = (self._args["exposure_bias"] * (score + popularity)).softmax(dim=1)
-        return score.sigmoid(), exposure

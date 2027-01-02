@@ -4,6 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_allclose, objects_are_equal
 
+from startorch.core.var import Var
 from startorch.datasets.tabular import (
     BlobsClassification,
     CheckerboardClassification,
@@ -13,6 +14,7 @@ from startorch.datasets.tabular import (
     SparseParity,
     make_uniform_blobs,
 )
+from startorch.datasets.tabular.classification import RandomMask
 
 #############################################
 #     Tests for classification datasets     #
@@ -20,7 +22,7 @@ from startorch.datasets.tabular import (
 
 
 def test_classification_batch() -> None:
-    batch = Classification(feature_size=6, seed=1).sample(4, rng=1)
+    batch = Classification(feature_size=6).sample(4, rng=1)
     assert {name: (value.shape, value.dtype) for name, value in batch.items()} == {
         "target": (torch.Size([4]), torch.int64),
         "feature": (torch.Size([4, 6]), torch.float32),
@@ -28,22 +30,22 @@ def test_classification_batch() -> None:
 
 
 def test_classification_no_example() -> None:
-    assert Classification(feature_size=6, seed=1).sample(0, rng=1)["target"].shape[0] == 0
+    assert Classification(feature_size=6).sample(0, rng=1)["target"].shape[0] == 0
 
 
 def test_classification_same_seed() -> None:
-    model = Classification(feature_size=6, seed=1)
+    model = Classification(feature_size=6)
     first, second = model.sample(4, rng=1), model.sample(4, rng=1)
     assert objects_are_equal(first, second)
 
 
 def test_classification_different_seeds() -> None:
-    model = Classification(feature_size=6, seed=1)
+    model = Classification(feature_size=6)
     assert not objects_are_equal(model.sample(8, rng=1), model.sample(8, rng=2))
 
 
 def test_classification_config_round_trip() -> None:
-    model = Classification(feature_size=6, seed=1)
+    model = Classification(feature_size=6)
     resolved = type(model).resolve(model.to_config())
     assert objects_are_equal(resolved.sample(4, rng=1), model.sample(4, rng=1))
 
@@ -141,7 +143,7 @@ def test_hypercube_config_round_trip() -> None:
 
 
 def test_multilabel_batch() -> None:
-    batch = MultiLabel(seed=1).sample(4, rng=1)
+    batch = MultiLabel().sample(4, rng=1)
     assert {name: (value.shape, value.dtype) for name, value in batch.items()} == {
         "target": (torch.Size([4, 5]), torch.int64),
         "feature": (torch.Size([4, 10]), torch.float32),
@@ -149,38 +151,38 @@ def test_multilabel_batch() -> None:
 
 
 def test_multilabel_no_example() -> None:
-    assert MultiLabel(seed=1).sample(0, rng=1)["target"].shape[0] == 0
+    assert MultiLabel().sample(0, rng=1)["target"].shape[0] == 0
 
 
 def test_multilabel_same_seed() -> None:
-    model = MultiLabel(seed=1)
+    model = MultiLabel()
     first, second = model.sample(4, rng=1), model.sample(4, rng=1)
     assert objects_are_equal(first, second)
 
 
 def test_multilabel_different_seeds() -> None:
-    model = MultiLabel(seed=1)
+    model = MultiLabel()
     assert not objects_are_equal(model.sample(8, rng=1), model.sample(8, rng=2))
 
 
 def test_multilabel_config_round_trip() -> None:
-    model = MultiLabel(seed=1)
+    model = MultiLabel()
     resolved = type(model).resolve(model.to_config())
     assert objects_are_equal(resolved.sample(4, rng=1), model.sample(4, rng=1))
 
 
 def test_classification_without_redundant_and_useless_features() -> None:
-    model = Classification(feature_size=2, redundant_size=0, seed=1)
+    model = Classification(feature_size=2, redundant_size=0)
     assert model.sample(4, rng=1)["feature"].shape == (4, 2)
 
 
 def test_classification_redundant_features_are_combinations() -> None:
-    feature = Classification(feature_size=4, seed=1).sample(100, rng=1)["feature"]
+    feature = Classification(feature_size=4).sample(100, rng=1)["feature"]
     assert torch.linalg.matrix_rank(feature).item() == 2
 
 
 def test_classification_weights() -> None:
-    target = Classification(weights=[0.0, 1.0], seed=1).sample(100, rng=1)["target"]
+    target = Classification(weights=[0.0, 1.0]).sample(100, rng=1)["target"]
     assert target.unique().tolist() == [1]
 
 
@@ -211,22 +213,22 @@ def test_hypercube_vertices() -> None:
 
 def test_classification_too_few_classes() -> None:
     with pytest.raises(ValueError, match=r"num_classes"):
-        Classification(num_classes=1, seed=1)
+        Classification(num_classes=1)
 
 
 def test_classification_too_many_informative() -> None:
     with pytest.raises(ValueError, match=r"lower or equal"):
-        Classification(feature_size=3, seed=1)
+        Classification(feature_size=3)
 
 
 def test_classification_wrong_number_of_weights() -> None:
     with pytest.raises(ValueError, match=r"`weights` has to have 2 values"):
-        Classification(weights=[1.0], seed=1)
+        Classification(weights=[1.0])
 
 
 def test_classification_negative_class_sep() -> None:
     with pytest.raises(ValueError, match=r"class_sep"):
-        Classification(class_sep=-1.0, seed=1)
+        Classification(class_sep=-1.0)
 
 
 def test_blobs_vector_centers() -> None:
@@ -266,12 +268,12 @@ def test_hypercube_too_few_features() -> None:
 
 def test_multilabel_no_label() -> None:
     with pytest.raises(ValueError, match=r"num_labels"):
-        MultiLabel(num_labels=0, seed=1)
+        MultiLabel(num_labels=0)
 
 
 def test_multilabel_negative_scale() -> None:
     with pytest.raises(ValueError, match=r"scale"):
-        MultiLabel(scale=-1.0, seed=1)
+        MultiLabel(scale=-1.0)
 
 
 ########################################
@@ -299,22 +301,20 @@ def test_make_uniform_blobs_no_cluster() -> None:
 ###################################
 
 
-def test_classification_draw_parameters_shapes() -> None:
-    centers, combinations = Classification(
-        num_classes=3, informative_size=4, redundant_size=2, seed=1
-    )._draw_parameters()
-    assert (centers.shape, combinations.shape) == ((3, 4), (4, 2))
+def test_classification_shared_shapes() -> None:
+    schema = Classification(num_classes=3, informative_size=4, redundant_size=2).graph.schema
+    assert (schema["centers"].shape, schema["combinations"].shape) == ((3, 4), (4, 2))
 
 
-def test_multi_label_draw_parameters_shapes() -> None:
-    weights, bias = MultiLabel(num_labels=3, feature_size=4, seed=1)._draw_parameters()
-    assert (weights.shape, bias.shape) == ((4, 3), (3,))
+def test_multi_label_shared_shapes() -> None:
+    schema = MultiLabel(num_labels=3, feature_size=4).graph.schema
+    assert (schema["weights"].shape, schema["bias"].shape) == ((4, 3), (3,))
 
 
 def test_classification_posterior_at_a_center() -> None:
-    dataset = Classification(class_sep=100.0, feature_size=2, redundant_size=0, seed=1)
-    centers = dataset._draw_parameters()[0]
-    values = {"informative": centers}
+    dataset = Classification(class_sep=100.0, feature_size=2, redundant_size=0)
+    centers = dataset.sample(1, rng=1, keep="all")["centers"]
+    values = {"informative": centers, "centers": centers}
     assert objects_are_allclose(dataset.posterior("target", values), torch.eye(2))
 
 
@@ -336,14 +336,16 @@ def test_hypercube_classification_posterior_with_noise() -> None:
 
 
 def test_multi_label_posterior_without_scale() -> None:
-    dataset = MultiLabel(num_labels=2, feature_size=3, scale=0.0, seed=1)
-    probabilities = dataset.posterior("target", {"feature": torch.ones(1, 3)})[..., 1]
-    assert objects_are_allclose(probabilities, torch.sigmoid(dataset._draw_parameters()[1])[None])
+    dataset = MultiLabel(num_labels=2, feature_size=3, scale=0.0)
+    shared = dataset.sample(1, rng=1, keep="all")
+    values = {"feature": torch.ones(1, 3), "weights": shared["weights"], "bias": shared["bias"]}
+    probabilities = dataset.posterior("target", values)[..., 1]
+    assert objects_are_allclose(probabilities, torch.sigmoid(shared["bias"])[None])
 
 
 def test_classification_weights_not_iterable() -> None:
     with pytest.raises(TypeError, match=r"weights must be an instance of .*Iterable"):
-        Classification(weights=1.0, seed=1)
+        Classification(weights=1.0)
 
 
 ##################################
@@ -352,26 +354,39 @@ def test_classification_weights_not_iterable() -> None:
 
 
 def test_sparse_parity_target_is_the_parity_of_the_relevant_bits() -> None:
-    dataset = SparseParity(feature_size=8, num_relevant=3, seed=1)
-    batch = dataset.sample(100, rng=1)
-    relevant = dataset._draw_mask().bool()
-    expected = batch["feature"][:, relevant].sum(dim=1).long() % 2
+    batch = SparseParity(feature_size=8, num_relevant=3).sample(100, rng=1, keep="all")
+    expected = batch["feature"][:, batch["mask"].bool()].sum(dim=1).long() % 2
     assert objects_are_equal(batch["target"], expected)
 
 
 def test_sparse_parity_balanced_classes() -> None:
-    batch = SparseParity(seed=1).sample(10000, rng=1)
+    batch = SparseParity().sample(10000, rng=1)
     assert batch["target"].float().mean().item() == pytest.approx(0.5, abs=0.03)
 
 
-def test_sparse_parity_draw_mask() -> None:
-    mask = SparseParity(feature_size=8, num_relevant=3, seed=1)._draw_mask()
-    assert (mask.shape, mask.sum().item()) == ((8,), 3.0)
+def test_sparse_parity_mask_selects_the_relevant_bits() -> None:
+    batch = SparseParity(feature_size=8, num_relevant=3).sample(1, rng=1, keep="all")
+    assert batch["mask"].sum().item() == 3.0
 
 
 def test_sparse_parity_posterior() -> None:
-    dataset = SparseParity(feature_size=2, num_relevant=2, seed=1)
-    assert dataset.posterior("target", {"feature": torch.tensor([[1, 0]])}).tolist() == [[0.0, 1.0]]
+    dataset = SparseParity(feature_size=2, num_relevant=2)
+    values = {"feature": torch.tensor([[1, 0]]), "mask": torch.ones(2)}
+    assert dataset.posterior("target", values).tolist() == [[0.0, 1.0]]
+
+
+################################
+#     Tests for RandomMask     #
+################################
+
+
+def test_random_mask_apply() -> None:
+    mask = RandomMask(2).apply(torch.tensor([[0.3, 0.1, 0.9, 0.2]]))
+    assert objects_are_equal(mask, torch.tensor([[0.0, 1.0, 0.0, 1.0]]))
+
+
+def test_random_mask_infer() -> None:
+    assert RandomMask(1).infer(Var("float", (3,))) == Var("float", (3,))
 
 
 @pytest.mark.parametrize(
@@ -379,4 +394,4 @@ def test_sparse_parity_posterior() -> None:
 )
 def test_sparse_parity_incorrect_argument(name: str, value: int) -> None:
     with pytest.raises(ValueError, match=name):
-        SparseParity(**{name: value}, seed=1)
+        SparseParity(**{name: value})
