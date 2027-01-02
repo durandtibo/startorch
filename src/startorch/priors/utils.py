@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
 
 
 def validate_bounds(bounds: Sequence[float], *, low: float, name: str) -> tuple[float, float]:
@@ -58,13 +59,13 @@ def validate_bounds(bounds: Sequence[float], *, low: float, name: str) -> tuple[
     return first, second
 
 
-def draw_int(low: int, high: int, generator: torch.Generator) -> int:
+def draw_int(low: int, high: int, keys: Keys) -> int:
     r"""Draw an integer.
 
     Args:
         low: The lower bound.
         high: The upper bound, included.
-        generator: The random number generator, on the CPU.
+        keys: The noise of one example, see ``Stream.keys``.
 
     Returns:
         An integer in ``[low, high]``.
@@ -73,23 +74,24 @@ def draw_int(low: int, high: int, generator: torch.Generator) -> int:
 
     ```pycon
 
-    >>> import torch
+    >>> from startorch.core import Stream
     >>> from startorch.priors.utils import draw_int
-    >>> draw_int(3, 3, torch.Generator())
+    >>> draw_int(3, 3, Stream(1).keys())
     3
 
     ```
     """
-    return int(torch.randint(low, high + 1, (), generator=generator, device="cpu").item())
+    # the clamp guards against a value rounded up to 1
+    return min(high, low + int(draw_uniform(0.0, 1.0, keys) * (high - low + 1)))
 
 
-def draw_uniform(low: float, high: float, generator: torch.Generator) -> float:
+def draw_uniform(low: float, high: float, keys: Keys) -> float:
     r"""Draw a floating value.
 
     Args:
         low: The lower bound.
         high: The upper bound.
-        generator: The random number generator, on the CPU.
+        keys: The noise of one example, see ``Stream.keys``.
 
     Returns:
         A value uniform between ``low`` and ``high``.
@@ -98,14 +100,14 @@ def draw_uniform(low: float, high: float, generator: torch.Generator) -> float:
 
     ```pycon
 
-    >>> import torch
+    >>> from startorch.core import Stream
     >>> from startorch.priors.utils import draw_uniform
-    >>> draw_uniform(2.0, 2.0, torch.Generator())
+    >>> draw_uniform(2.0, 2.0, Stream(1).keys())
     2.0
 
     ```
     """
-    fraction = torch.rand((), generator=generator, dtype=torch.float64, device="cpu").item()
+    fraction = keys.uniform((1,), dtype=torch.float64).item()
     return low + (high - low) * fraction
 
 

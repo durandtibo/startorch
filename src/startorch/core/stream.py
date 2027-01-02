@@ -11,6 +11,8 @@ import json
 import torch
 from coola.validation import validate_int, validate_isinstance
 
+from startorch.core.keys import Keys
+
 # the method ``Stream.torch`` hides the module ``torch`` in the class
 _Device = torch.device
 _Generator = torch.Generator
@@ -185,6 +187,30 @@ class Stream:
             int.from_bytes(digest[:8], "big", signed=True),
             int.from_bytes(digest[8:16], "big", signed=True),
         )
+
+    def keys(self) -> Keys:
+        r"""Get the keyed noise of the stream for one example, on the CPU,
+        to draw values one call after the other.
+
+        Each call continues the numbering of the previous one, so the
+        values do not depend on the ``torch`` version.
+
+        Returns:
+            The noise.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.core import Stream
+        >>> keys = Stream(1).keys()
+        >>> first = keys.uniform((1,))
+        >>> bool((first != keys.uniform((1,))).all())
+        True
+
+        ```
+        """
+        return Keys(self.key(), torch.arange(1, device="cpu"), loop=True)
 
     def torch(self, device: _Device | str) -> _Generator:
         r"""Make the random number generator of the stream.

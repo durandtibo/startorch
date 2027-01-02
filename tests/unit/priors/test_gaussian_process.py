@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import pytest
-import torch
 from coola.equality import objects_are_equal
 
+from startorch.core import Stream
 from startorch.laws.kernels import RBF, Matern, Periodic
 from startorch.priors import GaussianProcessPrior
 
@@ -45,8 +45,8 @@ def test_gaussian_process_prior_combines_kernels(name: str) -> None:
 
 def test_draw_kernel() -> None:
     prior = GaussianProcessPrior()
-    generator = torch.Generator().manual_seed(0)
-    kinds = {type(prior._draw_kernel(generator)) for _ in range(30)}
+    keys = Stream(0).keys()
+    kinds = {type(prior._draw_kernel(keys)) for _ in range(30)}
     assert kinds == {RBF, Matern, Periodic}
 
 

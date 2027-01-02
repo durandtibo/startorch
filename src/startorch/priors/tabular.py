@@ -110,10 +110,10 @@ class TabularPrior(Prior):
 
     @override
     def sample(self, *, seed: int) -> Model:
-        generator = Stream(seed).child("prior").torch("cpu")
-        numerical = draw_int(*self._num_numerical, generator)
-        categorical = draw_int(*self._num_categorical, generator)
-        categories = draw_int(*self._num_categories, generator)
+        keys = Stream(seed).child("prior").keys()
+        numerical = draw_int(*self._num_numerical, keys)
+        categorical = draw_int(*self._num_categorical, keys)
+        categories = draw_int(*self._num_categories, keys)
         weights, output = make_network(
             "network", Ref("clean_numerical"), in_size=numerical, hidden_size=self._hidden_size
         )
@@ -124,8 +124,8 @@ class TabularPrior(Prior):
             "effects": shared(effects),
             "clean_numerical": Normal(shape=(numerical,)),
             "categorical": Integer(0, categories, shape=(categorical,)),
-            ct.TARGET: Normal(mean=mean, std=draw_uniform(*self._noise_std, generator)),
-            "missing": Bernoulli(draw_uniform(*self._missing_rate, generator), shape=(numerical,)),
+            ct.TARGET: Normal(mean=mean, std=draw_uniform(*self._noise_std, keys)),
+            "missing": Bernoulli(draw_uniform(*self._missing_rate, keys), shape=(numerical,)),
             "numerical": SetMissing()("clean_numerical", "missing"),
         }
         return Model(variables, outputs=["numerical", "missing", "categorical", ct.TARGET])
