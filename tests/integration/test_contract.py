@@ -192,9 +192,9 @@ RELATIONAL: dict[str, Callable[[], Model]] = {
 }
 
 DECISION: dict[str, Callable[[], Model]] = {
-    "Bandit": decision.Bandit,
-    "GridWorld": decision.GridWorld,
-    "RandomMDP": decision.RandomMDP,
+    "Bandit": decision.bandit,
+    "GridWorld": decision.grid_world,
+    "RandomMDP": decision.random_mdp,
 }
 
 SERIES: dict[str, Callable[[], Model]] = {

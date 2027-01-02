@@ -304,12 +304,12 @@ torch.Size([2, 5])
 The module is `startorch.datasets.decision`. Each example is a task and a trajectory in it.
 
 ```pycon
->>> from startorch.datasets.decision import Bandit, GridWorld, RandomMDP
->>> Bandit(num_arms=4).sample(2, sizes={"time": 6}, rng=1)["reward"].shape
+>>> from startorch.datasets.decision import bandit, grid_world, random_mdp
+>>> bandit(num_arms=4).sample(2, sizes={"time": 6}, rng=1)["reward"].shape
 torch.Size([2, 6])
->>> GridWorld(size=3).sample(2, sizes={"time": 6}, rng=1)["goal"].shape
+>>> grid_world(size=3).sample(2, sizes={"time": 6}, rng=1)["goal"].shape
 torch.Size([2])
->>> RandomMDP(num_states=4, num_actions=3).sample(2, sizes={"time": 6}, rng=1)["transition"].shape
+>>> random_mdp(num_states=4, num_actions=3).sample(2, sizes={"time": 6}, rng=1)["transition"].shape
 torch.Size([2, 4, 3, 4])
 
 ```

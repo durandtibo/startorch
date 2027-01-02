@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from typing_extensions import override
 
 from startorch.core.stream import Stream
-from startorch.datasets.decision import RandomMDP
+from startorch.datasets.decision import random_mdp
 from startorch.priors.base import Prior
 from startorch.priors.utils import (
     draw_int,
@@ -28,7 +28,7 @@ class DecisionProcessPrior(Prior):
     r"""Implement a prior over random Markov decision processes of
     different sizes, discounts and amounts of exploration.
 
-    A task is a ``datasets.decision.RandomMDP``: all its examples have the
+    A task is a ``datasets.decision.random_mdp``: all its examples have the
     same sizes, and each one has its own process.
 
     Args:
@@ -84,7 +84,7 @@ class DecisionProcessPrior(Prior):
     @override
     def sample(self, *, seed: int) -> Model:
         keys = Stream(seed).child("prior").keys()
-        return RandomMDP(
+        return random_mdp(
             num_states=draw_int(*self._num_states, keys),
             num_actions=draw_int(*self._num_actions, keys),
             discount=draw_uniform(*self._discount, keys),
