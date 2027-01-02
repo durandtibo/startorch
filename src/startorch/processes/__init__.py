@@ -4,6 +4,7 @@ processes."""
 from __future__ import annotations
 
 __all__ = [
+    "ODE",
     "SDE",
     "Arange",
     "Arma",
@@ -56,6 +57,7 @@ from startorch.processes.events import (
 )
 from startorch.processes.interleave import Interleave
 from startorch.processes.markov import BirthDeathProcess, ContinuousTimeMarkov, Markov
+from startorch.processes.ode import ODE
 from startorch.processes.process import Process, Signal
 from startorch.processes.scan import Lags, Prev, Scan, lags, prev
 from startorch.processes.sde import SDE

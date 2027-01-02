@@ -153,6 +153,7 @@ TEMPORAL: dict[str, Callable[[], Expr]] = {
     "CoxIngersollRoss": processes.CoxIngersollRoss,
     "FractionalBrownianMotion": partial(processes.FractionalBrownianMotion, 0.7),
     "Heston": processes.Heston,
+    "ODE": partial(processes.ODE, ops.Neg(), [1.0, 2.0]),
     "BirthDeathProcess": partial(processes.BirthDeathProcess, [1.0, 1.0], [2.0, 2.0]),
     "ContinuousTimeMarkov": partial(processes.ContinuousTimeMarkov, [[0.0, 1.0], [2.0, 0.0]]),
     "InhomogeneousPoissonProcess": partial(
@@ -361,6 +362,7 @@ RECURRENCES = [
     "Heston",
     "BirthDeathProcess",
     "ContinuousTimeMarkov",
+    "ODE",
     "MertonJumpDiffusion",
     "HawkesProcess",
     "LogisticMap",

@@ -204,6 +204,29 @@ torch.Size([4, 10, 2])
 
 ```
 
+## Differential equations
+
+`ODE` solves `dx/dt = f(x)`, where `f` is an operation. `processes.pde` has the time steps of the
+heat, wave and Burgers equations on a periodic line, to use in a `Scan`: the space is the last
+dimension of the states.
+
+```pycon
+>>> from startorch.laws import Normal
+>>> from startorch.ops import Neg
+>>> from startorch.processes import ODE, Scan, prev
+>>> from startorch.processes.pde import HeatStep
+>>> ODE(Neg(), init=[1.0, 2.0], dt=0.1).sample(4, sizes={"time": 10}).shape
+torch.Size([4, 10, 2])
+>>> heat = Scan(
+...     init={"u": Normal(shape=(32,))},
+...     step={"u": HeatStep(diffusivity=0.01, dt=0.1)(prev("u"))},
+...     output="u",
+... )
+>>> heat.sample(4, sizes={"time": 10}, rng=1).shape
+torch.Size([4, 10, 32])
+
+```
+
 ## Longer memory in a recurrence
 
 `lags(name, p)` gives the last `p` values of a variable, as an event dimension:

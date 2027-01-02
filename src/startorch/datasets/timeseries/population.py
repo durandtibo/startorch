@@ -15,10 +15,10 @@ from startorch.core.expr import Constant, Ref
 from startorch.core.factory import recipe
 from startorch.core.model import Model
 from startorch.datasets.base import add_noise
-from startorch.datasets.timeseries.ode import ODEStep
 from startorch.laws import Uniform
 from startorch.ops import Concat
 from startorch.processes import Scan, prev
+from startorch.processes.ode import ODEStep
 from startorch.utils.validation import validate_noise_std
 
 
