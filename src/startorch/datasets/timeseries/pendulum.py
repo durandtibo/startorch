@@ -78,23 +78,31 @@ class DoublePendulumStep(ODEStep):
             self._length2,
             self._gravity,
         )
+        # the products and sums are fused and in place, as a step is computed many times
         delta = angle1 - angle2
         sine, cosine = torch.sin(delta), torch.cos(delta)
-        denominator = 2.0 * m1 + m2 - m2 * torch.cos(2.0 * delta)
+        denominator = torch.cos(2.0 * delta).mul_(-m2).add_(2.0 * m1 + m2)
+        square1, square2 = velocity1 * velocity1, velocity2 * velocity2
+        # -g (2 m1 + m2) sin(a1) - m2 g sin(a1 - 2 a2) - 2 sin(d) m2 (v2^2 l2 + v1^2 l1 cos(d))
+        inner = torch.mul(square2, l2).addcmul_(square1, cosine, value=l1)
         acceleration1 = (
-            -g * (2.0 * m1 + m2) * torch.sin(angle1)
-            - m2 * g * torch.sin(angle1 - 2.0 * angle2)
-            - 2.0 * sine * m2 * (velocity2.square() * l2 + velocity1.square() * l1 * cosine)
-        ) / (l1 * denominator)
+            torch.sin(angle1)
+            .mul_(-g * (2.0 * m1 + m2))
+            .add_(torch.sub(angle1, angle2, alpha=2.0).sin_(), alpha=-m2 * g)
+            .addcmul_(sine, inner, value=-2.0 * m2)
+            .div_(denominator)
+            .div_(l1)
+        )
+        # 2 sin(d) (v1^2 l1 (m1 + m2) + g (m1 + m2) cos(a1) + v2^2 l2 m2 cos(d))
         acceleration2 = (
-            2.0
-            * sine
-            * (
-                velocity1.square() * l1 * (m1 + m2)
-                + g * (m1 + m2) * torch.cos(angle1)
-                + velocity2.square() * l2 * m2 * cosine
-            )
-        ) / (l2 * denominator)
+            torch.mul(square1, l1 * (m1 + m2))
+            .add_(torch.cos(angle1), alpha=g * (m1 + m2))
+            .addcmul_(square2, cosine, value=l2 * m2)
+            .mul_(sine)
+            .mul_(2.0)
+            .div_(denominator)
+            .div_(l2)
+        )
         return torch.stack([velocity1, velocity2, acceleration1, acceleration2], dim=-1)
 
 

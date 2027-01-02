@@ -70,3 +70,9 @@ def test_double_pendulum_incorrect_parameter(name: str) -> None:
 def test_double_pendulum_incorrect_max_angle(max_angle: float) -> None:
     with pytest.raises(ValueError, match=r"max_angle"):
         double_pendulum(max_angle=max_angle)
+
+
+def test_double_pendulum_step_gradient() -> None:
+    state = torch.tensor([[0.5, 1.0, -0.5, 0.3]], dtype=torch.float64, requires_grad=True)
+    step = DoublePendulumStep(mass1=1.0, mass2=2.0, length1=1.0, length2=0.5, gravity=9.81, dt=0.01)
+    assert torch.autograd.gradcheck(step.apply, (state,))

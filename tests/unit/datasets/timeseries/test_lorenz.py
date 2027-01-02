@@ -57,3 +57,9 @@ def test_lorenz_sample_diverges() -> None:
 def test_lorenz_incorrect_value(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
         lorenz(**{name: value})
+
+
+def test_lorenz_step_gradient() -> None:
+    state = torch.tensor([[1.0, 2.0, 3.0]], dtype=torch.float64, requires_grad=True)
+    step = LorenzStep(sigma=10.0, rho=28.0, beta=8.0 / 3.0, dt=0.01)
+    assert torch.autograd.gradcheck(step.apply, (state,))

@@ -7,6 +7,7 @@ __all__ = ["ODE", "ODEStep"]
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any
 
+import torch
 from coola.validation import validate_finite, validate_gt, validate_isinstance
 from typing_extensions import override
 
@@ -17,8 +18,6 @@ from startorch.processes.process import Process
 from startorch.processes.scan import prev
 
 if TYPE_CHECKING:
-    import torch
-
     from startorch.core.expr import Expr
 
 
@@ -68,11 +67,15 @@ class ODEStep(Op, ABC):
     @override
     def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
         (state,) = inputs
+        if not state.is_floating_point():
+            state = state.to(torch.get_default_dtype())
+        # each sum is one operation, as a step is computed many times
         k1 = self.derivative(state)
-        k2 = self.derivative(state + 0.5 * self._dt * k1)
-        k3 = self.derivative(state + 0.5 * self._dt * k2)
-        k4 = self.derivative(state + self._dt * k3)
-        return state + self._dt / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        k2 = self.derivative(torch.add(state, k1, alpha=0.5 * self._dt))
+        k3 = self.derivative(torch.add(state, k2, alpha=0.5 * self._dt))
+        k4 = self.derivative(torch.add(state, k3, alpha=self._dt))
+        total = torch.add(k1, k2, alpha=2.0).add_(k3, alpha=2.0).add_(k4)
+        return torch.add(state, total, alpha=self._dt / 6.0)
 
     @override
     def infer(self, *variables: Var) -> Var:

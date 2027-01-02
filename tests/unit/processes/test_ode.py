@@ -69,3 +69,9 @@ def test_ode_incorrect_dt() -> None:
 
 def test_op_step_derivative() -> None:
     assert _OpStep(Neg(), dt=0.1).derivative(torch.ones(2)).tolist() == [-1.0, -1.0]
+
+
+def test_ode_step_forward_int() -> None:
+    assert objects_are_equal(
+        Growth(dt=0.1).apply(torch.tensor([1, 2])), Growth(dt=0.1).apply(torch.tensor([1.0, 2.0]))
+    )
