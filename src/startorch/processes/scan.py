@@ -26,7 +26,7 @@ from startorch.core.plan import NamePath, Plan, assign_paths
 from startorch.utils.mask import apply_masks
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
     from startorch.core.density import DensityInputs
     from startorch.core.expr import Context
@@ -401,8 +401,8 @@ class Scan(Expr):
         graph = self._describe(variables)
         step_context = replace(context, length=None, mask=None, loop={}, noise=None)
         history = {self._output: deque([previous], maxlen=1)}
-        function = graph.plan.bind(step_context, stream, check=False)
-        step = function(self._step_inputs(0, values, variables, graph, history))
+        program = graph.plan.lower(step_context, stream, check=False)
+        step = program(self._feed_steps(values, variables, graph, history)(0))
         return step[graph.outputs[self._output]]
 
     def _check_transition(self) -> None:
@@ -537,15 +537,20 @@ class Scan(Expr):
         """
         step_context = replace(context, length=None, mask=None, loop={}, noise=None)
         history = self._start_history(values, graph, context.num_examples)
-        function = graph.plan.bind(step_context, stream, check=False)
         hoisted = _draw_hoisted(graph.plan, num_steps, context=step_context, stream=stream)
+        program = graph.plan.lower(step_context, stream, check=False, given=hoisted)
+        feed = self._feed_steps(values, variables, graph, history)
+        drawn = [(index, value.unbind(dim=1)) for index, value in hoisted.items()]
+        pushes = [(past, graph.outputs[name]) for name, past in history.items()]
+        output = graph.outputs[self._output]
         for t in range(num_steps):
-            given = self._step_inputs(t, values, variables, graph, history)
-            given.update((index, value[:, t]) for index, value in hoisted.items())
-            step = function(given)
-            for name, past in history.items():
-                past.appendleft(step[graph.outputs[name]])
-            yield step[graph.outputs[self._output]]
+            given = feed(t)
+            for index, steps in drawn:
+                given[index] = steps[t]
+            step = program(given)
+            for past, slot in pushes:
+                past.appendleft(step[slot])
+            yield step[output]
 
     def _start_history(
         self, values: Mapping[str, torch.Tensor], graph: _Graph, num_examples: int
@@ -570,41 +575,55 @@ class Scan(Expr):
             history[name] = deque([value.expand(num_examples, *shape)] * num, maxlen=num)
         return history
 
-    def _step_inputs(
+    def _feed_steps(
         self,
-        t: int,
         values: Mapping[str, torch.Tensor],
         variables: Mapping[str, Var],
         graph: _Graph,
         history: Mapping[str, deque[torch.Tensor]],
-    ) -> dict[int, torch.Tensor]:
-        r"""Get the values that a step reads.
+    ) -> Callable[[int], dict[int, torch.Tensor]]:
+        r"""Make the function that gives the values that a step reads.
+
+        What is read is found once, so a step only takes the values.
 
         Args:
-            t: The index of the step.
             values: The value of each input.
             variables: The description of each input.
             graph: The description of the step.
-            history: The past of the variables.
+            history: The past of the variables, which is read at each
+                call.
 
         Returns:
-            The values, by index of their node in the plan of the step.
+            A function of the index of the step, which returns a new
+                mapping of the values by index of their node in the plan
+                of the step.
         """
-        env = {
-            graph.inputs[name]: (
-                values[f"external.{name}"][:, t]
-                if variables[f"external.{name}"].axes
-                else values[f"external.{name}"]
-            )
-            for name in self._external
-        }
+        fixed, temporal = {}, []
+        for name in self._external:
+            value = values[f"external.{name}"]
+            if variables[f"external.{name}"].axes:
+                temporal.append((graph.inputs[name], value.unbind(dim=1)))
+            else:
+                fixed[graph.inputs[name]] = value
+        previous, lagged = [], []
         for kind, key, name in self._reads:
             if kind is Prev:
-                env[graph.inputs[key]] = history[name][0]
+                previous.append((graph.inputs[key], history[name]))
             elif kind is Lags:
-                num = int(key.split(":")[1])
-                env[graph.inputs[key]] = torch.stack(list(history[name])[:num], dim=1)
-        return env
+                lagged.append((graph.inputs[key], history[name], int(key.split(":")[1])))
+
+        def feed(t: int) -> dict[int, torch.Tensor]:
+            r"""Get the values that the step ``t`` reads."""
+            env = dict(fixed)
+            for index, steps in temporal:
+                env[index] = steps[t]
+            for index, past in previous:
+                env[index] = past[0]
+            for index, past, num in lagged:
+                env[index] = torch.stack(list(past)[:num], dim=1)
+            return env
+
+        return feed
 
     @override
     def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
@@ -735,9 +754,10 @@ class Scan(Expr):
             NotImplementedError: if there is no density.
         """
         history = self._start_history(values, graph, len(value))
+        feed = self._feed_steps(values, inputs.variables, graph, history)
         densities = []
         for t in range(value.shape[1]):
-            known = self._step_inputs(t, values, inputs.variables, graph, history)
+            known = feed(t)
             densities.append(
                 inputs.plan_log_density(
                     graph.plan,

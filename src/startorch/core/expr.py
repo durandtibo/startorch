@@ -511,6 +511,53 @@ class Expr(Component, ABC):
                 values have ``axis``, on ``context.device``.
         """
 
+    def lower(
+        self,
+        names: Sequence[str],
+        variables: Mapping[str, Var],
+        *,
+        context: Context,
+        stream: Stream,
+    ) -> Callable[..., torch.Tensor]:
+        r"""Make the function of the inputs that ``compute`` is, for a
+        program.
+
+        A child class overrides this method to resolve once what does not
+        change from one call to the next.
+
+        Args:
+            names: The argument name of each input, in the order of the
+                arguments of the function.
+            variables: The description of each input.
+            context: The context of the node.
+            stream: The random stream of the node.
+
+        Returns:
+            The function, which takes the value of each input.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch.core import Constant, Stream
+        >>> from startorch.core.expr import Context
+        >>> context = Context(2, torch.device("cpu"), Stream(1))
+        >>> Constant(1.0).lower((), {}, context=context, stream=Stream(1))()
+        tensor([1., 1.])
+
+        ```
+        """
+        compute = self.compute
+
+        def function(*values: torch.Tensor) -> torch.Tensor:
+            r"""Compute the values from the values of the inputs."""
+            return compute(
+                dict(zip(names, values, strict=True)), variables, context=context, stream=stream
+            )
+
+        return function
+
     def sample(
         self,
         num_examples: int | None = None,

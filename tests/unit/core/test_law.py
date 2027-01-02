@@ -339,3 +339,30 @@ def test_rejection_law_check_values_is_not_deferred() -> None:
     law = Poisson(Ref("rate"))
     with pytest.raises(ValueError, match=r"rate"):
         law._check_values([-torch.ones(1)], [])
+
+
+@pytest.mark.parametrize("loop", [None, {}])
+def test_law_lower(loop: dict | None) -> None:
+    variables = {"mean": Var("float"), "std": Var("float")}
+    values = {"mean": torch.ones(3), "std": torch.full((3,), 2.0)}
+    function = Normal().lower(
+        ("mean", "std"),
+        variables,
+        context=Context(3, torch.device("cpu"), Stream(1), loop=None if loop is None else {}),
+        stream=Stream(1),
+    )
+    expected = Normal().compute(
+        values,
+        variables,
+        context=Context(3, torch.device("cpu"), Stream(1)),
+        stream=Stream(1),
+    )
+    assert objects_are_equal(function(*values.values()), expected)
+
+
+def test_law_lower_in_a_loop_draws_new_values_at_each_call() -> None:
+    context = Context(3, torch.device("cpu"), Stream(1), loop={})
+    variables = {"mean": Var("float"), "std": Var("float")}
+    function = Normal().lower(("mean", "std"), variables, context=context, stream=Stream(1))
+    first = function(torch.zeros(3), torch.ones(3))
+    assert not torch.equal(first, function(torch.zeros(3), torch.ones(3)))

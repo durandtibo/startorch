@@ -30,7 +30,7 @@ def summarize(name: str) -> dict[str, list[float]]:
     info = DATASETS[name]
     model = info.model()
     # long enough for the datasets that need a minimum number of steps
-    sizes = {axis: 12 for axis in info.sizes(model) or {}}
+    sizes = dict.fromkeys(info.sizes(model) or {}, 12)
     batch = model.sample(3, sizes=sizes or None, rng=1, keep="all")
     return {
         key: [value.double().mean().item(), value.flatten()[0].item()]
@@ -44,7 +44,9 @@ def test_golden_values(name: str) -> None:
     values = summarize(name)
     assert list(values) == list(golden)
     # the tolerance covers the rounding of other platforms
-    assert values == {key: pytest.approx(value, rel=1e-3, abs=1e-3) for key, value in golden.items()}
+    assert values == {
+        key: pytest.approx(value, rel=1e-3, abs=1e-3) for key, value in golden.items()
+    }
 
 
 if __name__ == "__main__":

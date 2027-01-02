@@ -127,19 +127,19 @@ def test_plan_add_input_length() -> None:
     assert [node.sizes for node in plan.nodes] == [{"time": 3}, None]
 
 
-def test_plan_bind() -> None:
+def test_plan_lower() -> None:
     plan = Plan()
     x = plan.add_input("x", Var("float"))
     y = compile_expr(Ref("x") * Constant(2.0), plan, inputs={"x": x})
-    function = plan.bind(context(), Stream(1))
+    function = plan.lower(context(), Stream(1))
     assert objects_are_equal(function({x: torch.tensor([1.0, 3.0])})[y], torch.tensor([2.0, 6.0]))
 
 
-def test_plan_bind_wrong_shape() -> None:
+def test_plan_lower_wrong_shape() -> None:
     plan = Plan()
     x = plan.add_input("x", Var("float"))
     compile_expr(abs(Ref("x")), plan, inputs={"x": x})
-    function = plan.bind(context(), Stream(1))
+    function = plan.lower(context(), Stream(1))
     with pytest.raises(ValueError, match=r"has to give values of shape"):
         function({x: torch.ones(3)})
 
@@ -353,11 +353,12 @@ def test_flatten_inputs_keeps_two_axes() -> None:
     assert flat.values["a"].shape == (2, 3, 3)
 
 
-def test_plan_bind_given_node_is_not_computed() -> None:
+def test_plan_lower_given_node_is_not_computed() -> None:
     model = Model({"x": Normal()})
     context = make_context(2, rng=1, device="cpu")
     index = model._current["x"]
-    values = model._plan.bind(context, context.stream)({index: torch.tensor([1.0, 2.0])})
+    program = model._plan.lower(context, context.stream, given={index})
+    values = program({index: torch.tensor([1.0, 2.0])})
     assert values[index].tolist() == [1.0, 2.0]
 
 
@@ -442,10 +443,10 @@ def test_plan_read_constant() -> None:
     assert plan._read(x, "x", shared=True) == x
 
 
-def test_bind_only() -> None:
+def test_plan_lower_only() -> None:
     plan, index = shared_plan(Normal())
     context = Context(1, torch.device("cpu"), Stream(1))
-    values = plan.bind(context, context.stream, only=frozenset())({})
+    values = plan.lower(context, context.stream, only=frozenset())({})
     assert values == [None] * (index + 1)
 
 
@@ -502,3 +503,26 @@ def test_flatten_inputs_tasks() -> None:
 )
 def test_find_flags(draws: bool, variables: list[Var], expected: tuple[bool, bool]) -> None:
     assert _find_flags(draws, variables) == expected
+
+
+######################################
+#     Tests for Plan._lower_node     #
+######################################
+
+
+@pytest.mark.parametrize("check", [True, False])
+def test_plan_lower_node(check: bool) -> None:
+    plan = Plan()
+    x = plan.add_input("x", Var("float"))
+    y = compile_expr(abs(Ref("x")), plan, inputs={"x": x})
+    function = plan._lower_node(plan.nodes[y], context=context(), stream=Stream(1), check=check)
+    assert objects_are_equal(function(torch.tensor([-1.0, 2.0])), torch.tensor([1.0, 2.0]))
+
+
+def test_plan_lower_node_checks_the_value() -> None:
+    plan = Plan()
+    x = plan.add_input("x", Var("float"))
+    y = compile_expr(abs(Ref("x")), plan, inputs={"x": x})
+    function = plan._lower_node(plan.nodes[y], context=context(), stream=Stream(1), check=True)
+    with pytest.raises(ValueError, match=r"has to give values of shape"):
+        function(torch.ones(3))

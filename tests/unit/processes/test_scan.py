@@ -348,6 +348,35 @@ def density_inputs(scan: Scan) -> tuple[NodeInputs, Context]:
     return inputs, replace(context, sizes={})
 
 
+def test_scan_feed_steps_external_and_lags() -> None:
+    scan = Scan(
+        init={"x": 0.0},
+        step={"x": lags("x", 2)[0] + Ref("u") + Ref("c")},
+        output="x",
+    )
+    graph = Model(
+        {"u": Normal(axes="time"), "c": Normal(), "x": scan},
+    ).graph
+    node = graph.plan.nodes[graph.current["x"]]
+    variables = {key: graph.plan.nodes[i].var for key, i in node.inputs.items()}
+    described = scan._describe(variables)
+    values = {
+        "init.x": torch.zeros(1),
+        "external.u": torch.tensor([[1.0, 2.0]]),
+        "external.c": torch.tensor([3.0]),
+    }
+    history = scan._start_history(values, described, 1)
+    env = scan._feed_steps(values, variables, described, history)(1)
+    assert objects_are_equal(
+        env,
+        {
+            described.inputs["u"]: torch.tensor([2.0]),
+            described.inputs["c"]: torch.tensor([3.0]),
+            described.inputs["lags:2:x"]: torch.zeros(1, 2),
+        },
+    )
+
+
 def test_scan_start_history() -> None:
     scan = walk_scan()
     inputs, _ = density_inputs(scan)
@@ -356,13 +385,13 @@ def test_scan_start_history() -> None:
     assert objects_are_equal({k: list(v) for k, v in history.items()}, {"x": [torch.zeros(2)]})
 
 
-def test_scan_step_inputs() -> None:
+def test_scan_feed_steps() -> None:
     scan = walk_scan()
     inputs, _ = density_inputs(scan)
     graph = scan._describe(inputs.variables)
     values = {"init.x": torch.ones(2)}
     history = scan._start_history(values, graph, 2)
-    env = scan._step_inputs(0, values, inputs.variables, graph, history)
+    env = scan._feed_steps(values, inputs.variables, graph, history)(0)
     assert objects_are_equal(env, {graph.inputs["prev:x"]: torch.ones(2)})
 
 
