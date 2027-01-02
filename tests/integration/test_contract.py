@@ -118,6 +118,8 @@ LAWS: dict[str, Callable[[], Expr]] = {
     "BetaPrime": partial(laws.BetaPrime, 2.0, 3.0),
     "ChiSquare": partial(laws.ChiSquare, 3.0),
     "Geometric": laws.Geometric,
+    "Mallows": partial(laws.Mallows, [2, 0, 1]),
+    "PlackettLuce": partial(laws.PlackettLuce, [1.0, 2.0, 3.0]),
     "InverseWishart": partial(laws.InverseWishart, 4.0, [[1.0, 0.0], [0.0, 1.0]]),
     "MultivariateStudentT": partial(
         laws.MultivariateStudentT, 3.0, [0.0, 0.0], [[1.0, 0.0], [0.0, 1.0]]
@@ -646,7 +648,7 @@ OUTSIDE_SUPPORT = (
         (name, -7)
         for name in ("BetaPrime", "ChiSquare", "Exponential", "Geometric", "Poisson", "Triangular")
     ]
-    + [("InverseWishart", -7), ("Wishart", -7)]
+    + [(name, -7) for name in ("InverseWishart", "Mallows", "PlackettLuce", "Wishart")]
 )
 
 
