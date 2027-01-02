@@ -971,3 +971,7 @@ def test_expr_lower() -> None:
         stream=Stream(1),
     )
     assert objects_are_equal(function(torch.ones(2), torch.full((2,), 2.0)), expected)
+
+
+def test_expr_batches_steps() -> None:
+    assert not Constant(1.0).batches_steps

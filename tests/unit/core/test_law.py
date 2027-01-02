@@ -4,14 +4,14 @@ from typing import ClassVar
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 from typing_extensions import override
 
 from startorch.core import Law, Model, Ref, RejectionLaw, Stream, Truncation, Var
 from startorch.core.expr import Context
 from startorch.core.keys import Keys
 from startorch.core.law import _broadcast_shapes
-from startorch.laws import Categorical, Normal, Poisson, Uniform
+from startorch.laws import Categorical, NegativeBinomial, Normal, Poisson, Uniform
 from startorch.utils.domain import REAL, Domain
 from startorch.utils.standard import NORMAL
 
@@ -366,3 +366,35 @@ def test_law_lower_in_a_loop_draws_new_values_at_each_call() -> None:
     function = Normal().lower(("mean", "std"), variables, context=context, stream=Stream(1))
     first = function(torch.zeros(3), torch.ones(3))
     assert not torch.equal(first, function(torch.zeros(3), torch.ones(3)))
+
+
+def test_law_draw_steps_with_a_parameter_per_step() -> None:
+    variables = {"mean": Var("float"), "std": Var("float")}
+    values = {"mean": torch.tensor([[0.0, 10.0, 20.0], [1.0, 2.0, 3.0]]), "std": torch.ones(2)}
+    drawn = Normal().draw_steps(
+        values, variables, 3, context=noise_context(), stream=Stream(1), per_step=("mean",)
+    )
+    base = Normal().draw_steps(
+        {"mean": torch.zeros(2), "std": torch.ones(2)},
+        variables,
+        3,
+        context=noise_context(),
+        stream=Stream(1),
+    )
+    assert objects_are_allclose(drawn, base + values["mean"])
+
+
+def test_law_draw_steps_checks_the_parameters() -> None:
+    variables = {"mean": Var("float"), "std": Var("float")}
+    values = {"mean": torch.zeros(2), "std": -torch.ones(2)}
+    with pytest.raises(ValueError, match=r"std"):
+        Normal(std=Ref("std")).draw_steps(
+            values, variables, 3, context=noise_context(), stream=Stream(1)
+        )
+
+
+@pytest.mark.parametrize(
+    ("law", "expected"), [(Normal(), True), (Poisson(), True), (NegativeBinomial(1.0, 0.5), False)]
+)
+def test_law_batches_steps(law: Law, expected: bool) -> None:
+    assert law.batches_steps is expected
