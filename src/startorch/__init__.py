@@ -3,10 +3,11 @@ of data."""
 
 from __future__ import annotations
 
-__all__ = ["Model", "__version__", "ref", "shared"]
+__all__ = ["Model", "__version__", "datasets", "ref", "shared"]
 
 from importlib.metadata import PackageNotFoundError, version
 
+from startorch import datasets
 from startorch.core.expr import ref, shared
 from startorch.core.model import Model
 from startorch.queries import ModelQueries

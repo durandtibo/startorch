@@ -37,7 +37,11 @@ from startorch.ops import (
 )
 
 
-@recipe
+@recipe(
+    difficulty=("rate", "latent_size"),
+    budget_ms=5.0,
+    no_density={"feature": "a variable is not a law"},
+)
 def anomaly(
     *,
     feature_size: int = 10,
@@ -91,7 +95,7 @@ def anomaly(
     )
 
 
-@recipe
+@recipe(difficulty=("num_factors", "noise_std"), budget_ms=5.0)
 def interactions(
     *,
     num_users: int = 1000,
@@ -151,7 +155,11 @@ def interactions(
     )
 
 
-@recipe
+@recipe(
+    difficulty=("num_items", "noise_std"),
+    budget_ms=5.0,
+    no_density={"target": "a variable is not a law"},
+)
 def ranking(
     *,
     num_items: int = 10,
@@ -209,7 +217,11 @@ def ranking(
     )
 
 
-@recipe
+@recipe(
+    difficulty=("censoring_scale",),
+    budget_ms=5.0,
+    no_density={"event_time": "Pow cannot be inverted"},
+)
 def survival(
     *,
     feature_size: int = 5,

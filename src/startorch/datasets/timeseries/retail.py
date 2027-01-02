@@ -64,7 +64,7 @@ def category_values(category: torch.Tensor, values: torch.Tensor) -> torch.Tenso
     return values.gather(1, category)
 
 
-@recipe
+@recipe(difficulty=("promotion_prob", "stock_cover"), budget_ms=150.0, defaults={"time": 100})
 def retail_demand(
     *,
     num_items: int = 20,

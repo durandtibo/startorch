@@ -1,3 +1,5 @@
+::: startorch.datasets.listing
+
 ::: startorch.datasets.base
 
 ::: startorch.datasets.tabular

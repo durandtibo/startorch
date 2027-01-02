@@ -67,7 +67,7 @@ class CategoryEffects(Op):
         return Var("float", (*categories.shape[:-1], effects.shape[-1]))
 
 
-@recipe
+@recipe(difficulty=("num_categorical", "num_classes"), budget_ms=5.0)
 def mixed_table(
     *,
     num_numerical: int = 5,

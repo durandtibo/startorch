@@ -126,7 +126,7 @@ def stack_depths(uniform: torch.Tensor, *, push_prob: float) -> torch.Tensor:
     return depths
 
 
-@recipe
+@recipe(difficulty=("push_prob",), budget_ms=10.0, defaults={"time": 100})
 def stack_operations(
     *, num_symbols: int = 8, push_prob: float = 0.6, scratchpad: bool = False
 ) -> Model:

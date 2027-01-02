@@ -27,7 +27,13 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 
-@recipe
+@recipe(
+    difficulty=("noise_std",),
+    budget_ms=25.0,
+    defaults={"time": 100},
+    example={"coefficients": [[0.5]]},
+    no_density={"value": "warmup steps that are not observed"},
+)
 def vector_auto_regressive(
     coefficients: torch.Tensor | Sequence[Sequence[float]],
     *,

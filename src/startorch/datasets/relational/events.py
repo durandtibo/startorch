@@ -17,7 +17,7 @@ from startorch.laws import Integer, Normal
 from startorch.ops import Sum, TakeRows
 
 
-@recipe
+@recipe(difficulty=("num_items", "noise_std"), budget_ms=10.0, defaults={"event": 100})
 def user_item_events(
     *,
     num_users: int = 20,

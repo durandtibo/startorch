@@ -15,7 +15,7 @@ from startorch.laws import Bernoulli, Categorical, Integer, Normal
 from startorch.ops import ReadRow, Sigmoid, Softmax
 
 
-@recipe
+@recipe(difficulty=("exposure_bias",), budget_ms=5.0)
 def recommender_logs(
     *,
     num_users: int = 100,

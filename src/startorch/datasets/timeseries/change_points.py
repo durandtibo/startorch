@@ -89,7 +89,7 @@ class SegmentValues(Op):
         return Var("float")
 
 
-@recipe
+@recipe(difficulty=("rate", "noise_std"), budget_ms=5.0, defaults={"time": 100})
 def change_points(*, rate: float = 0.05, level_std: float = 2.0, noise_std: float = 0.5) -> Model:
     r"""Implement time series with changes of level.
 

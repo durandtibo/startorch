@@ -165,7 +165,7 @@ def circuit_values(gates: torch.Tensor, wires: torch.Tensor) -> torch.Tensor:
     return values
 
 
-@recipe
+@recipe(difficulty=("num_gates",), budget_ms=5.0)
 def boolean_circuit(*, num_inputs: int = 4, num_gates: int = 8) -> Model:
     r"""Implement the evaluation of random boolean circuits.
 

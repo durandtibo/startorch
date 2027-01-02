@@ -15,7 +15,7 @@ from startorch.datasets.base import add_noise
 from startorch.laws import Normal
 
 
-@recipe
+@recipe(difficulty=("strength", "confounding", "noise_std"), budget_ms=5.0)
 def instrumental_variable(
     *,
     effect: float = 1.0,

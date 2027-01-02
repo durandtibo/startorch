@@ -122,7 +122,7 @@ def _make_addition(
     return inputs, torch.where(inside, token, _BLANK)
 
 
-@recipe
+@recipe(budget_ms=5.0, defaults={"time": 100})
 def arithmetic(*, min_digits: int | None = None) -> Model:
     r"""Implement the addition of two numbers written as digits.
 

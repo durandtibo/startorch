@@ -77,7 +77,7 @@ def induction_tokens(
     return torch.stack([tokens, target], dim=-1)
 
 
-@recipe
+@recipe(difficulty=("period",), budget_ms=5.0, defaults={"time": 100})
 def induction_heads(*, num_symbols: int = 32, period: int = 8) -> Model:
     r"""Implement the task that induction heads solve: predict the symbol
     that followed the last occurrence of the current symbol.

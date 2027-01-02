@@ -19,12 +19,14 @@ from coola.utils.tensor import is_cuda_available, is_mps_available
 
 from startorch import laws
 from startorch.core import Model
+from startorch.datasets import catalogue
 from tests.integration.test_contract import CASES, sizes_of
 
 if TYPE_CHECKING:
     from pytest_benchmark.fixture import BenchmarkFixture
 
 NUM_EXAMPLES = 64
+DATASETS = catalogue()
 # The models measured on the accelerators, where a synchronisation with
 # the device can cost more than the sampling.
 DEVICE_MODELS = {
@@ -57,3 +59,19 @@ def test_device_sampling_benchmark(benchmark: BenchmarkFixture, name: str, devic
         synchronize()
 
     benchmark(run)
+
+
+@pytest.mark.parametrize("name", DATASETS)
+def test_dataset_budget(benchmark: BenchmarkFixture, name: str) -> None:
+    info = DATASETS[name]
+    model = info.model()
+    rng = make_torch_generator(1)
+    benchmark.pedantic(
+        model.sample,
+        args=(NUM_EXAMPLES,),
+        kwargs={"sizes": info.sizes(model), "rng": rng},
+        rounds=7,
+        warmup_rounds=1,
+    )
+    # the best round, as a shared machine only makes a run slower
+    assert benchmark.stats.stats.min * 1000 <= info.metadata.budget_ms

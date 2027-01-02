@@ -83,7 +83,7 @@ def parentheses_tokens(
     return torch.stack([tokens, target, mask], dim=-1)
 
 
-@recipe
+@recipe(difficulty=("num_types",), budget_ms=25.0, defaults={"time": 100})
 def parentheses(*, num_types: int = 2, min_pairs: int | None = None) -> Model:
     r"""Implement balanced strings of brackets (Dyck languages).
 

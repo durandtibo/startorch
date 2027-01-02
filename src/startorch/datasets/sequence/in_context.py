@@ -17,7 +17,7 @@ from startorch.laws import Normal
 from startorch.ops import Sum
 
 
-@recipe
+@recipe(difficulty=("feature_size", "noise_std"), budget_ms=5.0, defaults={"row": 100})
 def in_context_regression(*, feature_size: int = 5, noise_std: float = 0.1) -> Model:
     r"""Implement in-context linear regression: each sequence has its own
     weights, which a model has to infer from the pairs of features and

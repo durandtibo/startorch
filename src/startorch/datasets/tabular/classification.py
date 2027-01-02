@@ -85,7 +85,7 @@ class RandomMask(Op):
         return Var("float", variables[0].shape)
 
 
-@recipe
+@recipe(difficulty=("num_classes", "class_sep"), budget_ms=5.0)
 def classification(
     *,
     num_classes: int = 2,
@@ -170,7 +170,7 @@ def classification(
     )
 
 
-@recipe
+@recipe(difficulty=("cluster_std",), budget_ms=5.0, example={"centers": [[0.0, 1.0]]})
 def blobs_classification(
     centers: torch.Tensor | Sequence,
     *,
@@ -273,7 +273,7 @@ def make_uniform_blobs(
     return blobs_classification(centers=20.0 * centers - 10.0)
 
 
-@recipe
+@recipe(difficulty=("num_squares", "noise_std"), budget_ms=5.0)
 def checkerboard_classification(*, num_squares: int = 4, noise_std: float = 0.0) -> Model:
     r"""Implement the classification of the squares of a checkerboard, a
     dataset with 2 features.
@@ -310,7 +310,7 @@ def checkerboard_classification(*, num_squares: int = 4, noise_std: float = 0.0)
     )
 
 
-@recipe
+@recipe(difficulty=("num_classes", "noise_std"), budget_ms=5.0)
 def hypercube_classification(
     *, num_classes: int = 50, feature_size: int = 64, noise_std: float = 0.0
 ) -> Model:
@@ -355,7 +355,7 @@ def hypercube_classification(
     )
 
 
-@recipe
+@recipe(difficulty=("num_labels",), budget_ms=5.0)
 def multi_label(*, num_labels: int = 5, feature_size: int = 10, scale: float = 3.0) -> Model:
     r"""Implement a multi-label classification dataset: each label is
     Bernoulli with a logistic function of the features as probability.
@@ -399,7 +399,7 @@ def multi_label(*, num_labels: int = 5, feature_size: int = 10, scale: float = 3
     )
 
 
-@recipe
+@recipe(difficulty=("feature_size", "num_relevant"), budget_ms=5.0)
 def sparse_parity(*, feature_size: int = 20, num_relevant: int = 3) -> Model:
     r"""Implement the sparse parity task: the class is the parity of a
     few of many random bits.

@@ -16,7 +16,7 @@ from startorch.laws import Bernoulli, Normal
 from startorch.ops import Sigmoid
 
 
-@recipe
+@recipe(difficulty=("feature_size", "confounding", "noise_std"), budget_ms=5.0)
 def mediation(
     *,
     feature_size: int = 5,

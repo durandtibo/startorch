@@ -8,8 +8,8 @@ from coola.equality import objects_are_equal
 from coola.utils.imports import module_available
 
 from startorch import Model
-from startorch.core import Component, recipe
-from startorch.core.factory import _copy
+from startorch.core import Component, RecipeInfo, recipe, recipe_info
+from startorch.core.factory import _copy, _make_info, _wrap
 from startorch.laws import Normal
 
 if module_available("numpy"):
@@ -130,3 +130,107 @@ def test_copy_numpy_scalar() -> None:
 @numpy_available
 def test_copy_numpy_array_in_dict() -> None:
     assert _copy({"a": np.array([1, 2])}) == {"a": [1, 2]}
+
+
+def described(*, std: float = 1.0) -> Model:
+    return Model({"value": Normal(std=std)})
+
+
+def test_recipe_without_description() -> None:
+    assert recipe_info(noise) == RecipeInfo()
+
+
+def test_recipe_with_description() -> None:
+    made = recipe(
+        difficulty=["std"],
+        budget_ms=5.0,
+        defaults={"time": 10},
+        example={"std": 2.0},
+        no_density={"value": "reason"},
+    )(described)
+    assert recipe_info(made) == RecipeInfo(
+        difficulty=("std",),
+        budget_ms=5.0,
+        defaults={"time": 10},
+        example={"std": 2.0},
+        no_density={"value": "reason"},
+    )
+
+
+def test_recipe_with_description_records_the_call() -> None:
+    assert repr(recipe(difficulty=("std",))(described)(std=2.0)) == "described(std=2.0)"
+
+
+#################################
+#     Tests for recipe_info     #
+#################################
+
+
+def test_recipe_info_of_other_object() -> None:
+    assert recipe_info(described) is None
+
+
+################################
+#     Tests for _make_info     #
+################################
+
+
+def make_info(**kwargs: object) -> RecipeInfo:
+    arguments = {
+        "difficulty": (),
+        "budget_ms": None,
+        "defaults": None,
+        "example": None,
+        "no_density": None,
+    }
+    return _make_info(**(arguments | kwargs))
+
+
+def test_make_info_empty() -> None:
+    assert make_info() == RecipeInfo()
+
+
+def test_make_info_copies_the_mappings() -> None:
+    defaults = {"time": 10}
+    info = make_info(defaults=defaults)
+    defaults["time"] = 20
+    assert info.defaults == {"time": 10}
+
+
+def test_make_info_difficulty_is_a_string() -> None:
+    with pytest.raises(TypeError, match=r"difficulty"):
+        make_info(difficulty="std")
+
+
+@pytest.mark.parametrize("budget_ms", [0.0, -1.0])
+def test_make_info_budget_not_positive(budget_ms: float) -> None:
+    with pytest.raises(ValueError, match=r"budget_ms"):
+        make_info(budget_ms=budget_ms)
+
+
+def test_make_info_size_lower_than_1() -> None:
+    with pytest.raises(ValueError, match=r"defaults\['time'\]"):
+        make_info(defaults={"time": 0})
+
+
+def test_make_info_size_not_an_integer() -> None:
+    with pytest.raises(TypeError, match=r"defaults\['time'\]"):
+        make_info(defaults={"time": 1.5})
+
+
+###########################
+#     Tests for _wrap     #
+###########################
+
+
+def test_wrap() -> None:
+    made = _wrap(described, info=RecipeInfo(difficulty=("std",)))
+    assert recipe_info(made) == RecipeInfo(difficulty=("std",))
+
+
+@pytest.mark.parametrize(
+    "info", [RecipeInfo(difficulty=("mean",)), RecipeInfo(example={"mean": 1.0})]
+)
+def test_wrap_unknown_argument(info: RecipeInfo) -> None:
+    with pytest.raises(ValueError, match=r"'described' has no argument 'mean'"):
+        _wrap(described, info=info)

@@ -164,7 +164,7 @@ def _define_copy(answer: str, *, num_symbols: int, min_length: int | None) -> Mo
     return Model(variables, outputs=outputs, roles=roles)
 
 
-@recipe
+@recipe(difficulty=("num_symbols",), budget_ms=5.0, defaults={"time": 100})
 def copy(*, num_symbols: int = 8, min_length: int | None = None) -> Model:
     r"""Implement the copy task: a model reads symbols, then a delimiter,
     and has to repeat the symbols.
@@ -208,7 +208,7 @@ def copy(*, num_symbols: int = 8, min_length: int | None = None) -> Model:
     return _define_copy("copy", num_symbols=num_symbols, min_length=min_length)
 
 
-@recipe
+@recipe(difficulty=("num_symbols",), budget_ms=5.0, defaults={"time": 100})
 def reverse(*, num_symbols: int = 8, min_length: int | None = None) -> Model:
     r"""Implement the reverse task: a model reads symbols, then a
     delimiter, and has to give the symbols from the last one to the
@@ -243,7 +243,7 @@ def reverse(*, num_symbols: int = 8, min_length: int | None = None) -> Model:
     return _define_copy("reverse", num_symbols=num_symbols, min_length=min_length)
 
 
-@recipe
+@recipe(difficulty=("num_symbols",), budget_ms=5.0, defaults={"time": 100})
 def sort_task(*, num_symbols: int = 8, min_length: int | None = None) -> Model:
     r"""Implement the sorting task: a model reads symbols, then a
     delimiter, and has to give the symbols in increasing order.

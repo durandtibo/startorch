@@ -245,7 +245,7 @@ def _reached(distance: torch.Tensor) -> torch.Tensor:
     return (distance >= 0).long()
 
 
-@recipe
+@recipe(difficulty=("num_nodes",), budget_ms=5.0)
 def graph_connectivity(*, num_nodes: int = 10, edge_prob: float = 0.15) -> Model:
     r"""Implement the connectivity problem: which nodes of an undirected
     graph are connected to a source node.
@@ -287,7 +287,7 @@ def graph_connectivity(*, num_nodes: int = 10, edge_prob: float = 0.15) -> Model
     )
 
 
-@recipe
+@recipe(difficulty=("num_nodes",), budget_ms=5.0)
 def shortest_path(*, num_nodes: int = 10, edge_prob: float = 0.2) -> Model:
     r"""Implement the shortest path problem: the number of edges of a
     shortest path from a source node to each node of an undirected
@@ -329,7 +329,7 @@ def shortest_path(*, num_nodes: int = 10, edge_prob: float = 0.2) -> Model:
     )
 
 
-@recipe
+@recipe(difficulty=("num_nodes",), budget_ms=5.0)
 def topological_order(*, num_nodes: int = 10, edge_prob: float = 0.3) -> Model:
     r"""Implement the topological order problem: the rank of each node of
     a directed graph without cycle in an order where each edge goes

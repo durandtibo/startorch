@@ -71,7 +71,7 @@ class AddingInput(Op):
         return Var("float", (2,))
 
 
-@recipe
+@recipe(budget_ms=5.0, defaults={"time": 100})
 def adding() -> Model:
     r"""Implement the adding task, which tests long-range dependencies.
 

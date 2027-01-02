@@ -3,23 +3,86 @@ models."""
 
 from __future__ import annotations
 
-__all__ = ["recipe"]
+__all__ = ["RecipeInfo", "recipe", "recipe_info"]
 
 import functools
 import inspect
-from typing import TYPE_CHECKING, Any, ParamSpec
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, ParamSpec, overload
 
 import torch
+from coola.validation import validate_ge, validate_gt, validate_int, validate_isinstance
 
 from startorch.core.model import Model
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping, Sequence
 
 P = ParamSpec("P")
 
+# the attribute of a recipe that holds its metadata
+_INFO = "startorch_recipe_info"
 
-def recipe(function: Callable[P, Model]) -> Callable[P, Model]:
+
+@dataclass(frozen=True)
+class RecipeInfo:
+    r"""Describe a recipe, for the code that has to use all of them, such
+    as the catalogue of the datasets.
+
+    Args:
+        difficulty: The names of the arguments that make the task of the
+            recipe harder or easier.
+        budget_ms: The longest time, in milliseconds, to sample 64
+            examples with the sizes of ``defaults``, or ``None`` if it is
+            not said.
+        defaults: The size of each axis of the model, such as
+            ``{"time": 100}``.
+        example: The arguments of one model of the recipe, needed for the
+            ones that have no default value.
+        no_density: The variables that have no density, with the reason.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.factory import RecipeInfo
+    >>> RecipeInfo(difficulty=("noise_std",)).difficulty
+    ('noise_std',)
+
+    ```
+    """
+
+    difficulty: tuple[str, ...] = ()
+    budget_ms: float | None = None
+    defaults: Mapping[str, int] = field(default_factory=dict)
+    example: Mapping[str, object] = field(default_factory=dict)
+    no_density: Mapping[str, str] = field(default_factory=dict)
+
+
+@overload
+def recipe(function: Callable[P, Model]) -> Callable[P, Model]: ...
+
+
+@overload
+def recipe(
+    *,
+    difficulty: Sequence[str] = (),
+    budget_ms: float | None = None,
+    defaults: Mapping[str, int] | None = None,
+    example: Mapping[str, object] | None = None,
+    no_density: Mapping[str, str] | None = None,
+) -> Callable[[Callable[P, Model]], Callable[P, Model]]: ...
+
+
+def recipe(
+    function: Callable[P, Model] | None = None,
+    *,
+    difficulty: Sequence[str] = (),
+    budget_ms: float | None = None,
+    defaults: Mapping[str, int] | None = None,
+    example: Mapping[str, object] | None = None,
+    no_density: Mapping[str, str] | None = None,
+) -> Callable[P, Model] | Callable[[Callable[P, Model]], Callable[P, Model]]:
     r"""Make a function that returns a model record its call.
 
     The configuration and the representation of the model are then the
@@ -28,16 +91,29 @@ def recipe(function: Callable[P, Model]) -> Callable[P, Model]:
     return type annotated, to build the model again from its
     configuration.
 
+    The other arguments describe the recipe, see ``RecipeInfo``, and are
+    read with ``recipe_info``.
+
     Args:
         function: The function, which returns a new model. Its arguments
-            have to be values that a configuration can hold.
+            have to be values that a configuration can hold. ``None``
+            gives the decorator of a function with the other arguments.
+        difficulty: See ``RecipeInfo``.
+        budget_ms: See ``RecipeInfo``.
+        defaults: See ``RecipeInfo``.
+        example: See ``RecipeInfo``.
+        no_density: See ``RecipeInfo``.
 
     Returns:
-        The function that makes the models.
+        The function that makes the models, or its decorator.
 
     Raises:
-        TypeError: at a call, if the function does not return a model or
-            the arguments do not match its signature.
+        TypeError: if a description has not the right type, and at a
+            call, if the function does not return a model or the
+            arguments do not match its signature.
+        ValueError: if ``difficulty`` or ``example`` has a name that is
+            not an argument of the function, ``budget_ms`` is not
+            positive or a size of ``defaults`` is lower than 1.
 
     Example usage:
 
@@ -52,10 +128,126 @@ def recipe(function: Callable[P, Model]) -> Callable[P, Model]:
     ...
     >>> noise(std=2.0)
     noise(std=2.0)
+    >>> @recipe(difficulty=("std",), budget_ms=5.0)
+    ... def easy_noise(*, std: float = 1.0) -> Model:
+    ...     return Model({"value": Normal(std=std)})
+    ...
+    >>> from startorch.core.factory import recipe_info
+    >>> recipe_info(easy_noise).difficulty
+    ('std',)
 
     ```
     """
+    info = _make_info(
+        difficulty=difficulty,
+        budget_ms=budget_ms,
+        defaults=defaults,
+        example=example,
+        no_density=no_density,
+    )
+    if function is not None:
+        return _wrap(function, info=info)
+
+    def decorate(target: Callable[P, Model]) -> Callable[P, Model]:
+        r"""Make the recipe of a function, with the description.
+
+        Args:
+            target: The function.
+
+        Returns:
+            The function that makes the models.
+        """
+        return _wrap(target, info=info)
+
+    return decorate
+
+
+def recipe_info(function: object) -> RecipeInfo | None:
+    r"""Get the description of a recipe.
+
+    Args:
+        function: Any object.
+
+    Returns:
+        The description, or ``None`` if the object is not a recipe.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.factory import recipe_info
+    >>> recipe_info(print) is None
+    True
+
+    ```
+    """
+    return getattr(function, _INFO, None)
+
+
+def _make_info(
+    *,
+    difficulty: Sequence[str],
+    budget_ms: float | None,
+    defaults: Mapping[str, int] | None,
+    example: Mapping[str, object] | None,
+    no_density: Mapping[str, str] | None,
+) -> RecipeInfo:
+    r"""Check the description of a recipe.
+
+    Args:
+        difficulty: See ``RecipeInfo``.
+        budget_ms: See ``RecipeInfo``.
+        defaults: See ``RecipeInfo``.
+        example: See ``RecipeInfo``.
+        no_density: See ``RecipeInfo``.
+
+    Returns:
+        The description.
+
+    Raises:
+        TypeError: if a value has not the right type.
+        ValueError: if ``budget_ms`` is not positive or a size is lower
+            than 1.
+    """
+    validate_isinstance(difficulty, (tuple, list), name="difficulty")
+    if budget_ms is not None:
+        validate_gt(budget_ms, 0, name="budget_ms")
+    for axis, size in (defaults or {}).items():
+        validate_int(size, name=f"defaults[{axis!r}]")
+        validate_ge(size, 1, name=f"defaults[{axis!r}]")
+    return RecipeInfo(
+        difficulty=tuple(difficulty),
+        budget_ms=budget_ms,
+        defaults=dict(defaults or {}),
+        example=dict(example or {}),
+        no_density=dict(no_density or {}),
+    )
+
+
+def _wrap(function: Callable[P, Model], *, info: RecipeInfo) -> Callable[P, Model]:
+    r"""Make a recipe, see ``recipe``.
+
+    Args:
+        function: The function.
+        info: The description of the recipe.
+
+    Returns:
+        The function that makes the models.
+
+    Raises:
+        TypeError: at a call, if the function does not return a model or
+            the arguments do not match its signature.
+        ValueError: if the description has a name that is not an
+            argument of the function.
+    """
     signature = inspect.signature(function)
+    for name in (*info.difficulty, *info.example):
+        if name not in signature.parameters:
+            msg = (
+                f"{getattr(function, '__qualname__', function)!r} has no argument {name!r}, "
+                "which its description names"
+            )
+            raise ValueError(msg)
 
     @functools.wraps(function)
     def make(*args: P.args, **kwargs: P.kwargs) -> Model:
@@ -73,6 +265,7 @@ def recipe(function: Callable[P, Model]) -> Callable[P, Model]:
     # the configuration of a model checks the return type, and the ones of the
     # arguments may only be imported for the type checkers
     make.__annotations__ = {"return": Model}
+    setattr(make, _INFO, info)
     return make
 
 

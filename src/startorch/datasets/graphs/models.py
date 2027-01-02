@@ -36,7 +36,7 @@ def _check_feature_size(feature_size: int) -> None:
     validate_ge(feature_size, 1, name="feature_size")
 
 
-@recipe
+@recipe(difficulty=("edge_prob",), budget_ms=25.0, defaults={"node": 100})
 def erdos_renyi(*, edge_prob: float = 0.1, feature_size: int = 8) -> Model:
     r"""Implement the Erdős-Rényi graphs: each pair of nodes is linked
     with the same probability.
@@ -91,7 +91,11 @@ def erdos_renyi(*, edge_prob: float = 0.1, feature_size: int = 8) -> Model:
     )
 
 
-@recipe
+@recipe(
+    difficulty=("num_communities", "p_in", "p_out", "class_sep"),
+    budget_ms=50.0,
+    defaults={"node": 100},
+)
 def stochastic_block_model(
     *,
     num_communities: int = 4,
@@ -158,7 +162,7 @@ def stochastic_block_model(
     )
 
 
-@recipe
+@recipe(difficulty=("num_edges",), budget_ms=50.0, defaults={"node": 100})
 def preferential_attachment(*, num_edges: int = 2, feature_size: int = 8) -> Model:
     r"""Implement the preferential attachment graphs of Barabási and
     Albert, whose degrees follow a power law.
