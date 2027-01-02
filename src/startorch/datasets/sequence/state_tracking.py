@@ -2,7 +2,7 @@ r"""Contain the state tracking task."""
 
 from __future__ import annotations
 
-__all__ = ["state_tracking", "tracking_tokens"]
+__all__ = ["_infer_swap_states", "state_tracking", "tracking_tokens"]
 
 import torch
 from coola.validation import validate_ge, validate_int
@@ -89,8 +89,60 @@ def tracking_tokens(
     return torch.stack([tokens, target], dim=-1)
 
 
+def _infer_swap_states(*_variables: Var, num_objects: int, num_swaps: int, **_: object) -> Var:
+    r"""Describe the output of ``swap_states``.
+
+    Returns:
+        The description of the states.
+    """
+    return Var("int", (num_swaps, num_objects), categories=1 + num_objects)
+
+
+@op(infer=_infer_swap_states)
+def swap_states(
+    first: torch.Tensor, distance: torch.Tensor, *, num_objects: int, num_swaps: int
+) -> torch.Tensor:
+    r"""Compute the object at each position after each swap, see
+    ``tracking_tokens``.
+
+    Args:
+        first: The first position of each swap, of shape
+            ``(num_examples, num_swaps)``.
+        distance: The distance to the second position, of the same
+            shape.
+        num_objects: The number of objects.
+        num_swaps: The number of swaps.
+
+    Returns:
+        The states, of shape
+            ``(num_examples, num_swaps, num_objects)``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.datasets.sequence.state_tracking import swap_states
+    >>> swap_states.apply(
+    ...     torch.tensor([[0, 1]]), torch.tensor([[1, 1]]), num_objects=3, num_swaps=2
+    ... )
+    tensor([[[2, 1, 3],
+             [2, 3, 1]]])
+
+    ```
+    """
+    second = (first + distance) % num_objects
+    state = torch.arange(1, num_objects + 1, device=first.device).repeat(len(first), 1)
+    states = []
+    for i in range(num_swaps):
+        pair = torch.stack([first[:, i], second[:, i]], dim=1)
+        state = state.scatter(1, pair, state.gather(1, pair.flip(1)))
+        states.append(state)
+    return torch.stack(states, dim=1)
+
+
 @recipe
-def state_tracking(*, num_objects: int = 5, num_swaps: int = 4) -> Model:
+def state_tracking(*, num_objects: int = 5, num_swaps: int = 4, scratchpad: bool = False) -> Model:
     r"""Implement the state tracking task: objects are swapped, then a
     model has to give the object at a position.
 
@@ -105,6 +157,9 @@ def state_tracking(*, num_objects: int = 5, num_swaps: int = 4) -> Model:
     Args:
         num_objects: The number of objects, at least 2.
         num_swaps: The number of swaps, at least 1.
+        scratchpad: If ``True``, the batch has the key ``'scratchpad'``,
+            the object at each position after each swap, of shape
+            ``(num_examples, num_swaps, num_objects)``.
 
     Raises:
         TypeError: if a parameter is not an integer.
@@ -138,6 +193,12 @@ def state_tracking(*, num_objects: int = 5, num_swaps: int = 4) -> Model:
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }
-    return Model(
-        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
-    )
+    outputs = [ct.INPUT, ct.TARGET]
+    roles = {"input": "input", "target": "target"}
+    if scratchpad:
+        variables["scratchpad"] = swap_states(
+            "first", "distance", num_objects=num_objects, num_swaps=num_swaps
+        )
+        outputs.append("scratchpad")
+        roles["scratchpad"] = "target"
+    return Model(variables, outputs=outputs, roles=roles)

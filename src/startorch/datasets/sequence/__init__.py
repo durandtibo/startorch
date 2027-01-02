@@ -19,6 +19,7 @@ __all__ = [
     "parentheses",
     "regular_grammar",
     "reverse",
+    "share_vocabulary",
     "sort_task",
     "stack_operations",
     "state_tracking",
@@ -40,3 +41,4 @@ from startorch.datasets.sequence.parentheses import parentheses
 from startorch.datasets.sequence.regular import regular_grammar
 from startorch.datasets.sequence.stack import stack_operations
 from startorch.datasets.sequence.state_tracking import state_tracking
+from startorch.datasets.sequence.vocabulary import share_vocabulary

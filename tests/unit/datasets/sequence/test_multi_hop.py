@@ -6,7 +6,7 @@ from coola.equality import objects_are_equal
 
 from startorch.core import Var
 from startorch.datasets.sequence import multi_hop_recall
-from startorch.datasets.sequence.multi_hop import _infer_hop_tokens, hop_tokens
+from startorch.datasets.sequence.multi_hop import _infer_hop_tokens, hop_steps, hop_tokens
 
 ###############################
 #     Tests for hop_tokens     #
@@ -79,3 +79,21 @@ def test_multi_hop_recall_incorrect_argument(kwargs: dict, name: str) -> None:
 
 def test_infer_hop_tokens() -> None:
     assert _infer_hop_tokens(num_keys=3) == Var("int", (2,), categories=4)
+
+
+###############################
+#     Tests for hop_steps     #
+###############################
+
+
+def test_hop_steps_last_key_is_the_answer() -> None:
+    batch = multi_hop_recall(num_pairs=4, num_hops=3, scratchpad=True).sample(
+        32, sizes={"time": 9}, rng=1
+    )
+    assert objects_are_equal(batch["scratchpad"][:, -1], batch["target"][:, 8])
+
+
+def test_hop_steps_apply() -> None:
+    assert hop_steps.apply(
+        torch.tensor([[0.3, 0.1, 0.2]]), torch.tensor([0]), num_hops=1
+    ).tolist() == [[3]]

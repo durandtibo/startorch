@@ -139,3 +139,18 @@ def test_infer_composition_tokens() -> None:
     assert _infer_composition_tokens(num_symbols=2, num_functions=3) == Var(
         "int", (2,), categories=7
     )
+
+
+#######################################
+#     Tests for composition_steps     #
+#######################################
+
+
+def test_composition_steps_give_the_answer() -> None:
+    model = function_composition(scratchpad=True)
+    batch = model.sample(32, sizes={"time": 4}, rng=1, keep="all")
+    functions = batch["functions"].argmax(dim=-1)
+    # the second function, read from the input, applied to the intermediate symbol
+    second = batch["input"][:, 2] - 2 - 8
+    answer = functions[second, batch["scratchpad"] - 2] + 2
+    assert objects_are_equal(answer, batch["target"][:, 3])

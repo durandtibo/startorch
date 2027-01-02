@@ -2,10 +2,15 @@ from __future__ import annotations
 
 import pytest
 import torch
+from coola.equality import objects_are_equal
 
 from startorch.core import Var
 from startorch.datasets.sequence import state_tracking
-from startorch.datasets.sequence.state_tracking import _infer_tracking_tokens, tracking_tokens
+from startorch.datasets.sequence.state_tracking import (
+    _infer_tracking_tokens,
+    swap_states,
+    tracking_tokens,
+)
 
 ####################################
 #     Tests for tracking_tokens     #
@@ -85,3 +90,20 @@ def test_state_tracking_incorrect_argument(name: str, value: int) -> None:
 
 def test_infer_tracking_tokens() -> None:
     assert _infer_tracking_tokens(num_objects=3) == Var("int", (2,), categories=4)
+
+
+#################################
+#     Tests for swap_states     #
+#################################
+
+
+def test_swap_states_last_state_gives_the_answer() -> None:
+    model = state_tracking(scratchpad=True)
+    batch = model.sample(32, sizes={"time": 9}, rng=1, keep="all")
+    answer = batch["scratchpad"][:, -1].gather(1, batch["query"].unsqueeze(1))
+    assert objects_are_equal(answer[:, 0], batch["target"][:, 8])
+
+
+def test_swap_states_apply() -> None:
+    states = swap_states.apply(torch.tensor([[2]]), torch.tensor([[1]]), num_objects=3, num_swaps=1)
+    assert states.tolist() == [[[3, 2, 1]]]

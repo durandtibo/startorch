@@ -2,7 +2,7 @@ r"""Contain the multi-hop recall task."""
 
 from __future__ import annotations
 
-__all__ = ["hop_tokens", "multi_hop_recall"]
+__all__ = ["_infer_hop_steps", "hop_tokens", "multi_hop_recall"]
 
 import torch
 from coola.validation import validate_ge, validate_int
@@ -91,8 +91,52 @@ def hop_tokens(
     return torch.stack([tokens, target], dim=-1)
 
 
+def _infer_hop_steps(*_variables: Var, num_keys: int, num_hops: int, **_: object) -> Var:
+    r"""Describe the output of ``hop_steps``.
+
+    Returns:
+        The description of the keys.
+    """
+    return Var("int", (num_hops,), categories=num_keys + 1)
+
+
+@op(infer=_infer_hop_steps)
+def hop_steps(
+    keys: torch.Tensor, start: torch.Tensor, *, num_hops: int, **_: object
+) -> torch.Tensor:
+    r"""List the keys that the hops of the multi-hop recall task reach,
+    see ``hop_tokens``.
+
+    Args:
+        keys: The uniform values that give the keys of the chain, of
+            shape ``(num_examples, num_keys)``.
+        start: The position of the queried key in the chain.
+        num_hops: The number of links to follow.
+
+    Returns:
+        The keys, of shape ``(num_examples, num_hops)``: the last one is
+            the answer.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.datasets.sequence.multi_hop import hop_steps
+    >>> hop_steps.apply(torch.tensor([[0.3, 0.1, 0.2]]), torch.tensor([0]), num_hops=2)
+    tensor([[3, 1]])
+
+    ```
+    """
+    chain = keys.argsort(dim=1) + 1
+    positions = start.unsqueeze(1) + torch.arange(1, num_hops + 1, device=start.device)
+    return chain.gather(1, positions)
+
+
 @recipe
-def multi_hop_recall(*, num_pairs: int = 4, num_hops: int = 2, num_keys: int = 16) -> Model:
+def multi_hop_recall(
+    *, num_pairs: int = 4, num_hops: int = 2, num_keys: int = 16, scratchpad: bool = False
+) -> Model:
     r"""Implement the multi-hop recall task: a model reads links between
     keys, then a key, and has to give the key that is ``num_hops`` links
     further.
@@ -110,6 +154,9 @@ def multi_hop_recall(*, num_pairs: int = 4, num_hops: int = 2, num_keys: int = 1
         num_hops: The number of links to follow, in
             ``[1, num_pairs]``.
         num_keys: The number of keys, greater than ``num_pairs``.
+        scratchpad: If ``True``, the batch has the key ``'scratchpad'``,
+            the keys that the successive hops reach, of shape
+            ``(num_examples, num_hops)``.
 
     Raises:
         TypeError: if an argument is not an integer.
@@ -153,6 +200,10 @@ def multi_hop_recall(*, num_pairs: int = 4, num_hops: int = 2, num_keys: int = 1
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }
-    return Model(
-        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
-    )
+    outputs = [ct.INPUT, ct.TARGET]
+    roles = {"input": "input", "target": "target"}
+    if scratchpad:
+        variables["scratchpad"] = hop_steps("keys", "start", num_keys=num_keys, num_hops=num_hops)
+        outputs.append("scratchpad")
+        roles["scratchpad"] = "target"
+    return Model(variables, outputs=outputs, roles=roles)
