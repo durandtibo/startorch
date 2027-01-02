@@ -259,6 +259,10 @@ SERIES: dict[str, Callable[[], Model]] = {
     "Inventory": timeseries.inventory,
     "ModularArithmetic": sequence.modular_arithmetic,
     "RetailDemand": timeseries.retail_demand,
+    **{
+        f"InContextFunction-{name}": partial(sequence.in_context_function, function_class=name)
+        for name in ("linear", "sparse", "tree", "gp", "network")
+    },
     "IrregularSeries": timeseries.irregular_series,
     "TemporalCausalGraph": causal.temporal_causal_graph,
     "BooleanCircuit": reasoning.boolean_circuit,

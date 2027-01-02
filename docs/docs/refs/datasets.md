@@ -126,3 +126,5 @@
 ::: startorch.datasets.timeseries.retail
 
 ::: startorch.datasets.timeseries.irregular
+
+::: startorch.datasets.sequence.functions

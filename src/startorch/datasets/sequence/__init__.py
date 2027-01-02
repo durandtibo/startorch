@@ -9,6 +9,7 @@ __all__ = [
     "context_free_grammar",
     "copy",
     "function_composition",
+    "in_context_function",
     "in_context_regression",
     "induction_heads",
     "key_value_recall",
@@ -29,6 +30,7 @@ from startorch.datasets.sequence.adding import adding
 from startorch.datasets.sequence.arithmetic import arithmetic
 from startorch.datasets.sequence.composition import function_composition
 from startorch.datasets.sequence.copy import copy, reverse, sort_task
+from startorch.datasets.sequence.functions import in_context_function
 from startorch.datasets.sequence.grammar import context_free_grammar
 from startorch.datasets.sequence.in_context import in_context_regression
 from startorch.datasets.sequence.induction import induction_heads
