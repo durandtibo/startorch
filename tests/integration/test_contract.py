@@ -283,11 +283,11 @@ EVENTS: dict[str, Callable[[], Model]] = {
 
 
 CAUSAL: dict[str, Callable[[], Model]] = {
-    "TreatmentEffect": causal.TreatmentEffect,
-    "Mediation": causal.Mediation,
-    "StaggeredAdoption": causal.StaggeredAdoption,
-    "InstrumentalVariable": causal.InstrumentalVariable,
-    "BiasedClassification": causal.BiasedClassification,
+    "TreatmentEffect": causal.treatment_effect,
+    "Mediation": causal.mediation,
+    "StaggeredAdoption": causal.staggered_adoption,
+    "InstrumentalVariable": causal.instrumental_variable,
+    "BiasedClassification": causal.biased_classification,
 }
 
 
