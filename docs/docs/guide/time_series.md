@@ -174,7 +174,7 @@ torch.Size([4, 20])
 ```pycon
 >>> from startorch.processes import (
 ...     ColoredNoise,
-...     Constant,
+...     Hold,
 ...     LogisticMap,
 ...     OrnsteinUhlenbeck,
 ...     Wiener,
@@ -185,7 +185,7 @@ torch.Size([4, 64])
 torch.Size([4, 20])
 >>> OrnsteinUhlenbeck(theta=1.0, sigma=0.5).sample(4, sizes={"time": 20}, rng=1).shape
 torch.Size([4, 20])
->>> level = Constant(Normal())  # one value for each example, repeated over time
+>>> level = Hold(Normal())  # one value for each example, repeated over time
 >>> values = level.sample(2, sizes={"time": 5}, rng=1)
 >>> bool((values == values[:, :1]).all())
 True

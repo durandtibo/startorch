@@ -2,7 +2,7 @@ r"""Contain the model, a graph of named random variables."""
 
 from __future__ import annotations
 
-__all__ = ["Model", "ModelGraph", "Particles", "mask_name", "split_sizes"]
+__all__ = ["Model", "ModelGraph", "Particles"]
 
 import numbers
 from collections.abc import Mapping
@@ -11,12 +11,9 @@ from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 
 import torch
 from coola.validation import (
-    validate_ge,
     validate_in,
-    validate_int,
     validate_isinstance,
     validate_not_empty,
-    validate_range,
 )
 from typing_extensions import override
 
@@ -28,10 +25,13 @@ from startorch.core.expr import (
     Shared,
     as_expr,
     check_in_categories,
-    check_sizes,
     make_context,
-    make_indices,
+    make_tasks,
+    mask_name,
     run_checked,
+    sample_masks,
+    split_sizes,
+    split_tasks,
     unwrap,
 )
 from startorch.core.graph import check_one_value, find_reads, sort_variables
@@ -43,14 +43,13 @@ from startorch.core.plan import (
     task_contexts,
 )
 from startorch.core.var import ROLES, kind_of
-from startorch.utils.mask import apply_masks, make_mask
+from startorch.utils.mask import apply_masks
 from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
 
     from startorch.core.density import Queries
-    from startorch.core.expr import Context
     from startorch.core.stream import Stream
     from startorch.core.var import Schema, Var
 
@@ -483,7 +482,7 @@ class Model(Component):
             raise ValueError(msg)
         sizes, minima = split_sizes(sizes, self._axes, self.variable_names)
         context = make_context(num_examples, index=index, sizes=sizes, rng=rng, device=device)
-        task_indices = None if tasks is None else _make_tasks(tasks, context.device)
+        task_indices = None if tasks is None else make_tasks(tasks, context.device)
         stream = context.stream
         if split is not None:
             validate_isinstance(split, str, name="split")
@@ -493,7 +492,7 @@ class Model(Component):
         if task_indices is not None:
             leading = (len(task_indices), leading)
         context, shared = task_contexts(context, task_indices, stream)
-        masks = {axis: self._sample_mask(axis, low, context) for axis, low in minima.items()}
+        masks = sample_masks(minima, context)
         context = replace(context, masks=masks)
         values = run_checked(lambda ctx: execute(self._plan, ctx, shared), context)
         names = self._selected if keep == "outputs" else self._full_schema
@@ -508,8 +507,8 @@ class Model(Component):
             if var.shared:
                 batch[name] = value.squeeze(0) if tasks is None else value
                 continue
-            batch[name] = _split_tasks(apply_masks(value, var.axes, masks), leading)
-        batch.update({mask_name(axis): _split_tasks(mask, leading) for axis, mask in masks.items()})
+            batch[name] = split_tasks(apply_masks(value, var.axes, masks), leading)
+        batch.update({mask_name(axis): split_tasks(mask, leading) for axis, mask in masks.items()})
         return batch
 
     def do(self, **values: object) -> Model:
@@ -832,149 +831,6 @@ class Model(Component):
             rng=rng,
             device=device,
         )
-
-    def _sample_mask(self, axis: str, minimum: int, context: Context) -> torch.Tensor:
-        r"""Draw the size of each example and make the padding mask of an
-        axis.
-
-        Args:
-            axis: The name of the axis.
-            minimum: The minimum size.
-            context: The context of the call.
-
-        Returns:
-            The mask of shape ``(num_examples, size)``.
-        """
-        size = context.sizes[axis]
-        keys = context.keys(context.stream.child(mask_name(axis)))
-        uniform = keys.uniform((context.num_examples,), dtype=torch.float64)
-        lengths = (uniform * (size + 1 - minimum)).long() + minimum
-        return make_mask(lengths, size)
-
-
-def _make_tasks(tasks: object, device: torch.device) -> torch.Tensor:
-    r"""Check the tasks of a call and make their tensor.
-
-    Args:
-        tasks: The number of tasks, or the index of each one.
-        device: The device of the tensor.
-
-    Returns:
-        A 1-dimensional ``int64`` tensor.
-
-    Raises:
-        TypeError: if ``tasks`` is not an integer or a sequence of
-            integers.
-        ValueError: if ``tasks`` or an index is negative, or the indices
-            are not 1-dimensional.
-    """
-    if isinstance(tasks, numbers.Integral):
-        validate_ge(int(tasks), 0, name="tasks")
-        return torch.arange(int(tasks), device=device)
-    if not isinstance(tasks, (list, tuple, range, torch.Tensor)):
-        msg = f"`tasks` has to be an integer or a sequence of integers (received {type(tasks)})"
-        raise TypeError(msg)
-    return make_indices(tasks, device)
-
-
-def _split_tasks(value: torch.Tensor, leading: int | tuple[int, int]) -> torch.Tensor:
-    r"""Separate the dimension of the tasks from the one of the
-    examples.
-
-    Args:
-        value: The values, whose first dimension has the examples of all
-            the tasks.
-        leading: The number of examples, or the numbers of tasks and of
-            examples.
-
-    Returns:
-        The values, of shape ``(*leading, ...)``.
-    """
-    return value if isinstance(leading, int) else value.reshape(*leading, *value.shape[1:])
-
-
-def mask_name(axis: str) -> str:
-    r"""Get the key of the padding mask of an axis in a batch.
-
-    Args:
-        axis: The name of the axis.
-
-    Returns:
-        The key.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.core.model import mask_name
-    >>> mask_name("time")
-    'time_mask'
-
-    ```
-    """
-    return f"{axis}_mask"
-
-
-def split_sizes(
-    sizes: Mapping[str, int | tuple[int, int]] | None,
-    axes: Sequence[str],
-    names: Iterable[str],
-) -> tuple[dict[str, int], dict[str, int]]:
-    r"""Check the sizes given to a model.
-
-    Args:
-        sizes: The size of each axis, or a pair ``(min, max)`` for a
-            variable size. ``None`` means no size.
-        axes: The names of the axes of the model.
-        names: The names of the variables of the model.
-
-    Returns:
-        The largest size of each axis, and the minimum size of the axes
-            of variable size.
-
-    Raises:
-        TypeError: if ``sizes`` is not a mapping or a size is not an
-            integer or a pair of integers.
-        ValueError: if a size is missing or useless, is negative, a
-            minimum is greater than its maximum, or a mask has the name
-            of a variable.
-
-    Example usage:
-
-    ```pycon
-
-    >>> from startorch.core.model import split_sizes
-    >>> split_sizes({"time": (2, 5)}, axes=["time"], names=["value"])
-    ({'time': 5}, {'time': 2})
-
-    ```
-    """
-    if sizes is not None:
-        validate_isinstance(sizes, Mapping, name="sizes")
-    sizes = dict(sizes or {})
-    check_sizes(sizes, axes)
-    maxima, minima = {}, {}
-    names = set(names)
-    for axis, value in sizes.items():
-        name = f"sizes[{axis!r}]"
-        if isinstance(value, (tuple, list)):
-            if len(value) != 2:
-                msg = f"`{name}` has to be an integer or a pair (min, max) (received {value})"
-                raise ValueError(msg)
-            low, high = value
-            validate_int(high, name=name)
-            validate_int(low, name=name)
-            validate_range(low, 0, high, name=name)
-            if mask_name(axis) in names:
-                msg = f"`{name}` adds {mask_name(axis)!r} to the batch, which is already a variable"
-                raise ValueError(msg)
-            minima[axis] = int(low)
-        else:
-            high = value
-            validate_int(high, name=name)
-            validate_ge(high, 0, name=name)
-        maxima[axis] = int(high)
-    return maxima, minima
 
 
 def _check_source(variables: Any, base: object) -> Mapping[str, object]:

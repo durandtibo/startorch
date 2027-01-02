@@ -79,13 +79,13 @@ The example below sums three sine waves with random frequencies.
 ```python
 from startorch.laws import LogUniform, Uniform
 from startorch.ops import SineWave
-from startorch.processes import Arange, Constant
+from startorch.processes import Arange, Hold
 
 
 def sine_wave():
-    frequency = Constant(LogUniform(0.01, 0.1))
-    phase = Constant(Uniform(-1.0, 1.0))
-    amplitude = Constant(LogUniform(0.1, 1.0))
+    frequency = Hold(LogUniform(0.01, 0.1))
+    phase = Hold(Uniform(-1.0, 1.0))
+    amplitude = Hold(LogUniform(0.1, 1.0))
     return SineWave()(Arange(), frequency, phase, amplitude)
 
 

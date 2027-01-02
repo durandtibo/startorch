@@ -13,8 +13,7 @@ import torch
 from coola.validation import validate_ge, validate_int, validate_isinstance, validate_not_empty
 
 from startorch.core.density import Particles
-from startorch.core.expr import check_value, make_context
-from startorch.core.model import split_sizes
+from startorch.core.expr import check_value, make_context, split_sizes
 from startorch.core.plan import execute, task_contexts
 from startorch.queries.evaluate import needs_draw
 from startorch.queries.inputs import node_log_density

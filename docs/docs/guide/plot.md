@@ -16,7 +16,7 @@ Each function returns a `matplotlib.figure.Figure`.
 from startorch.plot import plot_sequence
 from startorch.processes import Wiener
 
-fig = plot_sequence(Wiener(std=0.1), seq_len=128, batch_size=4, rng=1)
+fig = plot_sequence(Wiener(std=0.1), num_examples=4, sizes={"time": 128}, rng=1)
 fig.savefig("wiener.png")
 ```
 
@@ -28,7 +28,7 @@ fig.savefig("wiener.png")
 from startorch.laws import Normal
 from startorch.plot import hist_sequence
 
-fig = hist_sequence(Normal(axes="time"), seq_len=100, batch_size=1000, rng=1)
+fig = hist_sequence(Normal(axes="time"), num_examples=1000, sizes={"time": 100}, rng=1)
 fig.savefig("normal.png")
 ```
 

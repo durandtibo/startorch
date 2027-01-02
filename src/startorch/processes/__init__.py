@@ -9,9 +9,9 @@ __all__ = [
     "Arma",
     "AutoRegressive",
     "ColoredNoise",
-    "Constant",
     "Garch",
     "HawkesProcess",
+    "Hold",
     "Interleave",
     "Lags",
     "LogisticMap",
@@ -40,5 +40,5 @@ from startorch.processes.markov import Markov
 from startorch.processes.process import Process, Signal
 from startorch.processes.scan import Lags, Prev, Scan, lags, prev
 from startorch.processes.sde import SDE
-from startorch.processes.signals import Arange, ColoredNoise, Constant
+from startorch.processes.signals import Arange, ColoredNoise, Hold
 from startorch.processes.volatility import Garch

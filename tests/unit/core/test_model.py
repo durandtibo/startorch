@@ -12,7 +12,6 @@ from coola.random import make_torch_generator
 
 from startorch import Model, ref, shared
 from startorch.core import Component, Constant, Expr, Ref, Stream, Var, recipe
-from startorch.core.expr import make_context
 from startorch.core.keys import Keys
 from startorch.core.model import (
     _as_variable,
@@ -22,13 +21,10 @@ from startorch.core.model import (
     _expand,
     _flatten,
     _make_intervention,
-    _make_tasks,
     _place,
     _read_versions,
-    _split_tasks,
     _validate_outputs,
     mask_name,
-    split_sizes,
 )
 from startorch.corruptions import missing_values
 from startorch.laws import (
@@ -270,13 +266,6 @@ def test_model_sample_variable_size_with_mask_variable() -> None:
     model = Model({"time_mask": Normal(axes="time")})
     with pytest.raises(ValueError, match=r"already a variable"):
         model.sample(2, sizes={"time": (1, 3)})
-
-
-def test_model_sample_mask() -> None:
-    model = make_series_model()
-    context = make_context(3, sizes={"time": 2}, rng=1, device="cpu")
-    mask = model._sample_mask("time", 2, context)
-    assert objects_are_equal(mask, torch.ones(3, 2, dtype=torch.bool))
 
 
 def test_model_sample_min_length_is_given_to_non_causal_operations() -> None:
@@ -673,44 +662,6 @@ def test_model_variable_names() -> None:
 
 def test_mask_name() -> None:
     assert mask_name("node") == "node_mask"
-
-
-#################################
-#     Tests for split_sizes     #
-#################################
-
-
-def test_split_sizes() -> None:
-    assert split_sizes({"time": (2, 5), "node": 3}, ["time", "node"], ["x"]) == (
-        {"time": 5, "node": 3},
-        {"time": 2},
-    )
-
-
-def test_split_sizes_none() -> None:
-    assert split_sizes(None, [], ["x"]) == ({}, {})
-
-
-@pytest.mark.parametrize("size", [1.5, (1, 1.5), (1.5, 2)])
-def test_split_sizes_incorrect_type(size: object) -> None:
-    with pytest.raises(TypeError, match=r"sizes\['time'\]"):
-        split_sizes({"time": size}, ["time"], ["x"])
-
-
-@pytest.mark.parametrize("size", [-1, (-1, 5), (6, 5), (1, 2, 3)])
-def test_split_sizes_incorrect_value(size: object) -> None:
-    with pytest.raises(ValueError, match=r"sizes\['time'\]"):
-        split_sizes({"time": size}, ["time"], ["x"])
-
-
-def test_split_sizes_incorrect_mapping() -> None:
-    with pytest.raises(TypeError, match=r"sizes"):
-        split_sizes([("time", 2)], ["time"], ["x"])
-
-
-def test_split_sizes_mask_variable() -> None:
-    with pytest.raises(ValueError, match=r"already a variable"):
-        split_sizes({"time": (1, 5)}, ["time"], ["x", "time_mask"])
 
 
 #####################################
@@ -1662,31 +1613,6 @@ def test_model_shared_and_not_shared_object() -> None:
     noise = Uniform()
     with pytest.raises(ValueError, match=r"a shared value and in the model"):
         Model({"a": shared(noise), "b": noise + 1.0})
-
-
-@pytest.mark.parametrize(
-    ("tasks", "expected"), [(2, [0, 1]), (range(3, 5), [3, 4]), ([5], [5]), (0, [])]
-)
-def test_make_tasks(tasks: object, expected: list[int]) -> None:
-    assert _make_tasks(tasks, torch.device("cpu")).tolist() == expected
-
-
-@pytest.mark.parametrize(
-    ("tasks", "error", "match"),
-    [
-        (-1, ValueError, r"tasks"),
-        ([-1], ValueError, r"non-negative|negative"),
-        (1.5, TypeError, r"`tasks` has to be an integer"),
-    ],
-)
-def test_make_tasks_invalid(tasks: object, error: type[Exception], match: str) -> None:
-    with pytest.raises(error, match=match):
-        _make_tasks(tasks, torch.device("cpu"))
-
-
-@pytest.mark.parametrize(("leading", "shape"), [(4, (4,)), ((2, 2), (2, 2))])
-def test_split_tasks_of_model(leading: int | tuple[int, int], shape: tuple[int, ...]) -> None:
-    assert _split_tasks(torch.zeros(4), leading).shape == shape
 
 
 ###########################

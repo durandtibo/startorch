@@ -394,7 +394,7 @@ after each step, and each step updates the guide pages it changes.
 | 9    | `refactor/draw-weights-in-graph` | `Affine`, `MLP`, datasets and priors use shared variables; remove `torch.Generator` from `src`.                  | F5, F6     | yes      | #1311, #1316, #1317, #1319 |
 | 10   | `feat/add-roles`                | `roles`; generic `bayes_accuracy` and scores.                                                                     | F13        | yes      | #1321 |
 | 11   | `refactor/add-recipes`          | `recipe` and `op`; one pull request per dataset domain, stacked.                                                  | F14        | yes      | #1322 to #1331 |
-| 12   | `refactor/unify-names`          | `Hold`, `Expr.sample`, `plot` arguments.                                                                          | F11        | yes      |       |
+| 12   | `refactor/unify-names`          | `Hold`, `Expr.sample`, `plot` arguments.                                                                          | F11        | yes      | #1332 |
 | 13   | `feat/add-chain-inference`      | Forward-backward, `filter`, Kalman, particle filter, `effect`.                                                    | F1         | no       |       |
 | 14+  | `feat/add-<item>`               | The items of section 5, by priority.                                                                              |            | no       |       |
 
