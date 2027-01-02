@@ -329,6 +329,19 @@ rates, whose missing values are informative:
 
 ```
 
+## In-context function classes
+
+`datasets.sequence.in_context_function` gives in-context regression where the function of each
+sequence is linear, sparse, a tree, a Gaussian process or a network:
+
+```pycon
+>>> from startorch.datasets.sequence import in_context_function
+>>> batch = in_context_function(function_class="gp").sample(4, sizes={"row": 10}, rng=1)
+>>> batch["feature"].shape, batch["target"].shape
+(torch.Size([4, 10, 5]), torch.Size([4, 10]))
+
+```
+
 ## Reasoning
 
 The module is `startorch.datasets.reasoning`. Each problem comes with its solution.
