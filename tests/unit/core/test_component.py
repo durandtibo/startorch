@@ -577,7 +577,7 @@ def test_build_under_meta_default_device(cls: type[Component]) -> None:
         partial(datasets.tabular.LinearRegression, weights=[1.0]),
         partial(datasets.tabular.BlobsClassification, [[0.0, 1.0]], cluster_std=[[1.0, 1.0]]),
         partial(datasets.tabular.Classification, weights=[1.0, 1.0]),
-        partial(datasets.timeseries.VectorAutoRegressive, [[0.5]]),
+        partial(datasets.timeseries.vector_auto_regressive, [[0.5]]),
         partial(processes.Arma, ar=[0.5]),
         partial(processes.Markov, [[1.0, 1.0], [1.0, 1.0]], init=[1.0, 1.0]),
         partial(ops.Lut, [1.0, 2.0]),

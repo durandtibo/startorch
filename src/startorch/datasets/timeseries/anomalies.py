@@ -2,23 +2,21 @@ r"""Contain the dataset of time series with labelled anomalies."""
 
 from __future__ import annotations
 
-__all__ = ["AnomalyLabels", "InjectAnomalies", "TimeSeriesAnomalies"]
+__all__ = ["AnomalyLabels", "InjectAnomalies", "time_series_anomalies"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import validate_finite, validate_ge, validate_int, validate_range
 from typing_extensions import override
 
 from startorch import constants as ct
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.core.op import Op
 from startorch.core.var import Var
-from startorch.datasets.base import DatasetModel
 from startorch.laws import Bernoulli, Integer, Uniform
 from startorch.processes import Arma
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 # the labels of the steps, 0 is normal
 _SPIKE, _SHIFT, _DRIFT, _STUCK = 1, 2, 3, 4
@@ -136,7 +134,14 @@ class InjectAnomalies(Op):
         return Var("float")
 
 
-class TimeSeriesAnomalies(DatasetModel):
+@recipe
+def time_series_anomalies(
+    *,
+    rate: float = 0.5,
+    magnitude: float = 5.0,
+    duration: int = 10,
+    coefficient: float = 0.8,
+) -> Model:
     r"""Implement time series with labelled anomalies.
 
     A series is an AR(1) process. With the probability ``rate``, it has
@@ -162,48 +167,33 @@ class TimeSeriesAnomalies(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.timeseries import TimeSeriesAnomalies
-    >>> TimeSeriesAnomalies().sample(2, sizes={"time": 50}, rng=1)["target"].shape
+    >>> from startorch.datasets.timeseries import time_series_anomalies
+    >>> time_series_anomalies().sample(2, sizes={"time": 50}, rng=1)["target"].shape
     torch.Size([2, 50])
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {ct.VALUE: "input", ct.TARGET: "target"}
-
-    def __init__(
-        self,
-        *,
-        rate: float = 0.5,
-        magnitude: float = 5.0,
-        duration: int = 10,
-        coefficient: float = 0.8,
-    ) -> None:
-        validate_finite(rate, name="rate")
-        validate_range(rate, 0.0, 1.0, name="rate")
-        validate_finite(magnitude, name="magnitude")
-        validate_ge(magnitude, 0, name="magnitude")
-        validate_int(duration, name="duration")
-        validate_ge(duration, 1, name="duration")
-        validate_finite(coefficient, name="coefficient")
-        validate_range(coefficient, -1.0, 1.0, name="coefficient")
-        super().__init__(
-            rate=float(rate),
-            magnitude=float(magnitude),
-            duration=int(duration),
-            coefficient=float(coefficient),
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        duration = self._args["duration"]
-        inject = InjectAnomalies(magnitude=self._args["magnitude"], duration=duration)
-        variables = {
-            "clean": Arma(ar=[self._args["coefficient"]]),
-            "kind": Bernoulli(self._args["rate"]) * (1 + Integer(0, 4)),
-            "position": Uniform(),
-            "side": Uniform(),
-            ct.TARGET: AnomalyLabels(duration=duration)("clean", "kind", "position"),
-            ct.VALUE: inject("clean", ct.TARGET, "side"),
-        }
-        return variables, [ct.VALUE, ct.TARGET]
+    validate_finite(rate, name="rate")
+    validate_range(rate, 0.0, 1.0, name="rate")
+    validate_finite(magnitude, name="magnitude")
+    validate_ge(magnitude, 0, name="magnitude")
+    validate_int(duration, name="duration")
+    validate_ge(duration, 1, name="duration")
+    validate_finite(coefficient, name="coefficient")
+    validate_range(coefficient, -1.0, 1.0, name="coefficient")
+    rate = float(rate)
+    magnitude = float(magnitude)
+    duration = int(duration)
+    coefficient = float(coefficient)
+    inject = InjectAnomalies(magnitude=magnitude, duration=duration)
+    variables = {
+        "clean": Arma(ar=[coefficient]),
+        "kind": Bernoulli(rate) * (1 + Integer(0, 4)),
+        "position": Uniform(),
+        "side": Uniform(),
+        ct.TARGET: AnomalyLabels(duration=duration)("clean", "kind", "position"),
+        ct.VALUE: inject("clean", ct.TARGET, "side"),
+    }
+    return Model(
+        variables, outputs=[ct.VALUE, ct.TARGET], roles={"target": "target", "value": "input"}
+    )
