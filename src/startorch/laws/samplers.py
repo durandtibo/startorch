@@ -23,6 +23,9 @@ if TYPE_CHECKING:
 
 # the mean from which the transformed rejection methods apply
 _LARGE_MEAN = 10.0
+# the number of values that the inversion tries at once, and the mean above which it does
+_BLOCK = 8
+_BLOCK_MEAN = 4.0
 
 
 def log_standard_gamma(concentration: torch.Tensor, keys: Keys) -> torch.Tensor:
@@ -108,7 +111,12 @@ def poisson(rate: torch.Tensor, keys: Keys) -> torch.Tensor:
         uniform = keys.uniform(rate.shape, dtype=sampling_dtype(keys.device)).reshape(-1)
         small = (~large).nonzero().squeeze(1)
         mean = lam[small]
-        values[small] = _invert(uniform[small], (-mean).exp(), lambda k, i: mean[i] / k)
+        values[small] = _invert(
+            uniform[small],
+            (-mean).exp(),
+            lambda k, i: mean[i] / k,
+            block=_block_size(mean),
+        )
 
     b = 0.931 + 2.53 * lam.sqrt()
     a = -0.059 + 0.02483 * b
@@ -177,6 +185,7 @@ def binomial(num_trials: torch.Tensor, prob: torch.Tensor, keys: Keys) -> torch.
             uniform[small],
             (trials * torch.log1p(-success)).exp(),
             lambda k, i: (trials[i] - k + 1.0).clamp(min=0) / k * odds[i],
+            block=_block_size(trials * success),
         )
 
     spq = (n * q * (1.0 - q)).sqrt()
@@ -213,10 +222,28 @@ def binomial(num_trials: torch.Tensor, prob: torch.Tensor, keys: Keys) -> torch.
     return values.reshape(prob.shape).long()
 
 
+def _block_size(means: torch.Tensor) -> int:
+    r"""Choose the number of values that the inversion tries at once.
+
+    A block costs more than one value, so it is only used when most
+    searches are long.
+
+    Args:
+        means: The means of the laws that are inverted, not empty.
+
+    Returns:
+        ``1`` if all the means are at most ``_BLOCK_MEAN``, otherwise
+            ``_BLOCK``.
+    """
+    return _BLOCK if means.max() > _BLOCK_MEAN else 1
+
+
 def _invert(
     uniform: torch.Tensor,
     first: torch.Tensor,
-    ratio: Callable[[int, torch.Tensor], torch.Tensor],
+    ratio: Callable[[int | torch.Tensor, torch.Tensor], torch.Tensor],
+    *,
+    block: int = 1,
 ) -> torch.Tensor:
     r"""Invert the distribution function of laws on the natural numbers
     by a search from 0.
@@ -226,7 +253,11 @@ def _invert(
         first: The probability of 0 of each element.
         ratio: The function that gives the ratio of the probability of
             ``k`` and of ``k - 1`` of some elements, from ``k`` and
-            their indices.
+            their indices. With a block, ``k`` is a tensor of shape
+            ``(block,)``, the indices have the shape ``(num, 1)`` and
+            the result the shape ``(num, block)``.
+        block: The number of values tried at once. It does not change
+            the result.
 
     Returns:
         The smallest value whose distribution function is greater than
@@ -236,6 +267,20 @@ def _invert(
     mass, total = first.clone(), first.clone()
     pending = (uniform >= total).nonzero().squeeze(1)
     k = 0
+    while block > 1 and pending.numel():
+        steps = torch.arange(k + 1, k + block + 1, dtype=uniform.dtype, device=uniform.device)
+        # the products and the sums are made in the order of the search one by one
+        masses = torch.cat([mass[pending, None], ratio(steps, pending[:, None])], dim=1).cumprod(
+            dim=1
+        )[:, 1:]
+        totals = torch.cat([total[pending, None], masses], dim=1).cumsum(dim=1)[:, 1:]
+        stop = (uniform[pending, None] < totals) | (masses <= 0)
+        found = stop.any(dim=1)
+        offset = torch.where(found, stop.int().argmax(dim=1), block - 1)
+        values[pending] = (k + 1 + offset).to(values.dtype)
+        mass[pending], total[pending] = masses[:, -1], totals[:, -1]
+        pending = pending[~found]
+        k += block
     while pending.numel():
         k += 1
         mass[pending] *= ratio(k, pending)

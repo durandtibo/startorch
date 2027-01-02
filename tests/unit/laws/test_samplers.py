@@ -5,7 +5,14 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core.keys import Keys
-from startorch.laws.samplers import _invert, _reject, binomial, log_standard_gamma, poisson
+from startorch.laws.samplers import (
+    _block_size,
+    _invert,
+    _reject,
+    binomial,
+    log_standard_gamma,
+    poisson,
+)
 
 NUM = 20_000
 
@@ -129,3 +136,36 @@ def test_reject_does_not_change_the_values() -> None:
     values = torch.full((3,), -1.0)
     _reject(keys(3).site((3,)), values, attempt)
     assert values.tolist() == [-1.0, -1.0, -1.0]
+
+
+@pytest.mark.parametrize("block", [2, 3, 8])
+def test_invert_block(block: int) -> None:
+    uniform = torch.linspace(0.0, 0.999, 50, dtype=torch.float64)
+    first = torch.full((50,), -6.0, dtype=torch.float64).exp()
+    mean = torch.full((50,), 6.0, dtype=torch.float64)
+    expected = _invert(uniform, first, lambda k, i: mean[i] / k)
+    assert objects_are_equal(
+        _invert(uniform, first, lambda k, i: mean[i] / k, block=block), expected
+    )
+
+
+def test_invert_block_end_of_the_support() -> None:
+    # the probabilities 0.25, 0.5 and 0.25 of 0, 1 and 2, whose total rounds below the uniform value
+    ratios = torch.tensor([0.0, 2.0, 0.5, 0.0, 0.0, 0.0])
+    values = _invert(
+        torch.tensor([1.5]),
+        torch.tensor([0.25]),
+        lambda k, i: ratios[k.long().clamp(max=5)].expand(len(i), len(k)),
+        block=4,
+    )
+    assert values.tolist() == [3.0]
+
+
+#################################
+#     Tests for _block_size     #
+#################################
+
+
+@pytest.mark.parametrize(("means", "expected"), [([0.5, 4.0], 1), ([0.5, 4.5], 8)])
+def test_block_size(means: list[float], expected: int) -> None:
+    assert _block_size(torch.tensor(means)) == expected
