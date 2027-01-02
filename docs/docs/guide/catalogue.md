@@ -358,7 +358,8 @@ shared by the examples of a task, with an interventional and a counterfactual qu
 ## Contextual bandits, partial observation and games
 
 `datasets.decision` also gives contextual bandits, partially observed Markov decision processes
-with their exact belief, and repeated zero-sum matrix games with their equilibrium:
+with their exact belief, and repeated zero-sum matrix games with their equilibrium. The equilibrium
+is computed exactly, by support enumeration, so the games have at most 6 actions:
 
 ```pycon
 >>> from startorch.datasets.decision import contextual_bandit, matrix_game, partially_observed_mdp
