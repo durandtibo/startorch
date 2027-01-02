@@ -256,6 +256,7 @@ SERIES: dict[str, Callable[[], Model]] = {
     "Queue": timeseries.queue,
     "Inventory": timeseries.inventory,
     "ModularArithmetic": sequence.modular_arithmetic,
+    "TemporalCausalGraph": causal.temporal_causal_graph,
     "BooleanCircuit": reasoning.boolean_circuit,
     "GraphConnectivity": reasoning.graph_connectivity,
     "KSat": reasoning.k_sat,
