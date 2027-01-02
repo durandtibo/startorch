@@ -2,25 +2,30 @@ r"""Contain the tables of users, items and events."""
 
 from __future__ import annotations
 
-__all__ = ["UserItemEvents"]
+__all__ = ["user_item_events"]
 
 import math
-from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import Ref, shared
-from startorch.datasets.base import DatasetModel, add_noise
+from startorch.core.factory import recipe
+from startorch.core.model import Model
+from startorch.datasets.base import add_noise
 from startorch.laws import Integer, Normal
 from startorch.ops import Sum, TakeRows
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
-
-class UserItemEvents(DatasetModel):
+@recipe
+def user_item_events(
+    *,
+    num_users: int = 20,
+    num_items: int = 10,
+    num_factors: int = 2,
+    feature_size: int = 4,
+    noise_std: float = 0.1,
+) -> Model:
     r"""Implement a relational dataset of three tables: users, items and
     events, where each event links a user and an item by foreign keys.
 
@@ -57,69 +62,54 @@ class UserItemEvents(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.relational import UserItemEvents
-    >>> batch = UserItemEvents(num_users=5).sample(2, sizes={"event": 7}, rng=1)
+    >>> from startorch.datasets.relational import user_item_events
+    >>> batch = user_item_events(num_users=5).sample(2, sizes={"event": 7}, rng=1)
     >>> batch["user_feature"].shape, batch["target"].shape
     (torch.Size([2, 5, 4]), torch.Size([2, 7]))
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {
-        "user_feature": "input",
-        "item_feature": "input",
-        ct.USER: "input",
-        ct.ITEM: "input",
-        "user_factor": "latent",
-        "item_factor": "latent",
+    sizes = {
+        "num_users": num_users,
+        "num_items": num_items,
+        "num_factors": num_factors,
+        "feature_size": feature_size,
     }
-
-    def __init__(
-        self,
-        *,
-        num_users: int = 20,
-        num_items: int = 10,
-        num_factors: int = 2,
-        feature_size: int = 4,
-        noise_std: float = 0.1,
-    ) -> None:
-        sizes = {
-            "num_users": num_users,
-            "num_items": num_items,
-            "num_factors": num_factors,
-            "feature_size": feature_size,
-        }
-        for name, value in sizes.items():
-            validate_int(value, name=name)
-            validate_ge(value, 1, name=name)
-        validate_finite(noise_std, name="noise_std")
-        validate_ge(noise_std, 0, name="noise_std")
-        super().__init__(
-            **{name: int(value) for name, value in sizes.items()},
-            noise_std=float(noise_std),
+    for name, value in sizes.items():
+        validate_int(value, name=name)
+        validate_ge(value, 1, name=name)
+    validate_finite(noise_std, name="noise_std")
+    validate_ge(noise_std, 0, name="noise_std")
+    noise_std = float(noise_std)
+    variables: dict[str, object] = {}
+    outputs = []
+    for table, key, size in (
+        ("user", ct.USER, num_users),
+        ("item", ct.ITEM, num_items),
+    ):
+        variables[f"{table}_loading"] = shared(
+            Normal(std=num_factors**-0.5, shape=(num_factors, feature_size))
         )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_factors, feature_size = self._args["num_factors"], self._args["feature_size"]
-        noise_std = self._args["noise_std"]
-        variables: dict[str, object] = {}
-        outputs = []
-        for table, key, size in (
-            ("user", ct.USER, self._args["num_users"]),
-            ("item", ct.ITEM, self._args["num_items"]),
-        ):
-            variables[f"{table}_loading"] = shared(
-                Normal(std=num_factors**-0.5, shape=(num_factors, feature_size))
-            )
-            variables[f"{table}_factor"] = Normal(shape=(size, num_factors))
-            variables[f"{table}_feature"] = add_noise(
-                Ref(f"{table}_factor") @ Ref(f"{table}_loading"), noise_std, (size, feature_size)
-            )
-            variables[key] = Integer(0, size, axes="event")
-            variables[f"{table}_row"] = TakeRows(axis="event")(key, f"{table}_factor")
-            outputs.append(f"{table}_feature")
-        score = Sum()(Ref("user_row") * Ref("item_row")) / math.sqrt(num_factors)
-        variables[ct.TARGET] = add_noise(score, noise_std)
-        outputs += [ct.USER, ct.ITEM, ct.TARGET, "user_factor", "item_factor"]
-        return variables, outputs
+        variables[f"{table}_factor"] = Normal(shape=(size, num_factors))
+        variables[f"{table}_feature"] = add_noise(
+            Ref(f"{table}_factor") @ Ref(f"{table}_loading"), noise_std, (size, feature_size)
+        )
+        variables[key] = Integer(0, size, axes="event")
+        variables[f"{table}_row"] = TakeRows(axis="event")(key, f"{table}_factor")
+        outputs.append(f"{table}_feature")
+    score = Sum()(Ref("user_row") * Ref("item_row")) / math.sqrt(num_factors)
+    variables[ct.TARGET] = add_noise(score, noise_std)
+    outputs += [ct.USER, ct.ITEM, ct.TARGET, "user_factor", "item_factor"]
+    return Model(
+        variables,
+        outputs=outputs,
+        roles={
+            "target": "target",
+            "user_feature": "input",
+            "item_feature": "input",
+            "user": "input",
+            "item": "input",
+            "user_factor": "latent",
+            "item_factor": "latent",
+        },
+    )
