@@ -48,6 +48,7 @@ DEVICES = [
 LENGTH = 9
 # The cases that draw float64 values, which MPS does not support.
 MPS_UNSUPPORTED = {
+    "IrregularSeries",
     "RetailDemand",
     "GraphConnectivity",
     "KSat",
@@ -258,6 +259,7 @@ SERIES: dict[str, Callable[[], Model]] = {
     "Inventory": timeseries.inventory,
     "ModularArithmetic": sequence.modular_arithmetic,
     "RetailDemand": timeseries.retail_demand,
+    "IrregularSeries": timeseries.irregular_series,
     "TemporalCausalGraph": causal.temporal_causal_graph,
     "BooleanCircuit": reasoning.boolean_circuit,
     "GraphConnectivity": reasoning.graph_connectivity,
@@ -371,6 +373,7 @@ NEEDS_STEPS = {
 # other recurrences read variables with a time axis, whose noise changes with
 # the length.
 RECURRENCES = [
+    "IrregularSeries",
     "Arma",
     "AutoRegressive",
     "DoublePendulum",

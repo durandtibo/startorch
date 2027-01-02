@@ -316,6 +316,19 @@ stock-outs and the true price elasticity of each item, shared by the stores of a
 
 ```
 
+## Irregular and multi-rate series
+
+`datasets.timeseries.irregular_series` gives series sampled at irregular times and at several
+rates, whose missing values are informative:
+
+```pycon
+>>> from startorch.datasets.timeseries import irregular_series
+>>> batch = irregular_series(num_series=3).sample(4, sizes={"time": 20}, rng=1)
+>>> batch["input"].shape, batch["observed"].shape, batch["timestamp"].shape
+(torch.Size([4, 20, 3]), torch.Size([4, 20, 3]), torch.Size([4, 20]))
+
+```
+
 ## Reasoning
 
 The module is `startorch.datasets.reasoning`. Each problem comes with its solution.

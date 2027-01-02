@@ -124,3 +124,5 @@
 ::: startorch.datasets.causal.temporal
 
 ::: startorch.datasets.timeseries.retail
+
+::: startorch.datasets.timeseries.irregular
