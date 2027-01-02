@@ -17,12 +17,12 @@ from startorch.processes import Markov
 from startorch.queries import filter_states
 from startorch.queries.chain import (
     _backward,
-    _find_descendants,
     _find_emissions,
-    _find_known,
     _forward,
-    _step_densities,
     chain_probabilities,
+    find_descendants,
+    find_known,
+    step_densities,
 )
 
 if TYPE_CHECKING:
@@ -162,36 +162,36 @@ def test_filter_states() -> None:
 
 
 ##################################
-#     Tests for _find_known      #
+#     Tests for find_known      #
 ##################################
 
 
 def test_find_known() -> None:
     graph = make_model().graph
     context = make_context(1, sizes={"time": 4}, rng=0, device="cpu")
-    assert list(_find_known(graph, {"x": X}, context)) == [graph.current["x"]]
+    assert list(find_known(graph, {"x": X}, context)) == [graph.current["x"]]
 
 
 def test_find_known_incorrect_kind() -> None:
     context = make_context(1, sizes={"time": 4}, rng=0, device="cpu")
     with pytest.raises(TypeError, match=r"float"):
-        _find_known(make_model().graph, {"x": X.long()}, context)
+        find_known(make_model().graph, {"x": X.long()}, context)
 
 
 ########################################
-#     Tests for _find_descendants      #
+#     Tests for find_descendants      #
 ########################################
 
 
 def test_find_descendants() -> None:
     graph = make_model().graph
-    assert graph.current["x"] in _find_descendants(graph, graph.current["s"])
+    assert graph.current["x"] in find_descendants(graph, graph.current["s"])
 
 
 def test_find_descendants_of_the_last_node() -> None:
     graph = make_model().graph
     index = graph.current["x"]
-    assert _find_descendants(graph, index) == {index}
+    assert find_descendants(graph, index) == {index}
 
 
 ########################################
@@ -202,13 +202,13 @@ def test_find_descendants_of_the_last_node() -> None:
 def test_find_emissions_shape() -> None:
     graph = make_model().graph
     context = make_context(1, sizes={"time": 4}, rng=0, device="cpu")
-    known = _find_known(graph, {"x": X}, context)
+    known = find_known(graph, {"x": X}, context)
     emissions = _find_emissions(graph, "s", {"x": X}, known, context, num_states=2)
     assert emissions.shape == (1, 4, 2)
 
 
 ########################################
-#     Tests for _step_densities        #
+#     Tests for step_densities        #
 ########################################
 
 
@@ -216,13 +216,13 @@ def test_step_densities() -> None:
     graph = make_model().graph
     context = make_context(1, sizes={"time": 2}, rng=0, device="cpu")
     given = {"x": torch.tensor([[0.0, 1.0]])}
-    after = _find_descendants(graph, graph.current["s"])
-    result = _step_densities(
+    after = find_descendants(graph, graph.current["s"])
+    result = step_densities(
         graph,
         "s",
         torch.tensor([[0, 1]]),
         given=given,
-        known=_find_known(graph, given, context),
+        known=find_known(graph, given, context),
         context=context,
         after=after,
     )
@@ -234,7 +234,7 @@ def test_step_densities_without_time_axis() -> None:
     context = make_context(1, sizes={"time": 2}, rng=0, device="cpu")
     graph = model.graph
     with pytest.raises(NotImplementedError, match=r"time axis"):
-        _step_densities(
+        step_densities(
             graph,
             "s",
             torch.zeros(1, 2).long(),

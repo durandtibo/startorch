@@ -3,10 +3,10 @@ values, and what a model asks to the queries."""
 
 from __future__ import annotations
 
-__all__ = ["DensityInputs", "Particles", "Queries"]
+__all__ = ["DensityInputs", "Estimate", "Particles", "Queries"]
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, NamedTuple, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -153,6 +153,34 @@ class DensityInputs(Protocol):
         """
 
 
+class Estimate(NamedTuple):
+    r"""Implement the estimate of hidden states by a particle filter.
+
+    Args:
+        mean: The mean of the states, of shape
+            ``(num_examples, length, *event)``.
+        std: Their standard deviation, of the same shape.
+        effective_sample_size: The number of particles of equal weight
+            that would give an estimate as precise, of shape
+            ``(num_examples, length)``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core.density import Estimate
+    >>> Estimate(torch.zeros(1, 2), torch.ones(1, 2), torch.ones(1, 2)).mean
+    tensor([[0., 0.]])
+
+    ```
+    """
+
+    mean: torch.Tensor
+    std: torch.Tensor
+    effective_sample_size: torch.Tensor
+
+
 @dataclass(frozen=True)
 class Particles:
     r"""Implement the weighted samples of a model given observed values,
@@ -256,5 +284,13 @@ class Queries(Protocol):
     ) -> torch.Tensor:
         r"""See ``Model.effect``."""
 
-    def filter(self, model: Model, target: str, values: Mapping[str, torch.Tensor]) -> torch.Tensor:
+    def filter(
+        self,
+        model: Model,
+        target: str,
+        values: Mapping[str, torch.Tensor],
+        *,
+        num_particles: int,
+        rng: torch.Generator | Stream | int | None,
+    ) -> torch.Tensor | Estimate:
         r"""See ``Model.filter``."""

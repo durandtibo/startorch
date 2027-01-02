@@ -15,3 +15,9 @@
 ::: startorch.queries.effects
 
 ::: startorch.queries.chain
+
+::: startorch.queries.particle
+
+::: startorch.queries.kalman
+
+::: startorch.queries.filtering

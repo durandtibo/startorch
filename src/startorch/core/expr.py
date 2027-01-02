@@ -319,6 +319,84 @@ class Expr(Component, ABC):
         return type(self).log_density is not Expr.log_density
 
     @property
+    def has_transition(self) -> bool:
+        r"""Indicate if the values are the states of a recurrence that
+        ``initial_state`` and ``next_state`` give one step at a time."""
+        return False
+
+    def initial_state(
+        self,
+        values: Mapping[str, torch.Tensor],
+        variables: Mapping[str, Var],
+        num_examples: int,
+    ) -> torch.Tensor:
+        r"""Get the state before the first step.
+
+        Args:
+            values: The value of each input.
+            variables: The description of each input.
+            num_examples: The number of examples.
+
+        Returns:
+            The state, of shape ``(num_examples, *event)``.
+
+        Raises:
+            NotImplementedError: if ``has_transition`` is ``False``.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.core import Constant
+        >>> Constant(1.0).has_transition
+        False
+
+        ```
+        """
+        del values, variables, num_examples
+        msg = f"{type(self).__qualname__} is not a recurrence"
+        raise NotImplementedError(msg)
+
+    def next_state(
+        self,
+        previous: torch.Tensor,
+        values: Mapping[str, torch.Tensor],
+        variables: Mapping[str, Var],
+        *,
+        context: Context,
+        stream: Stream,
+    ) -> torch.Tensor:
+        r"""Draw the state of a step from the previous one.
+
+        Args:
+            previous: The previous state, of shape
+                ``(num_examples, *event)``.
+            values: The value of each input.
+            variables: The description of each input.
+            context: The context of the call.
+            stream: The random stream of the step.
+
+        Returns:
+            The state, of the shape of ``previous``.
+
+        Raises:
+            NotImplementedError: if ``has_transition`` is ``False``.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch.core import Constant
+        >>> Constant(1.0).has_transition
+        False
+
+        ```
+        """
+        del previous, values, variables, context, stream
+        msg = f"{type(self).__qualname__} is not a recurrence"
+        raise NotImplementedError(msg)
+
+    @property
     def is_chain(self) -> bool:
         r"""Indicate if the values are the states of a Markov chain,
         whose probabilities ``chain_parameters`` gives."""
