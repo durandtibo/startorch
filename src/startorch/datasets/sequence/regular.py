@@ -2,7 +2,7 @@ r"""Contain the task of the recognition of a regular language."""
 
 from __future__ import annotations
 
-__all__ = ["AutomatonTokens", "RegularGrammar"]
+__all__ = ["AutomatonTokens", "regular_grammar"]
 
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, ClassVar
@@ -12,7 +12,8 @@ from coola.validation import validate_isinstance
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.sequence.utils import TokenOp
 from startorch.laws import Integer
 from startorch.ops import Select
@@ -20,7 +21,7 @@ from startorch.utils.tensor import to_data_tensor
 from startorch.utils.validation import validate_ndim
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
 
 class AutomatonTokens(TokenOp):
@@ -71,7 +72,12 @@ class AutomatonTokens(TokenOp):
         return torch.stack([symbols + 1, target], dim=-1)
 
 
-class RegularGrammar(DatasetModel):
+@recipe
+def regular_grammar(
+    transitions: torch.Tensor | Sequence[Sequence[int]],
+    *,
+    accepting: Sequence[int],
+) -> Model:
     r"""Implement the recognition of a regular language, given by a
     deterministic finite automaton.
 
@@ -96,46 +102,37 @@ class RegularGrammar(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import RegularGrammar
+    >>> from startorch.datasets.sequence import regular_grammar
     >>> # the strings with an even number of the symbol 1
-    >>> parity = RegularGrammar([[0, 1], [1, 0]], accepting=[0])
+    >>> parity = regular_grammar([[0, 1], [1, 0]], accepting=[0])
     >>> parity.sample(2, sizes={"time": 5}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    def __init__(
-        self,
-        transitions: torch.Tensor | Sequence[Sequence[int]],
-        *,
-        accepting: Sequence[int],
-    ) -> None:
-        table = to_data_tensor(transitions).to(device="cpu", copy=True)
-        validate_ndim(table, 2, "transitions")
-        if table.is_floating_point() or table.dtype == torch.bool:
-            msg = f"`transitions` has to contain integers (received {table.dtype})"
-            raise TypeError(msg)
-        num_states = table.shape[0]
-        if not table.numel() or torch.any((table < 0) | (table >= num_states)):
-            msg = f"`transitions` has to contain states in [0, {num_states})"
-            raise ValueError(msg)
-        validate_isinstance(accepting, Iterable, name="accepting")
-        states = list(accepting)
-        if not all(isinstance(state, int) and 0 <= state < num_states for state in states):
-            msg = f"`accepting` has to contain states in [0, {num_states}) (received {states})"
-            raise ValueError(msg)
-        super().__init__(transitions=table.long(), accepting=states)
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        transitions = self._args["transitions"]
-        accepting = torch.zeros(transitions.shape[0], dtype=torch.bool, device="cpu")
-        accepting[self._args["accepting"]] = True
-        variables = {
-            "symbols": Integer(0, transitions.shape[1], axes="time"),
-            "tokens": AutomatonTokens(transitions, accepting)("symbols"),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-        }
-        return variables, [ct.INPUT, ct.TARGET]
+    table = to_data_tensor(transitions).to(device="cpu", copy=True)
+    validate_ndim(table, 2, "transitions")
+    if table.is_floating_point() or table.dtype == torch.bool:
+        msg = f"`transitions` has to contain integers (received {table.dtype})"
+        raise TypeError(msg)
+    num_states = table.shape[0]
+    if not table.numel() or torch.any((table < 0) | (table >= num_states)):
+        msg = f"`transitions` has to contain states in [0, {num_states})"
+        raise ValueError(msg)
+    validate_isinstance(accepting, Iterable, name="accepting")
+    states = list(accepting)
+    if not all(isinstance(state, int) and 0 <= state < num_states for state in states):
+        msg = f"`accepting` has to contain states in [0, {num_states}) (received {states})"
+        raise ValueError(msg)
+    transitions = table.long()
+    final = torch.zeros(transitions.shape[0], dtype=torch.bool, device="cpu")
+    final[states] = True
+    variables = {
+        "symbols": Integer(0, transitions.shape[1], axes="time"),
+        "tokens": AutomatonTokens(transitions, final)("symbols"),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+    }
+    return Model(
+        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
+    )

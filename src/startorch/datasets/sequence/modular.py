@@ -2,24 +2,21 @@ r"""Contain the task of modular arithmetic."""
 
 from __future__ import annotations
 
-__all__ = ["ModularArithmetic", "ModularTokens"]
+__all__ = ["ModularTokens", "modular_arithmetic"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.sequence.utils import TokenOp, check_length
 from startorch.laws import Integer
 from startorch.ops import Select
 from startorch.processes import Arange
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
-
 
 # the tokens that are not numbers
 _BLANK = 0
@@ -79,7 +76,8 @@ class ModularTokens(TokenOp):
         return torch.stack([tokens, target], dim=-1)
 
 
-class ModularArithmetic(DatasetModel):
+@recipe
+def modular_arithmetic(*, modulus: int = 97, operation: str = "add") -> Model:
     r"""Implement modular arithmetic, a usual task to study
     generalization.
 
@@ -104,31 +102,25 @@ class ModularArithmetic(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import ModularArithmetic
-    >>> ModularArithmetic(modulus=11).sample(2, sizes={"time": 4}, rng=1)
+    >>> from startorch.datasets.sequence import modular_arithmetic
+    >>> modular_arithmetic(modulus=11).sample(2, sizes={"time": 4}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    def __init__(self, *, modulus: int = 97, operation: str = "add") -> None:
-        validate_int(modulus, name="modulus")
-        validate_ge(modulus, 2, name="modulus")
-        if operation not in _OPERATIONS:
-            msg = f"`operation` has to be one of {list(_OPERATIONS)} (received {operation!r})"
-            raise ValueError(msg)
-        super().__init__(modulus=int(modulus), operation=operation)
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        modulus = self._args["modulus"]
-        variables = {
-            "steps": Arange(),
-            "numbers": Integer(0, modulus, shape=(2,)),
-            "tokens": ModularTokens(modulus=modulus, operation=self._args["operation"])(
-                "steps", "numbers"
-            ),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-        }
-        return variables, [ct.INPUT, ct.TARGET]
+    validate_int(modulus, name="modulus")
+    validate_ge(modulus, 2, name="modulus")
+    if operation not in _OPERATIONS:
+        msg = f"`operation` has to be one of {list(_OPERATIONS)} (received {operation!r})"
+        raise ValueError(msg)
+    modulus = int(modulus)
+    variables = {
+        "steps": Arange(),
+        "numbers": Integer(0, modulus, shape=(2,)),
+        "tokens": ModularTokens(modulus=modulus, operation=operation)("steps", "numbers"),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+    }
+    return Model(
+        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
+    )

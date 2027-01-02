@@ -2,23 +2,21 @@ r"""Contain the adding task."""
 
 from __future__ import annotations
 
-__all__ = ["Adding", "AddingInput"]
+__all__ = ["AddingInput", "adding"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from typing_extensions import override
 
 from startorch import constants as ct
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.core.op import Op
 from startorch.core.var import Var
-from startorch.datasets.base import DatasetModel
 from startorch.datasets.sequence.utils import check_length
 from startorch.laws import Uniform
 from startorch.ops import Sum
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 
 class AddingInput(Op):
@@ -73,7 +71,8 @@ class AddingInput(Op):
         return Var("float", (2,))
 
 
-class Adding(DatasetModel):
+@recipe
+def adding() -> Model:
     r"""Implement the adding task, which tests long-range dependencies.
 
     ``input``, of shape ``(num_examples, length, 2)``, has a value
@@ -89,23 +88,19 @@ class Adding(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import Adding
-    >>> Adding().sample(2, sizes={"time": 6}, rng=1)
+    >>> from startorch.datasets.sequence import adding
+    >>> adding().sample(2, sizes={"time": 6}, rng=1)
     {'input': tensor([[[...]]]), 'target': tensor([...])}
 
     ```
     """
-
-    def __init__(self) -> None:
-        super().__init__()
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        variables = {
-            "values": Uniform(axes="time"),
-            "marked": Uniform(shape=(2,)),
-            "positions": Uniform(shape=(2,)),
-            ct.INPUT: AddingInput()("values", "marked", "positions"),
-            ct.TARGET: Sum()("marked"),
-        }
-        return variables, [ct.INPUT, ct.TARGET]
+    variables = {
+        "values": Uniform(axes="time"),
+        "marked": Uniform(shape=(2,)),
+        "positions": Uniform(shape=(2,)),
+        ct.INPUT: AddingInput()("values", "marked", "positions"),
+        ct.TARGET: Sum()("marked"),
+    }
+    return Model(
+        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
+    )

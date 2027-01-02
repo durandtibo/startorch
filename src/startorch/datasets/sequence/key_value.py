@@ -2,23 +2,21 @@ r"""Contain the key-value recall task."""
 
 from __future__ import annotations
 
-__all__ = ["KeyValueRecall", "RecallTokens"]
+__all__ = ["RecallTokens", "key_value_recall"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.sequence.utils import TokenOp, check_length
 from startorch.laws import Integer, Uniform
 from startorch.ops import Select
 from startorch.processes import Arange
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 
 class RecallTokens(TokenOp):
@@ -94,7 +92,14 @@ class RecallTokens(TokenOp):
         return torch.stack([tokens, target], dim=-1)
 
 
-class KeyValueRecall(DatasetModel):
+@recipe
+def key_value_recall(
+    *,
+    num_pairs: int = 4,
+    num_keys: int = 16,
+    num_values: int = 16,
+    num_distractors: int = 0,
+) -> Model:
     r"""Implement the key-value recall task: a model reads pairs of a key
     and a value, then a key, and has to give its value.
 
@@ -125,58 +130,44 @@ class KeyValueRecall(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import KeyValueRecall
-    >>> KeyValueRecall(num_pairs=2).sample(2, sizes={"time": 6}, rng=1)
+    >>> from startorch.datasets.sequence import key_value_recall
+    >>> key_value_recall(num_pairs=2).sample(2, sizes={"time": 6}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    def __init__(
-        self,
-        *,
-        num_pairs: int = 4,
-        num_keys: int = 16,
-        num_values: int = 16,
-        num_distractors: int = 0,
-    ) -> None:
-        for name, value in (("num_pairs", num_pairs), ("num_values", num_values)):
-            validate_int(value, name=name)
-            validate_ge(value, 1, name=name)
-        validate_int(num_keys, name="num_keys")
-        validate_ge(num_keys, num_pairs, name="num_keys")
-        validate_int(num_distractors, name="num_distractors")
-        validate_ge(num_distractors, 0, name="num_distractors")
-        super().__init__(
-            num_pairs=int(num_pairs),
-            num_keys=int(num_keys),
-            num_values=int(num_values),
-            num_distractors=int(num_distractors),
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_pairs, num_keys = self._args["num_pairs"], self._args["num_keys"]
-        num_values, num_distractors = self._args["num_values"], self._args["num_distractors"]
-        op = RecallTokens(
-            num_pairs=num_pairs,
-            num_keys=num_keys,
-            num_values=num_values,
-            num_distractors=num_distractors,
-        )
-        inputs = ["steps", "order", "values", "query"]
-        variables: dict[str, object] = {
-            "steps": Arange(),
-            "order": Uniform(shape=(num_keys,)),
-            "values": Integer(0, num_values, shape=(num_pairs,)),
-            "query": Integer(0, num_pairs),
-        }
-        if num_distractors:
-            variables["distractors"] = Integer(0, num_values, shape=(num_distractors,))
-            inputs.append("distractors")
-        variables |= {
-            "tokens": op(*inputs),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-        }
-        return variables, [ct.INPUT, ct.TARGET]
+    for name, value in (("num_pairs", num_pairs), ("num_values", num_values)):
+        validate_int(value, name=name)
+        validate_ge(value, 1, name=name)
+    validate_int(num_keys, name="num_keys")
+    validate_ge(num_keys, num_pairs, name="num_keys")
+    validate_int(num_distractors, name="num_distractors")
+    validate_ge(num_distractors, 0, name="num_distractors")
+    num_pairs = int(num_pairs)
+    num_keys = int(num_keys)
+    num_values = int(num_values)
+    num_distractors = int(num_distractors)
+    op = RecallTokens(
+        num_pairs=num_pairs,
+        num_keys=num_keys,
+        num_values=num_values,
+        num_distractors=num_distractors,
+    )
+    inputs = ["steps", "order", "values", "query"]
+    variables: dict[str, object] = {
+        "steps": Arange(),
+        "order": Uniform(shape=(num_keys,)),
+        "values": Integer(0, num_values, shape=(num_pairs,)),
+        "query": Integer(0, num_pairs),
+    }
+    if num_distractors:
+        variables["distractors"] = Integer(0, num_values, shape=(num_distractors,))
+        inputs.append("distractors")
+    variables |= {
+        "tokens": op(*inputs),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+    }
+    return Model(
+        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
+    )

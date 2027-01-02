@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.datasets.sequence import Arithmetic
+from startorch.datasets.sequence import arithmetic
 from startorch.datasets.sequence.arithmetic import AdditionTokens, _make_addition
 
 ####################################
@@ -39,22 +39,22 @@ def test_addition_tokens_apply_mask() -> None:
 
 
 ################################
-#     Tests for Arithmetic     #
+#     Tests for arithmetic     #
 ################################
 
 
 def test_arithmetic_repr() -> None:
-    assert repr(Arithmetic()) == "Arithmetic(min_digits=None)"
+    assert repr(arithmetic()) == "arithmetic()"
 
 
 @pytest.mark.parametrize("size", [(4, 6), (4, 11), (0, 9)])
 def test_arithmetic_sample_shape(size: tuple[int, int]) -> None:
-    batch = Arithmetic().sample(size[0], sizes={"time": size[1]}, rng=1)
+    batch = arithmetic().sample(size[0], sizes={"time": size[1]}, rng=1)
     assert {key: value.shape for key, value in batch.items()} == {"input": size, "target": size}
 
 
 def test_arithmetic_sample_sum() -> None:
-    batch = Arithmetic().sample(100, sizes={"time": 9}, rng=1)
+    batch = arithmetic().sample(100, sizes={"time": 9}, rng=1)
     tens = torch.tensor([10, 1])
     first = (batch["input"][:, 0:2] - 1) @ tens
     second = (batch["input"][:, 3:5] - 1) @ tens
@@ -63,21 +63,21 @@ def test_arithmetic_sample_sum() -> None:
 
 
 def test_arithmetic_sample_variable_lengths() -> None:
-    batch = Arithmetic(min_digits=1).sample(100, sizes={"time": 12}, rng=1)
+    batch = arithmetic(min_digits=1).sample(100, sizes={"time": 12}, rng=1)
     assert batch["time_mask"].sum(dim=1).unique().tolist() == [6, 9, 12]
 
 
 @pytest.mark.parametrize(("min_digits", "length", "required"), [(None, 5, 6), (3, 11, 12)])
 def test_arithmetic_sample_too_short(min_digits: int | None, length: int, required: int) -> None:
     with pytest.raises(ValueError, match=rf"at least {required}"):
-        Arithmetic(min_digits=min_digits).sample(2, sizes={"time": length})
+        arithmetic(min_digits=min_digits).sample(2, sizes={"time": length})
 
 
 def test_arithmetic_incorrect_value() -> None:
     with pytest.raises(ValueError, match=r"min_digits"):
-        Arithmetic(min_digits=0)
+        arithmetic(min_digits=0)
 
 
 def test_arithmetic_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"min_digits"):
-        Arithmetic(min_digits=1.5)
+        arithmetic(min_digits=1.5)

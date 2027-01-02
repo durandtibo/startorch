@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.datasets.sequence import Adding
+from startorch.datasets.sequence import adding
 from startorch.datasets.sequence.adding import AddingInput
 
 #################################
@@ -30,17 +30,17 @@ def test_adding_input_does_not_modify_the_values() -> None:
 
 
 ############################
-#     Tests for Adding     #
+#     Tests for adding     #
 ############################
 
 
 def test_adding_repr() -> None:
-    assert repr(Adding()) == "Adding()"
+    assert repr(adding()) == "adding()"
 
 
 @pytest.mark.parametrize("size", [(4, 2), (4, 7), (0, 6)])
 def test_adding_sample_shape(size: tuple[int, int]) -> None:
-    batch = Adding().sample(size[0], sizes={"time": size[1]}, rng=1)
+    batch = adding().sample(size[0], sizes={"time": size[1]}, rng=1)
     assert {key: value.shape for key, value in batch.items()} == {
         "input": (*size, 2),
         "target": size[:1],
@@ -48,16 +48,16 @@ def test_adding_sample_shape(size: tuple[int, int]) -> None:
 
 
 def test_adding_sample_one_marker_in_each_half() -> None:
-    markers = Adding().sample(100, sizes={"time": 9}, rng=1)["input"][..., 1]
+    markers = adding().sample(100, sizes={"time": 9}, rng=1)["input"][..., 1]
     halves = torch.stack([markers[:, :4].sum(dim=1), markers[:, 4:].sum(dim=1)], dim=1)
     assert objects_are_equal(halves, torch.ones(100, 2))
 
 
 def test_adding_sample_target() -> None:
-    batch = Adding().sample(10, sizes={"time": 9}, rng=1)
+    batch = adding().sample(10, sizes={"time": 9}, rng=1)
     assert batch["target"].allclose(batch["input"].prod(dim=2).sum(dim=1))
 
 
 def test_adding_sample_too_short() -> None:
     with pytest.raises(ValueError, match=r"at least 2"):
-        Adding().sample(2, sizes={"time": 1})
+        adding().sample(2, sizes={"time": 1})

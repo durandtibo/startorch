@@ -2,23 +2,21 @@ r"""Contain the multi-hop recall task."""
 
 from __future__ import annotations
 
-__all__ = ["HopTokens", "MultiHopRecall"]
+__all__ = ["HopTokens", "multi_hop_recall"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.sequence.utils import TokenOp, check_length
 from startorch.laws import Integer, Uniform
 from startorch.ops import Select
 from startorch.processes import Arange
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 
 class HopTokens(TokenOp):
@@ -81,7 +79,8 @@ class HopTokens(TokenOp):
         return torch.stack([tokens, target], dim=-1)
 
 
-class MultiHopRecall(DatasetModel):
+@recipe
+def multi_hop_recall(*, num_pairs: int = 4, num_hops: int = 2, num_keys: int = 16) -> Model:
     r"""Implement the multi-hop recall task: a model reads links between
     keys, then a key, and has to give the key that is ``num_hops`` links
     further.
@@ -109,35 +108,32 @@ class MultiHopRecall(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import MultiHopRecall
-    >>> MultiHopRecall(num_pairs=3).sample(2, sizes={"time": 7}, rng=1)
+    >>> from startorch.datasets.sequence import multi_hop_recall
+    >>> multi_hop_recall(num_pairs=3).sample(2, sizes={"time": 7}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    def __init__(self, *, num_pairs: int = 4, num_hops: int = 2, num_keys: int = 16) -> None:
-        validate_int(num_pairs, name="num_pairs")
-        validate_ge(num_pairs, 1, name="num_pairs")
-        validate_int(num_hops, name="num_hops")
-        validate_ge(num_hops, 1, name="num_hops")
-        validate_ge(num_pairs, num_hops, name="num_pairs")
-        validate_int(num_keys, name="num_keys")
-        validate_ge(num_keys, num_pairs + 1, name="num_keys")
-        super().__init__(num_pairs=int(num_pairs), num_hops=int(num_hops), num_keys=int(num_keys))
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_pairs, num_hops = self._args["num_pairs"], self._args["num_hops"]
-        num_keys = self._args["num_keys"]
-        op = HopTokens(num_pairs=num_pairs, num_keys=num_keys, num_hops=num_hops)
-        variables = {
-            "steps": Arange(),
-            "keys": Uniform(shape=(num_keys,)),
-            "order": Uniform(shape=(num_pairs,)),
-            "start": Integer(0, num_pairs - num_hops + 1),
-            "tokens": op("steps", "keys", "order", "start"),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-        }
-        return variables, [ct.INPUT, ct.TARGET]
+    validate_int(num_pairs, name="num_pairs")
+    validate_ge(num_pairs, 1, name="num_pairs")
+    validate_int(num_hops, name="num_hops")
+    validate_ge(num_hops, 1, name="num_hops")
+    validate_ge(num_pairs, num_hops, name="num_pairs")
+    validate_int(num_keys, name="num_keys")
+    validate_ge(num_keys, num_pairs + 1, name="num_keys")
+    num_pairs = int(num_pairs)
+    num_hops = int(num_hops)
+    num_keys = int(num_keys)
+    op = HopTokens(num_pairs=num_pairs, num_keys=num_keys, num_hops=num_hops)
+    variables = {
+        "steps": Arange(),
+        "keys": Uniform(shape=(num_keys,)),
+        "order": Uniform(shape=(num_pairs,)),
+        "start": Integer(0, num_pairs - num_hops + 1),
+        "tokens": op("steps", "keys", "order", "start"),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+    }
+    return Model(
+        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
+    )

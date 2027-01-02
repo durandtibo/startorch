@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from startorch.core import Var
-from startorch.datasets.sequence import StateTracking
+from startorch.datasets.sequence import state_tracking
 from startorch.datasets.sequence.state_tracking import TrackingTokens
 
 ####################################
@@ -52,7 +52,7 @@ def test_tracking_tokens_infer() -> None:
 
 
 ###################################
-#     Tests for StateTracking     #
+#     Tests for state_tracking     #
 ###################################
 
 
@@ -65,7 +65,7 @@ def track(first: list, distance: list, query: int) -> int:
 
 
 def test_state_tracking_target_is_the_object_at_the_query() -> None:
-    batch = StateTracking(num_objects=4, num_swaps=3).sample(
+    batch = state_tracking(num_objects=4, num_swaps=3).sample(
         50, sizes={"time": 7}, rng=1, keep="all"
     )
     expected = list(
@@ -75,11 +75,11 @@ def test_state_tracking_target_is_the_object_at_the_query() -> None:
 
 
 def test_state_tracking_blank_targets() -> None:
-    batch = StateTracking().sample(5, sizes={"time": 12}, rng=1)
+    batch = state_tracking().sample(5, sizes={"time": 12}, rng=1)
     assert torch.count_nonzero(batch["target"], dim=1).tolist() == [1] * 5
 
 
 @pytest.mark.parametrize(("name", "value"), [("num_objects", 1), ("num_swaps", 0)])
 def test_state_tracking_incorrect_argument(name: str, value: int) -> None:
     with pytest.raises(ValueError, match=name):
-        StateTracking(**{name: value})
+        state_tracking(**{name: value})

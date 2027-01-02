@@ -2,24 +2,21 @@ r"""Contain the copy, reverse and sorting tasks."""
 
 from __future__ import annotations
 
-__all__ = ["Copy", "CopyTokens", "Reverse", "SortTask"]
+__all__ = ["CopyTokens", "copy", "reverse", "sort_task"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.sequence.utils import TokenOp, check_length, draw_lengths
 from startorch.laws import Integer, Uniform
 from startorch.ops import Cast, Select
 from startorch.utils.mask import make_mask
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
-
 
 # the tokens that are not symbols
 _BLANK = 0
@@ -107,7 +104,50 @@ class CopyTokens(TokenOp):
         return symbols
 
 
-class Copy(DatasetModel):
+def _define_copy(answer: str, *, num_symbols: int, min_length: int | None) -> Model:
+    r"""Make a model that reads symbols and gives them back.
+
+    Args:
+        answer: The order of the symbols of the target: ``'copy'``,
+            ``'reverse'`` or ``'sort'``.
+        num_symbols: The number of symbols, at least 1.
+        min_length: ``None`` or the minimum number of symbols.
+
+    Returns:
+        The model.
+
+    Raises:
+        TypeError: if ``num_symbols`` or ``min_length`` is not an
+            integer.
+        ValueError: if ``num_symbols`` or ``min_length`` is lower than
+            1.
+    """
+    validate_int(num_symbols, name="num_symbols")
+    validate_ge(num_symbols, 1, name="num_symbols")
+    if min_length is not None:
+        validate_int(min_length, name="min_length")
+        validate_ge(min_length, 1, name="min_length")
+        min_length = int(min_length)
+    num_symbols = int(num_symbols)
+    op = CopyTokens(num_symbols=num_symbols, min_length=min_length, answer=answer)
+    variables = {
+        "symbols": Integer(_NUM_SPECIAL, num_symbols + _NUM_SPECIAL, axes="time"),
+        "fraction": Uniform(axes="time"),
+        "tokens": op("symbols", "fraction"),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+    }
+    outputs = [ct.INPUT, ct.TARGET]
+    roles = {ct.INPUT: "input", ct.TARGET: "target"}
+    if min_length is not None:
+        variables[ct.TIME_MASK] = Cast("bool")(Select(2)("tokens"))
+        outputs.append(ct.TIME_MASK)
+        roles[ct.TIME_MASK] = "input"
+    return Model(variables, outputs=outputs, roles=roles)
+
+
+@recipe
+def copy(*, num_symbols: int = 8, min_length: int | None = None) -> Model:
     r"""Implement the copy task: a model reads symbols, then a delimiter,
     and has to repeat the symbols.
 
@@ -139,56 +179,28 @@ class Copy(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import Copy
-    >>> Copy(num_symbols=8).sample(2, sizes={"time": 7}, rng=1)
+    >>> from startorch.datasets.sequence import copy
+    >>> copy(num_symbols=8).sample(2, sizes={"time": 7}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    _answer: ClassVar[str] = "copy"
-
-    roles: ClassVar[Mapping[str, str]] = {ct.TIME_MASK: "input"}
-
-    def __init__(self, *, num_symbols: int = 8, min_length: int | None = None) -> None:
-        validate_int(num_symbols, name="num_symbols")
-        validate_ge(num_symbols, 1, name="num_symbols")
-        if min_length is not None:
-            validate_int(min_length, name="min_length")
-            validate_ge(min_length, 1, name="min_length")
-            min_length = int(min_length)
-        super().__init__(num_symbols=int(num_symbols), min_length=min_length)
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_symbols, min_length = self._args["num_symbols"], self._args["min_length"]
-        op = CopyTokens(num_symbols=num_symbols, min_length=min_length, answer=self._answer)
-        variables = {
-            "symbols": Integer(_NUM_SPECIAL, num_symbols + _NUM_SPECIAL, axes="time"),
-            "fraction": Uniform(axes="time"),
-            "tokens": op("symbols", "fraction"),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-        }
-        outputs = [ct.INPUT, ct.TARGET]
-        if min_length is not None:
-            variables[ct.TIME_MASK] = Cast("bool")(Select(2)("tokens"))
-            outputs.append(ct.TIME_MASK)
-        return variables, outputs
+    return _define_copy("copy", num_symbols=num_symbols, min_length=min_length)
 
 
-class Reverse(Copy):
+@recipe
+def reverse(*, num_symbols: int = 8, min_length: int | None = None) -> Model:
     r"""Implement the reverse task: a model reads symbols, then a
     delimiter, and has to give the symbols from the last one to the
     first one.
 
-    The sequences and the tokens are those of ``Copy``, with the symbols
+    The sequences and the tokens are those of ``copy``, with the symbols
     of the target in reverse order.
 
     Args:
         num_symbols: The number of symbols, at least 1.
         min_length: ``None`` or the minimum number of symbols of a
-            sequence, as for ``Copy``.
+            sequence, as for ``copy``.
 
     Raises:
         TypeError: if ``num_symbols`` or ``min_length`` is not an
@@ -200,27 +212,27 @@ class Reverse(Copy):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import Reverse
-    >>> Reverse(num_symbols=8).sample(2, sizes={"time": 7}, rng=1)
+    >>> from startorch.datasets.sequence import reverse
+    >>> reverse(num_symbols=8).sample(2, sizes={"time": 7}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
+    return _define_copy("reverse", num_symbols=num_symbols, min_length=min_length)
 
-    _answer: ClassVar[str] = "reverse"
 
-
-class SortTask(Copy):
+@recipe
+def sort_task(*, num_symbols: int = 8, min_length: int | None = None) -> Model:
     r"""Implement the sorting task: a model reads symbols, then a
     delimiter, and has to give the symbols in increasing order.
 
-    The sequences and the tokens are those of ``Copy``, with the symbols
+    The sequences and the tokens are those of ``copy``, with the symbols
     of the target sorted.
 
     Args:
         num_symbols: The number of symbols, at least 1.
         min_length: ``None`` or the minimum number of symbols of a
-            sequence, as for ``Copy``.
+            sequence, as for ``copy``.
 
     Raises:
         TypeError: if ``num_symbols`` or ``min_length`` is not an
@@ -232,11 +244,10 @@ class SortTask(Copy):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import SortTask
-    >>> SortTask(num_symbols=8).sample(2, sizes={"time": 7}, rng=1)
+    >>> from startorch.datasets.sequence import sort_task
+    >>> sort_task(num_symbols=8).sample(2, sizes={"time": 7}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    _answer: ClassVar[str] = "sort"
+    return _define_copy("sort", num_symbols=num_symbols, min_length=min_length)

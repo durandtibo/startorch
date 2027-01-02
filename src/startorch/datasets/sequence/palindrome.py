@@ -2,9 +2,9 @@ r"""Contain the task of the recognition of palindromes."""
 
 from __future__ import annotations
 
-__all__ = ["PalindromeTokens", "Palindromes"]
+__all__ = ["PalindromeTokens", "palindromes"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import (
@@ -16,13 +16,11 @@ from coola.validation import (
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.sequence.utils import TokenOp, check_length, draw_lengths
 from startorch.laws import Integer, Uniform
 from startorch.ops import Select
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 
 class PalindromeTokens(TokenOp):
@@ -81,7 +79,8 @@ class PalindromeTokens(TokenOp):
         return torch.stack([tokens + 1, target], dim=-1)
 
 
-class Palindromes(DatasetModel):
+@recipe
+def palindromes(*, num_symbols: int = 8, prob: float = 0.5) -> Model:
     r"""Implement the recognition of palindromes.
 
     ``input`` is a string of ``length`` symbols. ``target`` is blanks,
@@ -105,29 +104,26 @@ class Palindromes(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import Palindromes
-    >>> Palindromes().sample(2, sizes={"time": 6}, rng=1)
+    >>> from startorch.datasets.sequence import palindromes
+    >>> palindromes().sample(2, sizes={"time": 6}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    def __init__(self, *, num_symbols: int = 8, prob: float = 0.5) -> None:
-        validate_int(num_symbols, name="num_symbols")
-        validate_ge(num_symbols, 2, name="num_symbols")
-        validate_number(prob, name="prob")
-        validate_range(prob, 0.0, 1.0, name="prob")
-        super().__init__(num_symbols=int(num_symbols), prob=float(prob))
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_symbols = self._args["num_symbols"]
-        op = PalindromeTokens(num_symbols=num_symbols, prob=self._args["prob"])
-        variables = {
-            "symbols": Integer(0, num_symbols, axes="time"),
-            "uniform": Uniform(shape=(3,)),
-            "tokens": op("symbols", "uniform"),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-        }
-        return variables, [ct.INPUT, ct.TARGET]
+    validate_int(num_symbols, name="num_symbols")
+    validate_ge(num_symbols, 2, name="num_symbols")
+    validate_number(prob, name="prob")
+    validate_range(prob, 0.0, 1.0, name="prob")
+    num_symbols = int(num_symbols)
+    prob = float(prob)
+    op = PalindromeTokens(num_symbols=num_symbols, prob=prob)
+    variables = {
+        "symbols": Integer(0, num_symbols, axes="time"),
+        "uniform": Uniform(shape=(3,)),
+        "tokens": op("symbols", "uniform"),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+    }
+    return Model(
+        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
+    )

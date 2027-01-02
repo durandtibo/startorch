@@ -2,24 +2,21 @@ r"""Contain the task of the addition of numbers written as digits."""
 
 from __future__ import annotations
 
-__all__ = ["AdditionTokens", "Arithmetic"]
+__all__ = ["AdditionTokens", "arithmetic"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.sequence.utils import TokenOp, check_length, draw_lengths
 from startorch.laws import Integer, Uniform
 from startorch.ops import Cast, Select
 from startorch.utils.mask import make_mask
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
-
 
 # the digit d is the token d + 1
 _BLANK = 0
@@ -119,7 +116,8 @@ def _make_addition(
     return inputs, torch.where(inside, token, _BLANK)
 
 
-class Arithmetic(DatasetModel):
+@recipe
+def arithmetic(*, min_digits: int | None = None) -> Model:
     r"""Implement the addition of two numbers written as digits.
 
     A problem of two numbers of ``n`` digits uses ``3n + 3`` steps:
@@ -151,34 +149,28 @@ class Arithmetic(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import Arithmetic
-    >>> Arithmetic().sample(2, sizes={"time": 9}, rng=1)
+    >>> from startorch.datasets.sequence import arithmetic
+    >>> arithmetic().sample(2, sizes={"time": 9}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {ct.TIME_MASK: "input"}
-
-    def __init__(self, *, min_digits: int | None = None) -> None:
-        if min_digits is not None:
-            validate_int(min_digits, name="min_digits")
-            validate_ge(min_digits, 1, name="min_digits")
-            min_digits = int(min_digits)
-        super().__init__(min_digits=min_digits)
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        min_digits = self._args["min_digits"]
-        variables = {
-            "digits": Integer(0, 10, shape=(2,), axes="time"),
-            "fraction": Uniform(axes="time"),
-            "tokens": AdditionTokens(min_digits=min_digits)("digits", "fraction"),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-        }
-        outputs = [ct.INPUT, ct.TARGET]
-        if min_digits is not None:
-            variables[ct.TIME_MASK] = Cast("bool")(Select(2)("tokens"))
-            outputs.append(ct.TIME_MASK)
-        return variables, outputs
+    if min_digits is not None:
+        validate_int(min_digits, name="min_digits")
+        validate_ge(min_digits, 1, name="min_digits")
+        min_digits = int(min_digits)
+    variables = {
+        "digits": Integer(0, 10, shape=(2,), axes="time"),
+        "fraction": Uniform(axes="time"),
+        "tokens": AdditionTokens(min_digits=min_digits)("digits", "fraction"),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+    }
+    outputs = [ct.INPUT, ct.TARGET]
+    if min_digits is not None:
+        variables[ct.TIME_MASK] = Cast("bool")(Select(2)("tokens"))
+        outputs.append(ct.TIME_MASK)
+    roles = {"input": "input", "target": "target"}
+    if ct.TIME_MASK in outputs:
+        roles[ct.TIME_MASK] = "input"
+    return Model(variables, outputs=outputs, roles=roles)
