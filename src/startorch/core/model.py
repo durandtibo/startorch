@@ -20,7 +20,7 @@ from coola.validation import (
 )
 from typing_extensions import override
 
-from startorch.core.component import Component
+from startorch.core.component import Component, _find_target
 from startorch.core.density import Particles
 from startorch.core.expr import (
     Constant,
@@ -47,7 +47,7 @@ from startorch.utils.mask import apply_masks, make_mask
 from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Callable, Iterable, Sequence
 
     from startorch.core.density import Queries
     from startorch.core.expr import Context
@@ -155,6 +155,11 @@ class Model(Component):
             nested model keep their roles, which the ones given here
             replace. A variable that is not an output and has no role is
             ``'latent'``.
+        base: A model to start from, instead of ``variables``, usually
+            made by a recipe. ``updates`` and ``interventions`` are
+            applied after its ones, and ``outputs`` and ``roles``
+            replace its ones. ``do`` and ``update`` of a model made by a
+            recipe give such a model, whose configuration stays short.
 
     Raises:
         TypeError: if ``variables``, an update or ``interventions``
@@ -194,16 +199,18 @@ class Model(Component):
 
     def __init__(
         self,
-        variables: Mapping[str, object],
+        variables: Mapping[str, object] | None = None,
         *,
         outputs: Sequence[str] | None = None,
         updates: Sequence[Mapping[str, object]] | None = None,
         interventions: Mapping[str, object] | None = None,
         roles: Mapping[str, str] | None = None,
+        base: Model | Mapping[str, Any] | None = None,
     ) -> None:
         super().__init__()
-        validate_isinstance(variables, Mapping, name="variables")
-        validate_not_empty(variables, name="variables")
+        self._recipe: tuple[Callable[..., Model], dict[str, Any]] | None = None
+        variables = _check_source(variables, base)
+        self._base = None if base is None else Model.resolve(base)
         if updates is not None:
             validate_isinstance(updates, (list, tuple), name="updates")
         for update in updates or ():
@@ -218,13 +225,32 @@ class Model(Component):
         for name in [*(n for update in updates or () for n in update), *(interventions or {})]:
             _check_name(name, SEPARATOR)
         self._variables = {name: _as_variable(value) for name, value in variables.items()}
-        self._updates = tuple(
+        # the updates and interventions that are added to the ones of the base
+        self._new_updates = tuple(
             {name: as_expr(value) for name, value in update.items()} for update in updates or ()
         )
-        self._interventions = {
+        self._new_interventions = {
             name: as_expr(value) for name, value in (interventions or {}).items()
         }
-        self._roles = None if roles is None else dict(roles)
+        self._new_outputs = None if outputs is None else tuple(outputs)
+        self._new_roles = None if roles is None else dict(roles)
+        self._updates = self._new_updates
+        self._interventions = self._new_interventions
+        self._roles = self._new_roles
+        if self._base is not None:
+            self._variables = self._base._variables
+            removed = self._new_interventions
+            self._updates = (
+                *(
+                    {name: expr for name, expr in update.items() if name not in removed}
+                    for update in self._base._updates
+                ),
+                *self._new_updates,
+            )
+            self._interventions = {**self._base._interventions, **self._new_interventions}
+            if outputs is None:
+                outputs = self._base._outputs
+            self._roles = {**(self._base._roles or {}), **(self._new_roles or {})} or None
         flat = _flatten(self)
         graph = _compile(flat)
         self._plan, self._current = graph.plan, graph.current
@@ -244,6 +270,30 @@ class Model(Component):
             for name, var in full_schema.items()
         }
         self._schema = {name: self._full_schema[name] for name in self._selected}
+
+    def set_recipe(self, function: Callable[..., Model], arguments: Mapping[str, Any]) -> None:
+        r"""Record the call that made the model, which is then its
+        configuration and its representation.
+
+        It is called by ``startorch.core.recipe``, on a model that it
+        just made.
+
+        Args:
+            function: The recipe.
+            arguments: The arguments of the call, by name.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch import Model
+        >>> from startorch.laws import Uniform
+        >>> model = Model({"x": Uniform()})
+        >>> model.set_recipe(Model, {"variables": {"x": Uniform()}})
+
+        ```
+        """
+        self._recipe = (function, dict(arguments))
 
     @property
     def graph(self) -> ModelGraph:
@@ -281,15 +331,82 @@ class Model(Component):
 
     @override
     def _get_repr_args(self) -> dict[str, Any]:
-        outputs = None if self._outputs is None else list(self._outputs)
-        updates = [unwrap(update) for update in self._updates] or None
-        return {
-            "variables": unwrap(self._variables),
-            "outputs": outputs,
+        if self._recipe is not None:
+            return dict(self._recipe[1])
+        outputs = self._outputs if self._base is None else self._new_outputs
+        updates = [unwrap(update) for update in self._new_updates] or None
+        source = (
+            {"variables": unwrap(self._variables)} if self._base is None else {"base": self._base}
+        )
+        args = source | {
+            "outputs": None if outputs is None else list(outputs),
             "updates": updates,
-            "interventions": unwrap(self._interventions) or None,
-            "roles": self._roles,
+            "interventions": unwrap(self._new_interventions) or None,
+            "roles": self._new_roles,
         }
+        # the representation of a model with variables shows that it has no base
+        return args if self._base is not None else args | {"base": None}
+
+    def _get_target(self) -> str:
+        if self._recipe is not None:
+            return _find_target(self._recipe[0])
+        return super()._get_target()
+
+    def _get_repr_name(self) -> str:
+        if self._recipe is not None:
+            return getattr(self._recipe[0], "__name__", "")
+        return super()._get_repr_name()
+
+    def _derive(
+        self,
+        *,
+        updates: Sequence[Mapping[str, object]],
+        interventions: Mapping[str, object],
+        outputs: Sequence[str] | None,
+        removed: Iterable[str] = (),
+    ) -> Model:
+        r"""Make a model with other updates and interventions.
+
+        The model of a recipe, or of a base, keeps it as its base.
+
+        Args:
+            updates: The added updates.
+            interventions: The added interventions.
+            outputs: The outputs.
+            removed: The variables removed from the previous updates.
+
+        Returns:
+            The new model.
+        """
+        removed = set(removed)
+        previous = [
+            {name: expr for name, expr in update.items() if name not in removed}
+            for update in (self._new_updates if self._base is not None else self._updates)
+        ]
+        # an update of the base is removed by its intervention
+        previous = [update for update in previous if update]
+        added = [*previous, *updates]
+        before = self._new_interventions if self._base is not None else self._interventions
+        merged = {**before, **interventions}
+        base = self._base if self._base is not None else self if self._recipe else None
+        if base is self:
+            added, merged = list(updates), dict(interventions)
+        if base is None:
+            return Model(
+                self._variables,
+                outputs=outputs,
+                updates=added or None,
+                interventions=merged or None,
+                roles=self._roles,
+            )
+        changed = None if outputs == base._outputs else outputs
+        return Model(
+            base=base,
+            outputs=changed,
+            updates=added or None,
+            interventions=merged or None,
+            roles=self._new_roles if self._base is not None else None,
+        )
 
     def sample(
         self,
@@ -435,22 +552,14 @@ class Model(Component):
         """
         validate_not_empty(values, name="values")
         self.graph.check_names(values)
-        interventions: dict[str, object] = dict(self._interventions)
+        interventions: dict[str, object] = {}
         for name, value in values.items():
             var = self._full_schema[name]
             expr = _make_intervention(value, var, name)
             # a shared variable stays one value per task
             interventions[name] = Shared(expr) if var.shared else expr
-        updates = [
-            {name: expr for name, expr in update.items() if name not in values}
-            for update in self._updates
-        ]
-        model = Model(
-            self._variables,
-            outputs=self._outputs,
-            updates=updates or None,
-            interventions=interventions,
-            roles=self._roles,
+        model = self._derive(
+            updates=[], interventions=interventions, outputs=self._outputs, removed=values
         )
         for name in values:
             var, previous = model._full_schema[name], self._full_schema[name]
@@ -512,13 +621,7 @@ class Model(Component):
         outputs = self._outputs
         if outputs is not None:
             outputs = (*outputs, *(name for name in variables if name not in self._current))
-        return Model(
-            self._variables,
-            outputs=outputs,
-            updates=[*self._updates, variables],
-            interventions=self._interventions or None,
-            roles=self._roles,
-        )
+        return self._derive(updates=[variables], interventions={}, outputs=outputs)
 
     def log_prob(
         self, values: Mapping[str, torch.Tensor], *, names: Sequence[str] | None = None
@@ -872,6 +975,31 @@ def split_sizes(
             validate_ge(high, 0, name=name)
         maxima[axis] = int(high)
     return maxima, minima
+
+
+def _check_source(variables: Any, base: object) -> Mapping[str, object]:
+    r"""Check that a model has variables or a base.
+
+    Args:
+        variables: The variables, or ``None``.
+        base: The base, or ``None``.
+
+    Returns:
+        The variables, empty with a base.
+
+    Raises:
+        TypeError: if the variables are not a mapping.
+        ValueError: if both or none are given, or the variables are
+            empty.
+    """
+    if (variables is None) == (base is None):
+        msg = "One of `variables` and `base` has to be given"
+        raise ValueError(msg)
+    if variables is None:
+        return {}
+    validate_isinstance(variables, Mapping, name="variables")
+    validate_not_empty(variables, name="variables")
+    return variables
 
 
 def _check_name(name: str, reserved: str) -> None:

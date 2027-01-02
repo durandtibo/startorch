@@ -18,6 +18,8 @@ from startorch.utils.recursion import gather_calls, run_recursion
 from startorch.utils.tensor import make_tensor
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from startorch.utils.recursion import Call
 
 # the largest indentation of a representation: without a limit, the size of
@@ -90,6 +92,25 @@ class Component:
             for name, parameter in list(parameters.items())[1:]
             if parameter.kind not in variadic
         }
+
+    def _get_target(self) -> str:
+        r"""Get the import path of what builds the object.
+
+        Returns:
+            The value of ``_target_`` in the configuration.
+
+        Raises:
+            ValueError: if it cannot be imported.
+        """
+        return _find_target(type(self))
+
+    def _get_repr_name(self) -> str:
+        r"""Get the name of the object in its representation.
+
+        Returns:
+            The name.
+        """
+        return type(self).__qualname__
 
     def to_config(self) -> dict[str, Any]:
         r"""Get the configuration of the object.
@@ -295,7 +316,7 @@ def _write_component(component: Component, indent: int, parts: list[str]) -> Cal
         The recursive call, see ``startorch.utils.recursion``.
     """
     args = component._get_repr_args()
-    name = type(component).__qualname__
+    name = component._get_repr_name()
     if not any(_has_configurable(value) for value in args.values()):
         inline = ", ".join(f"{key}={value!r}" for key, value in args.items())
         if "\n" not in inline:
@@ -348,27 +369,29 @@ def _new_line(indent: int) -> str:
     return "\n" + " " * min(indent, _MAX_INDENT)
 
 
-def _find_target(cls: type) -> str:
-    r"""Find the import path of a class.
+def _find_target(cls: type | Callable) -> str:
+    r"""Find the import path of a class or of a function.
 
     The shortest package that exports the class is used, such as
     ``startorch.laws.Uniform``.
 
     Args:
-        cls: The class.
+        cls: The class or the function.
 
     Returns:
         The import path.
 
     Raises:
-        ValueError: if the class cannot be imported.
+        ValueError: if it cannot be imported.
     """
+    name = getattr(cls, "__name__", "")
     parts = cls.__module__.split(".")
     for end in range(1, len(parts) + 1):
         module = ".".join(parts[:end])
-        if getattr(sys.modules.get(module), cls.__name__, None) is cls:
-            return f"{module}.{cls.__name__}"
-    msg = f"The class {cls.__qualname__!r} of the module {cls.__module__!r} cannot be imported"
+        if getattr(sys.modules.get(module), name, None) is cls:
+            return f"{module}.{name}"
+    kind = "class" if isinstance(cls, type) else "function"
+    msg = f"The {kind} {name!r} of the module {cls.__module__!r} cannot be imported"
     raise ValueError(msg)
 
 
@@ -440,7 +463,7 @@ def _write_component_config(component: Component, names: dict[int, str], written
     name = names.get(id(component))
     if name is not None and id(component) in written:
         return {_SHARED: name}
-    config = {"_target_": _find_target(type(component))}
+    config = {"_target_": component._get_target()}
     if name is not None:
         written.add(id(component))
         config[_SHARED] = name

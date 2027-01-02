@@ -24,7 +24,7 @@ from coola.utils.tensor import is_cuda_available, is_mps_available
 
 import startorch
 from startorch import data, laws, ops, priors, processes
-from startorch.core import Apply, Component, Constant, Expr, Model, Ref, Shared
+from startorch.core import Apply, Component, Constant, Expr, FunctionOp, Model, Ref, Shared
 from startorch.datasets import (
     causal,
     decision,
@@ -399,7 +399,7 @@ def test_every_class_has_a_case() -> None:
         | SHARED
     )
     covered = {type(factory()) for factory in [*factories.values(), *KERNELS.values()]}
-    covered |= NESTED | {Component, Constant, Model, processes.Interleave}
+    covered |= NESTED | {Component, Constant, FunctionOp, Model, processes.Interleave}
     covered |= {getattr(ops, name) for name in ops.__all__}
     assert find_public_classes() - covered == set()
 

@@ -172,6 +172,40 @@ The queries take the shared values of a batch as they are: `log_prob` gives the 
 examples given them, of shape `(num_tasks, num_examples)` with tasks. `condition` draws the shared
 values of each particle.
 
+## Recipes and functions as operations
+
+A function decorated with `recipe` returns a model whose configuration is its call, also after `do`
+and `update`:
+
+```pycon
+>>> from startorch.core import recipe
+>>> @recipe
+... def noisy(*, std: float = 1.0) -> Model:
+...     return Model({"value": Normal(std=std)})
+...
+>>> noisy(std=2.0)
+noisy(std=2.0)
+
+```
+
+A function on tensors becomes an operation with `op`, given the function that describes its output.
+Both have to be importable to write the configuration:
+
+```pycon
+>>> import torch
+>>> from startorch.core import Var, op
+>>> def describe(x: Var) -> Var:
+...     return Var("int", categories=2)
+...
+>>> @op(infer=describe)
+... def parity(x: torch.Tensor) -> torch.Tensor:
+...     return x.sum(dim=-1).long() % 2
+...
+>>> parity.apply(torch.tensor([[1, 1, 1]]))
+tensor([1])
+
+```
+
 ## Roles
 
 `roles` says which variables are the inputs, the targets and the latent variables of the task of a

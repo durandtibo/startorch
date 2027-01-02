@@ -3,9 +3,12 @@ expression that applies an operation to expressions."""
 
 from __future__ import annotations
 
-__all__ = ["Apply", "Op"]
+__all__ = ["Apply", "FunctionOp", "Op", "op"]
 
+import importlib
+import sys
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from coola.validation import validate_isinstance
@@ -18,7 +21,7 @@ from startorch.utils.mask import apply_masks
 from startorch.utils.tensor import insert_dims
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Sequence
 
     import torch
 
@@ -319,6 +322,198 @@ class Op(Component, ABC):
             TypeError: if a kind is not supported.
             ValueError: if a shape is not supported.
         """
+
+
+class FunctionOp(Op):
+    r"""Implement the operation given by a function and by the function
+    that describes its output.
+
+    ``op`` makes it from a function. Keyword arguments of a call are
+    given to the two functions, so one operation has several settings.
+
+    Args:
+        function: The function of the tensors, which must not modify
+            them, or the import path of one or of an operation made by
+            ``op``.
+        infer: The function that describes the output from the
+            description of the inputs, or its import path.
+        axis: The axis whose steps the function combines, see ``Op``.
+        params: The keyword arguments, given to the two functions.
+
+    Raises:
+        TypeError: if ``function`` or ``infer`` is not callable, or
+            ``params`` is not a mapping. ``to_config`` raises
+            ``ValueError`` if a function cannot be imported, such as a
+            lambda.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core import Var, op
+    >>> def same(x: Var, **params: object) -> Var:
+    ...     return Var(x.kind, x.shape, categories=x.categories)
+    ...
+    >>> @op(infer=same)
+    ... def scale(x: torch.Tensor, *, factor: float = 2.0) -> torch.Tensor:
+    ...     return x * factor
+    ...
+    >>> scale.apply(torch.tensor([1.0, 2.0]))
+    tensor([2., 4.])
+    >>> scale(1.0, factor=3.0).sample(2)
+    tensor([3., 3.])
+
+    ```
+    """
+
+    num_inputs: ClassVar[int | None] = None
+
+    def __init__(
+        self,
+        function: Callable[..., torch.Tensor] | str,
+        infer: Callable[..., Var] | str,
+        *,
+        axis: str | None = None,
+        params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__()
+        if params is not None:
+            validate_isinstance(params, Mapping, name="params")
+        self._function = _import_function(function, name="function")
+        self._infer = _import_function(infer, name="infer")
+        self._axis = axis
+        self._params = dict(params or {})
+
+    @property
+    @override
+    def axis(self) -> str | None:
+        return self._axis
+
+    @override
+    def __call__(self, *inputs: object, **params: object) -> Apply:
+        if not params:
+            return Apply(self, inputs)
+        return Apply(
+            FunctionOp(self._function, self._infer, axis=self._axis, params=self._params | params),
+            inputs,
+        )
+
+    @override
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        return self._function(*inputs, **self._params)
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        return self._infer(*variables, **self._params)
+
+    @override
+    def _get_repr_args(self) -> dict[str, Any]:
+        return {
+            "function": _find_import_path(self._function),
+            "infer": _find_import_path(self._infer),
+            "axis": self._axis,
+            "params": self._params,
+        }
+
+
+def op(
+    *, infer: Callable[..., Var], axis: str | None = None
+) -> Callable[[Callable[..., torch.Tensor]], FunctionOp]:
+    r"""Make an operation from a function.
+
+    Args:
+        infer: The function that describes the output from the
+            description of the inputs.
+        axis: The axis whose steps the function combines, see ``Op``.
+
+    Returns:
+        The decorator, which makes a ``FunctionOp``.
+
+    Raises:
+        TypeError: if ``infer`` or the decorated object is not
+            callable.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core import Var, op
+    >>> def parity_of(x: Var) -> Var:
+    ...     return Var("int", categories=2)
+    ...
+    >>> @op(infer=parity_of)
+    ... def parity(x: torch.Tensor) -> torch.Tensor:
+    ...     return x.sum(dim=-1).long() % 2
+    ...
+    >>> parity.apply(torch.tensor([[1, 1, 1]]))
+    tensor([1])
+
+    ```
+    """
+
+    def decorate(function: Callable[..., torch.Tensor]) -> FunctionOp:
+        r"""Make the operation of a function."""
+        made = FunctionOp(function, infer, axis=axis)
+        made.__doc__ = function.__doc__
+        made.__module__ = function.__module__
+        made.__dict__["__name__"] = getattr(function, "__name__", "")
+        return made
+
+    return decorate
+
+
+def _import_function(value: object, *, name: str) -> Callable[..., Any]:
+    r"""Get a function from itself or its import path.
+
+    Args:
+        value: The function or its import path. The function of an
+            operation made by ``op`` is the one that it applies.
+        name: The name of the argument, for the error messages.
+
+    Returns:
+        The function.
+
+    Raises:
+        TypeError: if it is not callable.
+        ValueError: if the path cannot be imported.
+    """
+    found = value
+    if isinstance(value, str):
+        module, _, attribute = value.rpartition(".")
+        try:
+            found = getattr(importlib.import_module(module), attribute)
+        except (ImportError, AttributeError, ValueError) as error:
+            msg = f"`{name}` cannot be imported from {value!r}"
+            raise ValueError(msg) from error
+    if isinstance(found, FunctionOp):
+        return found._function
+    if not callable(found):
+        msg = f"`{name}` has to be a function (received {value!r})"
+        raise TypeError(msg)
+    return found
+
+
+def _find_import_path(function: Callable[..., Any]) -> str:
+    r"""Find the import path of a function.
+
+    Args:
+        function: The function.
+
+    Returns:
+        The import path.
+
+    Raises:
+        ValueError: if it cannot be imported, such as a lambda.
+    """
+    module = getattr(function, "__module__", "")
+    name = getattr(function, "__qualname__", "")
+    found = getattr(sys.modules.get(module), name, None)
+    if found is not function and getattr(found, "_function", None) is not function:
+        msg = f"The function {name!r} of the module {module!r} cannot be imported"
+        raise ValueError(msg)
+    return f"{module}.{name}"
 
 
 class Apply(Expr):

@@ -11,7 +11,7 @@ from coola.equality import objects_are_allclose, objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch import Model, ref, shared
-from startorch.core import Component, Constant, Expr, Ref, Stream, Var
+from startorch.core import Component, Constant, Expr, Ref, Stream, Var, recipe
 from startorch.core.expr import make_context
 from startorch.core.keys import Keys
 from startorch.core.model import (
@@ -153,7 +153,7 @@ def test_model_resolve_config_of_short_values() -> None:
     assert model.schema == {"a": Var("float"), "b": Var("float"), "c": Var("float", (2,))}
 
 
-@pytest.mark.parametrize("variables", [[1.0], None])
+@pytest.mark.parametrize("variables", [[1.0], "x"])
 def test_model_incorrect_variables(variables: object) -> None:
     with pytest.raises(TypeError, match=r"variables"):
         Model(variables)
@@ -1755,3 +1755,75 @@ def test_model_roles_unknown_role() -> None:
 def test_model_roles_incorrect_type() -> None:
     with pytest.raises(TypeError, match=r"roles"):
         make_task(roles=["x"])
+
+
+##########################
+#     Tests for base     #
+##########################
+
+
+@recipe
+def chain() -> Model:
+    return Model({"x": Normal(), "y": Normal(mean="x")})
+
+
+def make_derived() -> dict[str, Model]:
+    return {
+        "do": chain().do(x=1.0),
+        "update": chain().update(y=Ref("y") + 1.0),
+        "do_update": chain().do(x=1.0).update(y=Ref("y") + 1.0),
+        "update_do": chain().update(y=Ref("y") + 1.0).do(y=0.0),
+        "do_do": chain().do(x=1.0).do(y=0.0),
+        "new_variable": chain().update(z=Ref("y") * 2.0),
+    }
+
+
+def make_plain() -> dict[str, Model]:
+    model = Model({"x": Normal(), "y": Normal(mean="x")})
+    return {
+        "do": model.do(x=1.0),
+        "update": model.update(y=Ref("y") + 1.0),
+        "do_update": model.do(x=1.0).update(y=Ref("y") + 1.0),
+        "update_do": model.update(y=Ref("y") + 1.0).do(y=0.0),
+        "do_do": model.do(x=1.0).do(y=0.0),
+        "new_variable": model.update(z=Ref("y") * 2.0),
+    }
+
+
+@pytest.mark.parametrize("name", sorted(make_derived()))
+def test_model_base_same_values(name: str) -> None:
+    assert objects_are_equal(
+        make_derived()[name].sample(3, rng=1), make_plain()[name].sample(3, rng=1)
+    )
+
+
+@pytest.mark.parametrize("name", sorted(make_derived()))
+def test_model_base_resolve(name: str) -> None:
+    model = make_derived()[name]
+    assert objects_are_equal(
+        Component.resolve(model.to_config()).sample(3, rng=1), model.sample(3, rng=1)
+    )
+
+
+@pytest.mark.parametrize("name", sorted(make_derived()))
+def test_model_base_config_keeps_the_recipe(name: str) -> None:
+    assert make_derived()[name].to_config()["base"] == {"_target_": f"{__name__}.chain"}
+
+
+def test_model_base_outputs() -> None:
+    assert list(Model(base=chain(), outputs=["y"]).sample(1, rng=1)) == ["y"]
+
+
+def test_model_base_and_variables() -> None:
+    with pytest.raises(ValueError, match=r"One of `variables` and `base`"):
+        Model({"x": Normal()}, base=chain())
+
+
+def test_model_no_base_and_no_variables() -> None:
+    with pytest.raises(ValueError, match=r"One of `variables` and `base`"):
+        Model()
+
+
+def test_model_base_incorrect_type() -> None:
+    with pytest.raises(TypeError, match=r"Model"):
+        Model(base=1)

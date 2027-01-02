@@ -6,7 +6,7 @@ from coola.equality import objects_are_equal
 from coola.factory.config import OBJECT_TARGET
 from typing_extensions import override
 
-from startorch.core import Apply, Expr, Op, Stream, Var
+from startorch.core import Apply, Component, Expr, FunctionOp, Op, Stream, Var, op
 from startorch.core.expr import Context
 from startorch.laws import Normal, Uniform
 from startorch.ops import Abs, Add, Argmax, Cumsum
@@ -164,3 +164,72 @@ def test_op_split_default() -> None:
 @pytest.mark.parametrize(("expr", "expected"), [(2.0 * Uniform(), True), (abs(Uniform()), False)])
 def test_apply_has_density(expr: Expr, expected: bool) -> None:
     assert expr.has_density is expected
+
+
+################################
+#     Tests for FunctionOp     #
+################################
+
+
+def same(x: Var, **params: object) -> Var:
+    del params  # the output does not depend on them
+    return Var(x.kind, x.shape)
+
+
+@op(infer=same)
+def scale(x: torch.Tensor, *, factor: float = 2.0) -> torch.Tensor:
+    return x * factor
+
+
+def test_function_op_apply() -> None:
+    assert objects_are_equal(scale.apply(torch.tensor([1.0])), torch.tensor([2.0]))
+
+
+def test_function_op_params() -> None:
+    assert objects_are_equal(scale(1.0, factor=3.0).sample(2), torch.tensor([3.0, 3.0]))
+
+
+def test_function_op_params_do_not_change_the_operation() -> None:
+    scale(1.0, factor=3.0)
+    assert objects_are_equal(scale.apply(torch.tensor([1.0])), torch.tensor([2.0]))
+
+
+def test_function_op_axis() -> None:
+    assert FunctionOp(torch.abs, same, axis="time").axis == "time"
+
+
+def test_function_op_config() -> None:
+    assert scale.to_config() == {
+        "_target_": "startorch.core.FunctionOp",
+        "function": f"{__name__}.scale",
+        "infer": f"{__name__}.same",
+        "axis": None,
+        "params": {},
+    }
+
+
+def test_function_op_resolve() -> None:
+    expr = scale(1.0, factor=3.0)
+    assert objects_are_equal(
+        Component.resolve(expr.to_config()).sample(2), torch.tensor([3.0, 3.0])
+    )
+
+
+def test_function_op_lambda_config() -> None:
+    with pytest.raises(ValueError, match=r"cannot be imported"):
+        FunctionOp(lambda x: x, same).to_config()
+
+
+def test_function_op_unknown_path() -> None:
+    with pytest.raises(ValueError, match=r"cannot be imported"):
+        FunctionOp("startorch.nope", same)
+
+
+def test_function_op_not_callable() -> None:
+    with pytest.raises(TypeError, match=r"infer"):
+        FunctionOp(torch.abs, 1)
+
+
+def test_function_op_incorrect_params() -> None:
+    with pytest.raises(TypeError, match=r"params"):
+        FunctionOp(torch.abs, same, params=[1])

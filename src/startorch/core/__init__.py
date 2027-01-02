@@ -9,6 +9,7 @@ __all__ = [
     "Constant",
     "DensityInputs",
     "Expr",
+    "FunctionOp",
     "Law",
     "Model",
     "Op",
@@ -21,6 +22,8 @@ __all__ = [
     "Stream",
     "Truncation",
     "Var",
+    "op",
+    "recipe",
     "sample_recipe",
 ]
 
@@ -28,9 +31,10 @@ from startorch.core.arithmetic import BroadcastOp
 from startorch.core.component import Component
 from startorch.core.density import DensityInputs, Particles, Queries
 from startorch.core.expr import Constant, Expr, Ref, Shared
+from startorch.core.factory import recipe
 from startorch.core.law import Law, RejectionLaw, Truncation
 from startorch.core.model import Model
-from startorch.core.op import Apply, Op
-from startorch.core.recipe import sample_recipe
+from startorch.core.op import Apply, FunctionOp, Op, op
 from startorch.core.stream import Stream
+from startorch.core.template import sample_recipe
 from startorch.core.var import Schema, Var
