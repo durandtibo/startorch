@@ -22,6 +22,8 @@
 
 ::: startorch.core.op
 
+::: startorch.core.optimize
+
 ::: startorch.core.arithmetic
 
 ::: startorch.core.template

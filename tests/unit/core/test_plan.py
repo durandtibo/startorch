@@ -526,3 +526,10 @@ def test_plan_lower_node_checks_the_value() -> None:
     function = plan._lower_node(plan.nodes[y], context=context(), stream=Stream(1), check=True)
     with pytest.raises(ValueError, match=r"has to give values of shape"):
         function(torch.ones(3))
+
+
+def test_plan_lower_computes_the_constants_once() -> None:
+    plan = Plan()
+    index = compile_expr((Constant(1.0) + 2.0) * 3.0, plan)
+    program = plan.lower(context(), Stream(1))
+    assert (program.instructions, program({})[index].tolist()) == ((), [9.0, 9.0])

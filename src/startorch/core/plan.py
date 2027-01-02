@@ -32,8 +32,9 @@ from startorch.core.axes import (
     restore_axes,
     union_axes,
 )
-from startorch.core.expr import Constant, Ref, Shared, check_value
+from startorch.core.expr import Ref, Shared, check_value
 from startorch.core.keys import fill_noise
+from startorch.core.optimize import find_foldable
 from startorch.core.program import Instruction, Program
 from startorch.utils.recursion import run_recursion
 
@@ -383,7 +384,8 @@ class Plan:
         many times, as in the loop of a recurrence.
 
         The slot of a node is its index. The streams of the nodes and the
-        contexts are made once, and a constant is computed once.
+        contexts are made once, and a node that draws nothing and reads
+        only constants is computed once, see ``find_foldable``.
 
         Args:
             context: The context of the runs.
@@ -428,11 +430,17 @@ class Plan:
         streams = [_child(stream, node.path, found) for node in self._nodes]
         contexts = [node_context(context, node) for node in self._nodes]
         wanted = range(len(self._nodes)) if only is None else only
-        constants = {
-            i: compute_node(node, {}, {}, context=contexts[i], stream=streams[i], check=check)
-            for i, node in enumerate(self._nodes)
-            if isinstance(node.expr, Constant) and i in wanted
-        }
+        constants: dict[int, torch.Tensor] = {}
+        for i in find_foldable(self._nodes, wanted=wanted, given=given):
+            node = self._nodes[i]
+            constants[i] = compute_node(
+                node,
+                {name: constants[j] for name, j in node.inputs.items()},
+                {name: self._nodes[j].var for name, j in node.inputs.items()},
+                context=contexts[i],
+                stream=streams[i],
+                check=check,
+            )
         instructions = [
             Instruction(
                 self._lower_node(node, context=contexts[i], stream=streams[i], check=check),
