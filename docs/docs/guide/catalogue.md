@@ -355,6 +355,22 @@ shared by the examples of a task, with an interventional and a counterfactual qu
 
 ```
 
+## Contextual bandits, partial observation and games
+
+`datasets.decision` also gives contextual bandits, partially observed Markov decision processes
+with their exact belief, and repeated zero-sum matrix games with their equilibrium:
+
+```pycon
+>>> from startorch.datasets.decision import contextual_bandit, matrix_game, partially_observed_mdp
+>>> contextual_bandit().sample(4, sizes={"time": 6}, rng=1)["optimal_action"].shape
+torch.Size([4, 6])
+>>> partially_observed_mdp().sample(4, sizes={"time": 6}, rng=1)["belief"].shape
+torch.Size([4, 6, 4])
+>>> matrix_game().sample(4, sizes={"time": 6}, rng=1)["strategy"].shape
+torch.Size([4, 2, 3])
+
+```
+
 ## Reasoning
 
 The module is `startorch.datasets.reasoning`. Each problem comes with its solution.

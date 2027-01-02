@@ -48,6 +48,9 @@ DEVICES = [
 LENGTH = 9
 # The cases that draw float64 values, which MPS does not support.
 MPS_UNSUPPORTED = {
+    "ContextualBandit",
+    "PartiallyObservedMDP",
+    "MatrixGame",
     "CausalQueries",
     "IrregularSeries",
     "RetailDemand",
@@ -227,6 +230,9 @@ RELATIONAL: dict[str, Callable[[], Model]] = {
 
 DECISION: dict[str, Callable[[], Model]] = {
     "Bandit": decision.bandit,
+    "ContextualBandit": decision.contextual_bandit,
+    "PartiallyObservedMDP": decision.partially_observed_mdp,
+    "MatrixGame": decision.matrix_game,
     "GridWorld": decision.grid_world,
     "RandomMDP": decision.random_mdp,
 }
@@ -379,6 +385,7 @@ NEEDS_STEPS = {
 # other recurrences read variables with a time axis, whose noise changes with
 # the length.
 RECURRENCES = [
+    "PartiallyObservedMDP",
     "IrregularSeries",
     "Arma",
     "AutoRegressive",
