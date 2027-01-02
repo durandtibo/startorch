@@ -115,6 +115,15 @@ LAWS: dict[str, Callable[[], Expr]] = {
     "Truncated": lambda: laws.Truncated(laws.Normal(), low=-1.0, high=1.0),
     "Uniform": laws.Uniform,
     "Weibull": laws.Weibull,
+    "BetaPrime": partial(laws.BetaPrime, 2.0, 3.0),
+    "ChiSquare": partial(laws.ChiSquare, 3.0),
+    "Geometric": laws.Geometric,
+    "InverseWishart": partial(laws.InverseWishart, 4.0, [[1.0, 0.0], [0.0, 1.0]]),
+    "MultivariateStudentT": partial(
+        laws.MultivariateStudentT, 3.0, [0.0, 0.0], [[1.0, 0.0], [0.0, 1.0]]
+    ),
+    "Triangular": laws.Triangular,
+    "Wishart": partial(laws.Wishart, 4.0, [[1.0, 0.0], [0.0, 1.0]]),
     "ZeroInflated": lambda: laws.ZeroInflated(laws.Poisson(2.0), 0.3),
     "VonMises": lambda: laws.VonMises(1.0, 2.0),
     "Zipf": lambda: laws.Zipf(2.0),
@@ -619,11 +628,26 @@ def test_data_built_on_meta_device(name: str) -> None:
 
 
 # values outside the support of each law
-OUTSIDE_SUPPORT = [
-    (name, value)
-    for name in ("Bernoulli", "Beta", "Binomial", "Categorical", "Dirichlet", "Integer", "Uniform")
-    for value in (-7, 1000)
-] + [("Exponential", -7), ("Poisson", -7)]
+OUTSIDE_SUPPORT = (
+    [
+        (name, value)
+        for name in (
+            "Bernoulli",
+            "Beta",
+            "Binomial",
+            "Categorical",
+            "Dirichlet",
+            "Integer",
+            "Uniform",
+        )
+        for value in (-7, 1000)
+    ]
+    + [
+        (name, -7)
+        for name in ("BetaPrime", "ChiSquare", "Exponential", "Geometric", "Poisson", "Triangular")
+    ]
+    + [("InverseWishart", -7), ("Wishart", -7)]
+)
 
 
 @pytest.mark.parametrize(("name", "value"), OUTSIDE_SUPPORT)
@@ -722,6 +746,7 @@ GRADIENTS: list[tuple[type, dict[str, list]]] = [
     (laws.SkewNormal, {"loc": [0.5], "scale": [2.0], "skewness": [1.0]}),
     (laws.Uniform, {"low": [-1.0], "high": [2.0]}),
     (laws.Weibull, {"concentration": [2.0], "scale": [1.5]}),
+    (laws.Triangular, {"low": [-1.0], "high": [2.0], "mode": [0.5]}),
 ]
 
 

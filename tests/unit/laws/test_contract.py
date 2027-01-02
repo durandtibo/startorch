@@ -56,6 +56,13 @@ LAWS: list[Expr] = [
     laws.LKJCorrelation(3),
     laws.Empirical(torch.eye(3)),
     laws.AlphaStable(1.5),
+    laws.BetaPrime(2.0, 3.0),
+    laws.ChiSquare(3.0),
+    laws.Geometric(0.3),
+    laws.InverseWishart(4.0, torch.eye(3)),
+    laws.MultivariateStudentT(3.0, torch.zeros(3), torch.eye(3)),
+    laws.Triangular(),
+    laws.Wishart(4.0, torch.eye(3)),
 ]
 
 
