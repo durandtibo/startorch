@@ -8,8 +8,13 @@ from startorch import Model
 from startorch.core import Var
 from startorch.core.expr import Constant, make_context
 from startorch.laws import Uniform
-from startorch.processes import Markov
-from startorch.processes.markov import _make_cdf, _make_probabilities, _validate_weights
+from startorch.processes import BirthDeathProcess, ContinuousTimeMarkov, Markov
+from startorch.processes.markov import (
+    _make_cdf,
+    _make_probabilities,
+    _transition_matrix,
+    _validate_weights,
+)
 
 CYCLE = [[0.0, 1.0], [1.0, 0.0]]
 
@@ -203,3 +208,63 @@ def test_markov_log_density_no_step() -> None:
 
 def test_markov_is_chain() -> None:
     assert Markov([[1.0]]).is_chain
+
+
+##########################################
+#     Tests for ContinuousTimeMarkov     #
+##########################################
+
+
+def test_continuous_time_markov_transitions() -> None:
+    chain = ContinuousTimeMarkov([[0.0, 1.0], [1.0, 0.0]], dt=0.5)
+    values = chain.sample(20000, sizes={"time": 2}, rng=1)
+    # the probability to change of state is (1 - exp(-1)) / 2
+    assert (values[:, 0] != values[:, 1]).double().mean().item() == pytest.approx(0.316, abs=0.01)
+
+
+def test_continuous_time_markov_incorrect_shape() -> None:
+    with pytest.raises(ValueError, match=r"square"):
+        ContinuousTimeMarkov([[1.0, 2.0]])
+
+
+def test_continuous_time_markov_incorrect_dt() -> None:
+    with pytest.raises(ValueError, match=r"dt"):
+        ContinuousTimeMarkov([[0.0]], dt=0.0)
+
+
+#######################################
+#     Tests for BirthDeathProcess     #
+#######################################
+
+
+def test_birth_death_process_steps() -> None:
+    process = BirthDeathProcess([1.0], [0.0], init=[1.0, 0.0], dt=100.0)
+    assert process.sample(2, sizes={"time": 2}, rng=1).tolist() == [[0, 1], [0, 1]]
+
+
+def test_birth_death_process_stationary_law() -> None:
+    process = BirthDeathProcess([1.0, 1.0], [2.0, 2.0], dt=20.0)
+    values = process.sample(20000, sizes={"time": 2}, rng=1)[:, -1]
+    # the probabilities are proportional to 1, 1 / 2 and 1 / 4
+    assert (values == 0).double().mean().item() == pytest.approx(0.5714, abs=0.01)
+
+
+def test_birth_death_process_incorrect_lengths() -> None:
+    with pytest.raises(ValueError, match=r"same length"):
+        BirthDeathProcess([1.0], [1.0, 1.0])
+
+
+########################################
+#     Tests for _transition_matrix     #
+########################################
+
+
+def test_transition_matrix() -> None:
+    matrix = _transition_matrix(torch.tensor([[7.0, 0.0], [0.0, 7.0]]), 1.0)
+    assert objects_are_equal(matrix, torch.eye(2))
+
+
+@pytest.mark.parametrize("rate", [-1.0, float("inf")])
+def test_transition_matrix_incorrect_rate(rate: float) -> None:
+    with pytest.raises(ValueError, match=r"`rates`"):
+        _transition_matrix(torch.tensor([[0.0, rate], [1.0, 0.0]]), 1.0)

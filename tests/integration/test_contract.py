@@ -153,6 +153,12 @@ TEMPORAL: dict[str, Callable[[], Expr]] = {
     "CoxIngersollRoss": processes.CoxIngersollRoss,
     "FractionalBrownianMotion": partial(processes.FractionalBrownianMotion, 0.7),
     "Heston": processes.Heston,
+    "BirthDeathProcess": partial(processes.BirthDeathProcess, [1.0, 1.0], [2.0, 2.0]),
+    "ContinuousTimeMarkov": partial(processes.ContinuousTimeMarkov, [[0.0, 1.0], [2.0, 0.0]]),
+    "InhomogeneousPoissonProcess": partial(
+        processes.InhomogeneousPoissonProcess, ops.Sigmoid(), max_rate=1.0
+    ),
+    "QueueNetwork": partial(processes.QueueNetwork, [1.0, 0.5], [2.0, 2.0]),
     "MertonJumpDiffusion": processes.MertonJumpDiffusion,
     "HawkesProcess": processes.HawkesProcess,
     "LogisticMap": processes.LogisticMap,
@@ -353,6 +359,8 @@ RECURRENCES = [
     "Garch",
     "CoxIngersollRoss",
     "Heston",
+    "BirthDeathProcess",
+    "ContinuousTimeMarkov",
     "MertonJumpDiffusion",
     "HawkesProcess",
     "LogisticMap",

@@ -173,6 +173,37 @@ torch.Size([4, 10])
 
 ```
 
+`InhomogeneousPoissonProcess` has a rate that changes with the time, given by an operation.
+
+```pycon
+>>> from startorch.ops import Sigmoid
+>>> from startorch.processes import InhomogeneousPoissonProcess
+>>> warming_up = InhomogeneousPoissonProcess(Sigmoid(), max_rate=1.0)
+>>> warming_up.sample(4, sizes={"time": 10}, rng=1).shape
+torch.Size([4, 10])
+
+```
+
+## Continuous-time chains and queues
+
+`ContinuousTimeMarkov` is a Markov chain in continuous time observed at regular times, and
+`BirthDeathProcess` the one that moves to the next or the previous state. `QueueNetwork` gives
+the number of customers of the queues of a network.
+
+```pycon
+>>> from startorch.processes import BirthDeathProcess, ContinuousTimeMarkov, QueueNetwork
+>>> machine = ContinuousTimeMarkov([[0.0, 0.1], [1.0, 0.0]], dt=0.5)
+>>> machine.sample(4, sizes={"time": 10}, rng=1).shape
+torch.Size([4, 10])
+>>> population = BirthDeathProcess(birth_rates=[1.0] * 9, death_rates=[2.0] * 9)
+>>> population.sample(4, sizes={"time": 10}, rng=1).shape
+torch.Size([4, 10])
+>>> tandem = QueueNetwork([1.0, 0.0], [2.0, 2.0], routing=[[0.0, 1.0], [0.0, 0.0]])
+>>> tandem.sample(4, sizes={"time": 10}, rng=1).shape
+torch.Size([4, 10, 2])
+
+```
+
 ## Longer memory in a recurrence
 
 `lags(name, p)` gives the last `p` values of a variable, as an event dimension:
