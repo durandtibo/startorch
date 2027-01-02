@@ -149,6 +149,21 @@ python -m startorch config.json --output data --shard-size 1000 --format parquet
 
 A configuration can import and call any class or function: only use a file that you trust.
 
+## Benchmark suite
+
+`benchmark_suite` gives fixed tasks with splits, shifts of several severities and the score of an
+oracle:
+
+```pycon
+>>> from startorch.data import benchmark_suite
+>>> task = benchmark_suite()["blobs"]
+>>> len(task.dataset("train")), len(task.dataset("test", severity=3))
+(10000, 2000)
+>>> task.oracle_score(num_examples=1000) > task.oracle_score(3, num_examples=1000)
+True
+
+```
+
 ## Endless streams
 
 `IterableDataset` gives the examples of a `Dataset` without end. The processes and the workers of a
