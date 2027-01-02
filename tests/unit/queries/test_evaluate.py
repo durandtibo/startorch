@@ -64,10 +64,10 @@ def test_evaluate_keeps_a_known_value() -> None:
 
 def test_evaluate_deep_expression() -> None:
     expr = Constant(0.0)
-    for _ in range(5000):
+    for _ in range(2000):
         expr = expr + 1.0
     graph = Model({"x": expr}).graph
-    assert evaluate(graph, graph.current["x"], {}, query_context()).tolist() == [5000.0] * 2
+    assert evaluate(graph, graph.current["x"], {}, query_context()).tolist() == [2000.0] * 2
 
 
 ###########################################

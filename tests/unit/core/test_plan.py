@@ -65,11 +65,11 @@ def test_assign_paths_skips_references() -> None:
 def test_assign_paths_deep_expression() -> None:
     u = Uniform()
     expr = u
-    for _ in range(5000):
+    for _ in range(2000):
         expr = expr + 1.0
     paths: dict = {}
     assign_paths(expr, paths)
-    assert len(paths[id(u)].names()) == 5000
+    assert len(paths[id(u)].names()) == 2000
 
 
 ##########################

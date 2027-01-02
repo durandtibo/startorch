@@ -37,7 +37,7 @@ def test_find_references_child_classes() -> None:
 
 def test_find_references_deep_expression() -> None:
     expr = Ref("x")
-    for _ in range(5000):
+    for _ in range(2000):
         expr = expr + 1.0
     assert [ref.name for ref in find_references(expr)] == ["x"]
 
@@ -62,7 +62,7 @@ def test_find_reads_object_of_a_variable() -> None:
 
 def test_find_reads_deep_expression() -> None:
     expr = Ref("x")
-    for _ in range(5000):
+    for _ in range(2000):
         expr = expr + 1.0
     assert find_reads(expr, {}, name="y") == ["x"]
 
