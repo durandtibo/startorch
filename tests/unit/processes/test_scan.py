@@ -369,16 +369,16 @@ def test_scan_step_inputs() -> None:
 def test_scan_log_density() -> None:
     scan = walk_scan()
     inputs, _ = density_inputs(scan)
-    # three increments of 0: 3 log N(0; 0, 1)
+    # three increments of 0: log N(0; 0, 1) for each step
     assert objects_are_allclose(
-        scan.log_density(torch.zeros(2, 3), inputs), torch.full((2,), -2.7568155)
+        scan.log_density(torch.zeros(2, 3), inputs), torch.full((2, 3), -0.9189385)
     )
 
 
 def test_scan_log_density_no_step() -> None:
     scan = walk_scan()
     inputs, _ = density_inputs(scan)
-    assert scan.log_density(torch.zeros(2, 0), inputs).tolist() == [0.0, 0.0]
+    assert scan.log_density(torch.zeros(2, 0), inputs).shape == (2, 0)
 
 
 def test_scan_log_density_warmup() -> None:

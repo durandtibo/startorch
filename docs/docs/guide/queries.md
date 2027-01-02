@@ -186,3 +186,21 @@ minus its value with `versus`, with the same noise. Its mean estimates the avera
 torch.Size([1000])
 
 ```
+
+## States of a Markov chain
+
+When the states of a `Markov` chain are hidden, `posterior` gives the probabilities of the state of
+each step given all the values (the forward-backward algorithm), and `filter` gives them given the
+values up to this step. The density of the observed values of a step has to depend only on the
+state of this step, as in a hidden Markov model or a regime switching series.
+
+```pycon
+>>> from startorch.datasets.timeseries import regime_switching
+>>> model = regime_switching([[9, 1], [1, 9]], means=[-1.0, 1.0], stds=[0.5, 0.5])
+>>> batch = model.sample(4, sizes={"time": 50}, rng=1)
+>>> model.posterior("state", {"value": batch["value"]}).shape
+torch.Size([4, 50, 2])
+>>> model.filter("state", {"value": batch["value"]}).shape
+torch.Size([4, 50, 2])
+
+```

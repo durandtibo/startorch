@@ -562,7 +562,7 @@ class Scan(Expr):
 
     @override
     def log_density(self, value: torch.Tensor, inputs: DensityInputs) -> torch.Tensor:
-        # the sum over the steps of the density of the output given the past
+        # the density of each step of the output given the past
         values = {}
         for key in self._inputs:
             if inputs.is_random(key):
@@ -582,7 +582,7 @@ class Scan(Expr):
         length = value.shape[1]
         context = replace(inputs.node_context, length=None, mask=None)
         if length == 0:
-            return value.new_zeros(len(value))
+            return value.new_zeros(len(value), 0)
         # a variable that repeats its previous value is the one of `init`
         constant = {
             name for name, expr in self._step.items() if type(expr) is Prev and expr.name == name
@@ -591,7 +591,7 @@ class Scan(Expr):
             density = self._all_steps_density(value, values, graph, inputs=inputs, context=context)
         else:
             density = self._each_step_density(value, values, graph, inputs=inputs, context=context)
-        return apply_masks(density, ("time",), inputs.context.masks).sum(dim=1)
+        return apply_masks(density, ("time",), inputs.context.masks)
 
     def _all_steps_density(
         self,

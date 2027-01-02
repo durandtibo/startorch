@@ -841,6 +841,51 @@ class Model(Component):
             tasks=tasks,
         )
 
+    def filter(self, target: str, values: Mapping[str, torch.Tensor]) -> torch.Tensor:
+        r"""Compute the probabilities of the state of each step of a
+        Markov chain, given the values up to this step.
+
+        ``posterior`` gives the probabilities given all the values. The
+        observed variables that depend on the states are the emissions:
+        the density of each step has to depend only on the state of this
+        step.
+
+        Args:
+            target: The name of the states, a ``Markov`` chain of
+                scalar states.
+            values: The values of the observed variables. The value of
+                ``target`` is ignored.
+
+        Returns:
+            The probabilities, of shape
+                ``(num_examples, length, num_states)``. The padded
+                steps have probabilities of 0.
+
+        Raises:
+            TypeError: if ``values`` is not a mapping or a value has not
+                the kind of its variable.
+            ValueError: if the target is unknown, a value is missing or
+                the values are impossible.
+            NotImplementedError: if the target is not a chain, or an
+                observed variable does not only depend on the state of
+                its step.
+
+        Example usage:
+
+        ```pycon
+
+        >>> import torch
+        >>> from startorch import Model
+        >>> from startorch.laws import Normal
+        >>> from startorch.processes import Markov
+        >>> model = Model({"s": Markov([[0.9, 0.1], [0.1, 0.9]]), "x": Normal(mean="s")})
+        >>> model.filter("s", {"x": torch.tensor([[0.0, 1.0, 1.0]])}).shape
+        torch.Size([1, 3, 2])
+
+        ```
+        """
+        return self.queries.filter(self, target, values)
+
     def condition(
         self,
         observed: Mapping[str, object],
