@@ -29,3 +29,5 @@
 ::: startorch.core.stream
 
 ::: startorch.core.keys
+
+::: startorch.core.describe

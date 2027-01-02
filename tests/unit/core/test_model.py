@@ -12,6 +12,7 @@ from coola.random import make_torch_generator
 
 from startorch import Model, ref, shared
 from startorch.core import Component, Constant, Expr, Ref, Stream, Var, recipe
+from startorch.core.describe import describe_model
 from startorch.core.keys import Keys
 from startorch.core.model import (
     _as_variable,
@@ -1759,3 +1760,8 @@ def test_model_filter() -> None:
     model = Model({"s": Markov([[0.5, 0.5], [0.5, 0.5]]), "x": "s"})
     result = model.filter("s", {"x": torch.tensor([[1]])})
     assert objects_are_equal(result, torch.tensor([[[0.0, 1.0]]]))
+
+
+def test_model_describe() -> None:
+    model = Model({"x": Uniform()})
+    assert model.describe() == describe_model(model)
