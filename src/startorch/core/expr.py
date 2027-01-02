@@ -511,6 +511,13 @@ class Expr(Component, ABC):
                 values have ``axis``, on ``context.device``.
         """
 
+    @property
+    def batches_steps(self) -> bool:
+        r"""``True`` if the steps of a loop can be computed at once, as
+        examples or by drawing them together, and give the values that
+        the loop would give."""
+        return False
+
     def lower(
         self,
         names: Sequence[str],

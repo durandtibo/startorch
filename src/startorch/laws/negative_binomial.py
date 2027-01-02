@@ -59,6 +59,9 @@ class NegativeBinomial(RejectionLaw):
     kind: ClassVar[Kind] = "int"
     domains: ClassVar[dict[str, Domain]] = {"num_successes": POSITIVE, "prob": POSITIVE_PROBABILITY}
 
+    # the Gamma and the Poisson draws share their noise, whose numbering a batch of steps changes
+    draws_steps_at_once: ClassVar[bool] = False
+
     def __init__(
         self,
         num_successes: Parameter = 1.0,

@@ -687,6 +687,12 @@ class Apply(Expr):
             raise ValueError(msg)
         return self._op.infer_var(*inputs)
 
+    @property
+    @override
+    def batches_steps(self) -> bool:
+        # an operation is pure, so its examples are independent
+        return type(self).compute is Apply.compute and self._op.axis is None
+
     @override
     def lower(
         self,

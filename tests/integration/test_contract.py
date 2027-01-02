@@ -24,7 +24,18 @@ from coola.utils.tensor import is_cuda_available, is_mps_available
 
 import startorch
 from startorch import data, laws, ops, priors, processes
-from startorch.core import Apply, Component, Constant, Expr, FunctionOp, Model, Ref, Shared
+from startorch.core import (
+    Apply,
+    Component,
+    Constant,
+    Expr,
+    FunctionOp,
+    Model,
+    Ref,
+    Shared,
+    Stream,
+)
+from startorch.core.expr import Context
 from startorch.datasets import catalogue, sequence, tabular, timeseries
 from startorch.laws import kernels
 
@@ -829,3 +840,24 @@ def test_dataset_is_described(name: str) -> None:
     assert info.metadata.budget_ms is not None
     info.sizes(model)  # raises if an axis has no default size
     assert set(info.metadata.no_density) <= set(model.graph.schema)
+
+
+# the laws that cannot draw the steps of a loop at once
+NOT_BATCHED_STEPS = {"GaussianProcess", "Mixture", "NegativeBinomial"}
+
+
+@pytest.mark.parametrize("name", sorted(set(LAWS) - NOT_BATCHED_STEPS))
+def test_law_draws_steps_as_a_loop(name: str) -> None:
+    law = LAWS[name]()
+    plan = Model({"x": law}).graph.plan
+    node = plan.nodes[-1]
+    context = Context(3, torch.device("cpu"), Stream(1))
+    values = {
+        key: plan.nodes[i].expr.compute({}, {}, context=context, stream=Stream(2))
+        for key, i in node.inputs.items()
+    }
+    variables = {key: plan.nodes[i].var for key, i in node.inputs.items()}
+    loop = Context(3, torch.device("cpu"), Stream(1), loop={})
+    steps = [law.compute(values, variables, context=loop, stream=Stream(3)) for _ in range(40)]
+    drawn = law.draw_steps(values, variables, 40, context=loop, stream=Stream(3))
+    assert torch.equal(drawn, torch.stack(steps, dim=1))
