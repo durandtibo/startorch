@@ -3,6 +3,6 @@ their optimal actions."""
 
 from __future__ import annotations
 
-__all__ = ["Bandit", "GridWorld", "RandomMDP"]
+__all__ = ["bandit", "grid_world", "random_mdp"]
 
-from startorch.datasets.decision.models import Bandit, GridWorld, RandomMDP
+from startorch.datasets.decision.models import bandit, grid_world, random_mdp

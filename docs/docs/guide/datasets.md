@@ -103,8 +103,8 @@ rewards with the optimal action at each step, for in-context reinforcement learn
 from the optimal policy (0) to a uniform one (1):
 
 ```pycon
->>> from startorch.datasets.decision import GridWorld
->>> episodes = GridWorld(size=4, epsilon=0.5).sample(8, sizes={"time": 30}, rng=1)
+>>> from startorch.datasets.decision import grid_world
+>>> episodes = grid_world(size=4, epsilon=0.5).sample(8, sizes={"time": 30}, rng=1)
 >>> episodes["state"].shape, episodes["optimal_action"].shape
 (torch.Size([8, 30]), torch.Size([8, 30]))
 
