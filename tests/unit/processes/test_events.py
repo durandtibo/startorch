@@ -14,7 +14,7 @@ from startorch.processes import (
     PoissonProcess,
     QueueNetwork,
 )
-from startorch.processes.events import _queue_events
+from startorch.processes.events import _queue_changes, _queue_events
 
 ####################################
 #     Tests for PoissonProcess     #
@@ -246,3 +246,14 @@ def test_queue_network_incorrect(
 def test_queue_events() -> None:
     events, rates = _queue_events(torch.tensor([1.0]), torch.tensor([2.0]), torch.tensor([[0.25]]))
     assert (events.tolist(), rates.tolist()) == ([[-1, 0], [0, 0], [0, -1]], [1.0, 0.5, 1.5])
+
+
+####################################
+#     Tests for _queue_changes     #
+####################################
+
+
+def test_queue_changes() -> None:
+    # an arrival, a move, a move to the same queue and a departure
+    events = torch.tensor([[-1, 0], [0, 1], [1, 1], [1, -1]])
+    assert _queue_changes(events, 2).tolist() == [[1, 0], [-1, 1], [0, 0], [0, -1]]
