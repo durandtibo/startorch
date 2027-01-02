@@ -108,3 +108,11 @@
 
 ::: startorch.datasets.cards
 
+
+::: startorch.datasets.reasoning
+
+::: startorch.datasets.reasoning.graphs
+
+::: startorch.datasets.reasoning.circuits
+
+::: startorch.datasets.reasoning.sat

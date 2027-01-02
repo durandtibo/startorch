@@ -271,6 +271,30 @@ is a survival dataset with several causes of event.
 
 ```
 
+## Reasoning
+
+The module is `startorch.datasets.reasoning`. Each problem comes with its solution.
+
+```pycon
+>>> from startorch.datasets.reasoning import (
+...     boolean_circuit,
+...     graph_connectivity,
+...     k_sat,
+...     shortest_path,
+...     topological_order,
+... )
+>>> for task in [graph_connectivity(), shortest_path(), topological_order()]:
+...     print(task.sample(2, rng=1)["target"].shape)
+torch.Size([2, 10])
+torch.Size([2, 10])
+torch.Size([2, 10])
+>>> boolean_circuit(num_inputs=4, num_gates=8).sample(2, rng=1)["target"].shape
+torch.Size([2, 12])
+>>> k_sat(num_variables=8, num_clauses=34).sample(2, rng=1)["solution"].shape
+torch.Size([2, 8])
+
+```
+
 ## Graphs
 
 The module is `startorch.datasets.graphs`. The random graphs take the number of nodes as the size
