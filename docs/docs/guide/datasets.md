@@ -75,8 +75,8 @@ events that link them by foreign keys, with the latent factors behind the rating
 the axis `event`, and `ops.TakeRows` reads the rows that the keys point to:
 
 ```pycon
->>> from startorch.datasets.relational import UserItemEvents
->>> database = UserItemEvents(num_users=20, num_items=10).sample(2, sizes={"event": 50}, rng=1)
+>>> from startorch.datasets.relational import user_item_events
+>>> database = user_item_events(num_users=20, num_items=10).sample(2, sizes={"event": 50}, rng=1)
 >>> database["user"].shape, database["item_feature"].shape
 (torch.Size([2, 50]), torch.Size([2, 10, 4]))
 

@@ -188,7 +188,7 @@ GRAPHS: dict[str, Callable[[], Model]] = {
 }
 
 RELATIONAL: dict[str, Callable[[], Model]] = {
-    "UserItemEvents": relational.UserItemEvents,
+    "UserItemEvents": relational.user_item_events,
 }
 
 DECISION: dict[str, Callable[[], Model]] = {
