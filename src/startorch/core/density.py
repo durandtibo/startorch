@@ -238,3 +238,20 @@ class Queries(Protocol):
         device: torch.device | str | None,
     ) -> Particles:
         r"""See ``Model.condition``."""
+
+    def effect(
+        self,
+        model: Model,
+        name: str,
+        *,
+        do: Mapping[str, object],
+        versus: Mapping[str, object],
+        num_examples: int | None,
+        index: Sequence[int] | torch.Tensor | None,
+        sizes: Mapping[str, int | tuple[int, int]] | None,
+        rng: torch.Generator | Stream | int | None,
+        device: torch.device | str | None,
+        split: str | None,
+        tasks: int | Sequence[int] | torch.Tensor | None,
+    ) -> torch.Tensor:
+        r"""See ``Model.effect``."""

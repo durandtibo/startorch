@@ -7,6 +7,7 @@ __all__ = [
     "ModelQueries",
     "bayes_accuracy",
     "condition",
+    "effect",
     "log_prob",
     "oracle_crps",
     "oracle_log_score",
@@ -16,6 +17,7 @@ __all__ = [
 
 from startorch.queries.condition import condition
 from startorch.queries.density import log_prob, resample
+from startorch.queries.effects import effect
 from startorch.queries.model import ModelQueries
 from startorch.queries.posterior import posterior
 from startorch.queries.scores import bayes_accuracy, oracle_crps, oracle_log_score
