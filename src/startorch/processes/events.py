@@ -328,38 +328,39 @@ class QueueNetwork(Signal):
         num_examples, length, num_queues = size
         events, rates = _queue_events(self._arrival_rates, self._service_rates, self._routing)
         events, rates = events.to(keys.device), rates.to(keys.device)
+        # the change of each queue by each event
+        deltas = _queue_changes(events, num_queues)
+        # a server only works if its queue is not empty
+        sources = events[:, 0].clamp(min=0)
+        outside = events[:, 0] < 0
         state = torch.zeros(num_examples, num_queues, dtype=torch.long, device=keys.device)
         # the change of each queue at each observation
         changes = torch.zeros(num_examples, length + 1, num_queues, dtype=torch.long).to(state)
         now = torch.zeros(num_examples, dtype=sampling_dtype(keys.device), device=keys.device)
-        rows = torch.arange(num_examples, device=keys.device)
         end = length * self._dt
         number = 0
         while bool((now <= end).any()):
             uniform = keys.fork(str(number)).uniform((num_examples, self._CHUNK, 2))
             number += 1
-            for i in range(self._CHUNK):
-                # a server only works if its queue is not empty
-                busy = (events[:, 0] < 0) | (state[:, events[:, 0].clamp(min=0)] > 0)
-                active = rates * busy
+            # the gaps for a total rate of 1
+            gaps = (-torch.log1p(-uniform[..., 0])).unbind(dim=1)
+            choices = uniform[..., 1].unbind(dim=1)
+            for gap, choice in zip(gaps, choices, strict=True):
+                active = rates * (outside | (state.index_select(1, sources) > 0))
                 total = active.sum(dim=1)
                 cumulative = active.cumsum(dim=-1).contiguous()
                 # no event can happen in an empty network without arrivals
-                gap = (-torch.log1p(-uniform[:, i, 0]) / total).where(total > 0, torch.inf)
-                now = now + gap.to(now.dtype)
-                point = (uniform[:, i, 1] * total).unsqueeze(1).contiguous()
+                now = now + (gap / total).where(total > 0, torch.inf).to(now.dtype)
+                point = (choice * total).unsqueeze(1).contiguous()
                 chosen = torch.searchsorted(cumulative, point, right=True).squeeze(1)
                 chosen = chosen.clamp(max=len(events) - 1)
                 # the first observation at or after the event
                 step = (now / self._dt).ceil().clamp(1, length + 1).long() - 1
-                happens = (now <= end).long().unsqueeze(1)
-                change = torch.zeros_like(state)
-                for column, sign in ((0, -1), (1, 1)):
-                    queue = events[chosen, column]
-                    change[rows, queue.clamp(min=0)] += sign * (queue >= 0).long()
-                change = change * happens
-                state = state + change
-                changes[rows, step] += change
+                change = deltas.index_select(0, chosen) * (now <= end).unsqueeze(1)
+                state += change
+                changes.scatter_add_(
+                    1, step.view(-1, 1, 1).expand(-1, 1, num_queues), change.unsqueeze(1)
+                )
         return changes[:, :length].cumsum(dim=1)
 
 
@@ -393,3 +394,23 @@ def _queue_events(
     leaving = (1.0 - routing.sum(dim=1)).clamp(min=0.0)
     rates = torch.cat([arrivals, (services.unsqueeze(1) * routing).flatten(), services * leaving])
     return events, rates
+
+
+def _queue_changes(events: torch.Tensor, num_queues: int) -> torch.Tensor:
+    r"""Compute the change of the number of customers of each queue by
+    each event.
+
+    Args:
+        events: The queue that loses a customer and the one that gains
+            one, ``-1`` for the outside, of shape ``(num_events, 2)``.
+        num_queues: The number of queues.
+
+    Returns:
+        The changes, ``int64``, of shape ``(num_events, num_queues)``.
+    """
+    # the column 0 is the outside
+    changes = torch.zeros(len(events), num_queues + 1, dtype=torch.long, device=events.device)
+    ones = torch.ones_like(events[:, :1])
+    changes.scatter_add_(1, events[:, :1] + 1, -ones)
+    changes.scatter_add_(1, events[:, 1:] + 1, ones)
+    return changes[:, 1:]
