@@ -5,7 +5,8 @@ from __future__ import annotations
 __all__ = ["LorenzStep", "lorenz"]
 
 
-import torch
+from typing import TYPE_CHECKING
+
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 from typing_extensions import override
 
@@ -15,6 +16,9 @@ from startorch.core.model import Model
 from startorch.laws import Normal
 from startorch.processes import Scan, prev
 from startorch.processes.ode import ODEStep
+
+if TYPE_CHECKING:
+    import torch
 
 
 class LorenzStep(ODEStep):
@@ -59,10 +63,15 @@ class LorenzStep(ODEStep):
         Returns:
             The derivatives, of the same shape.
         """
-        x, y, z = state.unbind(dim=-1)
-        return torch.stack(
-            [self._sigma * (y - x), x * (self._rho - z) - y, x * y - self._beta * z], dim=-1
+        # the linear terms as one product, then the two other terms
+        linear = state.new_tensor(
+            [[-self._sigma, self._rho, 0.0], [self._sigma, -1.0, 0.0], [0.0, 0.0, -self._beta]]
         )
+        derivative = state @ linear
+        x = state[..., 0]
+        derivative[..., 1].addcmul_(x, state[..., 2], value=-1.0)
+        derivative[..., 2].addcmul_(x, state[..., 1])
+        return derivative
 
 
 @recipe(
