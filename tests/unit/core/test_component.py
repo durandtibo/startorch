@@ -441,12 +441,9 @@ def _make_children(annotation: str) -> Any:
 
 # The arguments that cannot be guessed from the annotations.
 SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
-    "FunctionComposition": {"seed": 1},
     "Rollout": {"epsilon": 0.5},
     "SumKernel": {"left": RBF(), "right": RBF()},
     "ProductKernel": {"left": RBF(), "right": RBF()},
-    "Mediation": {"seed": 1},
-    "UserItemEvents": {"seed": 1},
     "FractionalIntegration": {"d": 0.4},
     "AlphaStable": {"alpha": 1.5},
     "LKJCorrelation": {"size": 2},
@@ -458,12 +455,6 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "ops.sequential.Sequential": {"ops": [ops.Round()]},
     "Lookup": {"table": [[1.0]]},
     "VectorAutoRegressive": {"coefficients": [[0.5]]},
-    **{
-        name: {"seed": 1}
-        for name in [
-            "NGram",
-        ]
-    },
     "Model": {"variables": {"a": 1.0}},
     "IterableDataset": {
         "model": {"_target_": "startorch.core.Model", "variables": {"a": 1.0}},
@@ -490,13 +481,15 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "datasets.tabular.classification.BlobsClassification": {"centers": [[1.0]]},
     "datasets.tabular.classification.HypercubeClassification": {},
     "CopyTokens": {"num_symbols": 2, "min_length": None, "answer": "copy"},
-    "NGramTokens": {"cdf": torch.ones(2, 2)},
+    "NGramTokens": {"num_tokens": 2},
+    "NGramCdf": {"concentration": 1.0},
     "ParenthesesTokens": {"num_types": 1, "min_pairs": None},
     "RecallTokens": {"num_pairs": 1, "num_keys": 2, "num_values": 2},
     "TrackingTokens": {"num_objects": 2, "num_swaps": 1},
     "CompositionTokens": {
-        "functions": torch.tensor([[0, 1]]),
         "pairs": torch.tensor([[0, 0]]),
+        "num_symbols": 2,
+        "num_functions": 1,
     },
     "Select": {"index": 0},
     "Segments": {"components": [1.0, 2.0], "changepoints": [1]},
@@ -510,7 +503,6 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "Quantize": {"step": 0.5},
     "AttachmentEdges": {"num_edges": 1},
     "BlockEdges": {"p_in": 0.5, "p_out": 0.5},
-    "StochasticBlockModel": {"seed": 1},
     "HopTokens": {"num_pairs": 2, "num_keys": 3, "num_hops": 1},
     "StackTokens": {"num_symbols": 2, "push_prob": 0.5},
     "GrammarTokens": {
@@ -526,9 +518,6 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "PalindromeTokens": {"num_symbols": 3, "prob": 0.5},
     "InductionTokens": {"num_symbols": 3, "period": 2},
     "ModularTokens": {"modulus": 5, "operation": "add"},
-    "BiasedClassification": {"seed": 1},
-    "TreatmentEffect": {"seed": 1},
-    "CompetingRisks": {"seed": 1},
     "HawkesGaps": {"baseline": torch.ones(1), "decay": 1.0},
     "AsCategory": {"num_categories": 2},
     "Index": {"index": 0},

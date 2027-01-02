@@ -72,13 +72,13 @@ def test_erdos_renyi_incorrect_edge_prob() -> None:
 
 
 def test_stochastic_block_model_edges_inside_communities() -> None:
-    batch = StochasticBlockModel(p_in=1.0, p_out=0.0, seed=1).sample(5, sizes={"node": 8}, rng=1)
+    batch = StochasticBlockModel(p_in=1.0, p_out=0.0).sample(5, sizes={"node": 8}, rng=1)
     same = batch["target"].unsqueeze(2) == batch["target"].unsqueeze(1)
     assert objects_are_equal(batch["adjacency"], same & ~torch.eye(8, dtype=torch.bool))
 
 
 def test_stochastic_block_model_features_of_a_community() -> None:
-    batch = StochasticBlockModel(num_communities=2, class_sep=5.0, seed=1).sample(
+    batch = StochasticBlockModel(num_communities=2, class_sep=5.0).sample(
         200, sizes={"node": 32}, rng=1
     )
     means = batch["feature"][batch["target"] == 0].std(dim=0)
@@ -86,7 +86,7 @@ def test_stochastic_block_model_features_of_a_community() -> None:
 
 
 def test_stochastic_block_model_padded_target() -> None:
-    batch = StochasticBlockModel(seed=1).sample(20, sizes={"node": (2, 6)}, rng=1)
+    batch = StochasticBlockModel().sample(20, sizes={"node": (2, 6)}, rng=1)
     assert not batch["target"][~batch["node_mask"]].any()
 
 
@@ -96,7 +96,7 @@ def test_stochastic_block_model_padded_target() -> None:
 )
 def test_stochastic_block_model_incorrect_argument(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
-        StochasticBlockModel(**{name: value}, seed=1)
+        StochasticBlockModel(**{name: value})
 
 
 ############################################

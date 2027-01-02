@@ -151,7 +151,7 @@ True
 >>> # a^n b^n, and the strings with an even number of the symbol 1
 >>> grammar = ContextFreeGrammar([("S", ["a", "S", "b"], 1.0), ("S", ["a", "b"], 1.0)])
 >>> parity = RegularGrammar([[0, 1], [1, 0]], accepting=[0])
->>> tasks = [grammar, parity, NGram(num_tokens=5, seed=1), Palindromes(), Parentheses()]
+>>> tasks = [grammar, parity, NGram(num_tokens=5), Palindromes(), Parentheses()]
 >>> all("target" in task.sample(2, sizes={"time": 8}, rng=1) for task in tasks)
 True
 
@@ -164,7 +164,7 @@ new weights in every sequence.
 
 ```pycon
 >>> from startorch.datasets.sequence import FunctionComposition, InContextRegression
->>> test = FunctionComposition(split="test", seed=1)
+>>> test = FunctionComposition(split="test")
 >>> test.sample(4, sizes={"time": 6}, rng=1)["input"].shape
 torch.Size([4, 6])
 >>> sorted(InContextRegression().sample(2, sizes={"row": 5}, rng=1))
@@ -242,16 +242,16 @@ such as the effect of the treatment for each example.
 ...     StaggeredAdoption,
 ...     TreatmentEffect,
 ... )
->>> sorted(TreatmentEffect(seed=1).sample(4, rng=1))
+>>> sorted(TreatmentEffect().sample(4, rng=1))
 ['effect', 'feature', 'target', 'treatment']
 >>> sorted(InstrumentalVariable().sample(4, rng=1))
 ['instrument', 'target', 'treatment']
->>> sorted(Mediation(seed=1).sample(4, rng=1))
+>>> sorted(Mediation().sample(4, rng=1))
 ['direct_effect', 'feature', 'indirect_effect', 'mediator', 'target', 'treatment']
 >>> panel = StaggeredAdoption(num_units=4).sample(2, sizes={"time": 12}, rng=1)
 >>> panel["target"].shape, panel["adoption"].shape
 (torch.Size([2, 12, 4]), torch.Size([2, 4]))
->>> sorted(BiasedClassification(seed=1).sample(4, rng=1))
+>>> sorted(BiasedClassification().sample(4, rng=1))
 ['feature', 'merit_prob', 'sensitive', 'target']
 
 ```
@@ -266,7 +266,7 @@ is a survival dataset with several causes of event.
 >>> hawkes = MarkedHawkes([1.0, 0.5], [[0.2, 0.4], [0.0, 0.3]])
 >>> sorted(hawkes.sample(2, sizes={"time": 5}, rng=1))
 ['mark', 'time']
->>> sorted(CompetingRisks(seed=1).sample(4, rng=1))
+>>> sorted(CompetingRisks().sample(4, rng=1))
 ['event', 'feature', 'time']
 
 ```
@@ -285,7 +285,7 @@ of the `node` axis. The processes on graphs take it as `num_nodes`.
 ...     PreferentialAttachment,
 ...     StochasticBlockModel,
 ... )
->>> for graph in [ErdosRenyi(), PreferentialAttachment(), StochasticBlockModel(seed=1)]:
+>>> for graph in [ErdosRenyi(), PreferentialAttachment(), StochasticBlockModel()]:
 ...     print(graph.sample(2, sizes={"node": 6}, rng=1)["adjacency"].shape)
 torch.Size([2, 6, 6])
 torch.Size([2, 6, 6])
@@ -320,7 +320,7 @@ torch.Size([2, 4, 3, 4])
 
 ```pycon
 >>> from startorch.datasets.relational import UserItemEvents
->>> database = UserItemEvents(num_users=5, seed=1).sample(2, sizes={"event": 7}, rng=1)
+>>> database = UserItemEvents(num_users=5).sample(2, sizes={"event": 7}, rng=1)
 >>> database["user_feature"].shape, database["target"].shape
 (torch.Size([2, 5, 4]), torch.Size([2, 7]))
 

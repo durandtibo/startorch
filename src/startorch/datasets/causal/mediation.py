@@ -4,16 +4,13 @@ from __future__ import annotations
 
 __all__ = ["Mediation"]
 
-import math
 from typing import TYPE_CHECKING
 
-import torch
-from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.core import Constant, Ref
+from startorch.core.expr import Constant, Ref, shared
 from startorch.datasets.base import DatasetModel, add_noise
 from startorch.laws import Bernoulli, Normal
 from startorch.ops import Sigmoid
@@ -50,7 +47,6 @@ class Mediation(DatasetModel):
             non-negative. 0 gives a randomized treatment.
         noise_std: The standard deviation of the noise of the mediator
             and of the outcome, non-negative.
-        seed: The seed of the coefficients.
 
     Raises:
         TypeError: if an argument has not the right type.
@@ -61,7 +57,7 @@ class Mediation(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.causal import Mediation
-    >>> batch = Mediation(seed=1).sample(4, rng=1)
+    >>> batch = Mediation().sample(4, rng=1)
     >>> sorted(batch)
     ['direct_effect', 'feature', 'indirect_effect', 'mediator', 'target', 'treatment']
 
@@ -77,7 +73,6 @@ class Mediation(DatasetModel):
         direct_effect: float = 0.5,
         confounding: float = 1.0,
         noise_std: float = 0.5,
-        seed: int,
     ) -> None:
         validate_int(feature_size, name="feature_size")
         validate_ge(feature_size, 1, name="feature_size")
@@ -92,32 +87,27 @@ class Mediation(DatasetModel):
         for name, value in scales.items():
             validate_finite(value, name=name)
             validate_ge(value, 0, name=name)
-        validate_int(seed, name="seed")
         super().__init__(
             feature_size=int(feature_size),
             **{name: float(value) for name, value in (effects | scales).items()},
-            seed=int(seed),
         )
 
     @override
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         args = self._args
         size = args["feature_size"]
-        generator = make_torch_generator(args["seed"])
-        treatment_weights, mediator_weights, outcome_weights = (
-            torch.randn(size, generator=generator, device="cpu") / math.sqrt(size) for _ in range(3)
-        )
         features = Ref(ct.FEATURE)
-        logit = args["confounding"] * (features @ Constant(treatment_weights))
-        mediator = args["treatment_effect"] * Ref("treatment") + features @ Constant(
-            mediator_weights
-        )
+        logit = args["confounding"] * (features @ Ref("treatment_weights"))
+        mediator = args["treatment_effect"] * Ref("treatment") + features @ Ref("mediator_weights")
         outcome = (
             args["direct_effect"] * Ref("treatment")
             + args["mediator_effect"] * Ref("mediator")
-            + features @ Constant(outcome_weights)
+            + features @ Ref("outcome_weights")
         )
         variables = {
+            "treatment_weights": shared(Normal(std=size**-0.5, shape=(size,))),
+            "mediator_weights": shared(Normal(std=size**-0.5, shape=(size,))),
+            "outcome_weights": shared(Normal(std=size**-0.5, shape=(size,))),
             ct.FEATURE: Normal(shape=(size,)),
             "treatment": Bernoulli(Sigmoid()(logit)),
             "mediator": add_noise(mediator, args["noise_std"]),

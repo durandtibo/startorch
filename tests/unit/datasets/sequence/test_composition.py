@@ -13,29 +13,34 @@ from startorch.datasets.sequence.composition import CompositionTokens
 #######################################
 
 # the function 0 swaps the two symbols, the function 1 keeps them
-FUNCTIONS = torch.tensor([[1, 0], [0, 1]])
+FUNCTIONS = torch.tensor([[[0.0, 1.0], [1.0, 0.0]], [[1.0, 0.0], [0.0, 1.0]]])
+
+
+def make_op() -> CompositionTokens:
+    return CompositionTokens(torch.tensor([[0, 1]]), num_symbols=2, num_functions=2)
 
 
 def test_composition_tokens_apply() -> None:
-    op = CompositionTokens(FUNCTIONS, torch.tensor([[0, 1]]))
+    op = make_op()
     output = op.apply(
         torch.arange(5).view(1, 5),
         torch.zeros(1, 5, dtype=torch.long),
         torch.zeros(1, 5, dtype=torch.long),
+        FUNCTIONS.expand(1, 5, 2, 2, 2),
     )
     assert objects_are_equal(output, torch.tensor([[[2, 0], [4, 0], [5, 0], [1, 3], [0, 0]]]))
 
 
 def test_composition_tokens_too_short() -> None:
-    op = CompositionTokens(FUNCTIONS, torch.tensor([[0, 1]]))
+    op = make_op()
     zeros = torch.zeros(1, 3, dtype=torch.long)
     with pytest.raises(ValueError, match=r"at least 4"):
-        op.apply(zeros, zeros, zeros)
+        op.apply(zeros, zeros, zeros, FUNCTIONS.expand(1, 3, 2, 2, 2))
 
 
 def test_composition_tokens_infer() -> None:
-    op = CompositionTokens(FUNCTIONS, torch.tensor([[0, 1]]))
-    assert op.infer(*[Var("int")] * 3) == Var("int", (2,), categories=6)
+    op = make_op()
+    assert op.infer(*[Var("int")] * 4) == Var("int", (2,), categories=6)
 
 
 #########################################
@@ -44,7 +49,7 @@ def test_composition_tokens_infer() -> None:
 
 
 def drawn_pairs(split: str) -> set[tuple[int, int]]:
-    dataset = FunctionComposition(num_symbols=4, num_functions=3, split=split, seed=1)
+    dataset = FunctionComposition(num_symbols=4, num_functions=3, split=split)
     tokens = dataset.sample(500, sizes={"time": 4}, rng=1)["input"]
     # the tokens of the functions start after the 2 special tokens and the 4 symbols
     return {(first - 6, second - 6) for first, second in tokens[:, 1:3].tolist()}
@@ -59,9 +64,9 @@ def test_function_composition_test_pairs() -> None:
 
 
 def test_function_composition_target() -> None:
-    dataset = FunctionComposition(num_symbols=5, num_functions=4, split="test", seed=2)
-    functions = dataset._make_functions()
-    batch = dataset.sample(20, sizes={"time": 6}, rng=1)
+    dataset = FunctionComposition(num_symbols=5, num_functions=4, split="test")
+    batch = dataset.sample(20, sizes={"time": 6}, rng=1, keep="all")
+    functions = batch["functions"].argmax(dim=-1)
     symbol = batch["input"][:, 0] - 2
     first = batch["input"][:, 1] - 7
     second = batch["input"][:, 2] - 7
@@ -69,39 +74,37 @@ def test_function_composition_target() -> None:
 
 
 def test_function_composition_blank_targets() -> None:
-    batch = FunctionComposition(seed=1).sample(5, sizes={"time": 8}, rng=1)
+    batch = FunctionComposition().sample(5, sizes={"time": 8}, rng=1)
     assert torch.count_nonzero(batch["target"], dim=1).tolist() == [1] * 5
 
 
 def test_function_composition_splits_share_the_functions() -> None:
-    train = FunctionComposition(seed=3)
-    test = FunctionComposition(split="test", seed=3)
-    assert objects_are_equal(train._make_functions(), test._make_functions())
+    train = FunctionComposition()
+    test = FunctionComposition(split="test")
+    assert objects_are_equal(
+        train.sample(1, sizes={"time": 4}, rng=1, keep="all")["functions"],
+        test.sample(1, sizes={"time": 4}, rng=1, keep="all")["functions"],
+    )
 
 
 def test_function_composition_no_example() -> None:
-    batch = FunctionComposition(seed=1).sample(0, sizes={"time": 4}, rng=1)
+    batch = FunctionComposition().sample(0, sizes={"time": 4}, rng=1)
     assert batch["input"].shape == (0, 4)
 
 
 def test_function_composition_too_short() -> None:
     with pytest.raises(ValueError, match=r"at least 4"):
-        FunctionComposition(seed=1).sample(2, sizes={"time": 3}, rng=1)
-
-
-def test_make_functions_are_permutations() -> None:
-    functions = FunctionComposition(num_symbols=4, num_functions=3, seed=1)._make_functions()
-    assert objects_are_equal(functions.sort(dim=1).values, torch.arange(4).expand(3, 4))
+        FunctionComposition().sample(2, sizes={"time": 3}, rng=1)
 
 
 @pytest.mark.parametrize(("split", "num_pairs"), [("train", 12), ("test", 4)])
 def test_make_pairs_number(split: str, num_pairs: int) -> None:
-    dataset = FunctionComposition(num_functions=4, split=split, seed=1)
+    dataset = FunctionComposition(num_functions=4, split=split)
     assert len(dataset._make_pairs()) == num_pairs
 
 
 def test_make_pairs_two_held_out() -> None:
-    dataset = FunctionComposition(num_functions=4, num_held_out=2, split="test", seed=1)
+    dataset = FunctionComposition(num_functions=4, num_held_out=2, split="test")
     assert len(dataset._make_pairs()) == 8
 
 
@@ -117,10 +120,10 @@ def test_make_pairs_two_held_out() -> None:
 )
 def test_function_composition_incorrect_value(name: str, value: object) -> None:
     with pytest.raises(ValueError, match=name):
-        FunctionComposition(**{name: value}, seed=1)
+        FunctionComposition(**{name: value})
 
 
-@pytest.mark.parametrize("name", ["num_symbols", "num_functions", "num_held_out", "seed"])
+@pytest.mark.parametrize("name", ["num_symbols", "num_functions", "num_held_out"])
 def test_function_composition_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
-        FunctionComposition(**{"seed": 1, name: 2.5})
+        FunctionComposition(**{name: 2.5})

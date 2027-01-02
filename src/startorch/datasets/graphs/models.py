@@ -7,8 +7,6 @@ __all__ = ["ErdosRenyi", "PreferentialAttachment", "StochasticBlockModel"]
 from abc import ABC
 from typing import TYPE_CHECKING
 
-import torch
-from coola.random import make_torch_generator
 from coola.validation import (
     validate_finite,
     validate_ge,
@@ -19,10 +17,11 @@ from coola.validation import (
 from typing_extensions import override
 
 from startorch import constants as ct
+from startorch.core.expr import shared
 from startorch.datasets.base import DatasetModel
 from startorch.datasets.graphs.ops import AttachmentEdges, BlockEdges
 from startorch.laws import Integer, Normal, Uniform
-from startorch.ops import Lut
+from startorch.ops import ReadRow
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -118,7 +117,6 @@ class StochasticBlockModel(_GraphModel):
         feature_size: The number of features of a node.
         class_sep: The scale of the centers of the communities. With 0,
             only the edges tell the communities.
-        seed: The seed of the centers.
 
     Raises:
         TypeError: if an argument has not the right type.
@@ -129,7 +127,7 @@ class StochasticBlockModel(_GraphModel):
     ```pycon
 
     >>> from startorch.datasets.graphs import StochasticBlockModel
-    >>> batch = StochasticBlockModel(seed=1).sample(2, sizes={"node": 6}, rng=1)
+    >>> batch = StochasticBlockModel().sample(2, sizes={"node": 6}, rng=1)
     >>> batch["target"].shape
     torch.Size([2, 6])
 
@@ -144,7 +142,6 @@ class StochasticBlockModel(_GraphModel):
         p_out: float = 0.02,
         feature_size: int = 8,
         class_sep: float = 1.0,
-        seed: int,
     ) -> None:
         _check_feature_size(feature_size)
         validate_int(num_communities, name="num_communities")
@@ -154,31 +151,27 @@ class StochasticBlockModel(_GraphModel):
             validate_range(value, 0.0, 1.0, name=name)
         validate_finite(class_sep, name="class_sep")
         validate_ge(class_sep, 0, name="class_sep")
-        validate_int(seed, name="seed")
         super().__init__(
             num_communities=int(num_communities),
             p_in=float(p_in),
             p_out=float(p_out),
             feature_size=int(feature_size),
             class_sep=float(class_sep),
-            seed=int(seed),
         )
 
     @override
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         args = self._args
         feature_size = args["feature_size"]
-        centers = args["class_sep"] * torch.randn(
-            args["num_communities"],
-            feature_size,
-            generator=make_torch_generator(args["seed"]),
-            device="cpu",
-        )
         variables = {
+            "centers": shared(
+                args["class_sep"] * Normal(shape=(args["num_communities"], feature_size))
+            ),
             "uniform": Uniform(axes=("node", "node")),
             ct.TARGET: Integer(0, args["num_communities"], axes="node"),
             "adjacency": BlockEdges(p_in=args["p_in"], p_out=args["p_out"])("uniform", ct.TARGET),
-            ct.FEATURE: Lut(centers)(ct.TARGET) + Normal(shape=(feature_size,), axes="node"),
+            ct.FEATURE: ReadRow()(ct.TARGET, "centers")
+            + Normal(shape=(feature_size,), axes="node"),
         }
         return variables, ["adjacency", ct.FEATURE, ct.TARGET]
 

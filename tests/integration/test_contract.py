@@ -184,11 +184,11 @@ GRAPHS: dict[str, Callable[[], Model]] = {
     "NetworkSCM": graphs.NetworkSCM,
     "NetworkSIR": graphs.NetworkSIR,
     "PreferentialAttachment": graphs.PreferentialAttachment,
-    "StochasticBlockModel": partial(graphs.StochasticBlockModel, seed=1),
+    "StochasticBlockModel": graphs.StochasticBlockModel,
 }
 
 RELATIONAL: dict[str, Callable[[], Model]] = {
-    "UserItemEvents": partial(relational.UserItemEvents, seed=1),
+    "UserItemEvents": relational.UserItemEvents,
 }
 
 DECISION: dict[str, Callable[[], Model]] = {
@@ -203,8 +203,8 @@ SERIES: dict[str, Callable[[], Model]] = {
     "Copy": sequence.Copy,
     "KeyValueRecall": sequence.KeyValueRecall,
     "StateTracking": sequence.StateTracking,
-    "FunctionComposition": partial(sequence.FunctionComposition, seed=1),
-    "NGram": partial(sequence.NGram, seed=1),
+    "FunctionComposition": sequence.FunctionComposition,
+    "NGram": sequence.NGram,
     "Parentheses": sequence.Parentheses,
     "Reverse": sequence.Reverse,
     "SortTask": sequence.SortTask,
@@ -278,16 +278,16 @@ def make_model(factory: Callable[[], Expr]) -> Model:
 
 EVENTS: dict[str, Callable[[], Model]] = {
     "MarkedHawkes": partial(events.MarkedHawkes, [1.0, 0.5], [[0.2, 0.1], [0.0, 0.3]]),
-    "CompetingRisks": partial(events.CompetingRisks, seed=1),
+    "CompetingRisks": events.CompetingRisks,
 }
 
 
 CAUSAL: dict[str, Callable[[], Model]] = {
-    "TreatmentEffect": partial(causal.TreatmentEffect, seed=1),
-    "Mediation": partial(causal.Mediation, seed=1),
+    "TreatmentEffect": causal.TreatmentEffect,
+    "Mediation": causal.Mediation,
     "StaggeredAdoption": causal.StaggeredAdoption,
     "InstrumentalVariable": causal.InstrumentalVariable,
-    "BiasedClassification": partial(causal.BiasedClassification, seed=1),
+    "BiasedClassification": causal.BiasedClassification,
 }
 
 

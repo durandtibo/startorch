@@ -12,25 +12,25 @@ from startorch.datasets.causal import BiasedClassification
 
 
 def test_biased_classification_target_rate_of_groups() -> None:
-    batch = BiasedClassification(bias=2.0, seed=1).sample(20000, rng=1)
+    batch = BiasedClassification(bias=2.0).sample(20000, rng=1)
     rates = [batch["target"][batch["sensitive"] == a].float().mean().item() for a in (0, 1)]
     assert rates[0] - rates[1] > 0.2
 
 
 def test_biased_classification_merit_does_not_depend_on_group() -> None:
-    batch = BiasedClassification(bias=2.0, seed=1).sample(20000, rng=1)
+    batch = BiasedClassification(bias=2.0).sample(20000, rng=1)
     means = [batch["merit_prob"][batch["sensitive"] == a].mean().item() for a in (0, 1)]
     assert means[0] == pytest.approx(means[1], abs=0.02)
 
 
 def test_biased_classification_without_bias() -> None:
-    batch = BiasedClassification(bias=0.0, seed=1).sample(20000, rng=1)
+    batch = BiasedClassification(bias=0.0).sample(20000, rng=1)
     rates = [batch["target"][batch["sensitive"] == a].float().mean().item() for a in (0, 1)]
     assert rates[0] == pytest.approx(rates[1], abs=0.02)
 
 
 def test_biased_classification_proxy_changes_features() -> None:
-    dataset = BiasedClassification(proxy=3.0, seed=1)
+    dataset = BiasedClassification(proxy=3.0)
     one = dataset.do(sensitive=1).sample(100, rng=1)["feature"]
     zero = dataset.do(sensitive=0).sample(100, rng=1)["feature"]
     difference = one - zero
@@ -38,13 +38,13 @@ def test_biased_classification_proxy_changes_features() -> None:
 
 
 def test_biased_classification_log_prob() -> None:
-    dataset = BiasedClassification(seed=1)
+    dataset = BiasedClassification()
     batch = dataset.sample(8, rng=1, keep="all")
     assert torch.isfinite(dataset.log_prob(batch)).all()
 
 
 def test_biased_classification_group_prob() -> None:
-    batch = BiasedClassification(group_prob=0.2, seed=1).sample(20000, rng=1)
+    batch = BiasedClassification(group_prob=0.2).sample(20000, rng=1)
     assert batch["sensitive"].float().mean().item() == pytest.approx(0.2, abs=0.01)
 
 
@@ -60,4 +60,4 @@ def test_biased_classification_group_prob() -> None:
 )
 def test_biased_classification_incorrect_argument(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
-        BiasedClassification(seed=1, **{name: value})
+        BiasedClassification(**{name: value})

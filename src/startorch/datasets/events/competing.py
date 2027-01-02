@@ -4,16 +4,13 @@ from __future__ import annotations
 
 __all__ = ["CompetingRisks"]
 
-import math
 from typing import TYPE_CHECKING
 
-import torch
-from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.core.expr import Constant, Ref
+from startorch.core.expr import Ref, shared
 from startorch.datasets.base import DatasetModel
 from startorch.datasets.events.utils import FirstIndex, FirstTime
 from startorch.laws import Exponential, Normal
@@ -38,7 +35,6 @@ class CompetingRisks(DatasetModel):
         feature_size: The number of features, at least 1.
         censoring_scale: The mean censoring time, or ``None`` for no
             censoring.
-        seed: The seed of the coefficients.
 
     Raises:
         TypeError: if an argument has not the right type.
@@ -49,7 +45,7 @@ class CompetingRisks(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.events import CompetingRisks
-    >>> sorted(CompetingRisks(seed=1).sample(4, rng=1))
+    >>> sorted(CompetingRisks().sample(4, rng=1))
     ['event', 'feature', 'time']
 
     ```
@@ -61,7 +57,6 @@ class CompetingRisks(DatasetModel):
         num_causes: int = 2,
         feature_size: int = 5,
         censoring_scale: float | None = 1.0,
-        seed: int,
     ) -> None:
         for name, value in (("num_causes", num_causes), ("feature_size", feature_size)):
             validate_int(value, name=name)
@@ -70,28 +65,23 @@ class CompetingRisks(DatasetModel):
             validate_finite(censoring_scale, name="censoring_scale")
             validate_gt(censoring_scale, 0, name="censoring_scale")
             censoring_scale = float(censoring_scale)
-        validate_int(seed, name="seed")
         super().__init__(
             num_causes=int(num_causes),
             feature_size=int(feature_size),
             censoring_scale=censoring_scale,
-            seed=int(seed),
         )
 
     @override
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         num_causes, feature_size = self._args["num_causes"], self._args["feature_size"]
-        coefficients = torch.randn(
-            feature_size,
-            num_causes,
-            generator=make_torch_generator(self._args["seed"]),
-            device="cpu",
-        ) / math.sqrt(feature_size)
         first_time, cause = FirstTime()("cause_time"), FirstIndex()("cause_time")
         variables = {
+            "coefficients": shared(
+                Normal(std=feature_size**-0.5, shape=(feature_size, num_causes))
+            ),
             ct.FEATURE: Normal(shape=(feature_size,)),
             "cause_time": Exponential(shape=(num_causes,))
-            * Exp()(-(Ref(ct.FEATURE) @ Constant(coefficients))),
+            * Exp()(-(Ref(ct.FEATURE) @ Ref("coefficients"))),
             "first_time": first_time,
             "cause": cause,
         }
