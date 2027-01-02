@@ -688,6 +688,31 @@ class Apply(Expr):
         return self._op.infer_var(*inputs)
 
     @override
+    def lower(
+        self,
+        names: Sequence[str],
+        variables: Mapping[str, Var],
+        *,
+        context: Context,
+        stream: Stream,
+    ) -> Callable[..., torch.Tensor]:
+        op = self._op
+        # an operation on an axis or on a padding mask needs ``compute``
+        if (
+            type(self).compute is not Apply.compute
+            or op.axis is not None
+            or (context.mask is not None and op.takes_mask)
+        ):
+            return super().lower(names, variables, context=context, stream=stream)
+        compute_batch = op.compute_batch
+
+        def function(*values: torch.Tensor) -> torch.Tensor:
+            r"""Apply the operation."""
+            return compute_batch(list(values))
+
+        return function
+
+    @override
     def compute(
         self,
         values: Mapping[str, torch.Tensor],

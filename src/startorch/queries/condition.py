@@ -91,7 +91,7 @@ def condition(
         )
         results = execute(graph.plan, context, shared, given=given)
     else:
-        results = graph.plan.bind(context, context.stream)(given)
+        results = graph.plan.lower(context, context.stream, given=given)(given)
     values = {name: results[index].clone() for name, index in graph.current.items()}
     log_weights = torch.zeros(num_particles, device=context.device)
     for name in observed:

@@ -18,6 +18,8 @@
 
 ::: startorch.core.plan
 
+::: startorch.core.program
+
 ::: startorch.core.op
 
 ::: startorch.core.arithmetic

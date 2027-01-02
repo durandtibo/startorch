@@ -313,3 +313,13 @@ def test_function_op_call_without_params() -> None:
 def test_apply_log_density_axes_and_event(expr: Expr, value: float, expected: float) -> None:
     density = Model({"x": expr}).log_prob({"x": torch.full((1, 2, 3), value)})
     assert objects_are_allclose(density, torch.tensor([expected]), atol=1e-3)
+
+
+@pytest.mark.parametrize("expr", [Abs()(Normal()), Cumsum()(Normal(axes="time"))])
+def test_apply_lower(expr: Apply) -> None:
+    context = Context(1, torch.device("cpu"), Stream(1), length=2)
+    var = Var("float", axes=("time",) if expr.op.axis else ())
+    function = expr.lower(("0",), {"0": var}, context=context, stream=Stream(1))
+    value = -torch.ones(1, 2)
+    expected = expr.compute({"0": value}, {"0": var}, context=context, stream=Stream(1))
+    assert objects_are_equal(function(value), expected)
