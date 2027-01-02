@@ -6,7 +6,7 @@ import pytest
 
 from startorch.core.expr import Ref
 from startorch.datasets.base import DatasetModel, add_noise
-from startorch.datasets.causal import TreatmentEffect
+from startorch.datasets.causal import treatment_effect
 from startorch.datasets.tabular import LinearRegression
 from startorch.laws import Normal
 
@@ -61,8 +61,8 @@ def test_dataset_model_roles_of_the_names() -> None:
 
 
 def test_dataset_model_roles_of_the_class() -> None:
-    assert TreatmentEffect().graph.schema["effect"].role == "latent"
+    assert treatment_effect().graph.schema["effect"].role == "latent"
 
 
 def test_dataset_model_roles_kept_by_do() -> None:
-    assert TreatmentEffect().do(treatment=1).graph.schema["effect"].role == "latent"
+    assert treatment_effect().do(treatment=1).graph.schema["effect"].role == "latent"

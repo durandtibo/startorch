@@ -2,9 +2,8 @@ r"""Contain the data of treatment effect and uplift studies."""
 
 from __future__ import annotations
 
-__all__ = ["TreatmentEffect"]
+__all__ = ["treatment_effect"]
 
-from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import (
     validate_finite,
@@ -12,19 +11,27 @@ from coola.validation import (
     validate_int,
     validate_isinstance,
 )
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import Ref, shared
-from startorch.datasets.base import DatasetModel, add_noise
+from startorch.core.factory import recipe
+from startorch.core.model import Model
+from startorch.datasets.base import add_noise
 from startorch.laws import Bernoulli, Normal
 from startorch.ops import Normalize, Sigmoid
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
-
-class TreatmentEffect(DatasetModel):
+@recipe
+def treatment_effect(
+    *,
+    feature_size: int = 5,
+    average_effect: float = 1.0,
+    heterogeneity: float = 0.5,
+    confounding: float = 1.0,
+    hidden_confounding: float = 0.0,
+    noise_std: float = 0.1,
+    binary: bool = False,
+) -> Model:
     r"""Implement an observational study of a binary treatment, with the
     true effect of the treatment for each example.
 
@@ -64,75 +71,55 @@ class TreatmentEffect(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.causal import TreatmentEffect
-    >>> sorted(TreatmentEffect().sample(4, rng=1))
+    >>> from startorch.datasets.causal import treatment_effect
+    >>> sorted(treatment_effect().sample(4, rng=1))
     ['effect', 'feature', 'target', 'treatment']
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {"treatment": "input", "effect": "latent"}
-
-    def __init__(
-        self,
-        *,
-        feature_size: int = 5,
-        average_effect: float = 1.0,
-        heterogeneity: float = 0.5,
-        confounding: float = 1.0,
-        hidden_confounding: float = 0.0,
-        noise_std: float = 0.1,
-        binary: bool = False,
-    ) -> None:
-        validate_int(feature_size, name="feature_size")
-        validate_ge(feature_size, 1, name="feature_size")
-        validate_finite(average_effect, name="average_effect")
-        scales = {
-            "heterogeneity": heterogeneity,
-            "confounding": confounding,
-            "hidden_confounding": hidden_confounding,
-            "noise_std": noise_std,
-        }
-        for name, value in scales.items():
-            validate_finite(value, name=name)
-            validate_ge(value, 0, name=name)
-        validate_isinstance(binary, bool, name="binary")
-        super().__init__(
-            feature_size=int(feature_size),
-            average_effect=float(average_effect),
-            **{name: float(value) for name, value in scales.items()},
-            binary=binary,
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        args = self._args
-        size = args["feature_size"]
-        logit = args["confounding"] * (Ref(ct.FEATURE) @ Ref("treatment_weights")) + args[
-            "hidden_confounding"
-        ] * Ref("confounder")
-        baseline = Ref(ct.FEATURE) @ Ref("outcome_weights") + args["hidden_confounding"] * Ref(
-            "confounder"
-        )
-        effect = args["average_effect"] + Ref(ct.FEATURE) @ Ref("effect_weights")
-        outcome = Ref("baseline") + Ref("treatment") * Ref("shift")
-        variables = {
-            "treatment_raw": shared(Normal(shape=(size,))),
-            # unit directions: the standard deviation of the projection of the features is 1
-            "treatment_weights": Normalize(p=2.0)("treatment_raw"),
-            "outcome_weights": shared(Normal(std=size**-0.5, shape=(size,))),
-            "effect_raw": shared(Normal(shape=(size,))),
-            "effect_weights": args["heterogeneity"] * Normalize(p=2.0)("effect_raw"),
-            ct.FEATURE: Normal(shape=(size,)),
-            "confounder": Normal(),
-            "treatment": Bernoulli(Sigmoid()(logit)),
-            "baseline": baseline,
-            "shift": effect,
-        }
-        if args["binary"]:
-            variables[ct.TARGET] = Bernoulli(Sigmoid()(outcome))
-            variables["effect"] = Sigmoid()(Ref("baseline") + "shift") - Sigmoid()("baseline")
-        else:
-            variables[ct.TARGET] = add_noise(outcome, args["noise_std"])
-            variables["effect"] = Ref("shift")
-        return variables, [ct.FEATURE, "treatment", ct.TARGET, "effect"]
+    validate_int(feature_size, name="feature_size")
+    validate_ge(feature_size, 1, name="feature_size")
+    validate_finite(average_effect, name="average_effect")
+    scales = {
+        "heterogeneity": heterogeneity,
+        "confounding": confounding,
+        "hidden_confounding": hidden_confounding,
+        "noise_std": noise_std,
+    }
+    for name, value in scales.items():
+        validate_finite(value, name=name)
+        validate_ge(value, 0, name=name)
+    validate_isinstance(binary, bool, name="binary")
+    feature_size = int(feature_size)
+    average_effect = float(average_effect)
+    size = feature_size
+    logit = confounding * (Ref(ct.FEATURE) @ Ref("treatment_weights")) + hidden_confounding * Ref(
+        "confounder"
+    )
+    baseline = Ref(ct.FEATURE) @ Ref("outcome_weights") + hidden_confounding * Ref("confounder")
+    effect = average_effect + Ref(ct.FEATURE) @ Ref("effect_weights")
+    outcome = Ref("baseline") + Ref("treatment") * Ref("shift")
+    variables = {
+        "treatment_raw": shared(Normal(shape=(size,))),
+        # unit directions: the standard deviation of the projection of the features is 1
+        "treatment_weights": Normalize(p=2.0)("treatment_raw"),
+        "outcome_weights": shared(Normal(std=size**-0.5, shape=(size,))),
+        "effect_raw": shared(Normal(shape=(size,))),
+        "effect_weights": heterogeneity * Normalize(p=2.0)("effect_raw"),
+        ct.FEATURE: Normal(shape=(size,)),
+        "confounder": Normal(),
+        "treatment": Bernoulli(Sigmoid()(logit)),
+        "baseline": baseline,
+        "shift": effect,
+    }
+    if binary:
+        variables[ct.TARGET] = Bernoulli(Sigmoid()(outcome))
+        variables["effect"] = Sigmoid()(Ref("baseline") + "shift") - Sigmoid()("baseline")
+    else:
+        variables[ct.TARGET] = add_noise(outcome, noise_std)
+        variables["effect"] = Ref("shift")
+    return Model(
+        variables,
+        outputs=[ct.FEATURE, "treatment", ct.TARGET, "effect"],
+        roles={"feature": "input", "target": "target", "treatment": "input", "effect": "latent"},
+    )

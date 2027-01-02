@@ -2,25 +2,32 @@ r"""Contain the panel data with a staggered treatment."""
 
 from __future__ import annotations
 
-__all__ = ["StaggeredAdoption"]
+__all__ = ["staggered_adoption"]
 
-from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_finite, validate_ge, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core import Constant, Ref
-from startorch.datasets.base import DatasetModel, add_noise
+from startorch.core.factory import recipe
+from startorch.core.model import Model
+from startorch.datasets.base import add_noise
 from startorch.laws import Bernoulli, Integer, Normal
 from startorch.ops import Cast, Cumsum, Sigmoid
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
-
-class StaggeredAdoption(DatasetModel):
+@recipe
+def staggered_adoption(
+    *,
+    num_units: int = 20,
+    first_adoption: int = 3,
+    last_adoption: int = 8,
+    average_effect: float = 1.0,
+    effect_growth: float = 0.0,
+    selection: float = 1.0,
+    noise_std: float = 0.1,
+) -> Model:
     r"""Implement a panel of units followed over time, which adopt a
     treatment at different times, with the true effects.
 
@@ -62,69 +69,48 @@ class StaggeredAdoption(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.causal import StaggeredAdoption
-    >>> batch = StaggeredAdoption(num_units=4).sample(2, sizes={"time": 12}, rng=1)
+    >>> from startorch.datasets.causal import staggered_adoption
+    >>> batch = staggered_adoption(num_units=4).sample(2, sizes={"time": 12}, rng=1)
     >>> batch["target"].shape, batch["adoption"].shape
     (torch.Size([2, 12, 4]), torch.Size([2, 4]))
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {
-        "treatment": "input",
-        "adoption": "input",
-        "effect": "latent",
+    validate_int(num_units, name="num_units")
+    validate_ge(num_units, 1, name="num_units")
+    validate_int(first_adoption, name="first_adoption")
+    validate_ge(first_adoption, 0, name="first_adoption")
+    validate_int(last_adoption, name="last_adoption")
+    validate_ge(last_adoption, first_adoption, name="last_adoption")
+    effects = {"average_effect": average_effect, "effect_growth": effect_growth}
+    for name, value in effects.items():
+        validate_finite(value, name=name)
+    scales = {"selection": selection, "noise_std": noise_std}
+    for name, value in scales.items():
+        validate_finite(value, name=name)
+        validate_ge(value, 0, name=name)
+    num_units = int(num_units)
+    first_adoption = int(first_adoption)
+    last_adoption = int(last_adoption)
+    shape = (num_units,)
+    # the index of the step, from 0, broadcast over the units
+    step = Cumsum()(Constant(torch.ones(1, dtype=torch.long, device="cpu"), axes="time")) - 1
+    variables = {
+        "unit_effect": Normal(shape=shape),
+        "time_effect": Normal(shape=(1,), axes="time"),
+        "adopts": Bernoulli(Sigmoid()(selection * Ref("unit_effect"))),
+        "date": Integer(first_adoption, last_adoption + 1, shape=shape),
+        # -1 for the units that never adopt
+        "adoption": Ref("adopts") * (Ref("date") + 1) - 1,
+        "step": step,
+        "treatment": Cast("long")(Ref("date") <= Ref("step")) * Ref("adopts"),
+        "effect": Cast(torch.get_default_dtype())("treatment")
+        * (average_effect + effect_growth * (Ref("step") - Ref("date"))),
     }
-
-    def __init__(
-        self,
-        *,
-        num_units: int = 20,
-        first_adoption: int = 3,
-        last_adoption: int = 8,
-        average_effect: float = 1.0,
-        effect_growth: float = 0.0,
-        selection: float = 1.0,
-        noise_std: float = 0.1,
-    ) -> None:
-        validate_int(num_units, name="num_units")
-        validate_ge(num_units, 1, name="num_units")
-        validate_int(first_adoption, name="first_adoption")
-        validate_ge(first_adoption, 0, name="first_adoption")
-        validate_int(last_adoption, name="last_adoption")
-        validate_ge(last_adoption, first_adoption, name="last_adoption")
-        effects = {"average_effect": average_effect, "effect_growth": effect_growth}
-        for name, value in effects.items():
-            validate_finite(value, name=name)
-        scales = {"selection": selection, "noise_std": noise_std}
-        for name, value in scales.items():
-            validate_finite(value, name=name)
-            validate_ge(value, 0, name=name)
-        super().__init__(
-            num_units=int(num_units),
-            first_adoption=int(first_adoption),
-            last_adoption=int(last_adoption),
-            **{name: float(value) for name, value in (effects | scales).items()},
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        args = self._args
-        shape = (args["num_units"],)
-        # the index of the step, from 0, broadcast over the units
-        step = Cumsum()(Constant(torch.ones(1, dtype=torch.long, device="cpu"), axes="time")) - 1
-        variables = {
-            "unit_effect": Normal(shape=shape),
-            "time_effect": Normal(shape=(1,), axes="time"),
-            "adopts": Bernoulli(Sigmoid()(args["selection"] * Ref("unit_effect"))),
-            "date": Integer(args["first_adoption"], args["last_adoption"] + 1, shape=shape),
-            # -1 for the units that never adopt
-            "adoption": Ref("adopts") * (Ref("date") + 1) - 1,
-            "step": step,
-            "treatment": Cast("long")(Ref("date") <= Ref("step")) * Ref("adopts"),
-            "effect": Cast(torch.get_default_dtype())("treatment")
-            * (args["average_effect"] + args["effect_growth"] * (Ref("step") - Ref("date"))),
-        }
-        mean = Ref("unit_effect") + Ref("time_effect") + Ref("treatment") * Ref("effect")
-        variables[ct.TARGET] = add_noise(mean, args["noise_std"], shape)
-        return variables, [ct.TARGET, "treatment", "effect", "adoption"]
+    mean = Ref("unit_effect") + Ref("time_effect") + Ref("treatment") * Ref("effect")
+    variables[ct.TARGET] = add_noise(mean, noise_std, shape)
+    return Model(
+        variables,
+        outputs=[ct.TARGET, "treatment", "effect", "adoption"],
+        roles={"target": "target", "treatment": "input", "adoption": "input", "effect": "latent"},
+    )

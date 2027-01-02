@@ -4,15 +4,15 @@ import pytest
 import torch
 from coola.equality import objects_are_allclose, objects_are_equal
 
-from startorch.datasets.causal import Mediation
+from startorch.datasets.causal import mediation
 
 ###############################
-#     Tests for Mediation     #
+#     Tests for mediation     #
 ###############################
 
 
 def test_mediation_batch() -> None:
-    batch = Mediation(feature_size=3).sample(4, rng=1)
+    batch = mediation(feature_size=3).sample(4, rng=1)
     assert {name: value.shape for name, value in batch.items()} == {
         "feature": (4, 3),
         "treatment": (4,),
@@ -24,7 +24,7 @@ def test_mediation_batch() -> None:
 
 
 def test_mediation_true_effects() -> None:
-    batch = Mediation(treatment_effect=2.0, mediator_effect=3.0, direct_effect=0.5).sample(2, rng=1)
+    batch = mediation(treatment_effect=2.0, mediator_effect=3.0, direct_effect=0.5).sample(2, rng=1)
     assert objects_are_equal(
         [batch["direct_effect"], batch["indirect_effect"]],
         [torch.full((2,), 0.5), torch.full((2,), 6.0)],
@@ -32,14 +32,14 @@ def test_mediation_true_effects() -> None:
 
 
 def test_mediation_total_effect() -> None:
-    model = Mediation(treatment_effect=2.0, mediator_effect=3.0, direct_effect=0.5)
+    model = mediation(treatment_effect=2.0, mediator_effect=3.0, direct_effect=0.5)
     treated = model.do(treatment=1).sample(5, rng=1)["target"]
     control = model.do(treatment=0).sample(5, rng=1)["target"]
     assert objects_are_allclose(treated - control, torch.full((5,), 6.5), atol=1e-5)
 
 
 def test_mediation_direct_effect_with_a_fixed_mediator() -> None:
-    model = Mediation(direct_effect=0.5)
+    model = mediation(direct_effect=0.5)
     treated = model.do(treatment=1, mediator=0.0).sample(5, rng=1)["target"]
     control = model.do(treatment=0, mediator=0.0).sample(5, rng=1)["target"]
     assert objects_are_allclose(treated - control, torch.full((5,), 0.5), atol=1e-5)
@@ -58,10 +58,10 @@ def test_mediation_direct_effect_with_a_fixed_mediator() -> None:
 )
 def test_mediation_incorrect_value(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
-        Mediation(**{name: value})
+        mediation(**{name: value})
 
 
 @pytest.mark.parametrize("name", ["feature_size", "direct_effect", "noise_std"])
 def test_mediation_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
-        Mediation(**{name: "1"})
+        mediation(**{name: "1"})
