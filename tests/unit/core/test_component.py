@@ -474,6 +474,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "BirthDeathProcess": {"birth_rates": [1.0], "death_rates": [1.0]},
     "ContinuousTimeMarkov": {"rates": [[0.0, 1.0], [1.0, 0.0]]},
     "InhomogeneousPoissonProcess": {"intensity": ops.Sigmoid(), "max_rate": 1.0},
+    "StickBreaking": {"num_sticks": 3},
     "ODE": {"derivative": ops.Neg(), "init": [1.0]},
     "BurgersStep": {"viscosity": 0.1, "dt": 0.1},
     "HeatStep": {"diffusivity": 0.1, "dt": 0.1},

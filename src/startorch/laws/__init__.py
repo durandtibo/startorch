@@ -44,6 +44,7 @@ __all__ = [
     "PlackettLuce",
     "Poisson",
     "SkewNormal",
+    "StickBreaking",
     "StudentT",
     "Triangular",
     "Truncated",
@@ -94,6 +95,7 @@ from startorch.laws.permutation import Permutation
 from startorch.laws.poisson import Poisson
 from startorch.laws.ranking import Mallows, PlackettLuce
 from startorch.laws.skew_normal import SkewNormal
+from startorch.laws.stick_breaking import StickBreaking
 from startorch.laws.student_t import StudentT
 from startorch.laws.triangular import Triangular
 from startorch.laws.truncated import Truncated

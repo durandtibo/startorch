@@ -122,6 +122,7 @@ LAWS: dict[str, Callable[[], Expr]] = {
     "BetaPrime": partial(laws.BetaPrime, 2.0, 3.0),
     "ChiSquare": partial(laws.ChiSquare, 3.0),
     "Geometric": laws.Geometric,
+    "StickBreaking": partial(laws.StickBreaking, 4),
     "Mallows": partial(laws.Mallows, [2, 0, 1]),
     "PlackettLuce": partial(laws.PlackettLuce, [1.0, 2.0, 3.0]),
     "InverseWishart": partial(laws.InverseWishart, 4.0, [[1.0, 0.0], [0.0, 1.0]]),
@@ -180,6 +181,7 @@ TEMPORAL: dict[str, Callable[[], Expr]] = {
 
 TABULAR: dict[str, Callable[[], Model]] = {
     "Anomaly": tabular.anomaly,
+    "DirichletProcessMixture": tabular.dirichlet_process_mixture,
     "BlobsClassification": partial(tabular.blobs_classification, [[0.0, 1.0]]),
     "CheckerboardClassification": tabular.checkerboard_classification,
     "CirclesClassification": tabular.circles_classification,

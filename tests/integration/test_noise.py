@@ -151,6 +151,14 @@ def test_dirichlet_has_the_law() -> None:
     assert max(ks_distance(values[:, i], expected[:, i]) for i in range(3)) < KS_BOUND
 
 
+def test_stick_breaking_has_the_law() -> None:
+    values = laws.StickBreaking(20, 2.0, 0.5).sample(NUM, rng=1)
+    # the expected first weights are (1 - d) / (a + 1) and (1 - d) * (a + d) / ((a + 1) * (a + d + 1))
+    assert objects_are_allclose(
+        values[:, :2].mean(dim=0), torch.tensor([0.16666667, 0.11904762]), atol=0.005
+    )
+
+
 def test_triangular_has_the_law() -> None:
     values = laws.Triangular(0.0, 4.0, 1.0).sample(NUM, rng=1)
     # the mean is (low + high + mode) / 3

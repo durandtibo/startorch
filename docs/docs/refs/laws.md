@@ -99,3 +99,5 @@
 ::: startorch.laws.wishart
 
 ::: startorch.laws.ranking
+
+::: startorch.laws.stick_breaking
