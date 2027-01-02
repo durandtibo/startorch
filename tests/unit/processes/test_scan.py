@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import replace
+from unittest.mock import patch
 
 import pytest
 import torch
@@ -14,7 +16,7 @@ from startorch.corruptions import outliers
 from startorch.laws import Normal, Poisson, Uniform
 from startorch.ops import Argmax, Sum
 from startorch.processes import Lags, Prev, Scan, lags, prev
-from startorch.processes.scan import _broadcasts_to, _check_no_shared, _has_shared, _hoist
+from startorch.processes.scan import _broadcasts_to, _check_no_shared, _Graph, _has_shared, _hoist
 from startorch.queries.inputs import NodeInputs
 
 CPU = torch.device("cpu")
@@ -575,3 +577,74 @@ def test_scan_check_transition_incorrect() -> None:
     scan = Scan(init={"x": 0.0}, step={"x": prev("x") + Ref("u")}, output="x")
     with pytest.raises(NotImplementedError, match=r"previous value of its output"):
         scan._check_transition()
+
+
+################################
+#     Tests for _accumulate    #
+################################
+
+
+def accumulate(
+    step: Expr, fixed: torch.Tensor, *, init: float = 1.0, num_steps: int = 3
+) -> list[torch.Tensor] | None:
+    scan = Scan(init={"x": init}, step={"x": step}, output="x")
+    plan = Plan()
+    inputs = {key: plan.add_input(key, Var("float")) for key in ("prev:x", "a")}
+    paths: dict = {}
+    assign_paths(step, paths)
+    index = plan.add(step, inputs={"prev:x": inputs["prev:x"], "a": inputs["a"]}, paths=paths)
+    graph = _Graph({}, plan, inputs, {"x": index})
+    history = {"x": deque([torch.full((2,), init)], maxlen=1)}
+    found = scan._accumulate(graph, num_steps, history, {inputs["a"]: fixed}, {})
+    return None if found is None else [found[index], found[inputs["prev:x"]]]
+
+
+def test_scan_accumulate_sum() -> None:
+    assert objects_are_equal(
+        accumulate(prev("x") + Ref("a"), torch.tensor([1.0, 2.0])),
+        [
+            torch.tensor([[2.0, 3.0, 4.0], [3.0, 5.0, 7.0]]),
+            torch.tensor([[1.0, 2.0, 3.0], [1.0, 3.0, 5.0]]),
+        ],
+    )
+
+
+def test_scan_accumulate_product() -> None:
+    assert objects_are_equal(
+        accumulate(prev("x") * Ref("a"), torch.tensor([2.0, 3.0])),
+        [
+            torch.tensor([[2.0, 4.0, 8.0], [3.0, 9.0, 27.0]]),
+            torch.tensor([[1.0, 2.0, 4.0], [1.0, 3.0, 9.0]]),
+        ],
+    )
+
+
+def test_scan_accumulate_no_step() -> None:
+    assert accumulate(prev("x") + Ref("a"), torch.zeros(2), num_steps=0) is None
+
+
+def test_scan_accumulate_other_recurrence() -> None:
+    assert accumulate(prev("x") - Ref("a"), torch.zeros(2)) is None
+
+
+def test_scan_accumulate_lags() -> None:
+    scan = Scan(init={"x": 0.0}, step={"x": Sum()(lags("x", 2))}, output="x")
+    assert scan._accumulate(_Graph({}, Plan(), {}, {}), 3, {}, {}, {}) is None
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        {"x": prev("x") + Normal() * 0.5 + 1.0},
+        {"x": prev("x") * Uniform(0.9, 1.1)},
+        # another variable reads the past of the accumulated one
+        {"y": prev("x") * 2.0, "x": prev("x") + Normal()},
+        {"x": prev("x") + Normal(), "y": Ref("x") * 2.0},
+    ],
+)
+def test_scan_accumulated_gives_the_values_of_the_loop(step: dict) -> None:
+    scan = Scan(init={"x": 1.0}, step=step, output="y" if "y" in step else "x")
+    batched = scan.sample(2, sizes={"time": 20}, rng=1)
+    with patch("startorch.processes.scan.find_accumulation", return_value=None):
+        looped = scan.sample(2, sizes={"time": 20}, rng=1)
+    assert objects_are_allclose(batched, looped)

@@ -47,3 +47,8 @@ def test_program_prepare_is_called_at_each_run() -> None:
     program({})
     program({})
     assert len(calls) == 2
+
+
+def test_program_constants() -> None:
+    program = Program(2, {1: torch.tensor(1.0)}, [])
+    assert objects_are_equal(program.constants, {1: torch.tensor(1.0)})
