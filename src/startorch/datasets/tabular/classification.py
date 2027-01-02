@@ -19,7 +19,6 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 import torch
-from coola.random import make_torch_generator
 from coola.validation import (
     validate_finite,
     validate_ge,
@@ -32,6 +31,7 @@ from typing_extensions import override
 from startorch import constants as ct
 from startorch.core.expr import Ref, shared
 from startorch.core.op import Op
+from startorch.core.stream import Stream
 from startorch.core.var import Var
 from startorch.datasets.base import DatasetModel, add_noise
 from startorch.laws import Bernoulli, Categorical, Integer, Normal, Uniform
@@ -278,8 +278,9 @@ def make_uniform_blobs(
     for name, value in (("num_clusters", num_clusters), ("feature_size", feature_size)):
         validate_int(value, name=name)
         validate_ge(value, 1, name=name)
-    generator = make_torch_generator(random_seed)
-    centers = torch.rand(num_clusters, feature_size, generator=generator, device="cpu")
+    validate_int(random_seed, name="random_seed")
+    keys = Stream(random_seed).child("centers").keys()
+    centers = keys.uniform((1, num_clusters, feature_size))[0]
     return BlobsClassification(centers=20.0 * centers - 10.0)
 
 

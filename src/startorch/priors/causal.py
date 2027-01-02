@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from startorch.core.expr import Expr
+    from startorch.core.keys import Keys
 
 
 class CausalGraphPrior(Prior):
@@ -94,33 +95,33 @@ class CausalGraphPrior(Prior):
 
     @override
     def sample(self, *, seed: int) -> Model:
-        generator = Stream(seed).child("prior").torch("cpu")
-        num_nodes = draw_int(int(self._num_features[0]), int(self._num_features[1]), generator) + 1
+        keys = Stream(seed).child("prior").keys()
+        num_nodes = draw_int(int(self._num_features[0]), int(self._num_features[1]), keys) + 1
         variables: dict[str, object] = {}
         for i in range(num_nodes):
-            weights, variables[f"node{i}"] = self._make_node(i, generator)
+            weights, variables[f"node{i}"] = self._make_node(i, keys)
             variables.update(weights)
-        target = draw_int(0, num_nodes - 1, generator)
+        target = draw_int(0, num_nodes - 1, keys)
         features = [f"node{i}" for i in range(num_nodes) if i != target]
         variables[ct.FEATURE] = Stack()(*features)
         variables[ct.TARGET] = Ref(f"node{target}")
         return Model(variables, outputs=[ct.FEATURE, ct.TARGET])
 
-    def _make_node(self, index: int, generator: torch.Generator) -> tuple[dict[str, Expr], Normal]:
+    def _make_node(self, index: int, keys: Keys) -> tuple[dict[str, Expr], Normal]:
         r"""Make the expression of a node.
 
         Args:
             index: The index of the node. Its parents have a lower one.
-            generator: The random number generator, on the CPU.
+            keys: The noise of the prior.
 
         Returns:
             The variables of the weights of the mechanism, and the law of
                 the node.
         """
-        num_parents = draw_int(0, min(index, self._max_parents), generator)
+        num_parents = draw_int(0, min(index, self._max_parents), keys)
         if num_parents == 0:
             return {}, Normal()
-        order = torch.randperm(index, generator=generator, device="cpu")
+        order = keys.uniform((index,), dtype=torch.float64).argsort()
         parents = [f"node{i}" for i in order[:num_parents].tolist()]
         weights, output = make_network(
             f"node{index}",
@@ -128,5 +129,5 @@ class CausalGraphPrior(Prior):
             in_size=num_parents,
             hidden_size=self._hidden_size,
         )
-        std = draw_uniform(*self._noise_std, generator)
+        std = draw_uniform(*self._noise_std, keys)
         return weights, Normal(mean=Select(0)(output), std=std)

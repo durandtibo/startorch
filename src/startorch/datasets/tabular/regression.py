@@ -16,12 +16,12 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 import torch
-from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import Constant, Ref
+from startorch.core.stream import Stream
 from startorch.datasets.base import DatasetModel, add_noise
 from startorch.laws import Normal, Uniform
 from startorch.ops import Atan, Clamp, Select, Sin, Sqrt
@@ -137,12 +137,11 @@ def make_uniform_linear_regression(
             f"to `feature_size` ({feature_size})"
         )
         raise ValueError(msg)
-    generator = make_torch_generator(random_seed)
+    validate_int(random_seed, name="random_seed")
+    keys = Stream(random_seed).child("weights").keys()
     weights = torch.zeros(feature_size, device="cpu")
-    weights[:informative_feature_size] = 100 * torch.rand(
-        informative_feature_size, generator=generator, device="cpu"
-    )
-    weights = weights[torch.randperm(feature_size, generator=generator, device="cpu")]
+    weights[:informative_feature_size] = 100 * keys.uniform((informative_feature_size,))
+    weights = weights[keys.uniform((feature_size,), dtype=torch.float64).argsort()]
     return LinearRegression(weights=weights, bias=bias, noise_std=noise_std)
 
 

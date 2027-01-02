@@ -83,10 +83,10 @@ class DecisionProcessPrior(Prior):
 
     @override
     def sample(self, *, seed: int) -> Model:
-        generator = Stream(seed).child("prior").torch("cpu")
+        keys = Stream(seed).child("prior").keys()
         return RandomMDP(
-            num_states=draw_int(*self._num_states, generator),
-            num_actions=draw_int(*self._num_actions, generator),
-            discount=draw_uniform(*self._discount, generator),
-            epsilon=draw_uniform(*self._epsilon, generator),
+            num_states=draw_int(*self._num_states, keys),
+            num_actions=draw_int(*self._num_actions, keys),
+            discount=draw_uniform(*self._discount, keys),
+            epsilon=draw_uniform(*self._epsilon, keys),
         )

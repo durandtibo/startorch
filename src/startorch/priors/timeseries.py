@@ -92,26 +92,26 @@ class TimeSeriesPrior(Prior):
 
     @override
     def sample(self, *, seed: int) -> Model:
-        generator = Stream(seed).child("prior").torch("cpu")
-        slope = self._trend_std * torch.randn((), generator=generator, device="cpu").item()
-        order = draw_int(1, self._max_order, generator)
-        weights = [draw_uniform(-1.0, 1.0, generator) for _ in range(order)]
+        keys = Stream(seed).child("prior").keys()
+        slope = self._trend_std * keys.normal((1,), dtype=torch.float64).item()
+        order = draw_int(1, self._max_order, keys)
+        weights = [draw_uniform(-1.0, 1.0, keys) for _ in range(order)]
         scale = _MAX_PERSISTENCE / max(1.0, sum(abs(weight) for weight in weights))
         variables = {
             "trend": Arange() * slope,
             "season": SineWave()(
                 Arange(),
-                1.0 / draw_uniform(*self._period, generator),
-                draw_uniform(-3.141592653589793, 3.141592653589793, generator),
-                draw_uniform(*self._amplitude, generator),
+                1.0 / draw_uniform(*self._period, keys),
+                draw_uniform(-3.141592653589793, 3.141592653589793, keys),
+                draw_uniform(*self._amplitude, keys),
             ),
             "recurrence": AutoRegressive(
                 [weight * scale for weight in weights],
-                noise=Normal(std=draw_uniform(*self._noise_std, generator)),
+                noise=Normal(std=draw_uniform(*self._noise_std, keys)),
             ),
             "value": Normal(
                 mean=Ref("trend") + Ref("season") + Ref("recurrence"),
-                std=draw_uniform(*self._noise_std, generator),
+                std=draw_uniform(*self._noise_std, keys),
             ),
         }
         return Model(variables, outputs=["value"])
