@@ -290,6 +290,19 @@ torch.Size([2, 4, 5])
 
 ```
 
+## Temporal causal graphs
+
+`datasets.causal.temporal_causal_graph` gives time series on a random graph of lagged effects,
+with the true graph, shared by the examples of a task:
+
+```pycon
+>>> from startorch.datasets.causal import temporal_causal_graph
+>>> batch = temporal_causal_graph(num_nodes=4, max_lag=2).sample(8, sizes={"time": 20}, rng=1)
+>>> batch["adjacency"].shape, batch["value"].shape
+(torch.Size([8, 2, 4, 4]), torch.Size([8, 20, 4]))
+
+```
+
 ## Reasoning
 
 The module is `startorch.datasets.reasoning`. Each problem comes with its solution.
