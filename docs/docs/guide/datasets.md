@@ -140,6 +140,15 @@ seed, the split and its index.
 
 ```
 
+The command line saves the dataset of a JSON configuration, such as the one of
+`Dataset.to_config`, in the same way:
+
+```shell
+python -m startorch config.json --output data --shard-size 1000 --format parquet
+```
+
+A configuration can import and call any class or function: only use a file that you trust.
+
 ## Endless streams
 
 `IterableDataset` gives the examples of a `Dataset` without end. The processes and the workers of a
