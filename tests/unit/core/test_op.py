@@ -323,3 +323,10 @@ def test_apply_lower(expr: Apply) -> None:
     value = -torch.ones(1, 2)
     expected = expr.compute({"0": value}, {"0": var}, context=context, stream=Stream(1))
     assert objects_are_equal(function(value), expected)
+
+
+@pytest.mark.parametrize(
+    ("expr", "expected"), [(Abs()(Normal()), True), (Cumsum()(Normal(axes="time")), False)]
+)
+def test_apply_batches_steps(expr: Apply, expected: bool) -> None:
+    assert expr.batches_steps is expected

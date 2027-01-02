@@ -22,7 +22,7 @@ from startorch.utils.mask import apply_masks
 from startorch.utils.validation import validate_size
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Collection, Mapping, Sequence
 
     from startorch.core.density import DensityInputs
     from startorch.core.expr import Context
@@ -156,6 +156,11 @@ class Law(Expr, ABC):
     reparameterized: ClassVar[bool] = True
     r"""``True`` if the law is written as noise then transform."""
 
+    draws_steps_at_once: ClassVar[bool] = True
+    r"""``True`` if the steps of a loop can be drawn at once, see
+    ``draw_steps``. A law whose ``draw`` calls its noise several times
+    sets it to ``False``."""
+
     noise_kind: ClassVar[str | None] = None
     r"""``'uniform'`` or ``'normal'`` if ``noise`` is one call of this
     method of ``Keys`` for values of the shape of the law.
@@ -277,6 +282,11 @@ class Law(Expr, ABC):
             msg = f"The parameters of event shapes {shapes} do not fit in the shape {self._shape}"
             raise ValueError(msg)
         return shape
+
+    @property
+    @override
+    def batches_steps(self) -> bool:
+        return type(self).compute is Law.compute and self.draws_steps_at_once
 
     @override
     def lower(
@@ -468,9 +478,12 @@ class Law(Expr, ABC):
         *,
         context: Context,
         stream: Stream,
+        per_step: Collection[str] = (),
     ) -> torch.Tensor:
-        r"""Draw at once the values of the steps of a loop, for a law
-        that declares ``noise_kind`` and has constant parameters.
+        r"""Draw at once the values of the steps of a loop.
+
+        A law whose ``draws_steps_at_once`` is ``True`` gives the values
+        that ``compute`` gives when it is called once per step.
 
         Args:
             values: The value of each parameter.
@@ -478,6 +491,9 @@ class Law(Expr, ABC):
             num_steps: The number of steps.
             context: The context of a step.
             stream: The random stream of the law.
+            per_step: The names of the parameters whose value has one
+                value per step, of shape
+                ``(num_examples, num_steps, *event)``.
 
         Returns:
             The values, of shape ``(num_examples, num_steps, *event)``:
@@ -500,13 +516,17 @@ class Law(Expr, ABC):
         ```
         """
         event = self.event_shape(variables)
-        parameters = [
-            self.cast(self._align(name, values[name], event)) for name in self.parameter_domains
-        ]
-        parameters = [
-            value.unsqueeze(1).expand(len(value), num_steps, *value.shape[1:])
-            for value in parameters
-        ]
+        parameters = []
+        for name in self.parameter_domains:
+            value = values[name]
+            if name in per_step:
+                aligned = self._align(name, value.flatten(0, 1), event)
+                value = aligned.reshape(context.num_examples, num_steps, *aligned.shape[1:])
+            else:
+                value = self._align(name, value, event)
+                value = value.unsqueeze(1).expand(len(value), num_steps, *value.shape[1:])
+            parameters.append(self.cast(value))
+        self._check_values(parameters, context.checks)
         shape = (context.num_examples, num_steps, *event, *self.core_shape(variables))
         keys = replace(context, loop=None).keys(stream)
         return self.draw(shape, parameters, keys=keys)

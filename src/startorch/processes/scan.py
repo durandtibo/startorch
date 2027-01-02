@@ -19,10 +19,11 @@ from coola.validation import (
 )
 from typing_extensions import override
 
-from startorch.core.expr import Constant, Expr, Ref, Shared, as_expr, unwrap
+from startorch.core.expr import Expr, Ref, Shared, as_expr, unwrap
 from startorch.core.graph import find_reads, find_references, is_random, sort_variables
 from startorch.core.law import Law
-from startorch.core.plan import NamePath, Plan, assign_paths
+from startorch.core.optimize import find_foldable, find_invariant
+from startorch.core.plan import NamePath, Plan, assign_paths, compute_node
 from startorch.utils.mask import apply_masks
 
 if TYPE_CHECKING:
@@ -537,14 +538,27 @@ class Scan(Expr):
         """
         step_context = replace(context, length=None, mask=None, loop={}, noise=None)
         history = self._start_history(values, graph, context.num_examples)
-        hoisted = _draw_hoisted(graph.plan, num_steps, context=step_context, stream=stream)
-        program = graph.plan.lower(step_context, stream, check=False, given=hoisted)
         feed = self._feed_steps(values, variables, graph, history)
-        drawn = [(index, value.unbind(dim=1)) for index, value in hoisted.items()]
+        fixed, temporal = {}, {}
+        for name in self._external:
+            target = temporal if variables[f"external.{name}"].axes else fixed
+            target[graph.inputs[name]] = values[f"external.{name}"]
+        static, per_step = _hoist(
+            graph.plan,
+            num_steps,
+            fixed=fixed,
+            temporal=temporal,
+            context=step_context,
+            stream=stream,
+        )
+        hoisted = {*static, *per_step}
+        program = graph.plan.lower(step_context, stream, check=False, given=hoisted)
+        drawn = [(index, value.unbind(dim=1)) for index, value in per_step.items()]
         pushes = [(past, graph.outputs[name]) for name, past in history.items()]
         output = graph.outputs[self._output]
         for t in range(num_steps):
             given = feed(t)
+            given.update(static)
             for index, steps in drawn:
                 given[index] = steps[t]
             step = program(given)
@@ -781,47 +795,88 @@ class Scan(Expr):
         return torch.stack(densities, dim=1)
 
 
-def _draw_hoisted(
-    plan: Plan, num_steps: int, *, context: Context, stream: Stream
-) -> dict[int, torch.Tensor]:
-    r"""Draw before the loop the values of all the steps of the laws that
-    do not depend on the step, because their parameters are constant.
+def _hoist(
+    plan: Plan,
+    num_steps: int,
+    *,
+    fixed: Mapping[int, torch.Tensor],
+    temporal: Mapping[int, torch.Tensor],
+    context: Context,
+    stream: Stream,
+) -> tuple[dict[int, torch.Tensor], dict[int, torch.Tensor]]:
+    r"""Compute before the loop the nodes of a step that do not depend on
+    the past, see ``find_invariant``.
 
     Args:
         plan: The plan of a step.
         num_steps: The number of steps.
+        fixed: The values of the inputs that are the same at each step,
+            of shape ``(num_examples, *event)``, by index.
+        temporal: The values of the inputs that have one value per step,
+            of shape ``(num_examples, num_steps, *event)``, by index.
         context: The context of a step.
         stream: The random stream of the plan.
 
     Returns:
-        The values of all the steps, by index of the node.
+        The values that are the same at each step, then the ones of all
+            the steps, by index of the node.
     """
     if not num_steps:
-        return {}
-    output = {}
-    for index, node in enumerate(plan.nodes):
-        parameters = {name: plan.nodes[i] for name, i in node.inputs.items()}
-        if not (
-            isinstance(node.expr, Law)
-            and "noise_kind" in type(node.expr).__dict__
-            and not node.var.axes
-            and all(isinstance(item.expr, Constant) for item in parameters.values())
-        ):
-            continue
+        return {}, {}
+    nodes = plan.nodes
+    num_examples = context.num_examples
+    static: dict[int, torch.Tensor] = {}
+    per_step: dict[int, torch.Tensor] = {}
+    folded = find_foldable(nodes, wanted=range(len(nodes)))
+    known = dict(fixed)
+    for index in folded:
+        node = nodes[index]
+        known[index] = compute_node(
+            node,
+            {name: known[i] for name, i in node.inputs.items()},
+            {name: nodes[i].var for name, i in node.inputs.items()},
+            context=context,
+            stream=stream,
+            check=False,
+        )
+    for index in find_invariant(nodes, external=[*fixed, *temporal], foldable=folded):
+        node = nodes[index]
+        variables = {name: nodes[i].var for name, i in node.inputs.items()}
+        varying = [name for name, i in node.inputs.items() if i in temporal or i in per_step]
+        values = {
+            name: per_step[i] if i in per_step else temporal[i] if i in temporal else known[i]
+            for name, i in node.inputs.items()
+        }
         own = stream
         for name in () if node.path is None else node.path.names():
             own = own.child(name)
-        output[index] = node.expr.draw_steps(
-            {
-                name: item.expr.compute({}, {}, context=context, stream=own)
-                for name, item in parameters.items()
-            },
-            {name: item.var for name, item in parameters.items()},
-            num_steps,
-            context=context,
-            stream=own,
-        )
-    return output
+        if isinstance(node.expr, Law):
+            per_step[index] = node.expr.draw_steps(
+                values,
+                variables,
+                num_steps,
+                context=context,
+                stream=own,
+                per_step=varying,
+            )
+        elif varying:
+            # the steps are computed as examples
+            flat = {
+                name: (
+                    value
+                    if name in varying
+                    else value.unsqueeze(1).expand(num_examples, num_steps, *value.shape[1:])
+                ).flatten(0, 1)
+                for name, value in values.items()
+            }
+            inner = replace(context, num_examples=num_examples * num_steps)
+            output = node.expr.compute(flat, variables, context=inner, stream=own)
+            per_step[index] = output.reshape(num_examples, num_steps, *output.shape[1:])
+        else:
+            static[index] = known[index] = node.expr.compute(
+                values, variables, context=context, stream=own
+            )
+    return static, per_step
 
 
 def _check_no_shared(step: Mapping[str, Expr]) -> None:

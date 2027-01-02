@@ -9,11 +9,12 @@ from coola.equality import objects_are_allclose, objects_are_equal
 from startorch import shared
 from startorch.core import Expr, Model, Ref, Stream, Var
 from startorch.core.expr import Context, make_context, unwrap
+from startorch.core.plan import Plan, assign_paths
 from startorch.corruptions import outliers
 from startorch.laws import Normal, Poisson, Uniform
 from startorch.ops import Argmax, Sum
 from startorch.processes import Lags, Prev, Scan, lags, prev
-from startorch.processes.scan import _broadcasts_to, _check_no_shared, _draw_hoisted, _has_shared
+from startorch.processes.scan import _broadcasts_to, _check_no_shared, _has_shared, _hoist
 from startorch.queries.inputs import NodeInputs
 
 CPU = torch.device("cpu")
@@ -454,29 +455,68 @@ def test_scan_log_density_external_without_time() -> None:
     assert objects_are_allclose(density, torch.tensor([-2.7568155]))
 
 
-##################################
-#     Tests for _draw_hoisted    #
-##################################
+###########################
+#     Tests for _hoist    #
+###########################
 
 
-def hoisted_of(step: Expr, num_steps: int) -> dict[int, torch.Tensor]:
+def hoisted_of(
+    step: Expr, num_steps: int
+) -> tuple[dict[int, torch.Tensor], dict[int, torch.Tensor]]:
     scan = Scan(init={"x": 0.0}, step={"x": step}, output="x")
     inputs, context = density_inputs(scan)
     graph = scan._describe(inputs.variables)
-    return _draw_hoisted(graph.plan, num_steps, context=context, stream=Stream(1))
+    return _hoist(graph.plan, num_steps, fixed={}, temporal={}, context=context, stream=Stream(1))
 
 
-def test_draw_hoisted() -> None:
-    hoisted = hoisted_of(prev("x") + Normal(), 4)
-    assert [value.shape for value in hoisted.values()] == [(2, 4)]
+def test_hoist_law_and_operation() -> None:
+    static, per_step = hoisted_of(prev("x") + Normal() * 2.0, 4)
+    assert (static, [value.shape for value in per_step.values()]) == ({}, [(2, 4), (2, 4)])
 
 
-def test_draw_hoisted_no_step() -> None:
-    assert hoisted_of(prev("x") + Normal(), 0) == {}
+def test_hoist_no_step() -> None:
+    assert hoisted_of(prev("x") + Normal(), 0) == ({}, {})
 
 
-def test_draw_hoisted_law_that_reads_the_past() -> None:
-    assert hoisted_of(Normal(mean=prev("x")), 4) == {}
+def test_hoist_law_that_reads_the_past() -> None:
+    assert hoisted_of(Normal(mean=prev("x")), 4) == ({}, {})
+
+
+def test_hoist_law_and_operation_of_externals() -> None:
+    plan = Plan()
+    rate = plan.add_input("rate", Var("float"))
+    scale = plan.add_input("scale", Var("float"))
+    expr, paths = Poisson(rate=Ref("rate")) + Ref("scale") * 2.0, {}
+    assign_paths(expr, paths)
+    index = plan.add(expr, inputs={"rate": rate, "scale": scale}, paths=paths)
+    context = Context(2, CPU, Stream(1), loop={})
+    _, per_step = _hoist(
+        plan,
+        3,
+        fixed={scale: torch.tensor([1.0, 2.0])},
+        temporal={rate: torch.full((2, 3), 1e-9)},
+        context=context,
+        stream=Stream(1),
+    )
+    # a Poisson of a tiny rate gives 0
+    assert objects_are_equal(per_step[index], torch.tensor([[2.0, 2.0, 2.0], [4.0, 4.0, 4.0]]))
+
+
+def test_hoist_operation_that_is_the_same_at_each_step() -> None:
+    plan = Plan()
+    x = plan.add_input("x", Var("float"))
+    expr, paths = Ref("x") * 2.0, {}
+    assign_paths(expr, paths)
+    index = plan.add(expr, inputs={"x": x}, paths=paths)
+    static, per_step = _hoist(
+        plan,
+        3,
+        fixed={x: torch.tensor([1.0, 2.0])},
+        temporal={},
+        context=Context(2, CPU, Stream(1), loop={}),
+        stream=Stream(1),
+    )
+    assert (objects_are_equal(static[index], torch.tensor([2.0, 4.0])), per_step) == (True, {})
 
 
 def test_scan_meta_device() -> None:
