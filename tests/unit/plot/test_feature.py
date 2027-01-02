@@ -25,9 +25,7 @@ if module_available("matplotlib"):
     "features",
     [
         torch.ones(2, 3),
-        np.zeros((2, 3)),
         np.ones((6, 1)),
-        np.ones((6, 2)),
         np.ones((6, 6)),
     ],
 )

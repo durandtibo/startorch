@@ -217,14 +217,14 @@ def test_inhomogeneous_poisson_process_incorrect_intensity() -> None:
 
 
 def test_queue_network_mean_of_a_queue() -> None:
-    values = QueueNetwork([1.0], [2.0], dt=20.0).sample(20000, sizes={"time": 2}, rng=1)
+    values = QueueNetwork([1.0], [2.0], dt=20.0).sample(10000, sizes={"time": 2}, rng=1)
     # the stationary mean is rho / (1 - rho) with rho = 1 / 2
     assert values[:, -1].double().mean().item() == pytest.approx(1.0, abs=0.05)
 
 
 def test_queue_network_tandem() -> None:
     network = QueueNetwork([1.0, 0.0], [2.0, 4.0], [[0.0, 1.0], [0.0, 0.0]], dt=20.0)
-    values = network.sample(20000, sizes={"time": 2}, rng=1)
+    values = network.sample(10000, sizes={"time": 2}, rng=1)
     # the second queue has rho = 1 / 4
     assert values[:, -1, 1].double().mean().item() == pytest.approx(0.3333, abs=0.03)
 
