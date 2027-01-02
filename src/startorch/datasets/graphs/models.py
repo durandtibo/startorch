@@ -2,10 +2,8 @@ r"""Contain the random graph models with node features."""
 
 from __future__ import annotations
 
-__all__ = ["ErdosRenyi", "PreferentialAttachment", "StochasticBlockModel"]
+__all__ = ["erdos_renyi", "preferential_attachment", "stochastic_block_model"]
 
-from abc import ABC
-from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import (
     validate_finite,
@@ -14,17 +12,14 @@ from coola.validation import (
     validate_number,
     validate_range,
 )
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import shared
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.graphs.ops import AttachmentEdges, BlockEdges
 from startorch.laws import Integer, Normal, Uniform
 from startorch.ops import ReadRow
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 
 def _check_feature_size(feature_size: int) -> None:
@@ -41,17 +36,8 @@ def _check_feature_size(feature_size: int) -> None:
     validate_ge(feature_size, 1, name="feature_size")
 
 
-class _GraphModel(DatasetModel, ABC):
-    r"""Define the base class of the random graph models.
-
-    The nodes are the axis ``'node'``, whose size is given to
-    ``sample``. With a size ``(min, max)``, each graph has its own
-    number of nodes: the other rows and columns are zeros, and
-    ``'node_mask'`` says which nodes exist.
-    """
-
-
-class ErdosRenyi(_GraphModel):
+@recipe
+def erdos_renyi(*, edge_prob: float = 0.1, feature_size: int = 8) -> Model:
     r"""Implement the Erdős-Rényi graphs: each pair of nodes is linked
     with the same probability.
 
@@ -63,6 +49,11 @@ class ErdosRenyi(_GraphModel):
     ``sizes={"node": (min, max)}``, each graph has its own number of
     nodes, the other rows and columns are zeros, and ``'node_mask'`` says
     which nodes exist.
+
+    The nodes are the axis ``'node'``, whose size is given to
+    ``sample``. With a size ``(min, max)``, each graph has its own
+    number of nodes: the other rows and columns are zeros, and
+    ``'node_mask'`` says which nodes exist.
 
     Args:
         edge_prob: The probability of an edge, in ``[0, 1]``.
@@ -76,34 +67,39 @@ class ErdosRenyi(_GraphModel):
 
     ```pycon
 
-    >>> from startorch.datasets.graphs import ErdosRenyi
-    >>> batch = ErdosRenyi(feature_size=3).sample(2, sizes={"node": 5}, rng=1)
+    >>> from startorch.datasets.graphs import erdos_renyi
+    >>> batch = erdos_renyi(feature_size=3).sample(2, sizes={"node": 5}, rng=1)
     >>> batch["adjacency"].shape, batch["feature"].shape
     (torch.Size([2, 5, 5]), torch.Size([2, 5, 3]))
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {"adjacency": "input"}
-
-    def __init__(self, *, edge_prob: float = 0.1, feature_size: int = 8) -> None:
-        _check_feature_size(feature_size)
-        validate_number(edge_prob, name="edge_prob")
-        validate_range(edge_prob, 0.0, 1.0, name="edge_prob")
-        super().__init__(edge_prob=float(edge_prob), feature_size=int(feature_size))
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        edge_prob = self._args["edge_prob"]
-        variables = {
-            "uniform": Uniform(axes=("node", "node")),
-            "adjacency": BlockEdges(p_in=edge_prob, p_out=edge_prob)("uniform"),
-            ct.FEATURE: Normal(shape=(self._args["feature_size"],), axes="node"),
-        }
-        return variables, ["adjacency", ct.FEATURE]
+    _check_feature_size(feature_size)
+    validate_number(edge_prob, name="edge_prob")
+    validate_range(edge_prob, 0.0, 1.0, name="edge_prob")
+    edge_prob = float(edge_prob)
+    feature_size = int(feature_size)
+    variables = {
+        "uniform": Uniform(axes=("node", "node")),
+        "adjacency": BlockEdges(p_in=edge_prob, p_out=edge_prob)("uniform"),
+        ct.FEATURE: Normal(shape=(feature_size,), axes="node"),
+    }
+    return Model(
+        variables,
+        outputs=["adjacency", ct.FEATURE],
+        roles={"feature": "input", "adjacency": "input"},
+    )
 
 
-class StochasticBlockModel(_GraphModel):
+@recipe
+def stochastic_block_model(
+    *,
+    num_communities: int = 4,
+    p_in: float = 0.3,
+    p_out: float = 0.02,
+    feature_size: int = 8,
+    class_sep: float = 1.0,
+) -> Model:
     r"""Implement the stochastic block model: the probability of an edge
     depends on whether the two nodes are in the same community.
 
@@ -128,59 +124,42 @@ class StochasticBlockModel(_GraphModel):
 
     ```pycon
 
-    >>> from startorch.datasets.graphs import StochasticBlockModel
-    >>> batch = StochasticBlockModel().sample(2, sizes={"node": 6}, rng=1)
+    >>> from startorch.datasets.graphs import stochastic_block_model
+    >>> batch = stochastic_block_model().sample(2, sizes={"node": 6}, rng=1)
     >>> batch["target"].shape
     torch.Size([2, 6])
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {"adjacency": "input"}
-
-    def __init__(
-        self,
-        *,
-        num_communities: int = 4,
-        p_in: float = 0.3,
-        p_out: float = 0.02,
-        feature_size: int = 8,
-        class_sep: float = 1.0,
-    ) -> None:
-        _check_feature_size(feature_size)
-        validate_int(num_communities, name="num_communities")
-        validate_ge(num_communities, 1, name="num_communities")
-        for name, value in (("p_in", p_in), ("p_out", p_out)):
-            validate_number(value, name=name)
-            validate_range(value, 0.0, 1.0, name=name)
-        validate_finite(class_sep, name="class_sep")
-        validate_ge(class_sep, 0, name="class_sep")
-        super().__init__(
-            num_communities=int(num_communities),
-            p_in=float(p_in),
-            p_out=float(p_out),
-            feature_size=int(feature_size),
-            class_sep=float(class_sep),
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        args = self._args
-        feature_size = args["feature_size"]
-        variables = {
-            "centers": shared(
-                args["class_sep"] * Normal(shape=(args["num_communities"], feature_size))
-            ),
-            "uniform": Uniform(axes=("node", "node")),
-            ct.TARGET: Integer(0, args["num_communities"], axes="node"),
-            "adjacency": BlockEdges(p_in=args["p_in"], p_out=args["p_out"])("uniform", ct.TARGET),
-            ct.FEATURE: ReadRow()(ct.TARGET, "centers")
-            + Normal(shape=(feature_size,), axes="node"),
-        }
-        return variables, ["adjacency", ct.FEATURE, ct.TARGET]
+    _check_feature_size(feature_size)
+    validate_int(num_communities, name="num_communities")
+    validate_ge(num_communities, 1, name="num_communities")
+    for name, value in (("p_in", p_in), ("p_out", p_out)):
+        validate_number(value, name=name)
+        validate_range(value, 0.0, 1.0, name=name)
+    validate_finite(class_sep, name="class_sep")
+    validate_ge(class_sep, 0, name="class_sep")
+    num_communities = int(num_communities)
+    p_in = float(p_in)
+    p_out = float(p_out)
+    feature_size = int(feature_size)
+    class_sep = float(class_sep)
+    variables = {
+        "centers": shared(class_sep * Normal(shape=(num_communities, feature_size))),
+        "uniform": Uniform(axes=("node", "node")),
+        ct.TARGET: Integer(0, num_communities, axes="node"),
+        "adjacency": BlockEdges(p_in=p_in, p_out=p_out)("uniform", ct.TARGET),
+        ct.FEATURE: ReadRow()(ct.TARGET, "centers") + Normal(shape=(feature_size,), axes="node"),
+    }
+    return Model(
+        variables,
+        outputs=["adjacency", ct.FEATURE, ct.TARGET],
+        roles={"feature": "input", "target": "target", "adjacency": "input"},
+    )
 
 
-class PreferentialAttachment(_GraphModel):
+@recipe
+def preferential_attachment(*, num_edges: int = 2, feature_size: int = 8) -> Model:
     r"""Implement the preferential attachment graphs of Barabási and
     Albert, whose degrees follow a power law.
 
@@ -203,27 +182,25 @@ class PreferentialAttachment(_GraphModel):
 
     ```pycon
 
-    >>> from startorch.datasets.graphs import PreferentialAttachment
-    >>> batch = PreferentialAttachment(num_edges=2).sample(2, sizes={"node": 6}, rng=1)
+    >>> from startorch.datasets.graphs import preferential_attachment
+    >>> batch = preferential_attachment(num_edges=2).sample(2, sizes={"node": 6}, rng=1)
     >>> batch["adjacency"].sum(dim=(1, 2)) // 2
     tensor([8, 8])
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {"adjacency": "input"}
-
-    def __init__(self, *, num_edges: int = 2, feature_size: int = 8) -> None:
-        _check_feature_size(feature_size)
-        validate_int(num_edges, name="num_edges")
-        validate_ge(num_edges, 1, name="num_edges")
-        super().__init__(num_edges=int(num_edges), feature_size=int(feature_size))
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        variables = {
-            "uniform": Uniform(axes=("node", "node")),
-            "adjacency": AttachmentEdges(num_edges=self._args["num_edges"])("uniform"),
-            ct.FEATURE: Normal(shape=(self._args["feature_size"],), axes="node"),
-        }
-        return variables, ["adjacency", ct.FEATURE]
+    _check_feature_size(feature_size)
+    validate_int(num_edges, name="num_edges")
+    validate_ge(num_edges, 1, name="num_edges")
+    num_edges = int(num_edges)
+    feature_size = int(feature_size)
+    variables = {
+        "uniform": Uniform(axes=("node", "node")),
+        "adjacency": AttachmentEdges(num_edges=num_edges)("uniform"),
+        ct.FEATURE: Normal(shape=(feature_size,), axes="node"),
+    }
+    return Model(
+        variables,
+        outputs=["adjacency", ct.FEATURE],
+        roles={"feature": "input", "adjacency": "input"},
+    )

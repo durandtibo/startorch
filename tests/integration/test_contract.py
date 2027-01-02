@@ -179,12 +179,12 @@ TABULAR: dict[str, Callable[[], Model]] = {
 }
 
 GRAPHS: dict[str, Callable[[], Model]] = {
-    "ErdosRenyi": graphs.ErdosRenyi,
-    "NetworkDiffusion": graphs.NetworkDiffusion,
-    "NetworkSCM": graphs.NetworkSCM,
-    "NetworkSIR": graphs.NetworkSIR,
-    "PreferentialAttachment": graphs.PreferentialAttachment,
-    "StochasticBlockModel": graphs.StochasticBlockModel,
+    "ErdosRenyi": graphs.erdos_renyi,
+    "NetworkDiffusion": graphs.network_diffusion,
+    "NetworkSCM": graphs.network_scm,
+    "NetworkSIR": graphs.network_sir,
+    "PreferentialAttachment": graphs.preferential_attachment,
+    "StochasticBlockModel": graphs.stochastic_block_model,
 }
 
 RELATIONAL: dict[str, Callable[[], Model]] = {
