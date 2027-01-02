@@ -28,7 +28,7 @@ features are drawn from the target, so a new target is enough:
 ```pycon
 >>> from startorch.datasets.tabular import Classification
 >>> from startorch.laws import Categorical
->>> source = Classification(seed=1)
+>>> source = Classification()
 >>> shifted = source.update(target=Categorical([0.9, 0.1]))
 >>> bool(shifted.sample(1000, rng=1)["target"].float().mean() < 0.2)
 True

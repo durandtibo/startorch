@@ -52,6 +52,8 @@ CASES: list[tuple[Op, list[Expr]]] = [
     (ops.Frac(), [X]),
     (ops.Index([0]), [X]),
     (ops.Linear(), [X, X, laws.Normal()]),
+    (ops.ReadRow(), [laws.Integer(0, 3), laws.Normal(shape=(3, 2))]),
+    (ops.Softmax(), [laws.Normal(shape=(3,))]),
     (ops.Less(), [X, X]),
     (ops.LessEqual(), [X, X]),
     (ops.Log(), [POSITIVE]),

@@ -28,17 +28,17 @@ The module is `startorch.datasets.tabular`.
 ...     BlobsClassification([[0.0, 0.0], [5.0, 5.0]]),
 ...     CheckerboardClassification(),
 ...     CirclesClassification(noise_std=0.1),
-...     Classification(seed=1),
+...     Classification(),
 ...     HypercubeClassification(num_classes=3, feature_size=4),
 ...     MoonsClassification(noise_std=0.1),
-...     MultiLabel(seed=1),
-...     SparseParity(seed=1),
+...     MultiLabel(),
+...     SparseParity(),
 ...     SpiralsClassification(),
 ...     make_uniform_blobs(random_seed=1),
 ... ]
 >>> all("target" in dataset.sample(4, rng=1) for dataset in datasets)
 True
->>> sorted(MixedTable(seed=1).sample(4, rng=1))
+>>> sorted(MixedTable().sample(4, rng=1))
 ['categorical', 'numerical', 'target']
 
 ```
@@ -65,7 +65,7 @@ True
 ... ]
 >>> all(sorted(dataset.sample(4, rng=1)) == ["feature", "target"] for dataset in datasets)
 True
->>> sorted(Hierarchical(seed=1).sample(4, rng=1))
+>>> sorted(Hierarchical().sample(4, rng=1))
 ['feature', 'group', 'target']
 
 ```
@@ -86,15 +86,15 @@ True
 torch.Size([4, 3])
 >>> SCurve().sample(4, rng=1)["feature"].shape
 torch.Size([4, 3])
->>> sorted(Anomaly(seed=1).sample(4, rng=1))
+>>> sorted(Anomaly().sample(4, rng=1))
 ['feature', 'target']
->>> sorted(Interactions(seed=1).sample(4, rng=1))
+>>> sorted(Interactions().sample(4, rng=1))
 ['item', 'target', 'user']
->>> Ranking(seed=1).sample(4, rng=1)["feature"].shape
+>>> Ranking().sample(4, rng=1)["feature"].shape
 torch.Size([4, 10, 5])
->>> sorted(RecommenderLogs(seed=1).sample(4, rng=1))
+>>> sorted(RecommenderLogs().sample(4, rng=1))
 ['item', 'propensity', 'relevance', 'target', 'user']
->>> sorted(Survival(seed=1).sample(4, rng=1))
+>>> sorted(Survival().sample(4, rng=1))
 ['event', 'feature', 'time']
 
 ```

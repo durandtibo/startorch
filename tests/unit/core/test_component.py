@@ -447,8 +447,6 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "ProductKernel": {"left": RBF(), "right": RBF()},
     "Mediation": {"seed": 1},
     "UserItemEvents": {"seed": 1},
-    "RecommenderLogs": {"seed": 1},
-    "SparseParity": {"seed": 1},
     "FractionalIntegration": {"d": 0.4},
     "AlphaStable": {"alpha": 1.5},
     "LKJCorrelation": {"size": 2},
@@ -463,7 +461,6 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     **{
         name: {"seed": 1}
         for name in [
-            "MultiLabel",
             "NGram",
         ]
     },
@@ -491,13 +488,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "datasets.tabular.regression.Friedman1Regression": {},
     "datasets.tabular.regression.SparseUncorrelated": {},
     "datasets.tabular.classification.BlobsClassification": {"centers": [[1.0]]},
-    "datasets.tabular.classification.Classification": {"seed": 1},
-    "datasets.tabular.classification.MultiLabel": {"seed": 1},
     "datasets.tabular.classification.HypercubeClassification": {},
-    "datasets.tabular.other.Anomaly": {"seed": 1},
-    "datasets.tabular.other.Interactions": {"seed": 1},
-    "datasets.tabular.other.Ranking": {"seed": 1},
-    "datasets.tabular.other.Survival": {"seed": 1},
     "CopyTokens": {"num_symbols": 2, "min_length": None, "answer": "copy"},
     "NGramTokens": {"cdf": torch.ones(2, 2)},
     "ParenthesesTokens": {"num_types": 1, "min_pairs": None},
@@ -537,8 +528,6 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "ModularTokens": {"modulus": 5, "operation": "add"},
     "BiasedClassification": {"seed": 1},
     "TreatmentEffect": {"seed": 1},
-    "Hierarchical": {"seed": 1},
-    "MixedTable": {"seed": 1},
     "CompetingRisks": {"seed": 1},
     "HawkesGaps": {"baseline": torch.ones(1), "decay": 1.0},
     "AsCategory": {"num_categories": 2},
@@ -597,7 +586,7 @@ def test_build_under_meta_default_device(cls: type[Component]) -> None:
         partial(laws.MultivariateNormal, mean=[0.0], covariance=[[1.0]]),
         partial(datasets.tabular.LinearRegression, weights=[1.0]),
         partial(datasets.tabular.BlobsClassification, [[0.0, 1.0]], cluster_std=[[1.0, 1.0]]),
-        partial(datasets.tabular.Classification, weights=[1.0, 1.0], seed=1),
+        partial(datasets.tabular.Classification, weights=[1.0, 1.0]),
         partial(datasets.timeseries.VectorAutoRegressive, [[0.5]]),
         partial(processes.Arma, ar=[0.5]),
         partial(processes.Markov, [[1.0, 1.0], [1.0, 1.0]], init=[1.0, 1.0]),

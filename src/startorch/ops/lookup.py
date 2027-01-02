@@ -2,7 +2,7 @@ r"""Contain the operations that read a table."""
 
 from __future__ import annotations
 
-__all__ = ["Lookup", "Lut", "TakeRows"]
+__all__ = ["Lookup", "Lut", "ReadRow", "TakeRows"]
 
 from typing import TYPE_CHECKING, ClassVar
 
@@ -227,4 +227,60 @@ class TakeRows(Op):
             msg = "The table has to have a dimension of rows (received a scalar)"
             raise ValueError(msg)
         check_categories(keys, table.shape[0])
+        return Var(table.kind, table.shape[1:], categories=table.categories)
+
+
+class ReadRow(Op):
+    r"""Implement the operation that reads a row of the table of each
+    example.
+
+    The inputs are the index of the row, a scalar, and the table, of
+    event shape ``(num_rows, *shape)``, such as a shared value. The
+    output has the event shape ``shape``.
+
+    Raises:
+        TypeError: at construction of an expression, if the indices are
+            not integers.
+        ValueError: at construction of an expression, if the index is not
+            a scalar or the table has no dimension of rows, or at
+            application if an index is not a row of the table.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.ops import ReadRow
+    >>> ReadRow().apply(torch.tensor([1, 0]), torch.tensor([[[1, 2], [3, 4]], [[5, 6], [7, 8]]]))
+    tensor([[3, 4],
+            [5, 6]])
+
+    ```
+    """
+
+    num_inputs: ClassVar[int | None] = 2
+
+    @override
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        indices, table = inputs
+        num_rows = table.shape[1]
+        if torch.any((indices < 0) | (indices >= num_rows)):
+            msg = f"All the indices have to be in [0, {num_rows})"
+            raise ValueError(msg)
+        examples = torch.arange(len(indices), device=indices.device)
+        return table.to(indices.device)[examples, indices.long()]
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        indices, table = variables
+        if indices.kind != "int":
+            msg = f"The indices have to be integers (received the kind {indices.kind!r})"
+            raise TypeError(msg)
+        if indices.shape:
+            msg = f"The indices have to be scalars (received the event shape {indices.shape})"
+            raise ValueError(msg)
+        if not table.shape:
+            msg = "The table has to have a dimension of rows (received a scalar)"
+            raise ValueError(msg)
+        check_categories(indices, table.shape[0])
         return Var(table.kind, table.shape[1:], categories=table.categories)

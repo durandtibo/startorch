@@ -1,5 +1,26 @@
 # Datasets
 
+## Datasets with random weights
+
+The weights of the tabular datasets such as `Classification` or `Hierarchical` are
+[shared variables](models.md#shared-values): `rng` draws them, with the examples.
+
+- The same `rng` gives the same weights. Two seeds are two different problems, so do not use one
+  seed to train and another one to test: use `split`, or `Dataset` with `split=`.
+- `keep="all"` returns the weights. A query, such as `log_prob` or `posterior`, needs them.
+
+```pycon
+>>> from startorch.datasets.tabular import Hierarchical
+>>> model = Hierarchical(num_groups=3, feature_size=2)
+>>> train = model.sample(4, rng=1, split="train", keep="all")
+>>> test = model.sample(4, rng=1, split="test", keep="all")
+>>> bool((train["weights"] == test["weights"]).all())
+True
+>>> model.log_prob(train).shape
+torch.Size([4])
+
+```
+
 ## Ready-made datasets
 
 The datasets are models, in the sub-packages `tabular`, `sequence`, `timeseries`, `causal`,
@@ -27,7 +48,7 @@ give high-cardinality features with a long tail of rare categories:
 
 ```pycon
 >>> from startorch.datasets.tabular import MixedTable
->>> table = MixedTable(num_categories=10000, exponent=1.0, seed=1)
+>>> table = MixedTable(num_categories=10000, exponent=1.0)
 >>> table.schema["categorical"].categories
 10000
 >>> table.sample(8, rng=1)["categorical"].shape
@@ -39,7 +60,7 @@ Imbalanced data is a `Classification` with class weights:
 
 ```pycon
 >>> from startorch.datasets.tabular import Classification
->>> rare = Classification(weights=[0.99, 0.01], seed=1)
+>>> rare = Classification(weights=[0.99, 0.01])
 >>> target = rare.sample(10000, rng=1)["target"]
 >>> bool(target.float().mean() < 0.02)
 True

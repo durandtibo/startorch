@@ -12,7 +12,7 @@ from startorch.datasets.tabular import Hierarchical
 
 
 def test_hierarchical_intercepts_only() -> None:
-    dataset = Hierarchical(num_groups=3, slope_std=0.0, intercept_std=2.0, noise_std=0.0, seed=1)
+    dataset = Hierarchical(num_groups=3, slope_std=0.0, intercept_std=2.0, noise_std=0.0)
     batch = dataset.sample(200, rng=1)
     # without noise, the residual of the shared weights only depends on the group
     feature, target = batch["feature"], batch["target"]
@@ -22,20 +22,20 @@ def test_hierarchical_intercepts_only() -> None:
 
 
 def test_hierarchical_slopes_differ_between_groups() -> None:
-    dataset = Hierarchical(num_groups=2, feature_size=1, intercept_std=0.0, noise_std=0.0, seed=1)
+    dataset = Hierarchical(num_groups=2, feature_size=1, intercept_std=0.0, noise_std=0.0)
     batch = dataset.sample(100, rng=1)
     ratio = batch["target"] / batch["feature"][:, 0]
     assert abs(ratio[batch["group"] == 0][0] - ratio[batch["group"] == 1][0]) > 0.05
 
 
 def test_hierarchical_groups() -> None:
-    batch = Hierarchical(num_groups=4, seed=1).sample(1000, rng=1)
+    batch = Hierarchical(num_groups=4).sample(1000, rng=1)
     assert batch["group"].unique().tolist() == [0, 1, 2, 3]
 
 
 def test_hierarchical_log_prob() -> None:
-    dataset = Hierarchical(seed=1)
-    assert torch.isfinite(dataset.log_prob(dataset.sample(8, rng=1))).all()
+    dataset = Hierarchical()
+    assert torch.isfinite(dataset.log_prob(dataset.sample(8, rng=1, keep="all"))).all()
 
 
 @pytest.mark.parametrize(
@@ -50,4 +50,4 @@ def test_hierarchical_log_prob() -> None:
 )
 def test_hierarchical_incorrect_argument(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
-        Hierarchical(seed=1, **{name: value})
+        Hierarchical(**{name: value})

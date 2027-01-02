@@ -68,5 +68,7 @@ def bayes_accuracy(
         msg = f"Unknown variables: {unknown} (available: {list(model.variable_names)})"
         raise ValueError(msg)
     batch = model.sample(num_examples, rng=rng, keep="all")
-    probabilities = model.posterior(target, {name: batch[name] for name in observed})
+    # the posterior is the one of the task of the sample
+    given = [*observed, *(name for name, var in model.graph.schema.items() if var.shared)]
+    probabilities = model.posterior(target, {name: batch[name] for name in given})
     return probabilities.max(dim=-1).values.mean().item()

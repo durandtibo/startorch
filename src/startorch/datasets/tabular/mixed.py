@@ -4,16 +4,14 @@ from __future__ import annotations
 
 __all__ = ["CategoryEffects", "MixedTable"]
 
-import math
 from typing import TYPE_CHECKING, ClassVar
 
 import torch
-from coola.random import make_torch_generator
 from coola.validation import validate_finite, validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.core.expr import Constant, Ref
+from startorch.core.expr import Ref, shared
 from startorch.core.op import Op
 from startorch.core.var import Var
 from startorch.datasets.base import DatasetModel
@@ -92,7 +90,6 @@ class MixedTable(DatasetModel):
         exponent: The exponent of the frequencies of the categories,
             non-negative. 0 gives the same probability to all the
             categories, and a positive value a long tail of rare ones.
-        seed: The seed of the weights and of the effects.
 
     Raises:
         TypeError: if an argument is not an integer.
@@ -103,7 +100,7 @@ class MixedTable(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.tabular import MixedTable
-    >>> sorted(MixedTable(seed=1).sample(4, rng=1))
+    >>> sorted(MixedTable().sample(4, rng=1))
     ['categorical', 'numerical', 'target']
 
     ```
@@ -117,7 +114,6 @@ class MixedTable(DatasetModel):
         num_categories: int = 10,
         num_classes: int = 2,
         exponent: float = 0.0,
-        seed: int,
     ) -> None:
         for name, value, low in (
             ("num_numerical", num_numerical, 1),
@@ -129,14 +125,12 @@ class MixedTable(DatasetModel):
             validate_ge(value, low, name=name)
         validate_finite(exponent, name="exponent")
         validate_ge(exponent, 0, name="exponent")
-        validate_int(seed, name="seed")
         super().__init__(
             num_numerical=int(num_numerical),
             num_categorical=int(num_categorical),
             num_categories=int(num_categories),
             num_classes=int(num_classes),
             exponent=float(exponent),
-            seed=int(seed),
         )
 
     @override
@@ -146,18 +140,15 @@ class MixedTable(DatasetModel):
             self._args["num_categorical"],
         )
         num_categories, num_classes = self._args["num_categories"], self._args["num_classes"]
-        generator = make_torch_generator(self._args["seed"])
-        weights = torch.randn(
-            num_numerical, num_classes, generator=generator, device="cpu"
-        ) / math.sqrt(num_numerical)
-        effects = torch.randn(
-            num_categorical, num_categories, num_classes, generator=generator, device="cpu"
-        ) / math.sqrt(num_categorical)
-        score = Ref("numerical") @ Constant(weights) + CategoryEffects()(
-            "categorical", Constant(effects)
+        weights = Normal(std=num_numerical**-0.5, shape=(num_numerical, num_classes))
+        effects = Normal(
+            std=num_categorical**-0.5, shape=(num_categorical, num_categories, num_classes)
         )
+        score = Ref("numerical") @ Ref("weights") + CategoryEffects()("categorical", "effects")
         ranks = torch.arange(1, num_categories + 1, dtype=torch.float32, device="cpu")
         variables = {
+            "weights": shared(weights),
+            "effects": shared(effects),
             "numerical": Normal(shape=(num_numerical,)),
             "categorical": Categorical(ranks ** -self._args["exponent"], shape=(num_categorical,)),
             ct.TARGET: Categorical(Exp()(score)),

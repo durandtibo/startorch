@@ -8,6 +8,7 @@ __all__ = [
     "Classification",
     "HypercubeClassification",
     "MultiLabel",
+    "RandomMask",
     "SparseParity",
     "make_uniform_blobs",
 ]
@@ -29,10 +30,12 @@ from coola.validation import (
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.core.expr import Constant, Ref
+from startorch.core.expr import Ref, shared
+from startorch.core.op import Op
+from startorch.core.var import Var
 from startorch.datasets.base import DatasetModel, add_noise
 from startorch.laws import Bernoulli, Categorical, Integer, Normal, Uniform
-from startorch.ops import Cast, Concat, Floor, Fmod, Lookup, Sigmoid, Stack, Sum
+from startorch.ops import Cast, Concat, Floor, Fmod, Lookup, ReadRow, Sigmoid, Stack, Sum
 from startorch.utils.domain import POSITIVE
 from startorch.utils.number import to_python_number
 from startorch.utils.tensor import to_data_tensor
@@ -40,6 +43,44 @@ from startorch.utils.validation import validate_all_finite, validate_ndim, valid
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+
+
+class RandomMask(Op):
+    r"""Implement the mask of the smallest values of the last dimension.
+
+    Applied to uniform values, it selects ``num_selected`` positions at
+    random. The output is 1 at these positions and 0 elsewhere.
+
+    Args:
+        num_selected: The number of positions set to 1.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.datasets.tabular.classification import RandomMask
+    >>> RandomMask(2).apply(torch.tensor([[0.3, 0.1, 0.9, 0.2]]))
+    tensor([[0., 1., 0., 1.]])
+
+    ```
+    """
+
+    min_event_ndim = 1
+
+    def __init__(self, num_selected: int) -> None:
+        super().__init__()
+        self._num_selected = num_selected
+
+    @override
+    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
+        (values,) = inputs
+        indices = values.topk(self._num_selected, dim=-1, largest=False).indices
+        return torch.zeros_like(values).scatter(-1, indices, 1.0)
+
+    @override
+    def infer(self, *variables: Var) -> Var:
+        return Var("float", variables[0].shape)
 
 
 class Classification(DatasetModel):
@@ -57,7 +98,6 @@ class Classification(DatasetModel):
         redundant_size: The number of redundant features.
         weights: The weight of each class. ``None`` means the same.
         class_sep: The scale of the centers of the classes.
-        seed: The seed of the centers and of the combinations.
 
     Raises:
         TypeError: if an argument has not the right type.
@@ -68,7 +108,7 @@ class Classification(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.tabular import Classification
-    >>> batch = Classification(feature_size=6, seed=1).sample(4, rng=1)
+    >>> batch = Classification(feature_size=6).sample(4, rng=1)
     >>> batch["feature"].shape
     torch.Size([4, 6])
 
@@ -84,7 +124,6 @@ class Classification(DatasetModel):
         redundant_size: int = 2,
         weights: Sequence[float] | None = None,
         class_sep: float = 1.0,
-        seed: int,
     ) -> None:
         for name, value, low in (
             ("num_classes", num_classes, 2),
@@ -102,7 +141,6 @@ class Classification(DatasetModel):
             raise ValueError(msg)
         validate_finite(class_sep, name="class_sep")
         validate_ge(class_sep, 0, name="class_sep")
-        validate_int(seed, name="seed")
         if weights is not None:
             validate_isinstance(weights, Iterable, name="weights")
             weights = [to_python_number(weight) for weight in weights]
@@ -116,45 +154,27 @@ class Classification(DatasetModel):
             redundant_size=int(redundant_size),
             weights=weights,
             class_sep=float(class_sep),
-            seed=int(seed),
         )
 
     @override
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         args = self._args
         informative_size, redundant_size = args["informative_size"], args["redundant_size"]
-        centers, combinations = self._draw_parameters()
-        weights = args["weights"] or [1.0] * args["num_classes"]
+        num_classes = args["num_classes"]
+        weights = args["weights"] or [1.0] * num_classes
         useless_size = args["feature_size"] - informative_size - redundant_size
         variables = {
+            "centers": shared(args["class_sep"] * Normal(shape=(num_classes, informative_size))),
+            "combinations": shared(
+                Normal(std=informative_size**-0.5, shape=(informative_size, redundant_size))
+            ),
             ct.TARGET: Categorical(torch.tensor(weights, dtype=torch.float32, device="cpu")),
-            "informative": Lookup(centers)(Stack()(ct.TARGET)) + Normal(shape=(informative_size,)),
-            "redundant": Ref("informative") @ Constant(combinations),
+            "informative": ReadRow()(ct.TARGET, "centers") + Normal(shape=(informative_size,)),
+            "redundant": Ref("informative") @ Ref("combinations"),
             "useless": Normal(shape=(useless_size,)),
             ct.FEATURE: Concat()("informative", "redundant", "useless"),
         }
         return variables, [ct.TARGET, ct.FEATURE]
-
-    def _draw_parameters(self) -> tuple[torch.Tensor, torch.Tensor]:
-        r"""Draw the centers of the classes and the combinations of the
-        redundant features from the seed.
-
-        Returns:
-            The centers, of shape
-                ``(num_classes, informative_size)``, and the
-                combinations, of shape
-                ``(informative_size, redundant_size)``.
-        """
-        args = self._args
-        informative_size = args["informative_size"]
-        generator = make_torch_generator(args["seed"])
-        centers = args["class_sep"] * torch.randn(
-            args["num_classes"], informative_size, generator=generator, device="cpu"
-        )
-        combinations = torch.randn(
-            informative_size, args["redundant_size"], generator=generator, device="cpu"
-        ) / math.sqrt(informative_size)
-        return centers, combinations
 
 
 class BlobsClassification(DatasetModel):
@@ -361,7 +381,6 @@ class MultiLabel(DatasetModel):
         num_labels: The number of labels, at least 1.
         feature_size: The number of features, at least 1.
         scale: The scale of the weights.
-        seed: The seed of the weights and of the biases.
 
     Raises:
         TypeError: if an argument has not the right type.
@@ -372,51 +391,35 @@ class MultiLabel(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.tabular import MultiLabel
-    >>> MultiLabel(seed=1).sample(4, rng=1)["target"].shape
+    >>> MultiLabel().sample(4, rng=1)["target"].shape
     torch.Size([4, 5])
 
     ```
     """
 
-    def __init__(
-        self, *, num_labels: int = 5, feature_size: int = 10, scale: float = 3.0, seed: int
-    ) -> None:
+    def __init__(self, *, num_labels: int = 5, feature_size: int = 10, scale: float = 3.0) -> None:
         for name, value in (("num_labels", num_labels), ("feature_size", feature_size)):
             validate_int(value, name=name)
             validate_ge(value, 1, name=name)
         validate_finite(scale, name="scale")
         validate_ge(scale, 0, name="scale")
-        validate_int(seed, name="seed")
         super().__init__(
             num_labels=int(num_labels),
             feature_size=int(feature_size),
             scale=float(scale),
-            seed=int(seed),
         )
 
     @override
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        feature_size = self._args["feature_size"]
-        weights, bias = self._draw_parameters()
+        num_labels, feature_size = self._args["num_labels"], self._args["feature_size"]
+        std = self._args["scale"] / math.sqrt(feature_size)
         variables = {
+            "weights": shared(std * Normal(shape=(feature_size, num_labels))),
+            "bias": shared(Normal(shape=(num_labels,))),
             ct.FEATURE: Normal(shape=(feature_size,)),
-            ct.TARGET: Bernoulli(Sigmoid()(Ref(ct.FEATURE) @ Constant(weights) + Constant(bias))),
+            ct.TARGET: Bernoulli(Sigmoid()(Ref(ct.FEATURE) @ Ref("weights") + Ref("bias"))),
         }
         return variables, [ct.TARGET, ct.FEATURE]
-
-    def _draw_parameters(self) -> tuple[torch.Tensor, torch.Tensor]:
-        r"""Draw the weights and the biases of the labels from the seed.
-
-        Returns:
-            The weights, of shape ``(feature_size, num_labels)``, and the
-                biases, of shape ``(num_labels,)``.
-        """
-        num_labels, feature_size = self._args["num_labels"], self._args["feature_size"]
-        generator = make_torch_generator(self._args["seed"])
-        weights = torch.randn(feature_size, num_labels, generator=generator, device="cpu") * (
-            self._args["scale"] / math.sqrt(feature_size)
-        )
-        return weights, torch.randn(num_labels, generator=generator, device="cpu")
 
 
 class SparseParity(DatasetModel):
@@ -424,13 +427,12 @@ class SparseParity(DatasetModel):
     few of many random bits.
 
     ``feature`` holds the bits, as integers 0 and 1. The relevant bits
-    are drawn once from ``seed``. No bit is informative alone.
+    are the shared value ``mask``. No bit is informative alone.
 
     Args:
         feature_size: The number of bits, at least 1.
         num_relevant: The number of bits whose parity is the class, in
             ``[1, feature_size]``.
-        seed: The seed of the choice of the relevant bits.
 
     Raises:
         TypeError: if a parameter is not an integer.
@@ -441,43 +443,27 @@ class SparseParity(DatasetModel):
     ```pycon
 
     >>> from startorch.datasets.tabular import SparseParity
-    >>> SparseParity(seed=1).sample(4, rng=1)["target"].shape
+    >>> SparseParity().sample(4, rng=1)["target"].shape
     torch.Size([4])
 
     ```
     """
 
-    def __init__(self, *, feature_size: int = 20, num_relevant: int = 3, seed: int) -> None:
+    def __init__(self, *, feature_size: int = 20, num_relevant: int = 3) -> None:
         validate_int(feature_size, name="feature_size")
         validate_ge(feature_size, 1, name="feature_size")
         validate_int(num_relevant, name="num_relevant")
         validate_range(num_relevant, 1, feature_size, name="num_relevant")
-        validate_int(seed, name="seed")
-        super().__init__(
-            feature_size=int(feature_size), num_relevant=int(num_relevant), seed=int(seed)
-        )
+        super().__init__(feature_size=int(feature_size), num_relevant=int(num_relevant))
 
     @override
     def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
         feature_size = self._args["feature_size"]
-        mask = self._draw_mask()
         variables = {
+            "mask": shared(RandomMask(self._args["num_relevant"])(Uniform(shape=(feature_size,)))),
             ct.FEATURE: Bernoulli(0.5, shape=(feature_size,)),
             ct.TARGET: Cast("long", num_categories=2)(
-                Fmod()(Ref(ct.FEATURE) @ Constant(mask), 2.0)
+                Fmod()(Sum()(Ref(ct.FEATURE) * Ref("mask")), 2.0)
             ),
         }
         return variables, [ct.TARGET, ct.FEATURE]
-
-    def _draw_mask(self) -> torch.Tensor:
-        r"""Draw the relevant bits.
-
-        Returns:
-            A tensor of shape ``(feature_size,)``, 1 on the relevant bits
-                and 0 elsewhere.
-        """
-        generator = make_torch_generator(self._args["seed"])
-        indices = torch.randperm(self._args["feature_size"], generator=generator, device="cpu")
-        mask = torch.zeros(self._args["feature_size"], device="cpu", dtype=torch.float32)
-        mask[indices[: self._args["num_relevant"]]] = 1.0
-        return mask

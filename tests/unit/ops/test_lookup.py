@@ -7,7 +7,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Op, Var
-from startorch.ops import Lookup, Lut, TakeRows
+from startorch.ops import Lookup, Lut, ReadRow, TakeRows
 
 ############################
 #     Tests for Lookup     #
@@ -237,3 +237,40 @@ def test_take_rows_infer_scalar_table() -> None:
 def test_take_rows_infer_too_many_categories() -> None:
     with pytest.raises(ValueError, match=r"at most 2 categories"):
         TakeRows().infer(Var("int", categories=3), Var("float", (2,)))
+
+
+#############################
+#     Tests for ReadRow     #
+#############################
+
+
+def test_read_row_apply() -> None:
+    table = torch.tensor([[[1, 2], [3, 4]], [[5, 6], [7, 8]]])
+    output = ReadRow().apply(torch.tensor([1, 0]), table)
+    assert objects_are_equal(output, torch.tensor([[3, 4], [5, 6]]))
+
+
+@pytest.mark.parametrize("index", [-1, 2])
+def test_read_row_apply_incorrect_index(index: int) -> None:
+    with pytest.raises(ValueError, match=r"All the indices have to be in"):
+        ReadRow().apply(torch.tensor([index]), torch.zeros(1, 2))
+
+
+def test_read_row_infer() -> None:
+    inferred = ReadRow().infer(Var("int", (), categories=3), Var("float", (3, 2)))
+    assert inferred == Var("float", (2,))
+
+
+def test_read_row_infer_incorrect_kind() -> None:
+    with pytest.raises(TypeError, match=r"The indices have to be integers"):
+        ReadRow().infer(Var("float", ()), Var("float", (3,)))
+
+
+def test_read_row_infer_incorrect_index_shape() -> None:
+    with pytest.raises(ValueError, match=r"The indices have to be scalars"):
+        ReadRow().infer(Var("int", (2,)), Var("float", (3,)))
+
+
+def test_read_row_infer_scalar_table() -> None:
+    with pytest.raises(ValueError, match=r"a dimension of rows"):
+        ReadRow().infer(Var("int", ()), Var("float", ()))
