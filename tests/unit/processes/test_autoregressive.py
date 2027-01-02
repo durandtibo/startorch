@@ -1,11 +1,17 @@
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import pytest
 import torch
-from coola.equality import objects_are_allclose
+from coola.equality import objects_are_allclose, objects_are_equal
 
-from startorch.laws import Uniform
-from startorch.processes import Arma, AutoRegressive
+from startorch.core import Ref, Var
+from startorch.core.plan import Plan, assign_paths
+from startorch.laws import Normal, Uniform
+from startorch.processes import Arma, AutoRegressive, Process, Scan
+from startorch.processes.autoregressive import _expand_steps, _is_stable
+from startorch.processes.scan import _Graph
 
 ####################################
 #     Tests for AutoRegressive     #
@@ -167,3 +173,102 @@ def test_arma_infinite_coefficient() -> None:
 def test_arma_coefficients_not_iterable(name: str) -> None:
     with pytest.raises(TypeError, match=rf"{name} must be an instance of .*Iterable"):
         Arma(**{name: 0.5})
+
+
+################################
+#     Tests for _is_stable     #
+################################
+
+
+@pytest.mark.parametrize(
+    ("coefficients", "expected"),
+    [([0.5], True), ([0.5, 0.4], True), ([1.0], False), ([-1.5], False), ([0.5, 0.6], False)],
+)
+def test_is_stable(coefficients: list[float], expected: bool) -> None:
+    assert _is_stable(coefficients) is expected
+
+
+###################################
+#     Tests for _expand_steps     #
+###################################
+
+
+def test_expand_steps() -> None:
+    expanded = _expand_steps(torch.tensor([[1.0, 2.0]]), 2, torch.zeros(1, 3))
+    assert objects_are_equal(expanded, torch.tensor([[[1.0, 1.0, 1.0], [2.0, 2.0, 2.0]]]))
+
+
+def test_expand_steps_dtype() -> None:
+    init = torch.zeros(1, dtype=torch.float64)
+    assert _expand_steps(torch.ones(1, 2), 2, init).dtype == torch.float64
+
+
+############################
+#     Tests for _solve     #
+############################
+
+
+@pytest.mark.parametrize(
+    "process",
+    [
+        AutoRegressive([0.5, 0.2]),
+        AutoRegressive([0.6, 0.3], value=2.0, warmup=0),
+        AutoRegressive([0.5], shape=(3,), value=1.0, warmup=0),
+        AutoRegressive([0.2, 0.2, 0.2], warmup=0),
+        Arma(ar=[0.5, 0.2], ma=[0.3, 0.1]),
+        Arma(ma=[0.4], warmup=0),
+        Arma(ar=[0.7], shape=(2,)),
+    ],
+)
+def test_solve_gives_the_values_of_the_loop(process: Process) -> None:
+    solved = process.sample(3, sizes={"time": 20}, rng=1)
+    with (
+        patch.object(Scan, "_solve", return_value=None),
+        patch.object(type(process), "_solve", return_value=None),
+    ):
+        looped = process.sample(3, sizes={"time": 20}, rng=1)
+    assert objects_are_allclose(solved, looped, atol=1e-5)
+
+
+@pytest.mark.parametrize(
+    "process",
+    [
+        AutoRegressive([1.01]),
+        AutoRegressive([0.5], max_abs_value=1.0),
+        AutoRegressive(Uniform(shape=(2,)), order=2),
+    ],
+)
+def test_solve_keeps_the_loop(process: Process) -> None:
+    with patch("startorch.processes.autoregressive.solve_linear_recurrence") as solve:
+        process.sample(3, sizes={"time": 4}, rng=1)
+    solve.assert_not_called()
+
+
+def test_solve_keeps_the_loop_for_a_gradient() -> None:
+    process = AutoRegressive(torch.tensor([0.5], requires_grad=True))
+    with patch("startorch.processes.autoregressive.solve_linear_recurrence") as solve:
+        process.sample(3, sizes={"time": 4}, rng=1)
+    solve.assert_not_called()
+
+
+def test_solve_autoregressive_without_the_noise() -> None:
+    plan = Plan()
+    noise = plan.add_input("noise", Var("float"))
+    expr, paths = Ref("noise") + Ref("noise"), {}
+    assign_paths(expr, paths)
+    index = plan.add(expr, inputs={"noise": noise}, paths=paths)
+    graph = _Graph({}, plan, {}, {"value": index})
+    assert AutoRegressive([0.5])._solve(graph, 3, {}, {}, {}) is None
+
+
+def test_solve_arma_without_the_noise() -> None:
+    graph = _Graph({}, Plan(), {}, {"noise": 0, "value": 1})
+    assert Arma(ar=[0.5])._solve(graph, 3, {}, {}, {}) is None
+
+
+def test_solve_differentiates_the_noise() -> None:
+    mean = torch.tensor(0.5, requires_grad=True)
+    AutoRegressive([0.5], noise=Normal(mean=mean), warmup=0).sample(
+        1, sizes={"time": 2}, rng=1
+    ).sum().backward()
+    assert objects_are_allclose(mean.grad, torch.tensor(2.5))

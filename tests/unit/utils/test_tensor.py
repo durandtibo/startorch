@@ -4,7 +4,7 @@ import math
 
 import pytest
 import torch
-from coola.equality import objects_are_equal
+from coola.equality import objects_are_allclose, objects_are_equal
 from coola.random import make_torch_generator
 
 from startorch.utils.tensor import (
@@ -17,6 +17,7 @@ from startorch.utils.tensor import (
     make_tensor,
     shuffle_batch,
     sine_wave,
+    solve_linear_recurrence,
     to_data_tensor,
 )
 
@@ -261,3 +262,44 @@ def test_to_data_tensor_list_keeps_gradients() -> None:
 def test_to_data_tensor_list_with_gradients_values() -> None:
     tensor = torch.tensor(2.0, requires_grad=True)
     assert objects_are_equal(to_data_tensor([tensor, 1]).detach(), torch.tensor([2.0, 1.0]))
+
+
+#############################################
+#     Tests for solve_linear_recurrence     #
+#############################################
+
+
+def test_solve_linear_recurrence() -> None:
+    forcing = torch.tensor([[1.0, 2.0, 3.0, 4.0]])
+    assert objects_are_allclose(
+        solve_linear_recurrence(forcing, [0.5, 0.25]), torch.tensor([[1.0, 2.5, 4.5, 6.875]])
+    )
+
+
+def test_solve_linear_recurrence_event() -> None:
+    forcing = torch.tensor([[[1.0, 2.0], [0.0, 0.0]]])
+    assert objects_are_allclose(
+        solve_linear_recurrence(forcing, [0.5]), torch.tensor([[[1.0, 2.0], [0.5, 1.0]]])
+    )
+
+
+def test_solve_linear_recurrence_more_coefficients_than_steps() -> None:
+    assert objects_are_allclose(
+        solve_linear_recurrence(torch.tensor([[1.0, 0.0]]), [0.5, 0.2, 0.1]),
+        torch.tensor([[1.0, 0.5]]),
+    )
+
+
+def test_solve_linear_recurrence_no_coefficient() -> None:
+    assert objects_are_equal(
+        solve_linear_recurrence(torch.tensor([[1.0, 2.0]]), []), torch.tensor([[1.0, 2.0]])
+    )
+
+
+def test_solve_linear_recurrence_no_step() -> None:
+    assert solve_linear_recurrence(torch.zeros(2, 0), [0.5]).shape == (2, 0)
+
+
+def test_solve_linear_recurrence_float64() -> None:
+    forcing = torch.ones(1, 3, dtype=torch.float64)
+    assert solve_linear_recurrence(forcing, [0.5]).dtype == torch.float64

@@ -559,6 +559,8 @@ def test_recurrence_is_causal(name: str) -> None:
     assert objects_are_allclose(
         {key: long[key][:, :20] if var.axes else long[key] for key, var in model.schema.items()},
         short,
+        atol=1e-5,
+        rtol=1e-4,
     )
 
 
