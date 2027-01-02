@@ -21,6 +21,7 @@ PACKAGES = [
     "startorch.datasets.events",
     "startorch.datasets.decision",
     "startorch.datasets.graphs",
+    "startorch.datasets.reasoning",
     "startorch.datasets.relational",
     "startorch.datasets.tabular",
     "startorch.datasets.sequence",

@@ -30,6 +30,7 @@ from startorch.datasets import (
     decision,
     events,
     graphs,
+    reasoning,
     relational,
     sequence,
     tabular,
@@ -47,6 +48,9 @@ DEVICES = [
 LENGTH = 9
 # The cases that draw float64 values, which MPS does not support.
 MPS_UNSUPPORTED = {
+    "GraphConnectivity",
+    "KSat",
+    "ShortestPath",
     "SumKernel",
     "ProductKernel",
     "Mediation",
@@ -247,6 +251,11 @@ SERIES: dict[str, Callable[[], Model]] = {
     "Queue": timeseries.queue,
     "Inventory": timeseries.inventory,
     "ModularArithmetic": sequence.modular_arithmetic,
+    "BooleanCircuit": reasoning.boolean_circuit,
+    "GraphConnectivity": reasoning.graph_connectivity,
+    "KSat": reasoning.k_sat,
+    "ShortestPath": reasoning.shortest_path,
+    "TopologicalOrder": reasoning.topological_order,
     "InductionHeads": sequence.induction_heads,
     "Palindromes": sequence.palindromes,
     "RegularGrammar": partial(sequence.regular_grammar, [[0, 1], [1, 0]], accepting=[0]),
