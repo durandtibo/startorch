@@ -11,7 +11,7 @@ from coola.equality import objects_are_equal
 from startorch import __version__
 from startorch.core import Component, Constant, Model
 from startorch.data import Dataset, write_shards
-from startorch.data.shards import _ShardWriter
+from startorch.data.shards import _ShardWriter, _write_shard
 from startorch.laws import Normal
 
 ##################################
@@ -118,3 +118,44 @@ def test_shard_writer_getitem(tmp_path: Path) -> None:
 def test_shard_writer_getitem_out_of_range(tmp_path: Path, index: int) -> None:
     with pytest.raises(IndexError, match=r"out of range for 3 shards"):
         _ShardWriter(make_dataset(), tmp_path, shard_size=4)[index]
+
+
+@pytest.mark.parametrize(
+    ("file_format", "suffix"),
+    [("webdataset", "tar"), ("parquet", "parquet"), ("arrow", "arrow")],
+)
+def test_write_shards_file_format(tmp_path: Path, file_format: str, suffix: str) -> None:
+    shards = write_shards(make_dataset(), tmp_path, shard_size=8, file_format=file_format)
+    assert [shard.name for shard in shards] == [f"shard-00000.{suffix}", f"shard-00001.{suffix}"]
+
+
+def test_write_shards_file_format_in_metadata(tmp_path: Path) -> None:
+    write_shards(make_dataset(), tmp_path, file_format="webdataset")
+    assert json.loads((tmp_path / "dataset.json").read_text())["file_format"] == "webdataset"
+
+
+def test_write_shards_existing_other_format(tmp_path: Path) -> None:
+    write_shards(make_dataset(), tmp_path, file_format="arrow")
+    (tmp_path / "dataset.json").unlink()
+    with pytest.raises(FileExistsError, match=r"already contains a dataset"):
+        write_shards(make_dataset(), tmp_path)
+
+
+def test_write_shards_unknown_format(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match=r"`file_format` has to be one of"):
+        write_shards(make_dataset(), tmp_path / "data", file_format="csv")
+    assert not (tmp_path / "data").exists()
+
+
+##################################
+#     Tests for _write_shard     #
+##################################
+
+
+@pytest.mark.parametrize("file_format", ["pt", "webdataset", "parquet", "arrow"])
+def test_write_shard(tmp_path: Path, file_format: str) -> None:
+    dataset = make_dataset()
+    _write_shard(
+        dataset.generate(range(2)), tmp_path / "file", file_format, start=0, dataset=dataset
+    )
+    assert (tmp_path / "file").stat().st_size > 0

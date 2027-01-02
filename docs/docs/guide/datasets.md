@@ -127,7 +127,18 @@ seed, the split and its index.
 ```
 
 `write_shards` saves a dataset in files with its configuration, in several processes with
-`num_workers`.
+`num_workers`. `file_format` chooses the files of the shards: `'pt'` (default), `'webdataset'`,
+`'parquet'` or `'arrow'`. The last two need the optional dependencies of `startorch[arrow]`.
+
+```pycon
+>>> import tempfile
+>>> from startorch.data import write_shards
+>>> with tempfile.TemporaryDirectory() as tmp:
+...     [path.name for path in write_shards(train, tmp, shard_size=500, file_format="webdataset")]
+...
+['shard-00000.tar', 'shard-00001.tar']
+
+```
 
 ## Endless streams
 

@@ -17,10 +17,12 @@ installed.
 It is possible to install all the optional dependencies by running the following command:
 
 ```shell
-pip install 'startorch[matplotlib]'
+pip install 'startorch[matplotlib,arrow]'
 ```
 
-This command also installs the optional packages used by `startorch.plot`: `matplotlib` and `numpy`.
+The `arrow` extra is only needed to write Parquet or Arrow files with `startorch.data.write_shards`.
+This command also installs the optional packages used by `startorch.plot`: `matplotlib` and `numpy`,
+and `pyarrow`.
 It is also possible to install the optional packages manually or to select the packages to install.
 In the following example, only matplotlib is installed:
 
