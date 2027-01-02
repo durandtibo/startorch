@@ -19,6 +19,7 @@ from typing_extensions import override
 
 from startorch.core.component import Component, _find_target
 from startorch.core.density import Particles
+from startorch.core.describe import describe_model
 from startorch.core.expr import (
     Constant,
     Expr,
@@ -327,6 +328,27 @@ class Model(Component):
     def schema(self) -> Schema:
         r"""The description of each output."""
         return dict(self._schema)
+
+    def describe(self) -> str:
+        r"""Make the text card of the model: a table of its variables,
+        with their kind, shape, axes, role and what they read.
+
+        Returns:
+            The table, see ``startorch.core.describe.describe_model``.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch import Model
+        >>> from startorch.laws import Uniform
+        >>> print(Model({"x": Uniform()}).describe())
+        name  kind   shape  axes  categories  random  shared  role  output  reads
+        x     float  ()     -     -           yes     no      -     yes     -
+
+        ```
+        """
+        return describe_model(self)
 
     @override
     def _get_repr_args(self) -> dict[str, Any]:

@@ -217,3 +217,20 @@ model. A variable that is not an output is latent. The [scores of an oracle](que
 'target'
 
 ```
+
+## Describing a model
+
+`describe` gives the variables of a model, their description and what each one reads:
+
+```pycon
+>>> from startorch import Model
+>>> from startorch.laws import Normal
+>>> model = Model(
+...     {"x": Normal(shape=(3,)), "y": Normal(mean="x")}, roles={"x": "input", "y": "target"}
+... )
+>>> print(model.describe())
+name  kind   shape  axes  categories  random  shared  role    output  reads
+x     float  (3,)   -     -           yes     no      input   yes     -
+y     float  (3,)   -     -           yes     no      target  yes     x
+
+```
