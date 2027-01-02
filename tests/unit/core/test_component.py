@@ -469,7 +469,7 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     },
     "Lags": {"name": "x", "num": 2},
     "processes.combine.Periodic": {"value": processes.Arange(), "period": 2},
-    "processes.signals.Constant": {"value": 1.0},
+    "processes.signals.Hold": {"value": 1.0},
     "processes.markov.Markov": {"transition": torch.ones(3, 3)},
     "processes.autoregressive.AutoRegressive": {"coefficient": [0.5]},
     "Interleave": {

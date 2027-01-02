@@ -11,8 +11,8 @@ from coola.validation import validate_isinstance, validate_not_empty
 from typing_extensions import override
 
 from startorch.core.component import Component
-from startorch.core.expr import make_context
-from startorch.core.model import Model, mask_name, split_sizes
+from startorch.core.expr import make_context, mask_name, split_sizes
+from startorch.core.model import Model
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

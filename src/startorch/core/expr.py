@@ -12,7 +12,12 @@ __all__ = [
     "as_expr",
     "check_in_categories",
     "check_sizes",
+    "make_tasks",
+    "mask_name",
     "repeat_over_axis",
+    "sample_masks",
+    "split_sizes",
+    "split_tasks",
 ]
 
 import numbers
@@ -22,7 +27,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, Self, TypeVar
 
 import torch
-from coola.validation import validate_ge, validate_int, validate_isinstance
+from coola.validation import validate_ge, validate_int, validate_isinstance, validate_range
 from typing_extensions import override
 
 from startorch.core.axes import normalize_axes
@@ -30,10 +35,11 @@ from startorch.core.component import Component
 from startorch.core.keys import Keys, NoiseRequest
 from startorch.core.stream import Stream, resolve_device
 from startorch.core.var import Var, kind_of
+from startorch.utils.mask import apply_masks, make_mask
 from startorch.utils.tensor import to_data_tensor
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Iterable, Sequence
 
     from startorch.core.density import DensityInputs
 
@@ -396,9 +402,11 @@ class Expr(Component, ABC):
         num_examples: int | None = None,
         *,
         index: Sequence[int] | torch.Tensor | None = None,
-        sizes: Mapping[str, int] | None = None,
+        sizes: Mapping[str, int | tuple[int, int]] | None = None,
         rng: torch.Generator | Stream | int | None = None,
         device: torch.device | str | None = None,
+        split: str | None = None,
+        tasks: int | Sequence[int] | torch.Tensor | None = None,
     ) -> torch.Tensor:
         r"""Sample the values of the expression.
 
@@ -410,14 +418,25 @@ class Expr(Component, ABC):
                 of an example only depend on its index, the expression
                 and ``rng``.
             sizes: The number of steps of each axis of the values, at
-                least 0, such as ``{"time": 100}``.
+                least 0, such as ``{"time": 100}``. With a pair
+                ``(min, max)``, the size of each example is drawn
+                uniformly in ``[min, max]``, the axis has ``max`` steps
+                and the padded steps are 0. The mask of these steps is
+                only given by ``Model.sample``.
             rng: The source of randomness, see ``Stream.from_rng``.
             device: The device of the values. ``None`` means the device
                 of ``rng`` if it is a ``torch.Generator``, otherwise the
                 default device of ``torch``.
+            split: The name of the split. Two splits of a seed have the
+                same shared values and independent examples.
+            tasks: The tasks: their number, for the tasks 0 to
+                ``tasks - 1``, or the index of each one. ``None`` means
+                the task 0, without a dimension for the tasks.
 
         Returns:
-            A new tensor of shape ``(num_examples, *axes, *event)``.
+            A new tensor of shape ``(num_examples, *axes, *event)``, or
+                ``(*axes, *event)`` if it is shared. With ``tasks``, the
+                shape starts with the number of tasks.
 
         Raises:
             TypeError: if ``num_examples`` or a size is not an integer,
@@ -450,17 +469,30 @@ class Expr(Component, ABC):
 
         check_one_value([("the expression", self)])
 
-        context = make_context(num_examples, sizes=sizes, rng=rng, device=device, index=index)
         paths: dict = {}
         assign_paths(self, paths)
         plan = Plan()
         node = plan.add(self, inputs={}, paths=paths)
         var = plan.nodes[node].var
-        check_sizes(context.sizes, var.axes)
-        _, shared = task_contexts(context, None, context.stream)
+        sizes, minima = split_sizes(sizes, var.axes, ())
+        context = make_context(num_examples, sizes=sizes, rng=rng, device=device, index=index)
+        task_indices = None if tasks is None else make_tasks(tasks, context.device)
+        stream = context.stream
+        if split is not None:
+            validate_isinstance(split, str, name="split")
+            context = replace(context, stream=stream.child(split))
+        # the number of tasks and of examples of each one
+        leading = context.num_examples
+        if task_indices is not None:
+            leading = (len(task_indices), leading)
+        context, shared = task_contexts(context, task_indices, stream)
+        masks = sample_masks(minima, context)
+        context = replace(context, masks=masks)
         value = run_checked(lambda ctx: execute(plan, ctx, shared), context)[node]
-        # one value for the only task
-        return value.squeeze(0) if var.shared else value
+        if var.shared:
+            # one value for each task
+            return value.squeeze(0) if tasks is None else value
+        return split_tasks(apply_masks(value, var.axes, masks), leading)
 
     @classmethod
     def resolve(cls, value: object) -> Any:
@@ -1194,3 +1226,181 @@ def _all_hold(context: Context) -> bool:
     if not context.checks or context.device.type == "meta":
         return True
     return bool(torch.stack(context.checks).all())
+
+
+def mask_name(axis: str) -> str:
+    r"""Get the key of the padding mask of an axis in a batch.
+
+    Args:
+        axis: The name of the axis.
+
+    Returns:
+        The key.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.expr import mask_name
+    >>> mask_name("time")
+    'time_mask'
+
+    ```
+    """
+    return f"{axis}_mask"
+
+
+def split_sizes(
+    sizes: Mapping[str, int | tuple[int, int]] | None,
+    axes: Sequence[str],
+    names: Iterable[str],
+) -> tuple[dict[str, int], dict[str, int]]:
+    r"""Check the sizes given to a model or an expression.
+
+    Args:
+        sizes: The size of each axis, or a pair ``(min, max)`` for a
+            variable size. ``None`` means no size.
+        axes: The names of the axes of the model.
+        names: The names of the variables of the model.
+
+    Returns:
+        The largest size of each axis, and the minimum size of the axes
+            of variable size.
+
+    Raises:
+        TypeError: if ``sizes`` is not a mapping or a size is not an
+            integer or a pair of integers.
+        ValueError: if a size is missing or useless, is negative, a
+            minimum is greater than its maximum, or a mask has the name
+            of a variable.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.expr import split_sizes
+    >>> split_sizes({"time": (2, 5)}, axes=["time"], names=["value"])
+    ({'time': 5}, {'time': 2})
+
+    ```
+    """
+    if sizes is not None:
+        validate_isinstance(sizes, Mapping, name="sizes")
+    sizes = dict(sizes or {})
+    check_sizes(sizes, axes)
+    maxima, minima = {}, {}
+    names = set(names)
+    for axis, value in sizes.items():
+        name = f"sizes[{axis!r}]"
+        if isinstance(value, (tuple, list)):
+            if len(value) != 2:
+                msg = f"`{name}` has to be an integer or a pair (min, max) (received {value})"
+                raise ValueError(msg)
+            low, high = value
+            validate_int(high, name=name)
+            validate_int(low, name=name)
+            validate_range(low, 0, high, name=name)
+            if mask_name(axis) in names:
+                msg = f"`{name}` adds {mask_name(axis)!r} to the batch, which is already a variable"
+                raise ValueError(msg)
+            minima[axis] = int(low)
+        else:
+            high = value
+            validate_int(high, name=name)
+            validate_ge(high, 0, name=name)
+        maxima[axis] = int(high)
+    return maxima, minima
+
+
+def sample_masks(minima: Mapping[str, int], context: Context) -> dict[str, torch.Tensor]:
+    r"""Draw the size of each example and make the padding mask of each
+    axis of variable size.
+
+    Args:
+        minima: The minimum size of each axis of variable size.
+        context: The context of the call, whose sizes are the maxima.
+
+    Returns:
+        The mask of each axis, of shape ``(num_examples, size)``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.expr import make_context, sample_masks
+    >>> context = make_context(2, sizes={"time": 3}, rng=1, device="cpu")
+    >>> sample_masks({"time": 3}, context)["time"].shape
+    torch.Size([2, 3])
+
+    ```
+    """
+    masks = {}
+    for axis, minimum in minima.items():
+        size = context.sizes[axis]
+        keys = context.keys(context.stream.child(mask_name(axis)))
+        uniform = keys.uniform((context.num_examples,), dtype=torch.float64)
+        lengths = (uniform * (size + 1 - minimum)).long() + minimum
+        masks[axis] = make_mask(lengths, size)
+    return masks
+
+
+def make_tasks(tasks: object, device: torch.device) -> torch.Tensor:
+    r"""Check the tasks of a call and make their tensor.
+
+    Args:
+        tasks: The number of tasks, or the index of each one.
+        device: The device of the tensor.
+
+    Returns:
+        A 1-dimensional ``int64`` tensor.
+
+    Raises:
+        TypeError: if ``tasks`` is not an integer or a sequence of
+            integers.
+        ValueError: if ``tasks`` or an index is negative, or the indices
+            are not 1-dimensional.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core.expr import make_tasks
+    >>> make_tasks(3, "cpu")
+    tensor([0, 1, 2])
+
+    ```
+    """
+    if isinstance(tasks, numbers.Integral):
+        validate_ge(int(tasks), 0, name="tasks")
+        return torch.arange(int(tasks), device=device)
+    if not isinstance(tasks, (list, tuple, range, torch.Tensor)):
+        msg = f"`tasks` has to be an integer or a sequence of integers (received {type(tasks)})"
+        raise TypeError(msg)
+    return make_indices(tasks, device)
+
+
+def split_tasks(value: torch.Tensor, leading: int | tuple[int, int]) -> torch.Tensor:
+    r"""Separate the dimension of the tasks from the one of the
+    examples.
+
+    Args:
+        value: The values, whose first dimension has the examples of all
+            the tasks.
+        leading: The number of examples, or the numbers of tasks and of
+            examples.
+
+    Returns:
+        The values, of shape ``(*leading, ...)``.
+
+    Example usage:
+
+    ```pycon
+
+    >>> import torch
+    >>> from startorch.core.expr import split_tasks
+    >>> split_tasks(torch.zeros(6), (2, 3)).shape
+    torch.Size([2, 3])
+
+    ```
+    """
+    return value if isinstance(leading, int) else value.reshape(*leading, *value.shape[1:])

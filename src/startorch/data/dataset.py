@@ -15,7 +15,8 @@ from torch.utils import data
 from typing_extensions import override
 
 from startorch.core.component import Component
-from startorch.core.model import Model, split_sizes
+from startorch.core.expr import split_sizes
+from startorch.core.model import Model
 from startorch.core.stream import Stream
 
 if TYPE_CHECKING:
