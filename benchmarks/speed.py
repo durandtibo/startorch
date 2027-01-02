@@ -39,9 +39,9 @@ def make_samplers() -> dict[str, Callable[..., object]]:
         "Markov (2 states)": processes.Markov(torch.ones(2, 2)),
         "Markov (100 states)": processes.Markov(torch.ones(100, 100)),
         "OrnsteinUhlenbeck": processes.OrnsteinUhlenbeck(),
-        "Lorenz": timeseries.Lorenz(),
+        "Lorenz": timeseries.lorenz(),
         "NGram": sequence.NGram(),
-        "VectorAutoRegressive": timeseries.VectorAutoRegressive([[0.5, 0.1], [0.0, 0.5]]),
+        "VectorAutoRegressive": timeseries.vector_auto_regressive([[0.5, 0.1], [0.0, 0.5]]),
     }
     return {
         name: lambda batch_size, seq_len, rng, expr=expr: expr.sample(

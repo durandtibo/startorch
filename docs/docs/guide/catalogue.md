@@ -180,22 +180,22 @@ The module is `startorch.datasets.timeseries`.
 
 ```pycon
 >>> from startorch.datasets.timeseries import (
-...     SIR,
-...     DoublePendulum,
-...     LinearGaussianStateSpace,
-...     Lorenz,
-...     LotkaVolterra,
-...     MackeyGlass,
-...     VectorAutoRegressive,
+...     sir,
+...     double_pendulum,
+...     linear_gaussian_state_space,
+...     lorenz,
+...     lotka_volterra,
+...     mackey_glass,
+...     vector_auto_regressive,
 ... )
 >>> datasets = [
-...     SIR(),
-...     DoublePendulum(),
-...     LinearGaussianStateSpace([[1.0, 1.0], [0.0, 1.0]], [[1.0, 0.0]]),
-...     Lorenz(),
-...     LotkaVolterra(),
-...     MackeyGlass(),
-...     VectorAutoRegressive([[0.5, 0.4], [0.0, 0.5]]),
+...     sir(),
+...     double_pendulum(),
+...     linear_gaussian_state_space([[1.0, 1.0], [0.0, 1.0]], [[1.0, 0.0]]),
+...     lorenz(),
+...     lotka_volterra(),
+...     mackey_glass(),
+...     vector_auto_regressive([[0.5, 0.4], [0.0, 0.5]]),
 ... ]
 >>> all(
 ...     dataset.sample(2, sizes={"time": 5}, rng=1)["value"].shape[:2] == (2, 5) for dataset in datasets
@@ -207,13 +207,13 @@ True
 ### Regimes, changes and anomalies
 
 ```pycon
->>> from startorch.datasets.timeseries import ChangePoints, RegimeSwitching, TimeSeriesAnomalies
->>> regimes = RegimeSwitching([[9, 1], [1, 9]], means=[-1.0, 1.0], stds=[0.1, 0.5])
+>>> from startorch.datasets.timeseries import change_points, regime_switching, time_series_anomalies
+>>> regimes = regime_switching([[9, 1], [1, 9]], means=[-1.0, 1.0], stds=[0.1, 0.5])
 >>> sorted(regimes.sample(2, sizes={"time": 5}, rng=1))
 ['state', 'value']
->>> "value" in ChangePoints().sample(2, sizes={"time": 20}, rng=1)
+>>> "value" in change_points().sample(2, sizes={"time": 20}, rng=1)
 True
->>> TimeSeriesAnomalies().sample(2, sizes={"time": 50}, rng=1)["target"].shape
+>>> time_series_anomalies().sample(2, sizes={"time": 50}, rng=1)["target"].shape
 torch.Size([2, 50])
 
 ```
@@ -221,10 +221,10 @@ torch.Size([2, 50])
 ### Operations research
 
 ```pycon
->>> from startorch.datasets.timeseries import Inventory, Queue
->>> sorted(Inventory().sample(2, sizes={"time": 5}, rng=1))
+>>> from startorch.datasets.timeseries import inventory, queue
+>>> sorted(inventory().sample(2, sizes={"time": 5}, rng=1))
 ['demand', 'order', 'stock']
->>> sorted(Queue().sample(2, sizes={"time": 5}, rng=1))
+>>> sorted(queue().sample(2, sizes={"time": 5}, rng=1))
 ['inter_arrival_time', 'service_time', 'waiting_time']
 
 ```

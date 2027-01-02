@@ -2,22 +2,19 @@ r"""Contain the trajectories of the Lorenz system."""
 
 from __future__ import annotations
 
-__all__ = ["Lorenz", "LorenzStep"]
+__all__ = ["LorenzStep", "lorenz"]
 
-from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.timeseries.ode import ODEStep
 from startorch.laws import Normal
 from startorch.processes import Scan, prev
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 
 class LorenzStep(ODEStep):
@@ -68,7 +65,15 @@ class LorenzStep(ODEStep):
         )
 
 
-class Lorenz(DatasetModel):
+@recipe
+def lorenz(
+    *,
+    sigma: float = 10.0,
+    rho: float = 28.0,
+    beta: float = 8.0 / 3.0,
+    dt: float = 0.01,
+    warmup: int = 500,
+) -> Model:
     r"""Implement trajectories of the chaotic Lorenz system.
 
     ``dx/dt = sigma (y - x)``, ``dy/dt = x (rho - z) - y`` and
@@ -97,46 +102,29 @@ class Lorenz(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.timeseries import Lorenz
-    >>> Lorenz().sample(2, sizes={"time": 5}, rng=1)
+    >>> from startorch.datasets.timeseries import lorenz
+    >>> lorenz().sample(2, sizes={"time": 5}, rng=1)
     {'value': tensor([[[...]]])}
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {ct.VALUE: "target"}
-
-    def __init__(
-        self,
-        *,
-        sigma: float = 10.0,
-        rho: float = 28.0,
-        beta: float = 8.0 / 3.0,
-        dt: float = 0.01,
-        warmup: int = 500,
-    ) -> None:
-        for name, value in (("sigma", sigma), ("rho", rho), ("beta", beta), ("dt", dt)):
-            validate_finite(value, name=name)
-        validate_gt(dt, 0, name="dt")
-        validate_int(warmup, name="warmup")
-        validate_ge(warmup, 0, name="warmup")
-        super().__init__(
-            sigma=float(sigma),
-            rho=float(rho),
-            beta=float(beta),
-            dt=float(dt),
-            warmup=int(warmup),
+    for name, value in (("sigma", sigma), ("rho", rho), ("beta", beta), ("dt", dt)):
+        validate_finite(value, name=name)
+    validate_gt(dt, 0, name="dt")
+    validate_int(warmup, name="warmup")
+    validate_ge(warmup, 0, name="warmup")
+    sigma = float(sigma)
+    rho = float(rho)
+    beta = float(beta)
+    dt = float(dt)
+    warmup = int(warmup)
+    step = LorenzStep(sigma=sigma, rho=rho, beta=beta, dt=dt)
+    variables = {
+        ct.VALUE: Scan(
+            init={"state": Normal(mean=[0.0, 1.0, 1.0])},
+            step={"state": step(prev("state"))},
+            output="state",
+            warmup=warmup,
         )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        step = LorenzStep(**{name: self._args[name] for name in ("sigma", "rho", "beta", "dt")})
-        variables = {
-            ct.VALUE: Scan(
-                init={"state": Normal(mean=[0.0, 1.0, 1.0])},
-                step={"state": step(prev("state"))},
-                output="state",
-                warmup=self._args["warmup"],
-            )
-        }
-        return variables, [ct.VALUE]
+    }
+    return Model(variables, outputs=[ct.VALUE], roles={"value": "target"})
