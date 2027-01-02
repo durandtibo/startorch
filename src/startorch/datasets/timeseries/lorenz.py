@@ -12,9 +12,9 @@ from typing_extensions import override
 from startorch import constants as ct
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.datasets.timeseries.ode import ODEStep
 from startorch.laws import Normal
 from startorch.processes import Scan, prev
+from startorch.processes.ode import ODEStep
 
 
 class LorenzStep(ODEStep):
