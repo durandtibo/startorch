@@ -233,6 +233,10 @@ def test_insert_dims_empty_batch() -> None:
     assert insert_dims(torch.ones(0, 3), 3).shape == (0, 1, 3)
 
 
+def test_insert_dims_after_the_dim() -> None:
+    assert insert_dims(torch.ones(2, 3), 4, dim=2).shape == (2, 3, 1, 1)
+
+
 ######################################
 #     Tests for find_grad_tensor     #
 ######################################

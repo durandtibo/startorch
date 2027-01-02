@@ -89,6 +89,29 @@ def test_log_prob_of_tasks() -> None:
     assert objects_are_allclose(log_prob(model, values), torch.full((2, 1), -0.9189385))
 
 
+def test_log_prob_of_tasks_without_shared_value() -> None:
+    values = {"x": torch.zeros(2, 3)}
+    assert objects_are_allclose(
+        log_prob(Model({"x": Normal()}), values), torch.full((2, 3), -0.9189385)
+    )
+
+
+def test_log_prob_shared_only() -> None:
+    density = log_prob(Model({"w": shared(Normal())}), {"w": torch.tensor(0.0)})
+    assert objects_are_allclose(density, torch.tensor([-0.9189385]))
+
+
+def test_log_prob_shared_only_of_tasks() -> None:
+    density = log_prob(Model({"w": shared(Normal())}), {"w": torch.zeros(2)})
+    assert objects_are_allclose(density, torch.full((2, 1), -0.9189385))
+
+
+def test_log_prob_shared_only_names() -> None:
+    model = Model({"v": shared(Normal()), "w": shared(Normal())})
+    density = log_prob(model, {"v": torch.tensor(0.0), "w": torch.tensor(3.0)}, names=["v"])
+    assert objects_are_allclose(density, torch.tensor([-0.9189385]))
+
+
 def test_log_prob_names_shared() -> None:
     model = Model({"w": shared(Normal()), "y": Normal(mean="w")})
     with pytest.raises(ValueError, match=r"'w' is shared by the examples"):

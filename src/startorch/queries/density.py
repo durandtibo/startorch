@@ -16,7 +16,13 @@ from startorch.core.law import Law
 from startorch.core.plan import compute_node
 from startorch.queries.evaluate import compute_deterministic, needs_draw
 from startorch.queries.inputs import node_log_density
-from startorch.queries.values import join_tasks, read_values, split_tasks, split_values
+from startorch.queries.values import (
+    is_shared_only,
+    join_tasks,
+    read_values,
+    split_tasks,
+    split_values,
+)
 from startorch.utils.mask import apply_masks
 
 if TYPE_CHECKING:
@@ -66,7 +72,9 @@ def log_prob(
     if names is not None:
         validate_isinstance(names, (list, tuple), name="names")
         graph.check_names(dict.fromkeys(names))
-        _check_not_shared(graph, names)
+        # in a model whose variables are all shared, there is one example per task
+        if not is_shared_only(graph):
+            _check_not_shared(graph, names)
     values, num_tasks = join_tasks(graph, values)
     given, context = read_values(graph, values)
     if names is None:
@@ -128,6 +136,8 @@ def log_joint(
     """
     given = split_values(graph, given)
     total = torch.zeros(context.num_examples, device=context.device)
+    # without a variable of examples, the densities are the ones of the shared values
+    skip_shared = not is_shared_only(graph)
     known: dict[int, torch.Tensor] = {}
     for name in graph.order:
         index = graph.current[name]
@@ -151,7 +161,7 @@ def log_joint(
             continue
         known[index] = value
         # a shared value is not one of the examples: the densities are given it
-        if var.shared or (names is not None and name not in names):
+        if (var.shared and skip_shared) or (names is not None and name not in names):
             continue
         density = node_log_density(graph, name, index, value=value, known=known, context=context)
         total = total + density.reshape(len(total), math.prod(density.shape[1:])).sum(dim=1)

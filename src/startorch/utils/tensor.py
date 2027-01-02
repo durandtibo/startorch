@@ -102,16 +102,20 @@ def compute_cholesky(covariance: torch.Tensor, name: str = "covariance") -> torc
     return factor
 
 
-def insert_dims(value: torch.Tensor, ndim: int) -> torch.Tensor:
-    r"""Insert dimensions of length 1 after the first dimension.
+def insert_dims(value: torch.Tensor, ndim: int, *, dim: int = 1) -> torch.Tensor:
+    r"""Insert dimensions of length 1, by default after the first
+    dimension.
 
     It aligns values of shape ``(num_examples, *event)`` on the
-    dimension of the examples before they are broadcast.
+    dimension of the examples before they are broadcast. With axes,
+    ``dim`` is ``1 + len(axes)``, so the event dimensions are aligned.
 
     Args:
         value: The values, with at least 1 dimension.
         ndim: The number of dimensions of the result, at least
             ``value.ndim``.
+        dim: The number of leading dimensions before the new ones, at
+            most ``value.ndim``.
 
     Returns:
         A view of the values with ``ndim`` dimensions.
@@ -124,10 +128,12 @@ def insert_dims(value: torch.Tensor, ndim: int) -> torch.Tensor:
     >>> from startorch.utils.tensor import insert_dims
     >>> insert_dims(torch.ones(2, 3), ndim=4).shape
     torch.Size([2, 1, 1, 3])
+    >>> insert_dims(torch.ones(2, 3), ndim=3, dim=2).shape
+    torch.Size([2, 3, 1])
 
     ```
     """
-    return value.reshape(value.shape[0], *[1] * (ndim - value.ndim), *value.shape[1:])
+    return value.reshape(*value.shape[:dim], *[1] * (ndim - value.ndim), *value.shape[dim:])
 
 
 def linear(value: torch.Tensor, slope: torch.Tensor, intercept: torch.Tensor) -> torch.Tensor:
