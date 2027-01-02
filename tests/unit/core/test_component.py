@@ -471,6 +471,10 @@ SPECIAL_ARGUMENTS: dict[str, dict[str, Any]] = {
     "processes.combine.Periodic": {"value": processes.Arange(), "period": 2},
     "processes.signals.Hold": {"value": 1.0},
     "processes.markov.Markov": {"transition": torch.ones(3, 3)},
+    "BirthDeathProcess": {"birth_rates": [1.0], "death_rates": [1.0]},
+    "ContinuousTimeMarkov": {"rates": [[0.0, 1.0], [1.0, 0.0]]},
+    "InhomogeneousPoissonProcess": {"intensity": ops.Sigmoid(), "max_rate": 1.0},
+    "QueueNetwork": {"arrival_rates": [1.0], "service_rates": [2.0]},
     "processes.autoregressive.AutoRegressive": {"coefficient": [0.5]},
     "Interleave": {
         "models": [{"_target_": "startorch.core.Model", "variables": {"time": processes.Arange()}}]

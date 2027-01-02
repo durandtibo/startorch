@@ -8,13 +8,16 @@ __all__ = [
     "Arange",
     "Arma",
     "AutoRegressive",
+    "BirthDeathProcess",
     "ColoredNoise",
+    "ContinuousTimeMarkov",
     "CoxIngersollRoss",
     "FractionalBrownianMotion",
     "Garch",
     "HawkesProcess",
     "Heston",
     "Hold",
+    "InhomogeneousPoissonProcess",
     "Interleave",
     "Lags",
     "LogisticMap",
@@ -25,6 +28,7 @@ __all__ = [
     "PoissonProcess",
     "Prev",
     "Process",
+    "QueueNetwork",
     "Scan",
     "SegmentIndex",
     "Segments",
@@ -44,9 +48,14 @@ from startorch.processes.diffusion import (
     OrnsteinUhlenbeck,
     Wiener,
 )
-from startorch.processes.events import HawkesProcess, PoissonProcess
+from startorch.processes.events import (
+    HawkesProcess,
+    InhomogeneousPoissonProcess,
+    PoissonProcess,
+    QueueNetwork,
+)
 from startorch.processes.interleave import Interleave
-from startorch.processes.markov import Markov
+from startorch.processes.markov import BirthDeathProcess, ContinuousTimeMarkov, Markov
 from startorch.processes.process import Process, Signal
 from startorch.processes.scan import Lags, Prev, Scan, lags, prev
 from startorch.processes.sde import SDE
