@@ -19,7 +19,7 @@ from startorch.priors.utils import draw_int, draw_uniform, validate_bounds
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    import torch
+    from startorch.core.keys import Keys
 
 
 class GaussianProcessPrior(Prior):
@@ -93,27 +93,27 @@ class GaussianProcessPrior(Prior):
 
     @override
     def sample(self, *, seed: int) -> Model:
-        generator = Stream(seed).child("prior").torch("cpu")
-        kernel = self._draw_kernel(generator)
-        for _ in range(draw_int(1, self._max_terms, generator) - 1):
-            operation = SumKernel if draw_int(0, 1, generator) else ProductKernel
-            kernel = operation(kernel, self._draw_kernel(generator))
-        noise_std = draw_uniform(*self._noise_std, generator)
+        keys = Stream(seed).child("prior").keys()
+        kernel = self._draw_kernel(keys)
+        for _ in range(draw_int(1, self._max_terms, keys) - 1):
+            operation = SumKernel if draw_int(0, 1, keys) else ProductKernel
+            kernel = operation(kernel, self._draw_kernel(keys))
+        noise_std = draw_uniform(*self._noise_std, keys)
         return Model({"value": GaussianProcess(kernel, noise_std=noise_std)})
 
-    def _draw_kernel(self, generator: torch.Generator) -> Kernel:
+    def _draw_kernel(self, keys: Keys) -> Kernel:
         r"""Draw a kernel that is not a combination.
 
         Args:
-            generator: The random number generator, on the CPU.
+            keys: The noise of the prior.
 
         Returns:
             The kernel.
         """
-        kind = draw_int(0, 2, generator)
+        kind = draw_int(0, 2, keys)
         kwargs = {
-            "length_scale": draw_uniform(*self._length_scale, generator),
-            "variance": draw_uniform(*self._variance, generator),
+            "length_scale": draw_uniform(*self._length_scale, keys),
+            "variance": draw_uniform(*self._variance, keys),
         }
         if kind == 0:
             return RBF(**kwargs)
@@ -121,4 +121,4 @@ class GaussianProcessPrior(Prior):
             return Matern(**kwargs)
         # the length scale of a periodic kernel is relative to its period
         kwargs["length_scale"] = 1.0
-        return Periodic(period=draw_uniform(*self._period, generator), **kwargs)
+        return Periodic(period=draw_uniform(*self._period, keys), **kwargs)

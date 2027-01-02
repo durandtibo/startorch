@@ -3,9 +3,9 @@ from __future__ import annotations
 import math
 
 import pytest
-import torch
 
 from startorch import Model
+from startorch.core import Stream
 from startorch.laws import Normal
 from startorch.priors.utils import (
     draw_int,
@@ -43,8 +43,8 @@ def test_validate_bounds_incorrect_type(bounds: object) -> None:
 
 
 def test_draw_int_both_bounds() -> None:
-    generator = torch.Generator().manual_seed(1)
-    assert {draw_int(1, 3, generator) for _ in range(100)} == {1, 2, 3}
+    keys = Stream(1).keys()
+    assert {draw_int(1, 3, keys) for _ in range(100)} == {1, 2, 3}
 
 
 ##################################
@@ -53,8 +53,8 @@ def test_draw_int_both_bounds() -> None:
 
 
 def test_draw_uniform() -> None:
-    generator = torch.Generator().manual_seed(1)
-    assert 2.0 <= draw_uniform(2.0, 3.0, generator) < 3.0
+    keys = Stream(1).keys()
+    assert 2.0 <= draw_uniform(2.0, 3.0, keys) < 3.0
 
 
 #########################################

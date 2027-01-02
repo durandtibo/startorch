@@ -91,9 +91,9 @@ class HierarchicalPanelPrior(Prior):
 
     @override
     def sample(self, *, seed: int) -> Model:
-        generator = Stream(seed).child("prior").torch("cpu")
-        num_series = draw_int(*self._num_series, generator)
-        spread = draw_uniform(*self._level_spread, generator)
+        keys = Stream(seed).child("prior").keys()
+        num_series = draw_int(*self._num_series, keys)
+        spread = draw_uniform(*self._level_spread, keys)
         # the index of the step, from 0, broadcast over the series
         step = Cumsum()(Constant(torch.ones(1, device="cpu"), axes="time")) - 1
         variables = {
@@ -103,7 +103,7 @@ class HierarchicalPanelPrior(Prior):
             "slope": Normal(mean=Ref("panel_slope"), std=self._slope_std, shape=(num_series,)),
             "value": Normal(
                 mean=Ref("level") + Ref("slope") * step,
-                std=draw_uniform(*self._noise_std, generator),
+                std=draw_uniform(*self._noise_std, keys),
                 shape=(num_series,),
             ),
         }

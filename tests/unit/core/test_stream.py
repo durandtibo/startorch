@@ -241,3 +241,24 @@ def test_digest_depends_on_the_split_of_the_path() -> None:
 
 def test_digest_depends_on_the_seed() -> None:
     assert Stream(1)._digest() != Stream(2)._digest()
+
+
+def test_stream_keys_continue_the_numbering() -> None:
+    keys = Stream(1).keys()
+    first = keys.uniform((2,))
+    assert not torch.equal(first, keys.uniform((2,)))
+
+
+def test_stream_keys_are_the_ones_of_a_single_call() -> None:
+    keys = Stream(1).keys()
+    parts = torch.cat([keys.uniform((2,)), keys.uniform((2,))])
+    assert torch.equal(parts, Stream(1).keys().uniform((4,)))
+
+
+def test_stream_keys_depend_on_the_path() -> None:
+    assert not torch.equal(Stream(1).keys().uniform((4,)), Stream(1, ("a",)).keys().uniform((4,)))
+
+
+def test_stream_keys_are_on_the_cpu() -> None:
+    with torch.device("meta"):
+        assert Stream(1).keys().device == torch.device("cpu")

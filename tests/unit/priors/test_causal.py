@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch import Model
-from startorch.core import Component
+from startorch.core import Component, Stream
 from startorch.priors import CausalGraphPrior
 
 ######################################
@@ -104,7 +104,7 @@ def test_causal_graph_prior_incorrect_seed() -> None:
 
 
 def test_make_node_first_node_is_a_root() -> None:
-    weights, _ = CausalGraphPrior()._make_node(0, torch.Generator().manual_seed(1))
+    weights, _ = CausalGraphPrior()._make_node(0, Stream(1).keys())
     assert weights == {}
 
 
