@@ -11,3 +11,5 @@
 ::: startorch.queries.inputs
 
 ::: startorch.queries.values
+
+::: startorch.queries.effects

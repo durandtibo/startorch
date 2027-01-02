@@ -769,6 +769,78 @@ class Model(Component):
         """
         return self.queries.posterior(self, target, values)
 
+    def effect(
+        self,
+        name: str,
+        *,
+        do: Mapping[str, object],
+        versus: Mapping[str, object],
+        num_examples: int | None = None,
+        index: Sequence[int] | torch.Tensor | None = None,
+        sizes: Mapping[str, int | tuple[int, int]] | None = None,
+        rng: torch.Generator | Stream | int | None = None,
+        device: torch.device | str | None = None,
+        split: str | None = None,
+        tasks: int | Sequence[int] | torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        r"""Sample the effect of an intervention on a variable, example
+        by example.
+
+        The two interventions share the noise of all the other
+        variables, so each effect compares the same example in two
+        worlds. The mean of the effects estimates the average treatment
+        effect, and the mean of a group the conditional one.
+
+        Args:
+            name: The name of the variable.
+            do: The values of the intervention, see ``do``.
+            versus: The values of the other intervention.
+            num_examples: See ``sample``.
+            index: See ``sample``.
+            sizes: See ``sample``.
+            rng: See ``sample``.
+            device: See ``sample``.
+            split: See ``sample``.
+            tasks: See ``sample``.
+
+        Returns:
+            The value of each example with ``do`` minus its value with
+                ``versus``, as integers for a variable of integers or
+                booleans.
+
+        Raises:
+            TypeError: if ``name`` is not a string or ``do`` or
+                ``versus`` is not a mapping, or see ``sample`` and
+                ``do``.
+            ValueError: if a variable is unknown or ``do`` or
+                ``versus`` is empty, or see ``sample`` and ``do``.
+
+        Example usage:
+
+        ```pycon
+
+        >>> from startorch import Model
+        >>> from startorch.laws import Normal
+        >>> model = Model({"t": Normal(), "y": Normal(mean="t")})
+        >>> model.effect("y", do={"t": 2.0}, versus={"t": 0.0}, num_examples=2, rng=1)
+        tensor([2., 2.])
+
+        ```
+        """
+        return self.queries.effect(
+            self,
+            name,
+            do=do,
+            versus=versus,
+            num_examples=num_examples,
+            index=index,
+            sizes=sizes,
+            rng=rng,
+            device=device,
+            split=split,
+            tasks=tasks,
+        )
+
     def condition(
         self,
         observed: Mapping[str, object],
