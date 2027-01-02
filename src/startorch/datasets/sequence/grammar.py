@@ -170,6 +170,8 @@ class ContextFreeGrammar(DatasetModel):
     ```
     """
 
+    roles: ClassVar[Mapping[str, str]] = {ct.TIME_MASK: "input"}
+
     def __init__(self, rules: Sequence[tuple[str, Sequence[str], float]] | None = None) -> None:
         rules = _EXPRESSIONS if rules is None else rules
         validate_isinstance(rules, Iterable, name="rules")

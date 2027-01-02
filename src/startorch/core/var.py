@@ -2,7 +2,7 @@ r"""Contain the description of the values of an expression."""
 
 from __future__ import annotations
 
-__all__ = ["Kind", "Schema", "Var", "combine_kinds", "kind_of"]
+__all__ = ["ROLES", "Kind", "Role", "Schema", "Var", "combine_kinds", "kind_of"]
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
@@ -19,6 +19,10 @@ if TYPE_CHECKING:
 
 # the kind of a data type
 Kind = Literal["float", "int", "bool"]
+
+# the use of a variable in a task
+Role = Literal["input", "target", "latent"]
+ROLES: tuple[Role, ...] = ("input", "target", "latent")
 
 
 @dataclass(frozen=True)
@@ -42,6 +46,9 @@ class Var:
         shared: ``True`` if the values do not depend on the example:
             they are the ones of a ``startorch.core.Shared``, or are
             computed from them. It is not compared.
+        role: The use of a variable of a model in its task:
+            ``'input'``, ``'target'``, ``'latent'`` or ``None`` if it is
+            not said. It is not compared.
 
     Raises:
         TypeError: if ``shape`` is not a tuple or a list of integers,
@@ -58,7 +65,7 @@ class Var:
 
     >>> from startorch.core import Var
     >>> Var("int", (), categories=3)
-    Var(kind='int', shape=(), axes=(), categories=3, random=False, shared=False)
+    Var(kind='int', shape=(), axes=(), categories=3, random=False, shared=False, role=None)
 
     ```
     """
@@ -69,9 +76,12 @@ class Var:
     categories: int | None = None
     random: bool = field(default=False, compare=False)
     shared: bool = field(default=False, compare=False)
+    role: Role | None = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
         validate_in(self.kind, ("float", "int", "bool"), name="kind")
+        if self.role is not None:
+            validate_in(self.role, ROLES, name="role")
         validate_isinstance(self.shape, (tuple, list), name="shape")
         # the dataclass is frozen
         object.__setattr__(self, "shape", validate_size(self.shape, name="shape"))

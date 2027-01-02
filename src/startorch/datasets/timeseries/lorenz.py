@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["Lorenz", "LorenzStep"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
@@ -103,6 +103,8 @@ class Lorenz(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {ct.VALUE: "target"}
 
     def __init__(
         self,

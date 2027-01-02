@@ -148,6 +148,8 @@ class Copy(DatasetModel):
 
     _answer: ClassVar[str] = "copy"
 
+    roles: ClassVar[Mapping[str, str]] = {ct.TIME_MASK: "input"}
+
     def __init__(self, *, num_symbols: int = 8, min_length: int | None = None) -> None:
         validate_int(num_symbols, name="num_symbols")
         validate_ge(num_symbols, 1, name="num_symbols")

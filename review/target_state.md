@@ -392,7 +392,7 @@ after each step, and each step updates the guide pages it changes.
 | 7    | `perf/fuse-noise`               | One Threefry call per plan; one read of the checks; hoisting in `Scan`. Bit-identical values.                     | F9, F12    | no       | #1309|
 | 8    | `feat/add-shared-values`        | `st.shared`, `tasks`, `split`, addresses.                                                                         | F5         | yes      | #1310|
 | 9    | `refactor/draw-weights-in-graph` | `Affine`, `MLP`, datasets and priors use shared variables; remove `torch.Generator` from `src`.                  | F5, F6     | yes      | #1311, #1316, #1317, #1319 |
-| 10   | `feat/add-roles`                | `roles`; generic `bayes_accuracy` and scores.                                                                     | F13        | yes      |       |
+| 10   | `feat/add-roles`                | `roles`; generic `bayes_accuracy` and scores.                                                                     | F13        | yes      | #1320 |
 | 11   | `refactor/add-recipes`          | `recipe` and `op`; one pull request per dataset domain, stacked.                                                  | F14        | yes      |       |
 | 12   | `refactor/unify-names`          | `Hold`, `Expr.sample`, `plot` arguments.                                                                          | F11        | yes      |       |
 | 13   | `feat/add-chain-inference`      | Forward-backward, `filter`, Kalman, particle filter, `effect`.                                                    | F1         | no       |       |

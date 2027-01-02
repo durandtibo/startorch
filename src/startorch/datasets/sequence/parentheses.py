@@ -112,6 +112,8 @@ class Parentheses(DatasetModel):
     ```
     """
 
+    roles: ClassVar[Mapping[str, str]] = {ct.TIME_MASK: "input"}
+
     def __init__(self, *, num_types: int = 2, min_pairs: int | None = None) -> None:
         validate_int(num_types, name="num_types")
         validate_ge(num_types, 1, name="num_types")

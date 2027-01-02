@@ -157,7 +157,7 @@ class Op(Component, ABC):
         >>> from startorch.core import Var
         >>> from startorch.ops import Argmax
         >>> Argmax().infer_var(Var("float", (5,)))
-        Var(kind='int', shape=(1,), axes=(), categories=5, random=False, shared=False)
+        Var(kind='int', shape=(1,), axes=(), categories=5, random=False, shared=False, role=None)
 
         ```
         """

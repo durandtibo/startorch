@@ -169,6 +169,8 @@ class TimeSeriesAnomalies(DatasetModel):
     ```
     """
 
+    roles: ClassVar[Mapping[str, str]] = {ct.VALUE: "input", ct.TARGET: "target"}
+
     def __init__(
         self,
         *,

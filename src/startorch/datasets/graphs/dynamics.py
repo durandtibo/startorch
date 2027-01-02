@@ -5,7 +5,7 @@ from __future__ import annotations
 
 __all__ = ["NetworkDiffusion", "NetworkSCM", "NetworkSIR"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_ge, validate_int, validate_number, validate_range
@@ -114,6 +114,13 @@ class NetworkSIR(DatasetModel):
     ```
     """
 
+    roles: ClassVar[Mapping[str, str]] = {
+        "adjacency": "input",
+        ct.STATE: "target",
+        ct.VALUE: "target",
+        "intervened": "input",
+    }
+
     def __init__(
         self,
         *,
@@ -196,6 +203,13 @@ class NetworkDiffusion(DatasetModel):
     ```
     """
 
+    roles: ClassVar[Mapping[str, str]] = {
+        "adjacency": "input",
+        ct.STATE: "target",
+        ct.VALUE: "target",
+        "intervened": "input",
+    }
+
     def __init__(
         self,
         *,
@@ -272,6 +286,13 @@ class NetworkSCM(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {
+        "adjacency": "input",
+        ct.STATE: "target",
+        ct.VALUE: "target",
+        "intervened": "input",
+    }
 
     def __init__(
         self,

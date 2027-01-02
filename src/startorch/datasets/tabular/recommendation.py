@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["RecommenderLogs"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge, validate_int
 from typing_extensions import override
@@ -61,6 +61,13 @@ class RecommenderLogs(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {
+        ct.USER: "input",
+        ct.ITEM: "input",
+        "propensity": "latent",
+        "relevance": "latent",
+    }
 
     def __init__(
         self,

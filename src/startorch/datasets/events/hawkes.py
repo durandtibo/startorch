@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["HawkesGaps", "MarkedHawkes"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_finite, validate_gt
@@ -109,6 +109,8 @@ class MarkedHawkes(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {ct.TIME: "target", "mark": "target"}
 
     def __init__(
         self,

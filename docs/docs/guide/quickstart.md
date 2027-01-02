@@ -56,7 +56,7 @@ The model describes its data before any sampling.
 
 ```pycon
 >>> model.schema["x"]
-Var(kind='float', shape=(8,), axes=(), categories=None, random=True, shared=False)
+Var(kind='float', shape=(8,), axes=(), categories=None, random=True, shared=False, role=None)
 
 ```
 
