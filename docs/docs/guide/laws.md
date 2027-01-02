@@ -116,6 +116,17 @@ torch.Size([5, 2, 2])
 
 ```
 
+`StickBreaking` gives the weights of a Dirichlet or Pitman-Yor process, truncated to a number of
+weights, so a `Categorical` of these weights clusters with an unknown number of clusters, see
+`datasets.tabular.dirichlet_process_mixture`.
+
+```pycon
+>>> from startorch.laws import StickBreaking
+>>> StickBreaking(num_sticks=10, concentration=2.0, discount=0.25).sample(5, rng=1).shape
+torch.Size([5, 10])
+
+```
+
 `PlackettLuce` and `Mallows` give rankings of items, and `Geometric` is the number of failures
 before the first success.
 

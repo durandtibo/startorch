@@ -118,3 +118,5 @@
 ::: startorch.datasets.reasoning.sat
 
 ::: startorch.datasets.sequence.vocabulary
+
+::: startorch.datasets.tabular.clusters

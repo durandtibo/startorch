@@ -8,6 +8,7 @@ __all__ = [
     "checkerboard_classification",
     "circles_classification",
     "classification",
+    "dirichlet_process_mixture",
     "friedman1_regression",
     "friedman2_regression",
     "friedman3_regression",
@@ -39,6 +40,7 @@ from startorch.datasets.tabular.classification import (
     multi_label,
     sparse_parity,
 )
+from startorch.datasets.tabular.clusters import dirichlet_process_mixture
 from startorch.datasets.tabular.geometry import (
     circles_classification,
     moons_classification,
