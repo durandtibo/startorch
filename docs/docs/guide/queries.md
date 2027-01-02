@@ -170,3 +170,19 @@ torch.Size([20, 100])
 ```
 
 The [recipes](recipes.md#the-scores-of-an-oracle) use both to compute the scores of an oracle.
+
+## Effects of interventions
+
+`effect` gives the effect of an intervention on each example: the value of a variable with `do`
+minus its value with `versus`, with the same noise. Its mean estimates the average treatment effect.
+
+```pycon
+>>> from startorch.datasets.causal import treatment_effect
+>>> model = treatment_effect()
+>>> effects = model.effect(
+...     "target", do={"treatment": 1}, versus={"treatment": 0}, num_examples=1000, rng=1
+... )
+>>> effects.shape
+torch.Size([1000])
+
+```
