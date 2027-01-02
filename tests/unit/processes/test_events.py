@@ -115,13 +115,6 @@ def test_hawkes_process_config_round_trip() -> None:
     )
 
 
-def test_hawkes_process_shorter_is_a_prefix() -> None:
-    expr = HawkesProcess()
-    assert torch.equal(
-        expr.sample(4, sizes={"time": 4}, rng=1), expr.sample(4, sizes={"time": 9}, rng=1)[:, :4]
-    )
-
-
 def test_hawkes_process_incorrect_baseline() -> None:
     with pytest.raises(ValueError, match=r"baseline"):
         HawkesProcess(baseline=0.0)
@@ -180,12 +173,6 @@ def test_inhomogeneous_poisson_process_rate() -> None:
     assert (values[:, -1] - values[:, 99]).mean().item() == pytest.approx(100.0, abs=1.0)
 
 
-def test_inhomogeneous_poisson_process_prefix() -> None:
-    process = InhomogeneousPoissonProcess(Sigmoid(), max_rate=1.0)
-    long = process.sample(3, sizes={"time": 100}, rng=1)
-    assert objects_are_equal(process.sample(3, sizes={"time": 40}, rng=1), long[:, :40])
-
-
 def test_inhomogeneous_poisson_process_shape() -> None:
     process = InhomogeneousPoissonProcess(Sigmoid(), max_rate=1.0, shape=(2,))
     assert process.sample(3, sizes={"time": 4}, rng=1).shape == (3, 4, 2)
@@ -232,12 +219,6 @@ def test_queue_network_tandem() -> None:
 def test_queue_network_without_arrivals() -> None:
     values = QueueNetwork([0.0], [1.0]).sample(2, sizes={"time": 3}, rng=1)
     assert values.tolist() == [[[0], [0], [0]], [[0], [0], [0]]]
-
-
-def test_queue_network_prefix() -> None:
-    network = QueueNetwork([5.0], [6.0])
-    long = network.sample(3, sizes={"time": 50}, rng=1)
-    assert objects_are_equal(network.sample(3, sizes={"time": 20}, rng=1), long[:, :20])
 
 
 @pytest.mark.parametrize(

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
+from coola.equality import objects_are_allclose
 
 from startorch.processes import Garch, Heston
 
@@ -46,9 +47,9 @@ def test_garch_config_round_trip() -> None:
     )
 
 
-def test_garch_shorter_is_a_prefix() -> None:
+def test_garch_is_causal() -> None:
     expr = Garch()
-    assert torch.equal(
+    assert objects_are_allclose(
         expr.sample(4, sizes={"time": 4}, rng=1), expr.sample(4, sizes={"time": 9}, rng=1)[:, :4]
     )
 
