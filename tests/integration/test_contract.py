@@ -48,6 +48,7 @@ DEVICES = [
 LENGTH = 9
 # The cases that draw float64 values, which MPS does not support.
 MPS_UNSUPPORTED = {
+    "CausalQueries",
     "IrregularSeries",
     "RetailDemand",
     "GraphConnectivity",
@@ -259,6 +260,7 @@ SERIES: dict[str, Callable[[], Model]] = {
     "Inventory": timeseries.inventory,
     "ModularArithmetic": sequence.modular_arithmetic,
     "RetailDemand": timeseries.retail_demand,
+    "CausalQueries": causal.causal_queries,
     **{
         f"InContextFunction-{name}": partial(sequence.in_context_function, function_class=name)
         for name in ("linear", "sparse", "tree", "gp", "network")

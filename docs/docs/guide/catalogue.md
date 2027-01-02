@@ -342,6 +342,19 @@ sequence is linear, sparse, a tree, a Gaussian process or a network:
 
 ```
 
+## Causal queries
+
+`datasets.causal.causal_queries` gives observations of a random linear structural causal model,
+shared by the examples of a task, with an interventional and a counterfactual query:
+
+```pycon
+>>> from startorch.datasets.causal import causal_queries
+>>> batch = causal_queries(num_nodes=4).sample(8, rng=1)
+>>> batch["observation"].shape, batch["counterfactual"].shape
+(torch.Size([8, 4]), torch.Size([8]))
+
+```
+
 ## Reasoning
 
 The module is `startorch.datasets.reasoning`. Each problem comes with its solution.

@@ -128,3 +128,5 @@
 ::: startorch.datasets.timeseries.irregular
 
 ::: startorch.datasets.sequence.functions
+
+::: startorch.datasets.causal.queries
