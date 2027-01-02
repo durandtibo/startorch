@@ -2,9 +2,7 @@ r"""Contain the token sequences of an n-gram model."""
 
 from __future__ import annotations
 
-__all__ = ["NGramCdf", "NGramTokens", "ngram"]
-
-from typing import ClassVar
+__all__ = ["NGramCdf", "ngram", "ngram_tokens"]
 
 import torch
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
@@ -14,9 +12,8 @@ from startorch import constants as ct
 from startorch.core.expr import shared
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.core.op import Op
+from startorch.core.op import Op, op
 from startorch.core.var import Var
-from startorch.datasets.sequence.utils import TokenOp
 from startorch.laws import Integer, Normal, Uniform
 from startorch.ops import Select
 
@@ -55,7 +52,24 @@ class NGramCdf(Op):
         return Var("float", variables[0].shape)
 
 
-class NGramTokens(TokenOp):
+def _infer_ngram_tokens(*_variables: Var, num_tokens: int) -> Var:
+    r"""Describe the output of ``ngram_tokens``.
+
+    Returns:
+        The description of the tokens of a step.
+    """
+    return Var("int", (2,), categories=num_tokens)
+
+
+@op(infer=_infer_ngram_tokens, axis="time")
+def ngram_tokens(
+    uniform: torch.Tensor,
+    context: torch.Tensor,
+    first: torch.Tensor,
+    cdf: torch.Tensor,
+    *,
+    num_tokens: int,
+) -> torch.Tensor:
     r"""Implement the operation that samples the tokens of an n-gram
     model, one by one in a Python loop.
 
@@ -68,46 +82,44 @@ class NGramTokens(TokenOp):
     ``(num_examples, length, 2)``: the tokens and the next tokens.
 
     Args:
+        uniform: The values described above.
+        context: The values described above.
+        first: The values described above.
+        cdf: The values described above.
         num_tokens: The number of tokens.
+
+    Returns:
+        The tokens.
 
     Example usage:
 
     ```pycon
 
     >>> import torch
-    >>> from startorch.datasets.sequence.ngram import NGramTokens
+    >>> from startorch.datasets.sequence.ngram import ngram_tokens
     >>> cdf = torch.tensor([[0.0, 1.0], [1.0, 1.0]]).expand(1, 3, 2, 2)
     >>> context = torch.zeros(1, 3, dtype=torch.long)
-    >>> NGramTokens(2).apply(torch.zeros(1, 3), context, torch.zeros(1, 3), cdf)[..., 0]
+    >>> ngram_tokens.apply(torch.zeros(1, 3), context, torch.zeros(1, 3), cdf, num_tokens=2)[..., 0]
     tensor([[1, 0, 1]])
 
     ```
     """
-
-    num_inputs: ClassVar[int | None] = 4
-
-    def __init__(self, num_tokens: int) -> None:
-        super().__init__(num_columns=2, num_tokens=num_tokens)
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        uniform, context, first, cdf = inputs
-        batch_size, length = uniform.shape
-        uniform = torch.cat([first[:, :1], uniform], dim=1)[:, : length + 1]
-        if not length:
-            return context.new_zeros(batch_size, 0, 2)
-        context = context[:, 0]
-        tokens = torch.zeros_like(uniform, dtype=torch.long)
-        # the table of each example, which is repeated over time
-        cdf = cdf[:, 0]
-        examples = torch.arange(batch_size, device=uniform.device)
-        num_contexts = cdf.shape[1]
-        for t in range(length + 1):
-            row = cdf[examples, context]
-            token = (row <= uniform[:, t : t + 1]).sum(dim=1).clamp(max=self._num_tokens - 1)
-            tokens[:, t] = token
-            context = (context * self._num_tokens + token) % num_contexts
-        return torch.stack([tokens[:, :-1], tokens[:, 1:]], dim=-1)
+    batch_size, length = uniform.shape
+    uniform = torch.cat([first[:, :1], uniform], dim=1)[:, : length + 1]
+    if not length:
+        return context.new_zeros(batch_size, 0, 2)
+    context = context[:, 0]
+    tokens = torch.zeros_like(uniform, dtype=torch.long)
+    # the table of each example, which is repeated over time
+    cdf = cdf[:, 0]
+    examples = torch.arange(batch_size, device=uniform.device)
+    num_contexts = cdf.shape[1]
+    for t in range(length + 1):
+        row = cdf[examples, context]
+        token = (row <= uniform[:, t : t + 1]).sum(dim=1).clamp(max=num_tokens - 1)
+        tokens[:, t] = token
+        context = (context * num_tokens + token) % num_contexts
+    return torch.stack([tokens[:, :-1], tokens[:, 1:]], dim=-1)
 
 
 @recipe
@@ -170,7 +182,7 @@ def ngram(
         "context": Integer(0, num_tokens**order),
         "first": Uniform(),
         "uniform": Uniform(axes="time"),
-        "tokens": NGramTokens(num_tokens)("uniform", "context", "first", "cdf"),
+        "tokens": ngram_tokens("uniform", "context", "first", "cdf", num_tokens=num_tokens),
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }

@@ -1,28 +1,36 @@
 from __future__ import annotations
 
+from functools import partial
+
 import pytest
 import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Var
 from startorch.datasets.sequence import function_composition
-from startorch.datasets.sequence.composition import CompositionTokens, _make_pairs
+from startorch.datasets.sequence.composition import (
+    _infer_composition_tokens,
+    _make_pairs,
+    composition_tokens,
+)
 
 #######################################
-#     Tests for CompositionTokens     #
+#     Tests for composition_tokens     #
 #######################################
 
 # the function 0 swaps the two symbols, the function 1 keeps them
 FUNCTIONS = torch.tensor([[[0.0, 1.0], [1.0, 0.0]], [[1.0, 0.0], [0.0, 1.0]]])
 
 
-def make_op() -> CompositionTokens:
-    return CompositionTokens(torch.tensor([[0, 1]]), num_symbols=2, num_functions=2)
+def make_op() -> partial[torch.Tensor]:
+    return partial(
+        composition_tokens.apply, pairs=torch.tensor([[0, 1]]), num_symbols=2, num_functions=2
+    )
 
 
 def test_composition_tokens_apply() -> None:
     op = make_op()
-    output = op.apply(
+    output = op(
         torch.arange(5).view(1, 5),
         torch.zeros(1, 5, dtype=torch.long),
         torch.zeros(1, 5, dtype=torch.long),
@@ -35,12 +43,7 @@ def test_composition_tokens_too_short() -> None:
     op = make_op()
     zeros = torch.zeros(1, 3, dtype=torch.long)
     with pytest.raises(ValueError, match=r"at least 4"):
-        op.apply(zeros, zeros, zeros, FUNCTIONS.expand(1, 3, 2, 2, 2))
-
-
-def test_composition_tokens_infer() -> None:
-    op = make_op()
-    assert op.infer(*[Var("int")] * 4) == Var("int", (2,), categories=6)
+        op(zeros, zeros, zeros, FUNCTIONS.expand(1, 3, 2, 2, 2))
 
 
 #########################################
@@ -125,3 +128,14 @@ def test_function_composition_incorrect_value(name: str, value: object) -> None:
 def test_function_composition_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
         function_composition(**{name: 2.5})
+
+
+###############################################
+#     Tests for _infer_composition_tokens     #
+###############################################
+
+
+def test_infer_composition_tokens() -> None:
+    assert _infer_composition_tokens(num_symbols=2, num_functions=3) == Var(
+        "int", (2,), categories=7
+    )

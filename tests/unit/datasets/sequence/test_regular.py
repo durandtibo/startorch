@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import pytest
+import torch
 from coola.equality import objects_are_equal
 
+from startorch.core import Var
 from startorch.datasets.sequence import regular_grammar
+from startorch.datasets.sequence.regular import _infer_automaton_tokens
 
 ####################################
 #     Tests for regular_grammar     #
@@ -55,3 +58,12 @@ def test_regular_grammar_incorrect_accepting(accepting: list) -> None:
 def test_regular_grammar_accepting_not_iterable() -> None:
     with pytest.raises(TypeError, match=r"accepting must be an instance of .*Iterable"):
         regular_grammar([[0, 1], [1, 0]], accepting=0)
+
+
+#############################################
+#     Tests for _infer_automaton_tokens     #
+#############################################
+
+
+def test_infer_automaton_tokens() -> None:
+    assert _infer_automaton_tokens(transitions=torch.zeros(2, 3)) == Var("int", (2,), categories=4)

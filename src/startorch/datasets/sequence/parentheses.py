@@ -2,25 +2,41 @@ r"""Contain the balanced strings of brackets (Dyck languages)."""
 
 from __future__ import annotations
 
-__all__ = ["ParenthesesTokens", "parentheses"]
-
-from typing import ClassVar
+__all__ = ["parentheses", "parentheses_tokens"]
 
 import torch
 from coola.validation import validate_ge, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.datasets.sequence.utils import TokenOp, check_length, draw_lengths
+from startorch.core.op import op
+from startorch.core.var import Var
+from startorch.datasets.sequence.utils import check_length, draw_lengths
 from startorch.laws import Integer, Uniform
 from startorch.ops import Cast, Select
 from startorch.utils.mask import make_mask
 
 
-class ParenthesesTokens(TokenOp):
-    r"""Implement the operation that makes the input, the target and the
+def _infer_parentheses_tokens(*_variables: Var, num_types: int, **_: object) -> Var:
+    r"""Describe the output of ``parentheses_tokens``.
+
+    Returns:
+        The description of the tokens of a step.
+    """
+    return Var("int", (3,), categories=2 * num_types + 1)
+
+
+@op(infer=_infer_parentheses_tokens, axis="time")
+def parentheses_tokens(
+    keys: torch.Tensor,
+    types: torch.Tensor,
+    fraction: torch.Tensor,
+    *,
+    num_types: int,
+    min_pairs: int | None,
+) -> torch.Tensor:
+    r"""Make the input, the target and the
     padding mask of balanced strings of brackets.
 
     The inputs are values uniform in ``[0, 1)`` of shape
@@ -32,43 +48,39 @@ class ParenthesesTokens(TokenOp):
     ``(num_examples, length, 3)``: input, target and mask.
 
     Args:
+        keys: The values described above.
+        types: The values described above.
+        fraction: The values described above.
         num_types: The number of types of brackets.
         min_pairs: ``None`` or the minimum number of pairs.
+
+    Returns:
+        The tokens.
 
     Example usage:
 
     ```pycon
 
+    >>> from functools import partial
     >>> import torch
-    >>> from startorch.datasets.sequence.parentheses import ParenthesesTokens
-    >>> op = ParenthesesTokens(num_types=1, min_pairs=None)
+    >>> from startorch.datasets.sequence.parentheses import parentheses_tokens
+    >>> op = partial(parentheses_tokens.apply, num_types=1, min_pairs=None)
     >>> keys = torch.rand(1, 2, 2)
     >>> types = torch.zeros(1, 2, dtype=torch.long)
-    >>> op.apply(keys, types, torch.zeros(1, 2))[..., 0]
+    >>> op(keys, types, torch.zeros(1, 2))[..., 0]
     tensor([[1, 2]])
 
     ```
     """
-
-    num_inputs: ClassVar[int | None] = 3
-
-    def __init__(self, *, num_types: int, min_pairs: int | None) -> None:
-        super().__init__(num_columns=3, num_tokens=2 * num_types + 1)
-        self._num_types = num_types
-        self._min_pairs = min_pairs
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        keys, types, fraction = inputs
-        length = types.shape[1]
-        check_length(length, 2 * (self._min_pairs or 1))
-        max_pairs = length // 2
-        min_pairs = max_pairs if self._min_pairs is None else self._min_pairs
-        pairs = draw_lengths(fraction[:, 0], min_pairs, max_pairs)
-        brackets = _make_brackets(keys.flatten(1)[:, : 2 * max_pairs + 1], pairs)
-        tokens, target = _make_dyck_tokens(brackets, types, self._num_types, length)
-        mask = make_mask(2 * pairs, length).long()
-        return torch.stack([tokens, target, mask], dim=-1)
+    length = types.shape[1]
+    check_length(length, 2 * (min_pairs or 1))
+    max_pairs = length // 2
+    min_pairs = max_pairs if min_pairs is None else min_pairs
+    pairs = draw_lengths(fraction[:, 0], min_pairs, max_pairs)
+    brackets = _make_brackets(keys.flatten(1)[:, : 2 * max_pairs + 1], pairs)
+    tokens, target = _make_dyck_tokens(brackets, types, num_types, length)
+    mask = make_mask(2 * pairs, length).long()
+    return torch.stack([tokens, target, mask], dim=-1)
 
 
 @recipe
@@ -117,12 +129,13 @@ def parentheses(*, num_types: int = 2, min_pairs: int | None = None) -> Model:
         validate_ge(min_pairs, 1, name="min_pairs")
         min_pairs = int(min_pairs)
     num_types = int(num_types)
-    op = ParenthesesTokens(num_types=num_types, min_pairs=min_pairs)
     variables = {
         "keys": Uniform(shape=(2,), axes="time"),
         "types": Integer(0, num_types, axes="time"),
         "fraction": Uniform(axes="time"),
-        "tokens": op("keys", "types", "fraction"),
+        "tokens": parentheses_tokens(
+            "keys", "types", "fraction", num_types=num_types, min_pairs=min_pairs
+        ),
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }

@@ -4,18 +4,22 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
+from startorch.core import Var
 from startorch.datasets.sequence import modular_arithmetic
-from startorch.datasets.sequence.modular import ModularTokens
+from startorch.datasets.sequence.modular import _infer_modular_tokens, modular_tokens
 
 ###################################
-#     Tests for ModularTokens     #
+#     Tests for modular_tokens     #
 ###################################
 
 
 @pytest.mark.parametrize(("operation", "result"), [("add", 2), ("subtract", 4), ("multiply", 2)])
 def test_modular_tokens_operation(operation: str, result: int) -> None:
-    output = ModularTokens(modulus=5, operation=operation).apply(
-        torch.arange(5).view(1, 5), torch.tensor([[[3, 4]]]).expand(1, 5, 2)
+    output = modular_tokens.apply(
+        torch.arange(5).view(1, 5),
+        torch.tensor([[[3, 4]]]).expand(1, 5, 2),
+        modulus=5,
+        operation=operation,
     )
     # subtract: (3 - 4) % 5, multiply: 12 % 5, and the tokens start at 3
     assert objects_are_equal(
@@ -49,3 +53,12 @@ def test_modular_arithmetic_incorrect_modulus() -> None:
 def test_modular_arithmetic_incorrect_operation() -> None:
     with pytest.raises(ValueError, match=r"`operation` has to be one of"):
         modular_arithmetic(operation="divide")
+
+
+###########################################
+#     Tests for _infer_modular_tokens     #
+###########################################
+
+
+def test_infer_modular_tokens() -> None:
+    assert _infer_modular_tokens(modulus=5) == Var("int", (2,), categories=8)

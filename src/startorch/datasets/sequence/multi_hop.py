@@ -2,25 +2,43 @@ r"""Contain the multi-hop recall task."""
 
 from __future__ import annotations
 
-__all__ = ["HopTokens", "multi_hop_recall"]
-
-from typing import ClassVar
+__all__ = ["hop_tokens", "multi_hop_recall"]
 
 import torch
 from coola.validation import validate_ge, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.datasets.sequence.utils import TokenOp, check_length
+from startorch.core.op import op
+from startorch.core.var import Var
+from startorch.datasets.sequence.utils import check_length
 from startorch.laws import Integer, Uniform
 from startorch.ops import Select
 from startorch.processes import Arange
 
 
-class HopTokens(TokenOp):
-    r"""Implement the operation that makes the input and the target of the
+def _infer_hop_tokens(*_variables: Var, num_keys: int, **_: object) -> Var:
+    r"""Describe the output of ``hop_tokens``.
+
+    Returns:
+        The description of the tokens of a step.
+    """
+    return Var("int", (2,), categories=num_keys + 1)
+
+
+@op(infer=_infer_hop_tokens, axis="time")
+def hop_tokens(
+    steps: torch.Tensor,
+    keys: torch.Tensor,
+    order: torch.Tensor,
+    start: torch.Tensor,
+    *,
+    num_pairs: int,
+    num_hops: int,
+    **_: object,
+) -> torch.Tensor:
+    r"""Make the input and the target of the
     multi-hop recall task.
 
     The inputs are the time steps, of shape ``(num_examples, length)``,
@@ -31,20 +49,27 @@ class HopTokens(TokenOp):
     output has the shape ``(num_examples, length, 2)``: input and target.
 
     Args:
+        steps: The values described above.
+        keys: The values described above.
+        order: The values described above.
+        start: The values described above.
         num_pairs: The number of pairs.
-        num_keys: The number of keys.
         num_hops: The number of links to follow.
+
+    Returns:
+        The tokens.
 
     Example usage:
 
     ```pycon
 
+    >>> from functools import partial
     >>> import torch
-    >>> from startorch.datasets.sequence.multi_hop import HopTokens
-    >>> op = HopTokens(num_pairs=2, num_keys=3, num_hops=2)
+    >>> from startorch.datasets.sequence.multi_hop import hop_tokens
+    >>> op = partial(hop_tokens.apply, num_pairs=2, num_keys=3, num_hops=2)
     >>> keys = torch.tensor([[[0.1, 0.2, 0.3]]]).expand(1, 5, 3)
     >>> order = torch.tensor([[[0.9, 0.1]]]).expand(1, 5, 2)
-    >>> op.apply(torch.arange(5).view(1, 5), keys, order, torch.zeros(1, 5, dtype=torch.long))
+    >>> op(torch.arange(5).view(1, 5), keys, order, torch.zeros(1, 5, dtype=torch.long))
     tensor([[[2, 0],
              [3, 0],
              [1, 0],
@@ -53,30 +78,17 @@ class HopTokens(TokenOp):
 
     ```
     """
-
-    num_inputs: ClassVar[int | None] = 4
-
-    def __init__(self, *, num_pairs: int, num_keys: int, num_hops: int) -> None:
-        super().__init__(num_columns=2, num_tokens=num_keys + 1)
-        self._num_pairs = num_pairs
-        self._num_keys = num_keys
-        self._num_hops = num_hops
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        steps, keys, order, start = inputs
-        num_pairs = self._num_pairs
-        check_length(steps.shape[1], 2 * num_pairs + 1)
-        chain = keys[:, 0].argsort(dim=1)[:, : num_pairs + 1] + 1
-        pairs = order[:, 0].argsort(dim=1)
-        start = start[:, :1]
-        tokens = steps.new_zeros(steps.shape)
-        tokens[:, : 2 * num_pairs : 2] = chain.gather(1, pairs)
-        tokens[:, 1 : 2 * num_pairs : 2] = chain.gather(1, pairs + 1)
-        tokens[:, 2 * num_pairs : 2 * num_pairs + 1] = chain.gather(1, start)
-        target = steps.new_zeros(steps.shape)
-        target[:, 2 * num_pairs : 2 * num_pairs + 1] = chain.gather(1, start + self._num_hops)
-        return torch.stack([tokens, target], dim=-1)
+    check_length(steps.shape[1], 2 * num_pairs + 1)
+    chain = keys[:, 0].argsort(dim=1)[:, : num_pairs + 1] + 1
+    pairs = order[:, 0].argsort(dim=1)
+    start = start[:, :1]
+    tokens = steps.new_zeros(steps.shape)
+    tokens[:, : 2 * num_pairs : 2] = chain.gather(1, pairs)
+    tokens[:, 1 : 2 * num_pairs : 2] = chain.gather(1, pairs + 1)
+    tokens[:, 2 * num_pairs : 2 * num_pairs + 1] = chain.gather(1, start)
+    target = steps.new_zeros(steps.shape)
+    target[:, 2 * num_pairs : 2 * num_pairs + 1] = chain.gather(1, start + num_hops)
+    return torch.stack([tokens, target], dim=-1)
 
 
 @recipe
@@ -124,13 +136,20 @@ def multi_hop_recall(*, num_pairs: int = 4, num_hops: int = 2, num_keys: int = 1
     num_pairs = int(num_pairs)
     num_hops = int(num_hops)
     num_keys = int(num_keys)
-    op = HopTokens(num_pairs=num_pairs, num_keys=num_keys, num_hops=num_hops)
     variables = {
         "steps": Arange(),
         "keys": Uniform(shape=(num_keys,)),
         "order": Uniform(shape=(num_pairs,)),
         "start": Integer(0, num_pairs - num_hops + 1),
-        "tokens": op("steps", "keys", "order", "start"),
+        "tokens": hop_tokens(
+            "steps",
+            "keys",
+            "order",
+            "start",
+            num_pairs=num_pairs,
+            num_keys=num_keys,
+            num_hops=num_hops,
+        ),
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }

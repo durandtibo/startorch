@@ -2,18 +2,17 @@ r"""Contain the task of modular arithmetic."""
 
 from __future__ import annotations
 
-__all__ = ["ModularTokens", "modular_arithmetic"]
-
-from typing import ClassVar
+__all__ = ["modular_arithmetic", "modular_tokens"]
 
 import torch
 from coola.validation import validate_ge, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.datasets.sequence.utils import TokenOp, check_length
+from startorch.core.op import op
+from startorch.core.var import Var
+from startorch.datasets.sequence.utils import check_length
 from startorch.laws import Integer
 from startorch.ops import Select
 from startorch.processes import Arange
@@ -27,8 +26,20 @@ _NUM_SPECIAL = 3
 _OPERATIONS = {"add": torch.add, "subtract": torch.sub, "multiply": torch.mul}
 
 
-class ModularTokens(TokenOp):
-    r"""Implement the operation that makes the input and the target of
+def _infer_modular_tokens(*_variables: Var, modulus: int, **_: object) -> Var:
+    r"""Describe the output of ``modular_tokens``.
+
+    Returns:
+        The description of the tokens of a step.
+    """
+    return Var("int", (2,), categories=modulus + _NUM_SPECIAL)
+
+
+@op(infer=_infer_modular_tokens, axis="time")
+def modular_tokens(
+    steps: torch.Tensor, numbers: torch.Tensor, *, modulus: int, operation: str
+) -> torch.Tensor:
+    r"""Make the input and the target of
     modular arithmetic.
 
     The inputs are the time steps, of shape ``(num_examples, length)``,
@@ -37,43 +48,38 @@ class ModularTokens(TokenOp):
     ``(num_examples, length, 2)``: input and target.
 
     Args:
+        steps: The values described above.
+        numbers: The values described above.
         modulus: The modulus.
         operation: ``'add'``, ``'subtract'`` or ``'multiply'``.
+
+    Returns:
+        The tokens.
 
     Example usage:
 
     ```pycon
 
+    >>> from functools import partial
     >>> import torch
-    >>> from startorch.datasets.sequence.modular import ModularTokens
-    >>> op = ModularTokens(modulus=5, operation="add")
-    >>> op.apply(torch.arange(4).view(1, 4), torch.tensor([[[3, 4]]]).expand(1, 4, 2))[..., 0]
+    >>> from startorch.datasets.sequence.modular import modular_tokens
+    >>> op = partial(modular_tokens.apply, modulus=5, operation="add")
+    >>> op(torch.arange(4).view(1, 4), torch.tensor([[[3, 4]]]).expand(1, 4, 2))[..., 0]
     tensor([[6, 1, 7, 2]])
 
     ```
     """
-
-    num_inputs: ClassVar[int | None] = 2
-
-    def __init__(self, *, modulus: int, operation: str) -> None:
-        super().__init__(num_columns=2, num_tokens=modulus + _NUM_SPECIAL)
-        self._modulus = modulus
-        self._operation = operation
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        steps, numbers = inputs
-        check_length(steps.shape[1], 4)
-        first, second = numbers[:, 0].unbind(dim=-1)
-        result = _OPERATIONS[self._operation](first, second).remainder(self._modulus)
-        tokens = steps.new_zeros(steps.shape)
-        tokens[:, 0] = first + _NUM_SPECIAL
-        tokens[:, 1] = _OPERATOR
-        tokens[:, 2] = second + _NUM_SPECIAL
-        tokens[:, 3] = _EQUALS
-        target = steps.new_full(steps.shape, _BLANK)
-        target[:, 3] = result + _NUM_SPECIAL
-        return torch.stack([tokens, target], dim=-1)
+    check_length(steps.shape[1], 4)
+    first, second = numbers[:, 0].unbind(dim=-1)
+    result = _OPERATIONS[operation](first, second).remainder(modulus)
+    tokens = steps.new_zeros(steps.shape)
+    tokens[:, 0] = first + _NUM_SPECIAL
+    tokens[:, 1] = _OPERATOR
+    tokens[:, 2] = second + _NUM_SPECIAL
+    tokens[:, 3] = _EQUALS
+    target = steps.new_full(steps.shape, _BLANK)
+    target[:, 3] = result + _NUM_SPECIAL
+    return torch.stack([tokens, target], dim=-1)
 
 
 @recipe
@@ -117,7 +123,7 @@ def modular_arithmetic(*, modulus: int = 97, operation: str = "add") -> Model:
     variables = {
         "steps": Arange(),
         "numbers": Integer(0, modulus, shape=(2,)),
-        "tokens": ModularTokens(modulus=modulus, operation=operation)("steps", "numbers"),
+        "tokens": modular_tokens("steps", "numbers", modulus=modulus, operation=operation),
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }

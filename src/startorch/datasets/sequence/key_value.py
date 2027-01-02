@@ -2,25 +2,39 @@ r"""Contain the key-value recall task."""
 
 from __future__ import annotations
 
-__all__ = ["RecallTokens", "key_value_recall"]
-
-from typing import ClassVar
+__all__ = ["key_value_recall", "recall_tokens"]
 
 import torch
 from coola.validation import validate_ge, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.factory import recipe
 from startorch.core.model import Model
-from startorch.datasets.sequence.utils import TokenOp, check_length
+from startorch.core.op import op
+from startorch.core.var import Var
+from startorch.datasets.sequence.utils import check_length
 from startorch.laws import Integer, Uniform
 from startorch.ops import Select
 from startorch.processes import Arange
 
 
-class RecallTokens(TokenOp):
-    r"""Implement the operation that makes the input and the target of
+def _infer_recall_tokens(
+    *_variables: Var, num_keys: int, num_values: int, num_distractors: int, **_: object
+) -> Var:
+    r"""Describe the output of ``recall_tokens``.
+
+    Returns:
+        The description of the tokens of a step.
+    """
+    extra = num_values if num_distractors else 0
+    return Var("int", (2,), categories=1 + num_keys + num_values + extra)
+
+
+@op(infer=_infer_recall_tokens, axis="time")
+def recall_tokens(
+    *inputs: torch.Tensor, num_pairs: int, num_keys: int, num_values: int, num_distractors: int = 0
+) -> torch.Tensor:
+    r"""Make the input and the target of
     the key-value recall task.
 
     The inputs are the time steps, of shape
@@ -32,20 +46,25 @@ class RecallTokens(TokenOp):
     ``(num_examples, length, 2)``: input and target.
 
     Args:
+        inputs: The values described above.
         num_pairs: The number of pairs.
         num_keys: The number of keys.
         num_values: The number of values.
         num_distractors: The number of distractors between the pairs and
             the query.
 
+    Returns:
+        The tokens.
+
     Example usage:
 
     ```pycon
 
+    >>> from functools import partial
     >>> import torch
-    >>> from startorch.datasets.sequence.key_value import RecallTokens
-    >>> op = RecallTokens(num_pairs=1, num_keys=2, num_values=2)
-    >>> op.apply(
+    >>> from startorch.datasets.sequence.key_value import recall_tokens
+    >>> op = partial(recall_tokens.apply, num_pairs=1, num_keys=2, num_values=2)
+    >>> op(
     ...     torch.arange(3).view(1, 3),
     ...     torch.tensor([[[0.1, 0.9]]]).expand(1, 3, 2),
     ...     torch.zeros(1, 3, 1, dtype=torch.long),
@@ -55,41 +74,24 @@ class RecallTokens(TokenOp):
 
     ```
     """
-
-    num_inputs: ClassVar[int | None] = None
-
-    def __init__(
-        self, *, num_pairs: int, num_keys: int, num_values: int, num_distractors: int = 0
-    ) -> None:
-        # the distractors have their own tokens, as many as the values
-        extra = num_values if num_distractors else 0
-        super().__init__(num_columns=2, num_tokens=1 + num_keys + num_values + extra)
-        self._num_distractors = num_distractors
-        self._num_pairs = num_pairs
-        self._num_keys = num_keys
-        self._num_values = num_values
-
-    @override
-    def forward(self, *inputs: torch.Tensor) -> torch.Tensor:
-        steps, order, values, query, *distractors = inputs
-        length = steps.shape[1]
-        num_pairs = self._num_pairs
-        # the step of the query
-        end = 2 * num_pairs + self._num_distractors
-        check_length(length, end + 1)
-        keys = order[:, 0].argsort(dim=1)[:, :num_pairs] + 1
-        values = values[:, 0] + self._num_keys + 1
-        query = query[:, :1]
-        tokens = keys.new_zeros(steps.shape)
-        tokens[:, : 2 * num_pairs : 2] = keys
-        tokens[:, 1 : 2 * num_pairs : 2] = values
-        if distractors:
-            first = self._num_keys + self._num_values + 1
-            tokens[:, 2 * num_pairs : end] = distractors[0][:, 0] + first
-        tokens[:, end : end + 1] = keys.gather(1, query)
-        target = keys.new_zeros(steps.shape)
-        target[:, end : end + 1] = values.gather(1, query)
-        return torch.stack([tokens, target], dim=-1)
+    steps, order, values, query, *distractors = inputs
+    length = steps.shape[1]
+    # the step of the query
+    end = 2 * num_pairs + num_distractors
+    check_length(length, end + 1)
+    keys = order[:, 0].argsort(dim=1)[:, :num_pairs] + 1
+    values = values[:, 0] + num_keys + 1
+    query = query[:, :1]
+    tokens = keys.new_zeros(steps.shape)
+    tokens[:, : 2 * num_pairs : 2] = keys
+    tokens[:, 1 : 2 * num_pairs : 2] = values
+    if distractors:
+        first = num_keys + num_values + 1
+        tokens[:, 2 * num_pairs : end] = distractors[0][:, 0] + first
+    tokens[:, end : end + 1] = keys.gather(1, query)
+    target = keys.new_zeros(steps.shape)
+    target[:, end : end + 1] = values.gather(1, query)
+    return torch.stack([tokens, target], dim=-1)
 
 
 @recipe
@@ -147,12 +149,6 @@ def key_value_recall(
     num_keys = int(num_keys)
     num_values = int(num_values)
     num_distractors = int(num_distractors)
-    op = RecallTokens(
-        num_pairs=num_pairs,
-        num_keys=num_keys,
-        num_values=num_values,
-        num_distractors=num_distractors,
-    )
     inputs = ["steps", "order", "values", "query"]
     variables: dict[str, object] = {
         "steps": Arange(),
@@ -164,7 +160,13 @@ def key_value_recall(
         variables["distractors"] = Integer(0, num_values, shape=(num_distractors,))
         inputs.append("distractors")
     variables |= {
-        "tokens": op(*inputs),
+        "tokens": recall_tokens(
+            *inputs,
+            num_pairs=num_pairs,
+            num_keys=num_keys,
+            num_values=num_values,
+            num_distractors=num_distractors,
+        ),
         ct.INPUT: Select(0)("tokens"),
         ct.TARGET: Select(1)("tokens"),
     }

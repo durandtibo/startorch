@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+from functools import partial
+
 import pytest
 import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Var
 from startorch.datasets.sequence import ngram
-from startorch.datasets.sequence.ngram import NGramCdf, NGramTokens
+from startorch.datasets.sequence.ngram import NGramCdf, _infer_ngram_tokens, ngram_tokens
 
 ##############################
 #     Tests for NGramCdf     #
@@ -23,14 +25,14 @@ def test_ngram_cdf_infer() -> None:
 
 
 #################################
-#     Tests for NGramTokens     #
+#     Tests for ngram_tokens     #
 #################################
 
 
 def test_ngram_tokens_apply() -> None:
     # the next token is always the other one
-    op = NGramTokens(2)
-    output = op.apply(
+    op = partial(ngram_tokens.apply, num_tokens=2)
+    output = op(
         torch.full((1, 3), 0.5),
         torch.zeros(1, 3, dtype=torch.long),
         torch.full((1, 3), 0.5),
@@ -44,7 +46,11 @@ def test_ngram_tokens_apply() -> None:
 def test_ngram_tokens_apply_no_step() -> None:
     empty = torch.zeros(2, 0, dtype=torch.long)
     cdf = torch.zeros(2, 0, 1, 1)
-    assert NGramTokens(1).apply(empty.float(), empty, empty.float(), cdf).shape == (2, 0, 2)
+    assert ngram_tokens.apply(empty.float(), empty, empty.float(), cdf, num_tokens=1).shape == (
+        2,
+        0,
+        2,
+    )
 
 
 ###########################
@@ -99,3 +105,12 @@ def test_ngram_table_too_large(order: int) -> None:
 def test_ngram_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
         ngram(**{name: 1.5})
+
+
+#########################################
+#     Tests for _infer_ngram_tokens     #
+#########################################
+
+
+def test_infer_ngram_tokens() -> None:
+    assert _infer_ngram_tokens(num_tokens=6) == Var("int", (2,), categories=6)
