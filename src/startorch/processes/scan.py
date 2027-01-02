@@ -5,6 +5,7 @@ from __future__ import annotations
 
 __all__ = ["Lags", "Prev", "Scan", "lags", "prev"]
 
+import functools
 from collections import deque
 from collections.abc import Mapping
 from dataclasses import replace
@@ -22,9 +23,10 @@ from typing_extensions import override
 from startorch.core.expr import Expr, Ref, Shared, as_expr, unwrap
 from startorch.core.graph import find_reads, find_references, is_random, sort_variables
 from startorch.core.law import Law
-from startorch.core.optimize import find_foldable, find_invariant
+from startorch.core.optimize import find_accumulation, find_foldable, find_invariant
 from startorch.core.plan import NamePath, Plan, assign_paths, compute_node
 from startorch.utils.mask import apply_masks
+from startorch.utils.tensor import insert_dims
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -551,11 +553,38 @@ class Scan(Expr):
             context=step_context,
             stream=stream,
         )
-        hoisted = {*static, *per_step}
-        program = graph.plan.lower(step_context, stream, check=False, given=hoisted)
+        program = graph.plan.lower(step_context, stream, check=False, given={*static, *per_step})
+        accumulated = self._accumulate(
+            graph,
+            num_steps,
+            history,
+            {**program.constants, **fixed, **static},
+            {**temporal, **per_step},
+        )
+        if accumulated is not None:
+            # what reads the accumulated variable does not depend on the past anymore
+            more_static, more_per_step = _hoist(
+                graph.plan,
+                num_steps,
+                fixed={**fixed, **static},
+                temporal={**temporal, **per_step, **accumulated},
+                context=step_context,
+                stream=stream,
+            )
+            static.update(more_static)
+            name = next(iter(self._lags))
+            per_step[graph.outputs[name]] = accumulated[graph.outputs[name]]
+            per_step.update(more_per_step)
+            program = graph.plan.lower(
+                step_context, stream, check=False, given={*static, *per_step}
+            )
+        output = graph.outputs[self._output]
+        if output in per_step:
+            # no step reads the past of another one: there is no loop
+            yield from per_step[output].unbind(dim=1)
+            return
         drawn = [(index, value.unbind(dim=1)) for index, value in per_step.items()]
         pushes = [(past, graph.outputs[name]) for name, past in history.items()]
-        output = graph.outputs[self._output]
         for t in range(num_steps):
             given = feed(t)
             given.update(static)
@@ -565,6 +594,60 @@ class Scan(Expr):
             for past, slot in pushes:
                 past.appendleft(step[slot])
             yield step[output]
+
+    def _accumulate(
+        self,
+        graph: _Graph,
+        num_steps: int,
+        history: Mapping[str, deque[torch.Tensor]],
+        fixed: Mapping[int, torch.Tensor],
+        temporal: Mapping[int, torch.Tensor],
+    ) -> dict[int, torch.Tensor] | None:
+        r"""Compute all the steps at once of a variable that accumulates,
+        see ``find_accumulation``, if it is the only one with a past.
+
+        Args:
+            graph: The description of the step.
+            num_steps: The number of steps.
+            history: The past of the variables, before the first step.
+            fixed: The known values that are the same at each step, by
+                index.
+            temporal: The known values that have one value per step, by
+                index.
+
+        Returns:
+            The values of all the steps of the variable and of its
+                previous value, by index, or ``None`` if there is no
+                accumulation.
+        """
+        if not num_steps or len(self._lags) != 1:
+            return None
+        name = next(iter(self._lags))
+        reads = [(kind, key) for kind, key, read in self._reads if read == name]
+        keys = [key for kind, key in reads if kind is Prev]
+        if not keys or any(kind is Lags for kind, _ in reads):
+            return None
+        output, previous = graph.outputs[name], graph.inputs[keys[0]]
+        found = find_accumulation(
+            graph.plan.nodes, output=output, previous=previous, known={*fixed, *temporal}
+        )
+        if found is None:
+            return None
+        kind, indices = found
+        init = history[name][0].unsqueeze(1)
+        terms = [
+            insert_dims(temporal[i], init.ndim, dim=2)
+            if i in temporal
+            else insert_dims(fixed[i], init.ndim - 1).unsqueeze(1)
+            for i in indices
+        ]
+        combine = torch.add if kind == "add" else torch.mul
+        term = functools.reduce(combine, terms).expand(len(init), num_steps, *init.shape[2:])
+        accumulate = torch.cumsum if kind == "add" else torch.cumprod
+        dtype = torch.promote_types(init.dtype, term.dtype)
+        # ``cumsum`` gives 64-bit integers
+        steps = accumulate(torch.cat([init, term], dim=1).to(dtype), dim=1).to(dtype)
+        return {output: steps[:, 1:], previous: steps[:, :-1]}
 
     def _start_history(
         self, values: Mapping[str, torch.Tensor], graph: _Graph, num_examples: int

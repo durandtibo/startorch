@@ -78,8 +78,14 @@ class Program:
         self._slots: list = [None] * num_slots
         for slot, value in constants.items():
             self._slots[slot] = value
+        self._constants = dict(constants)
         self._instructions = tuple(instructions)
         self._prepare = prepare
+
+    @property
+    def constants(self) -> dict[int, torch.Tensor]:
+        r"""The values of the slots that never change."""
+        return dict(self._constants)
 
     @property
     def instructions(self) -> tuple[Instruction, ...]:
