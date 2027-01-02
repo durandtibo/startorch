@@ -198,16 +198,16 @@ DECISION: dict[str, Callable[[], Model]] = {
 }
 
 SERIES: dict[str, Callable[[], Model]] = {
-    "Adding": sequence.Adding,
-    "Arithmetic": sequence.Arithmetic,
-    "Copy": sequence.Copy,
-    "KeyValueRecall": sequence.KeyValueRecall,
-    "StateTracking": sequence.StateTracking,
-    "FunctionComposition": sequence.FunctionComposition,
-    "NGram": sequence.NGram,
-    "Parentheses": sequence.Parentheses,
-    "Reverse": sequence.Reverse,
-    "SortTask": sequence.SortTask,
+    "Adding": sequence.adding,
+    "Arithmetic": sequence.arithmetic,
+    "Copy": sequence.copy,
+    "KeyValueRecall": sequence.key_value_recall,
+    "StateTracking": sequence.state_tracking,
+    "FunctionComposition": sequence.function_composition,
+    "NGram": sequence.ngram,
+    "Parentheses": sequence.parentheses,
+    "Reverse": sequence.reverse,
+    "SortTask": sequence.sort_task,
     "TimeSeriesAnomalies": timeseries.time_series_anomalies,
     "ChangePoints": timeseries.change_points,
     "Lorenz": timeseries.lorenz,
@@ -224,14 +224,14 @@ SERIES: dict[str, Callable[[], Model]] = {
     "DoublePendulum": timeseries.double_pendulum,
     "Queue": timeseries.queue,
     "Inventory": timeseries.inventory,
-    "ModularArithmetic": sequence.ModularArithmetic,
-    "InductionHeads": sequence.InductionHeads,
-    "Palindromes": sequence.Palindromes,
-    "RegularGrammar": partial(sequence.RegularGrammar, [[0, 1], [1, 0]], accepting=[0]),
-    "ContextFreeGrammar": sequence.ContextFreeGrammar,
-    "StackOperations": sequence.StackOperations,
-    "MultiHopRecall": sequence.MultiHopRecall,
-    "InContextRegression": sequence.InContextRegression,
+    "ModularArithmetic": sequence.modular_arithmetic,
+    "InductionHeads": sequence.induction_heads,
+    "Palindromes": sequence.palindromes,
+    "RegularGrammar": partial(sequence.regular_grammar, [[0, 1], [1, 0]], accepting=[0]),
+    "ContextFreeGrammar": sequence.context_free_grammar,
+    "StackOperations": sequence.stack_operations,
+    "MultiHopRecall": sequence.multi_hop_recall,
+    "InContextRegression": sequence.in_context_regression,
 }
 
 
@@ -827,3 +827,16 @@ ALL_DATASETS = {**TABULAR, **GRAPHS, **RELATIONAL, **DECISION, **SERIES, **EVENT
 def test_dataset_outputs_have_a_role(name: str) -> None:
     model = ALL_DATASETS[name]()
     assert [key for key, var in model.schema.items() if var.role is None] == []
+
+
+@pytest.mark.parametrize(
+    "factory",
+    [
+        partial(sequence.copy, min_length=2),
+        partial(sequence.arithmetic, min_digits=2),
+        partial(sequence.parentheses, min_pairs=2),
+        sequence.context_free_grammar,
+    ],
+)
+def test_dataset_mask_has_a_role(factory: Callable[[], Model]) -> None:
+    assert factory().schema["time_mask"].role == "input"

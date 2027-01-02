@@ -2,9 +2,9 @@ r"""Contain the token sequences of an n-gram model."""
 
 from __future__ import annotations
 
-__all__ = ["NGram", "NGramCdf", "NGramTokens"]
+__all__ = ["NGramCdf", "NGramTokens", "ngram"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import validate_finite, validate_ge, validate_gt, validate_int
@@ -12,15 +12,13 @@ from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import shared
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.core.op import Op
 from startorch.core.var import Var
-from startorch.datasets.base import DatasetModel
 from startorch.datasets.sequence.utils import TokenOp
 from startorch.laws import Integer, Normal, Uniform
 from startorch.ops import Select
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 
 class NGramCdf(Op):
@@ -112,7 +110,13 @@ class NGramTokens(TokenOp):
         return torch.stack([tokens[:, :-1], tokens[:, 1:]], dim=-1)
 
 
-class NGram(DatasetModel):
+@recipe
+def ngram(
+    *,
+    num_tokens: int = 16,
+    order: int = 2,
+    concentration: float = 2.0,
+) -> Model:
     r"""Implement token sequences with a known law: an n-gram model.
 
     The probability of a token depends on the ``order`` previous ones,
@@ -139,49 +143,37 @@ class NGram(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import NGram
-    >>> NGram(num_tokens=5, order=2).sample(2, sizes={"time": 6}, rng=1)
+    >>> from startorch.datasets.sequence import ngram
+    >>> ngram(num_tokens=5, order=2).sample(2, sizes={"time": 6}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    def __init__(
-        self,
-        *,
-        num_tokens: int = 16,
-        order: int = 2,
-        concentration: float = 2.0,
-    ) -> None:
-        for name, value, low in (("num_tokens", num_tokens, 2), ("order", order, 1)):
-            validate_int(value, name=name)
-            validate_ge(value, low, name=name)
-        validate_finite(concentration, name="concentration")
-        validate_gt(concentration, 0, name="concentration")
-        # the order is checked first to not compute a huge power
-        if order > 20 or num_tokens ** (order + 1) > 1_000_000:
-            msg = (
-                f"The table of `num_tokens`={num_tokens} and `order`={order} "
-                "has more than 1000000 values"
-            )
-            raise ValueError(msg)
-        super().__init__(
-            num_tokens=int(num_tokens),
-            order=int(order),
-            concentration=float(concentration),
+    for name, value, low in (("num_tokens", num_tokens, 2), ("order", order, 1)):
+        validate_int(value, name=name)
+        validate_ge(value, low, name=name)
+    validate_finite(concentration, name="concentration")
+    validate_gt(concentration, 0, name="concentration")
+    # the order is checked first to not compute a huge power
+    if order > 20 or num_tokens ** (order + 1) > 1_000_000:
+        msg = (
+            f"The table of `num_tokens`={num_tokens} and `order`={order} "
+            "has more than 1000000 values"
         )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_tokens, order = self._args["num_tokens"], self._args["order"]
-        variables = {
-            "logits": shared(Normal(shape=(num_tokens**order, num_tokens))),
-            "cdf": NGramCdf(self._args["concentration"])("logits"),
-            "context": Integer(0, num_tokens**order),
-            "first": Uniform(),
-            "uniform": Uniform(axes="time"),
-            "tokens": NGramTokens(num_tokens)("uniform", "context", "first", "cdf"),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-        }
-        return variables, [ct.INPUT, ct.TARGET]
+        raise ValueError(msg)
+    num_tokens = int(num_tokens)
+    order = int(order)
+    concentration = float(concentration)
+    variables = {
+        "logits": shared(Normal(shape=(num_tokens**order, num_tokens))),
+        "cdf": NGramCdf(concentration)("logits"),
+        "context": Integer(0, num_tokens**order),
+        "first": Uniform(),
+        "uniform": Uniform(axes="time"),
+        "tokens": NGramTokens(num_tokens)("uniform", "context", "first", "cdf"),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+    }
+    return Model(
+        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
+    )

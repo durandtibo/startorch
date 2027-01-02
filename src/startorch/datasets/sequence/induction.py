@@ -2,23 +2,21 @@ r"""Contain the task of the induction heads."""
 
 from __future__ import annotations
 
-__all__ = ["InductionHeads", "InductionTokens"]
+__all__ = ["InductionTokens", "induction_heads"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.sequence.utils import TokenOp
 from startorch.laws import Uniform
 from startorch.ops import Select
 from startorch.processes import Arange
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 
 class InductionTokens(TokenOp):
@@ -75,7 +73,8 @@ class InductionTokens(TokenOp):
         return torch.stack([tokens, target], dim=-1)
 
 
-class InductionHeads(DatasetModel):
+@recipe
+def induction_heads(*, num_symbols: int = 32, period: int = 8) -> Model:
     r"""Implement the task that induction heads solve: predict the symbol
     that followed the last occurrence of the current symbol.
 
@@ -96,29 +95,26 @@ class InductionHeads(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import InductionHeads
-    >>> InductionHeads(period=4).sample(2, sizes={"time": 10}, rng=1)
+    >>> from startorch.datasets.sequence import induction_heads
+    >>> induction_heads(period=4).sample(2, sizes={"time": 10}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    def __init__(self, *, num_symbols: int = 32, period: int = 8) -> None:
-        validate_int(period, name="period")
-        validate_ge(period, 1, name="period")
-        validate_int(num_symbols, name="num_symbols")
-        validate_ge(num_symbols, period, name="num_symbols")
-        super().__init__(num_symbols=int(num_symbols), period=int(period))
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_symbols = self._args["num_symbols"]
-        op = InductionTokens(num_symbols=num_symbols, period=self._args["period"])
-        variables = {
-            "steps": Arange(),
-            "keys": Uniform(shape=(num_symbols,)),
-            "tokens": op("steps", "keys"),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-        }
-        return variables, [ct.INPUT, ct.TARGET]
+    validate_int(period, name="period")
+    validate_ge(period, 1, name="period")
+    validate_int(num_symbols, name="num_symbols")
+    validate_ge(num_symbols, period, name="num_symbols")
+    num_symbols = int(num_symbols)
+    period = int(period)
+    op = InductionTokens(num_symbols=num_symbols, period=period)
+    variables = {
+        "steps": Arange(),
+        "keys": Uniform(shape=(num_symbols,)),
+        "tokens": op("steps", "keys"),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+    }
+    return Model(
+        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
+    )

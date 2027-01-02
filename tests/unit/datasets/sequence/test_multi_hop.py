@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.datasets.sequence import MultiHopRecall
+from startorch.datasets.sequence import multi_hop_recall
 from startorch.datasets.sequence.multi_hop import HopTokens
 
 ###############################
@@ -22,7 +22,7 @@ def test_hop_tokens_apply() -> None:
 
 
 ####################################
-#     Tests for MultiHopRecall     #
+#     Tests for multi_hop_recall     #
 ####################################
 
 
@@ -36,19 +36,19 @@ def answer(tokens: list[int], num_pairs: int, num_hops: int) -> int:
 
 @pytest.mark.parametrize("num_hops", [1, 2, 5])
 def test_multi_hop_recall_follows_the_links(num_hops: int) -> None:
-    batch = MultiHopRecall(num_pairs=5, num_hops=num_hops).sample(50, sizes={"time": 13}, rng=1)
+    batch = multi_hop_recall(num_pairs=5, num_hops=num_hops).sample(50, sizes={"time": 13}, rng=1)
     expected = [answer(row, 5, num_hops) for row in batch["input"].tolist()]
     assert batch["target"][:, 10].tolist() == expected
 
 
 def test_multi_hop_recall_target_is_blank_elsewhere() -> None:
-    target = MultiHopRecall().sample(10, sizes={"time": 12}, rng=1)["target"]
+    target = multi_hop_recall().sample(10, sizes={"time": 12}, rng=1)["target"]
     assert int((target != 0).sum()) == 10
 
 
 def test_multi_hop_recall_length_too_short() -> None:
     with pytest.raises(ValueError, match=r"`length` has to be at least 9"):
-        MultiHopRecall().sample(1, sizes={"time": 8})
+        multi_hop_recall().sample(1, sizes={"time": 8})
 
 
 @pytest.mark.parametrize(
@@ -62,4 +62,4 @@ def test_multi_hop_recall_length_too_short() -> None:
 )
 def test_multi_hop_recall_incorrect_argument(kwargs: dict, name: str) -> None:
     with pytest.raises(ValueError, match=name):
-        MultiHopRecall(**kwargs)
+        multi_hop_recall(**kwargs)

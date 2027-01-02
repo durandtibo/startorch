@@ -108,30 +108,30 @@ The module is `startorch.datasets.sequence`. The length of the sequences is the 
 
 ```pycon
 >>> from startorch.datasets.sequence import (
-...     Adding,
-...     Arithmetic,
-...     Copy,
-...     InductionHeads,
-...     KeyValueRecall,
-...     ModularArithmetic,
-...     MultiHopRecall,
-...     Reverse,
-...     SortTask,
-...     StackOperations,
-...     StateTracking,
+...     adding,
+...     arithmetic,
+...     copy,
+...     induction_heads,
+...     key_value_recall,
+...     modular_arithmetic,
+...     multi_hop_recall,
+...     reverse,
+...     sort_task,
+...     stack_operations,
+...     state_tracking,
 ... )
 >>> tasks = [
-...     Adding(),
-...     Arithmetic(),
-...     Copy(num_symbols=8),
-...     InductionHeads(period=4),
-...     KeyValueRecall(num_pairs=2),
-...     ModularArithmetic(modulus=11),
-...     MultiHopRecall(num_pairs=3),
-...     Reverse(num_symbols=8),
-...     SortTask(num_symbols=8),
-...     StackOperations(),
-...     StateTracking(),
+...     adding(),
+...     arithmetic(),
+...     copy(num_symbols=8),
+...     induction_heads(period=4),
+...     key_value_recall(num_pairs=2),
+...     modular_arithmetic(modulus=11),
+...     multi_hop_recall(num_pairs=3),
+...     reverse(num_symbols=8),
+...     sort_task(num_symbols=8),
+...     stack_operations(),
+...     state_tracking(),
 ... ]
 >>> all("target" in task.sample(2, sizes={"time": 16}, rng=1) for task in tasks)
 True
@@ -142,16 +142,16 @@ True
 
 ```pycon
 >>> from startorch.datasets.sequence import (
-...     ContextFreeGrammar,
-...     NGram,
-...     Palindromes,
-...     Parentheses,
-...     RegularGrammar,
+...     context_free_grammar,
+...     ngram,
+...     palindromes,
+...     parentheses,
+...     regular_grammar,
 ... )
 >>> # a^n b^n, and the strings with an even number of the symbol 1
->>> grammar = ContextFreeGrammar([("S", ["a", "S", "b"], 1.0), ("S", ["a", "b"], 1.0)])
->>> parity = RegularGrammar([[0, 1], [1, 0]], accepting=[0])
->>> tasks = [grammar, parity, NGram(num_tokens=5), Palindromes(), Parentheses()]
+>>> grammar = context_free_grammar([("S", ["a", "S", "b"], 1.0), ("S", ["a", "b"], 1.0)])
+>>> parity = regular_grammar([[0, 1], [1, 0]], accepting=[0])
+>>> tasks = [grammar, parity, ngram(num_tokens=5), palindromes(), parentheses()]
 >>> all("target" in task.sample(2, sizes={"time": 8}, rng=1) for task in tasks)
 True
 
@@ -163,11 +163,11 @@ True
 new weights in every sequence.
 
 ```pycon
->>> from startorch.datasets.sequence import FunctionComposition, InContextRegression
->>> test = FunctionComposition(split="test")
+>>> from startorch.datasets.sequence import function_composition, in_context_regression
+>>> test = function_composition(split="test")
 >>> test.sample(4, sizes={"time": 6}, rng=1)["input"].shape
 torch.Size([4, 6])
->>> sorted(InContextRegression().sample(2, sizes={"row": 5}, rng=1))
+>>> sorted(in_context_regression().sample(2, sizes={"row": 5}, rng=1))
 ['feature', 'target', 'weights']
 
 ```

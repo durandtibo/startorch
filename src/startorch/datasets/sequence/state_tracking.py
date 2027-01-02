@@ -2,23 +2,21 @@ r"""Contain the state tracking task."""
 
 from __future__ import annotations
 
-__all__ = ["StateTracking", "TrackingTokens"]
+__all__ = ["TrackingTokens", "state_tracking"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.sequence.utils import TokenOp, check_length
 from startorch.laws import Integer
 from startorch.ops import Select
 from startorch.processes import Arange
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 
 class TrackingTokens(TokenOp):
@@ -84,7 +82,8 @@ class TrackingTokens(TokenOp):
         return torch.stack([tokens, target], dim=-1)
 
 
-class StateTracking(DatasetModel):
+@recipe
+def state_tracking(*, num_objects: int = 5, num_swaps: int = 4) -> Model:
     r"""Implement the state tracking task: objects are swapped, then a
     model has to give the object at a position.
 
@@ -109,31 +108,28 @@ class StateTracking(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import StateTracking
-    >>> StateTracking().sample(2, sizes={"time": 9}, rng=1)
+    >>> from startorch.datasets.sequence import state_tracking
+    >>> state_tracking().sample(2, sizes={"time": 9}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    def __init__(self, *, num_objects: int = 5, num_swaps: int = 4) -> None:
-        validate_int(num_objects, name="num_objects")
-        validate_ge(num_objects, 2, name="num_objects")
-        validate_int(num_swaps, name="num_swaps")
-        validate_ge(num_swaps, 1, name="num_swaps")
-        super().__init__(num_objects=int(num_objects), num_swaps=int(num_swaps))
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_objects, num_swaps = self._args["num_objects"], self._args["num_swaps"]
-        op = TrackingTokens(num_objects=num_objects, num_swaps=num_swaps)
-        variables = {
-            "steps": Arange(),
-            "first": Integer(0, num_objects, shape=(num_swaps,)),
-            "distance": Integer(1, num_objects, shape=(num_swaps,)),
-            "query": Integer(0, num_objects),
-            "tokens": op("steps", "first", "distance", "query"),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-        }
-        return variables, [ct.INPUT, ct.TARGET]
+    validate_int(num_objects, name="num_objects")
+    validate_ge(num_objects, 2, name="num_objects")
+    validate_int(num_swaps, name="num_swaps")
+    validate_ge(num_swaps, 1, name="num_swaps")
+    num_objects = int(num_objects)
+    num_swaps = int(num_swaps)
+    op = TrackingTokens(num_objects=num_objects, num_swaps=num_swaps)
+    variables = {
+        "steps": Arange(),
+        "first": Integer(0, num_objects, shape=(num_swaps,)),
+        "distance": Integer(1, num_objects, shape=(num_swaps,)),
+        "query": Integer(0, num_objects),
+        "tokens": op("steps", "first", "distance", "query"),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+    }
+    return Model(
+        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
+    )

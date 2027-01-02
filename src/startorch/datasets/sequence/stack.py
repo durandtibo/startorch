@@ -2,9 +2,9 @@ r"""Contain the task of the operations of a stack."""
 
 from __future__ import annotations
 
-__all__ = ["StackOperations", "StackTokens"]
+__all__ = ["StackTokens", "stack_operations"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import (
@@ -16,13 +16,11 @@ from coola.validation import (
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.sequence.utils import TokenOp
 from startorch.laws import Integer, Uniform
 from startorch.ops import Select
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 
 class StackTokens(TokenOp):
@@ -83,7 +81,8 @@ class StackTokens(TokenOp):
         return torch.stack([tokens, target], dim=-1)
 
 
-class StackOperations(DatasetModel):
+@recipe
+def stack_operations(*, num_symbols: int = 8, push_prob: float = 0.6) -> Model:
     r"""Implement the tracking of a stack: a model reads pushes and pops
     and has to give the top of the stack after each of them.
 
@@ -107,29 +106,26 @@ class StackOperations(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import StackOperations
-    >>> StackOperations().sample(2, sizes={"time": 6}, rng=1)
+    >>> from startorch.datasets.sequence import stack_operations
+    >>> stack_operations().sample(2, sizes={"time": 6}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    def __init__(self, *, num_symbols: int = 8, push_prob: float = 0.6) -> None:
-        validate_int(num_symbols, name="num_symbols")
-        validate_ge(num_symbols, 1, name="num_symbols")
-        validate_number(push_prob, name="push_prob")
-        validate_range(push_prob, 0.0, 1.0, name="push_prob")
-        super().__init__(num_symbols=int(num_symbols), push_prob=float(push_prob))
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_symbols = self._args["num_symbols"]
-        op = StackTokens(num_symbols=num_symbols, push_prob=self._args["push_prob"])
-        variables = {
-            "symbols": Integer(0, num_symbols, axes="time"),
-            "uniform": Uniform(axes="time"),
-            "tokens": op("symbols", "uniform"),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-        }
-        return variables, [ct.INPUT, ct.TARGET]
+    validate_int(num_symbols, name="num_symbols")
+    validate_ge(num_symbols, 1, name="num_symbols")
+    validate_number(push_prob, name="push_prob")
+    validate_range(push_prob, 0.0, 1.0, name="push_prob")
+    num_symbols = int(num_symbols)
+    push_prob = float(push_prob)
+    op = StackTokens(num_symbols=num_symbols, push_prob=push_prob)
+    variables = {
+        "symbols": Integer(0, num_symbols, axes="time"),
+        "uniform": Uniform(axes="time"),
+        "tokens": op("symbols", "uniform"),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+    }
+    return Model(
+        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
+    )

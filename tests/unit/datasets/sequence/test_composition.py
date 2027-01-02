@@ -5,8 +5,8 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Var
-from startorch.datasets.sequence import FunctionComposition
-from startorch.datasets.sequence.composition import CompositionTokens
+from startorch.datasets.sequence import function_composition
+from startorch.datasets.sequence.composition import CompositionTokens, _make_pairs
 
 #######################################
 #     Tests for CompositionTokens     #
@@ -44,12 +44,12 @@ def test_composition_tokens_infer() -> None:
 
 
 #########################################
-#     Tests for FunctionComposition     #
+#     Tests for function_composition     #
 #########################################
 
 
 def drawn_pairs(split: str) -> set[tuple[int, int]]:
-    dataset = FunctionComposition(num_symbols=4, num_functions=3, split=split)
+    dataset = function_composition(num_symbols=4, num_functions=3, split=split)
     tokens = dataset.sample(500, sizes={"time": 4}, rng=1)["input"]
     # the tokens of the functions start after the 2 special tokens and the 4 symbols
     return {(first - 6, second - 6) for first, second in tokens[:, 1:3].tolist()}
@@ -64,7 +64,7 @@ def test_function_composition_test_pairs() -> None:
 
 
 def test_function_composition_target() -> None:
-    dataset = FunctionComposition(num_symbols=5, num_functions=4, split="test")
+    dataset = function_composition(num_symbols=5, num_functions=4, split="test")
     batch = dataset.sample(20, sizes={"time": 6}, rng=1, keep="all")
     functions = batch["functions"].argmax(dim=-1)
     symbol = batch["input"][:, 0] - 2
@@ -74,13 +74,13 @@ def test_function_composition_target() -> None:
 
 
 def test_function_composition_blank_targets() -> None:
-    batch = FunctionComposition().sample(5, sizes={"time": 8}, rng=1)
+    batch = function_composition().sample(5, sizes={"time": 8}, rng=1)
     assert torch.count_nonzero(batch["target"], dim=1).tolist() == [1] * 5
 
 
 def test_function_composition_splits_share_the_functions() -> None:
-    train = FunctionComposition()
-    test = FunctionComposition(split="test")
+    train = function_composition()
+    test = function_composition(split="test")
     assert objects_are_equal(
         train.sample(1, sizes={"time": 4}, rng=1, keep="all")["functions"],
         test.sample(1, sizes={"time": 4}, rng=1, keep="all")["functions"],
@@ -88,24 +88,22 @@ def test_function_composition_splits_share_the_functions() -> None:
 
 
 def test_function_composition_no_example() -> None:
-    batch = FunctionComposition().sample(0, sizes={"time": 4}, rng=1)
+    batch = function_composition().sample(0, sizes={"time": 4}, rng=1)
     assert batch["input"].shape == (0, 4)
 
 
 def test_function_composition_too_short() -> None:
     with pytest.raises(ValueError, match=r"at least 4"):
-        FunctionComposition().sample(2, sizes={"time": 3}, rng=1)
+        function_composition().sample(2, sizes={"time": 3}, rng=1)
 
 
 @pytest.mark.parametrize(("split", "num_pairs"), [("train", 12), ("test", 4)])
 def test_make_pairs_number(split: str, num_pairs: int) -> None:
-    dataset = FunctionComposition(num_functions=4, split=split)
-    assert len(dataset._make_pairs()) == num_pairs
+    assert len(_make_pairs(4, 1, split)) == num_pairs
 
 
 def test_make_pairs_two_held_out() -> None:
-    dataset = FunctionComposition(num_functions=4, num_held_out=2, split="test")
-    assert len(dataset._make_pairs()) == 8
+    assert len(_make_pairs(4, 2, "test")) == 8
 
 
 @pytest.mark.parametrize(
@@ -120,10 +118,10 @@ def test_make_pairs_two_held_out() -> None:
 )
 def test_function_composition_incorrect_value(name: str, value: object) -> None:
     with pytest.raises(ValueError, match=name):
-        FunctionComposition(**{name: value})
+        function_composition(**{name: value})
 
 
 @pytest.mark.parametrize("name", ["num_symbols", "num_functions", "num_held_out"])
 def test_function_composition_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
-        FunctionComposition(**{name: 2.5})
+        function_composition(**{name: 2.5})

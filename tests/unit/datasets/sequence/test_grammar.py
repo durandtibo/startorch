@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.datasets.sequence import ContextFreeGrammar
+from startorch.datasets.sequence import context_free_grammar
 from startorch.datasets.sequence.grammar import GrammarTokens
 
 ###################################
@@ -21,7 +21,7 @@ def test_grammar_tokens_apply() -> None:
 
 
 ########################################
-#     Tests for ContextFreeGrammar     #
+#     Tests for context_free_grammar     #
 ########################################
 
 
@@ -49,13 +49,13 @@ def is_expression(text: str) -> bool:
 
 
 def test_context_free_grammar_default_strings_are_expressions() -> None:
-    batch = ContextFreeGrammar().sample(100, sizes={"time": 200}, rng=1)
+    batch = context_free_grammar().sample(100, sizes={"time": 200}, rng=1)
     # the order of the first occurrence of the terminals in the rules
     assert all(is_expression(text) for text in strings(batch, "+()x"))
 
 
 def test_context_free_grammar_balanced_strings() -> None:
-    grammar = ContextFreeGrammar([("S", ["a", "S", "b"], 1.0), ("S", ["a", "b"], 1.0)])
+    grammar = context_free_grammar([("S", ["a", "S", "b"], 1.0), ("S", ["a", "b"], 1.0)])
     batch = grammar.sample(50, sizes={"time": 100}, rng=1)
     assert all(
         text == "a" * (len(text) // 2) + "b" * (len(text) // 2) for text in strings(batch, "ab")
@@ -63,39 +63,39 @@ def test_context_free_grammar_balanced_strings() -> None:
 
 
 def test_context_free_grammar_weights() -> None:
-    grammar = ContextFreeGrammar([("S", ["a"], 3.0), ("S", ["b"], 1.0)])
+    grammar = context_free_grammar([("S", ["a"], 3.0), ("S", ["b"], 1.0)])
     batch = grammar.sample(4000, sizes={"time": 1}, rng=1)
     assert (batch["input"] == 1).float().mean().item() == pytest.approx(0.75, abs=0.02)
 
 
 def test_context_free_grammar_target_is_the_next_token() -> None:
-    batch = ContextFreeGrammar().sample(20, sizes={"time": 10}, rng=1)
+    batch = context_free_grammar().sample(20, sizes={"time": 10}, rng=1)
     assert objects_are_equal(batch["target"][:, :-1], batch["input"][:, 1:])
 
 
 def test_context_free_grammar_mask() -> None:
-    batch = ContextFreeGrammar().sample(20, sizes={"time": 10}, rng=1)
+    batch = context_free_grammar().sample(20, sizes={"time": 10}, rng=1)
     assert objects_are_equal(batch["time_mask"], batch["input"] > 0)
 
 
 def test_context_free_grammar_cut_at_length() -> None:
-    batch = ContextFreeGrammar([("S", ["a", "S"], 1.0)]).sample(2, sizes={"time": 5}, rng=1)
+    batch = context_free_grammar([("S", ["a", "S"], 1.0)]).sample(2, sizes={"time": 5}, rng=1)
     assert objects_are_equal(batch["input"], torch.ones(2, 5, dtype=torch.long))
 
 
 def test_context_free_grammar_cut_when_the_stack_is_full() -> None:
     # each derivation adds a symbol that remains to derive, and gives no token
-    batch = ContextFreeGrammar([("S", ["S", "a"], 1.0)]).sample(2, sizes={"time": 3}, rng=1)
+    batch = context_free_grammar([("S", ["S", "a"], 1.0)]).sample(2, sizes={"time": 3}, rng=1)
     assert objects_are_equal(batch["input"], torch.zeros(2, 3, dtype=torch.long))
 
 
 def test_context_free_grammar_cut_when_the_derivation_is_too_long() -> None:
-    batch = ContextFreeGrammar([("S", ["S"], 1.0)]).sample(2, sizes={"time": 3}, rng=1)
+    batch = context_free_grammar([("S", ["S"], 1.0)]).sample(2, sizes={"time": 3}, rng=1)
     assert objects_are_equal(batch["input"], torch.zeros(2, 3, dtype=torch.long))
 
 
 def test_context_free_grammar_empty() -> None:
-    assert ContextFreeGrammar().sample(0, sizes={"time": 4})["input"].shape == (0, 4)
+    assert context_free_grammar().sample(0, sizes={"time": 4})["input"].shape == (0, 4)
 
 
 @pytest.mark.parametrize(
@@ -110,19 +110,19 @@ def test_context_free_grammar_empty() -> None:
 )
 def test_context_free_grammar_incorrect_rules(rules: list, message: str) -> None:
     with pytest.raises(ValueError, match=message):
-        ContextFreeGrammar(rules)
+        context_free_grammar(rules)
 
 
 def test_context_free_grammar_incorrect_symbol() -> None:
     with pytest.raises(TypeError, match=r"symbols of a rule have to be strings"):
-        ContextFreeGrammar([("S", [1], 1.0)])
+        context_free_grammar([("S", [1], 1.0)])
 
 
 def test_context_free_grammar_rules_not_iterable() -> None:
     with pytest.raises(TypeError, match=r"rules must be an instance of .*Iterable"):
-        ContextFreeGrammar(1.0)
+        context_free_grammar(1.0)
 
 
 def test_context_free_grammar_rule_not_a_tuple() -> None:
     with pytest.raises(TypeError, match=r"rule must be an instance of"):
-        ContextFreeGrammar([1.0])
+        context_free_grammar([1.0])

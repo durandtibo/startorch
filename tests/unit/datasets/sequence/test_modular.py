@@ -4,7 +4,7 @@ import pytest
 import torch
 from coola.equality import objects_are_equal
 
-from startorch.datasets.sequence import ModularArithmetic
+from startorch.datasets.sequence import modular_arithmetic
 from startorch.datasets.sequence.modular import ModularTokens
 
 ###################################
@@ -25,12 +25,12 @@ def test_modular_tokens_operation(operation: str, result: int) -> None:
 
 
 #######################################
-#     Tests for ModularArithmetic     #
+#     Tests for modular_arithmetic     #
 #######################################
 
 
 def test_modular_arithmetic_result() -> None:
-    batch = ModularArithmetic(modulus=11).sample(100, sizes={"time": 4}, rng=1)
+    batch = modular_arithmetic(modulus=11).sample(100, sizes={"time": 4}, rng=1)
     tokens = batch["input"]
     expected = (tokens[:, 0] - 3 + tokens[:, 2] - 3) % 11 + 3
     assert objects_are_equal(batch["target"][:, 3], expected)
@@ -38,14 +38,14 @@ def test_modular_arithmetic_result() -> None:
 
 def test_modular_arithmetic_length_too_short() -> None:
     with pytest.raises(ValueError, match=r"`length` has to be at least 4"):
-        ModularArithmetic().sample(1, sizes={"time": 3})
+        modular_arithmetic().sample(1, sizes={"time": 3})
 
 
 def test_modular_arithmetic_incorrect_modulus() -> None:
     with pytest.raises(ValueError, match=r"modulus"):
-        ModularArithmetic(modulus=1)
+        modular_arithmetic(modulus=1)
 
 
 def test_modular_arithmetic_incorrect_operation() -> None:
     with pytest.raises(ValueError, match=r"`operation` has to be one of"):
-        ModularArithmetic(operation="divide")
+        modular_arithmetic(operation="divide")

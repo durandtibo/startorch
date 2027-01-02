@@ -3,9 +3,9 @@ has pairs of functions that the training split does not have."""
 
 from __future__ import annotations
 
-__all__ = ["CompositionTokens", "FunctionComposition"]
+__all__ = ["CompositionTokens", "function_composition"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import validate_ge, validate_in, validate_int, validate_range
@@ -13,14 +13,12 @@ from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import shared
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.sequence.utils import TokenOp, check_length
 from startorch.laws import Integer, Permutation
 from startorch.ops import Select
 from startorch.processes import Arange
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 # the tokens that are not symbols or functions
 _BLANK = 0
@@ -92,7 +90,31 @@ class CompositionTokens(TokenOp):
         return torch.stack([tokens, target], dim=-1)
 
 
-class FunctionComposition(DatasetModel):
+def _make_pairs(num_functions: int, num_held_out: int, split: str) -> torch.Tensor:
+    r"""Make the pairs of functions of the split.
+
+    Args:
+        num_functions: The number of functions.
+        num_held_out: The number of held out functions for each one.
+        split: ``'train'`` or ``'test'``.
+
+    Returns:
+        The pairs, of shape ``(num_pairs, 2)``.
+    """
+    indices = torch.arange(num_functions, device="cpu")
+    pairs = torch.cartesian_prod(indices, indices)
+    held_out = pairs.sum(dim=1) % num_functions < num_held_out
+    return pairs[held_out if split == "test" else ~held_out]
+
+
+@recipe
+def function_composition(
+    *,
+    num_symbols: int = 8,
+    num_functions: int = 6,
+    num_held_out: int = 1,
+    split: str = "train",
+) -> Model:
     r"""Implement the composition of two functions, a task to study
     compositional generalization.
 
@@ -128,61 +150,35 @@ class FunctionComposition(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import FunctionComposition
-    >>> train = FunctionComposition()
-    >>> test = FunctionComposition(split="test")
+    >>> from startorch.datasets.sequence import function_composition
+    >>> train = function_composition()
+    >>> test = function_composition(split="test")
     >>> test.sample(4, sizes={"time": 6}, rng=1)["input"].shape
     torch.Size([4, 6])
 
     ```
     """
-
-    def __init__(
-        self,
-        *,
-        num_symbols: int = 8,
-        num_functions: int = 6,
-        num_held_out: int = 1,
-        split: str = "train",
-    ) -> None:
-        for name, value in (("num_symbols", num_symbols), ("num_functions", num_functions)):
-            validate_int(value, name=name)
-            validate_ge(value, 2, name=name)
-        validate_int(num_held_out, name="num_held_out")
-        validate_range(num_held_out, 1, num_functions - 1, name="num_held_out")
-        validate_in(split, _SPLITS, name="split")
-        super().__init__(
-            num_symbols=int(num_symbols),
-            num_functions=int(num_functions),
-            num_held_out=int(num_held_out),
-            split=split,
-        )
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_symbols, num_functions = self._args["num_symbols"], self._args["num_functions"]
-        pairs = self._make_pairs()
-        variables = {
-            "steps": Arange(),
-            "symbol": Integer(0, num_symbols),
-            "pair": Integer(0, len(pairs)),
-            "functions": shared(Permutation(num_symbols, shape=(num_functions,))),
-            "tokens": CompositionTokens(
-                pairs, num_symbols=num_symbols, num_functions=num_functions
-            )("steps", "symbol", "pair", "functions"),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-        }
-        return variables, [ct.INPUT, ct.TARGET]
-
-    def _make_pairs(self) -> torch.Tensor:
-        r"""Make the pairs of functions of the split.
-
-        Returns:
-            The pairs, of shape ``(num_pairs, 2)``.
-        """
-        num_functions = self._args["num_functions"]
-        indices = torch.arange(num_functions, device="cpu")
-        pairs = torch.cartesian_prod(indices, indices)
-        held_out = pairs.sum(dim=1) % num_functions < self._args["num_held_out"]
-        return pairs[held_out if self._args["split"] == "test" else ~held_out]
+    for name, value in (("num_symbols", num_symbols), ("num_functions", num_functions)):
+        validate_int(value, name=name)
+        validate_ge(value, 2, name=name)
+    validate_int(num_held_out, name="num_held_out")
+    validate_range(num_held_out, 1, num_functions - 1, name="num_held_out")
+    validate_in(split, _SPLITS, name="split")
+    num_symbols = int(num_symbols)
+    num_functions = int(num_functions)
+    num_held_out = int(num_held_out)
+    pairs = _make_pairs(num_functions, num_held_out, split)
+    variables = {
+        "steps": Arange(),
+        "symbol": Integer(0, num_symbols),
+        "pair": Integer(0, len(pairs)),
+        "functions": shared(Permutation(num_symbols, shape=(num_functions,))),
+        "tokens": CompositionTokens(pairs, num_symbols=num_symbols, num_functions=num_functions)(
+            "steps", "symbol", "pair", "functions"
+        ),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+    }
+    return Model(
+        variables, outputs=[ct.INPUT, ct.TARGET], roles={"input": "input", "target": "target"}
+    )

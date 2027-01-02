@@ -5,7 +5,7 @@ import torch
 from coola.equality import objects_are_equal
 
 from startorch.core import Var
-from startorch.datasets.sequence import NGram
+from startorch.datasets.sequence import ngram
 from startorch.datasets.sequence.ngram import NGramCdf, NGramTokens
 
 ##############################
@@ -48,32 +48,32 @@ def test_ngram_tokens_apply_no_step() -> None:
 
 
 ###########################
-#     Tests for NGram     #
+#     Tests for ngram     #
 ###########################
 
 
 def test_ngram_repr() -> None:
-    assert repr(NGram()) == "NGram(num_tokens=16, order=2, concentration=2.0)"
+    assert repr(ngram()) == "ngram()"
 
 
 @pytest.mark.parametrize("size", [(4, 1), (4, 6), (0, 3), (3, 0)])
 def test_ngram_sample_shape(size: tuple[int, int]) -> None:
-    batch = NGram(num_tokens=3).sample(size[0], sizes={"time": size[1]}, rng=1)
+    batch = ngram(num_tokens=3).sample(size[0], sizes={"time": size[1]}, rng=1)
     assert {key: value.shape for key, value in batch.items()} == {"input": size, "target": size}
 
 
 def test_ngram_sample_target_is_next_token() -> None:
-    batch = NGram().sample(4, sizes={"time": 10}, rng=1)
+    batch = ngram().sample(4, sizes={"time": 10}, rng=1)
     assert objects_are_equal(batch["target"][:, :-1], batch["input"][:, 1:])
 
 
 def test_ngram_sample_tokens() -> None:
-    inputs = NGram(num_tokens=3, concentration=0.1).sample(100, sizes={"time": 10}, rng=1)["input"]
+    inputs = ngram(num_tokens=3, concentration=0.1).sample(100, sizes={"time": 10}, rng=1)["input"]
     assert inputs.unique().tolist() == [0, 1, 2]
 
 
 def test_ngram_sample_follows_the_table() -> None:
-    dataset = NGram(num_tokens=2, order=1, concentration=1.0)
+    dataset = ngram(num_tokens=2, order=1, concentration=1.0)
     batch = dataset.sample(20000, sizes={"time": 3}, rng=1)
     cdf = dataset.sample(1, sizes={"time": 3}, rng=1, keep="all")["cdf"]
     probability = 1.0 - cdf[0, 0].item()
@@ -86,16 +86,16 @@ def test_ngram_sample_follows_the_table() -> None:
 )
 def test_ngram_incorrect_value(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
-        NGram(**{name: value})
+        ngram(**{name: value})
 
 
 @pytest.mark.parametrize("order", [5, 100])
 def test_ngram_table_too_large(order: int) -> None:
     with pytest.raises(ValueError, match=r"more than 1000000 values"):
-        NGram(order=order)
+        ngram(order=order)
 
 
 @pytest.mark.parametrize("name", ["num_tokens", "order"])
 def test_ngram_incorrect_type(name: str) -> None:
     with pytest.raises(TypeError, match=name):
-        NGram(**{name: 1.5})
+        ngram(**{name: 1.5})

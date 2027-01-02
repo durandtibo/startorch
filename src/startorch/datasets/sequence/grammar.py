@@ -2,7 +2,7 @@ r"""Contain the strings of a context-free grammar."""
 
 from __future__ import annotations
 
-__all__ = ["ContextFreeGrammar", "GrammarTokens"]
+__all__ = ["GrammarTokens", "context_free_grammar"]
 
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, ClassVar
@@ -12,13 +12,14 @@ from coola.validation import validate_finite, validate_gt, validate_isinstance
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.sequence.utils import TokenOp
 from startorch.laws import Uniform
 from startorch.ops import Cast, Select
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
 
 # an arithmetic expression over one variable
@@ -125,7 +126,8 @@ class GrammarTokens(TokenOp):
         return torch.stack([string, following, mask.long()], dim=-1)
 
 
-class ContextFreeGrammar(DatasetModel):
+@recipe
+def context_free_grammar(rules: Sequence[tuple[str, Sequence[str], float]] | None = None) -> Model:
     r"""Implement the strings of a probabilistic context-free grammar, to
     learn a language model of it.
 
@@ -161,65 +163,61 @@ class ContextFreeGrammar(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import ContextFreeGrammar
+    >>> from startorch.datasets.sequence import context_free_grammar
     >>> # a^n b^n
-    >>> grammar = ContextFreeGrammar([("S", ["a", "S", "b"], 1.0), ("S", ["a", "b"], 1.0)])
+    >>> grammar = context_free_grammar([("S", ["a", "S", "b"], 1.0), ("S", ["a", "b"], 1.0)])
     >>> sorted(grammar.sample(2, sizes={"time": 8}, rng=1))
     ['input', 'target', 'time_mask']
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {ct.TIME_MASK: "input"}
-
-    def __init__(self, rules: Sequence[tuple[str, Sequence[str], float]] | None = None) -> None:
-        rules = _EXPRESSIONS if rules is None else rules
-        validate_isinstance(rules, Iterable, name="rules")
-        checked = []
-        for rule in rules:
-            validate_isinstance(rule, (list, tuple), name="rule")
-            if len(rule) != 3:
-                msg = f"A rule has to be (left, right, weight) (received {rule})"
-                raise ValueError(msg)
-            left, right, weight = rule
-            if not isinstance(left, str) or not all(isinstance(symbol, str) for symbol in right):
-                msg = f"The symbols of a rule have to be strings (received {rule})"
-                raise TypeError(msg)
-            if isinstance(right, str) or not len(right):
-                msg = f"The right side of a rule has to be a non-empty list (received {rule})"
-                raise ValueError(msg)
-            validate_finite(weight, name="weight")
-            validate_gt(weight, 0, name="weight")
-            checked.append([left, list(right), float(weight)])
-        if not checked:
-            msg = "`rules` has to have at least one rule"
+    rules = _EXPRESSIONS if rules is None else rules
+    validate_isinstance(rules, Iterable, name="rules")
+    checked: list[tuple[str, list[str], float]] = []
+    for rule in rules:
+        validate_isinstance(rule, (list, tuple), name="rule")
+        if len(rule) != 3:
+            msg = f"A rule has to be (left, right, weight) (received {rule})"
             raise ValueError(msg)
-        super().__init__(rules=checked)
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        rules = self._args["rules"]
-        nonterminals = list(dict.fromkeys(left for left, _, _ in rules))
-        terminals = list(
-            dict.fromkeys(
-                symbol for _, right, _ in rules for symbol in right if symbol not in nonterminals
-            )
+        left, right, weight = rule
+        if not isinstance(left, str) or not all(isinstance(symbol, str) for symbol in right):
+            msg = f"The symbols of a rule have to be strings (received {rule})"
+            raise TypeError(msg)
+        if isinstance(right, str) or not len(right):
+            msg = f"The right side of a rule has to be a non-empty list (received {rule})"
+            raise ValueError(msg)
+        validate_finite(weight, name="weight")
+        validate_gt(weight, 0, name="weight")
+        checked.append((left, list(right), float(weight)))
+    if not checked:
+        msg = "`rules` has to have at least one rule"
+        raise ValueError(msg)
+    productions = checked
+    nonterminals = list(dict.fromkeys(left for left, _, _ in productions))
+    terminals = list(
+        dict.fromkeys(
+            symbol for _, right, _ in productions for symbol in right if symbol not in nonterminals
         )
-        index = {symbol: i for i, symbol in enumerate(nonterminals + terminals)}
-        width = max(len(right) for _, right, _ in rules)
-        table = torch.full((len(rules), width), -1, dtype=torch.long, device="cpu")
-        probabilities = torch.zeros(
-            len(nonterminals), len(rules), dtype=torch.float64, device="cpu"
-        )
-        for i, (left, right, weight) in enumerate(rules):
-            table[i, : len(right)] = torch.tensor([index[s] for s in right], device="cpu")
-            probabilities[index[left], i] = weight
-        op = GrammarTokens(table, probabilities.to(torch.float32), num_terminals=len(terminals))
-        variables = {
-            "uniform": Uniform(shape=(_EXPANSIONS,), axes="time"),
-            "tokens": op("uniform"),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-            ct.TIME_MASK: Cast("bool")(Select(2)("tokens")),
-        }
-        return variables, [ct.INPUT, ct.TARGET, ct.TIME_MASK]
+    )
+    index = {symbol: i for i, symbol in enumerate(nonterminals + terminals)}
+    width = max(len(right) for _, right, _ in productions)
+    table = torch.full((len(productions), width), -1, dtype=torch.long, device="cpu")
+    probabilities = torch.zeros(
+        len(nonterminals), len(productions), dtype=torch.float64, device="cpu"
+    )
+    for i, (left, right, weight) in enumerate(productions):
+        table[i, : len(right)] = torch.tensor([index[s] for s in right], device="cpu")
+        probabilities[index[left], i] = weight
+    op = GrammarTokens(table, probabilities.to(torch.float32), num_terminals=len(terminals))
+    variables = {
+        "uniform": Uniform(shape=(_EXPANSIONS,), axes="time"),
+        "tokens": op("uniform"),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+        ct.TIME_MASK: Cast("bool")(Select(2)("tokens")),
+    }
+    return Model(
+        variables,
+        outputs=[ct.INPUT, ct.TARGET, ct.TIME_MASK],
+        roles={"input": "input", "target": "target", "time_mask": "input"},
+    )

@@ -2,23 +2,21 @@ r"""Contain the balanced strings of brackets (Dyck languages)."""
 
 from __future__ import annotations
 
-__all__ = ["Parentheses", "ParenthesesTokens"]
+__all__ = ["ParenthesesTokens", "parentheses"]
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import torch
 from coola.validation import validate_ge, validate_int
 from typing_extensions import override
 
 from startorch import constants as ct
-from startorch.datasets.base import DatasetModel
+from startorch.core.factory import recipe
+from startorch.core.model import Model
 from startorch.datasets.sequence.utils import TokenOp, check_length, draw_lengths
 from startorch.laws import Integer, Uniform
 from startorch.ops import Cast, Select
 from startorch.utils.mask import make_mask
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
 
 class ParenthesesTokens(TokenOp):
@@ -73,7 +71,8 @@ class ParenthesesTokens(TokenOp):
         return torch.stack([tokens, target, mask], dim=-1)
 
 
-class Parentheses(DatasetModel):
+@recipe
+def parentheses(*, num_types: int = 2, min_pairs: int | None = None) -> Model:
     r"""Implement balanced strings of brackets (Dyck languages).
 
     ``input`` is a balanced string. ``target`` is, at each step, the
@@ -105,41 +104,36 @@ class Parentheses(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import Parentheses
-    >>> Parentheses(num_types=2).sample(2, sizes={"time": 6}, rng=1)
+    >>> from startorch.datasets.sequence import parentheses
+    >>> parentheses(num_types=2).sample(2, sizes={"time": 6}, rng=1)
     {'input': tensor([[...]]), 'target': tensor([[...]])}
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {ct.TIME_MASK: "input"}
-
-    def __init__(self, *, num_types: int = 2, min_pairs: int | None = None) -> None:
-        validate_int(num_types, name="num_types")
-        validate_ge(num_types, 1, name="num_types")
-        if min_pairs is not None:
-            validate_int(min_pairs, name="min_pairs")
-            validate_ge(min_pairs, 1, name="min_pairs")
-            min_pairs = int(min_pairs)
-        super().__init__(num_types=int(num_types), min_pairs=min_pairs)
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        num_types, min_pairs = self._args["num_types"], self._args["min_pairs"]
-        op = ParenthesesTokens(num_types=num_types, min_pairs=min_pairs)
-        variables = {
-            "keys": Uniform(shape=(2,), axes="time"),
-            "types": Integer(0, num_types, axes="time"),
-            "fraction": Uniform(axes="time"),
-            "tokens": op("keys", "types", "fraction"),
-            ct.INPUT: Select(0)("tokens"),
-            ct.TARGET: Select(1)("tokens"),
-        }
-        outputs = [ct.INPUT, ct.TARGET]
-        if min_pairs is not None:
-            variables[ct.TIME_MASK] = Cast("bool")(Select(2)("tokens"))
-            outputs.append(ct.TIME_MASK)
-        return variables, outputs
+    validate_int(num_types, name="num_types")
+    validate_ge(num_types, 1, name="num_types")
+    if min_pairs is not None:
+        validate_int(min_pairs, name="min_pairs")
+        validate_ge(min_pairs, 1, name="min_pairs")
+        min_pairs = int(min_pairs)
+    num_types = int(num_types)
+    op = ParenthesesTokens(num_types=num_types, min_pairs=min_pairs)
+    variables = {
+        "keys": Uniform(shape=(2,), axes="time"),
+        "types": Integer(0, num_types, axes="time"),
+        "fraction": Uniform(axes="time"),
+        "tokens": op("keys", "types", "fraction"),
+        ct.INPUT: Select(0)("tokens"),
+        ct.TARGET: Select(1)("tokens"),
+    }
+    outputs = [ct.INPUT, ct.TARGET]
+    if min_pairs is not None:
+        variables[ct.TIME_MASK] = Cast("bool")(Select(2)("tokens"))
+        outputs.append(ct.TIME_MASK)
+    roles = {"input": "input", "target": "target"}
+    if ct.TIME_MASK in outputs:
+        roles[ct.TIME_MASK] = "input"
+    return Model(variables, outputs=outputs, roles=roles)
 
 
 def _make_brackets(keys: torch.Tensor, pairs: torch.Tensor) -> torch.Tensor:

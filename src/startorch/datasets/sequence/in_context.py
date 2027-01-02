@@ -2,25 +2,23 @@ r"""Contain the in-context regression task."""
 
 from __future__ import annotations
 
-__all__ = ["InContextRegression"]
+__all__ = ["in_context_regression"]
 
 import math
-from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge, validate_int
-from typing_extensions import override
 
 from startorch import constants as ct
 from startorch.core.expr import Ref
-from startorch.datasets.base import DatasetModel, add_noise
+from startorch.core.factory import recipe
+from startorch.core.model import Model
+from startorch.datasets.base import add_noise
 from startorch.laws import Normal
 from startorch.ops import Sum
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
 
-
-class InContextRegression(DatasetModel):
+@recipe
+def in_context_regression(*, feature_size: int = 5, noise_std: float = 0.1) -> Model:
     r"""Implement in-context linear regression: each sequence has its own
     weights, which a model has to infer from the pairs of features and
     targets that it has already read.
@@ -45,29 +43,27 @@ class InContextRegression(DatasetModel):
 
     ```pycon
 
-    >>> from startorch.datasets.sequence import InContextRegression
-    >>> sorted(InContextRegression().sample(2, sizes={"row": 5}, rng=1))
+    >>> from startorch.datasets.sequence import in_context_regression
+    >>> sorted(in_context_regression().sample(2, sizes={"row": 5}, rng=1))
     ['feature', 'target', 'weights']
 
     ```
     """
-
-    roles: ClassVar[Mapping[str, str]] = {"weights": "latent"}
-
-    def __init__(self, *, feature_size: int = 5, noise_std: float = 0.1) -> None:
-        validate_int(feature_size, name="feature_size")
-        validate_ge(feature_size, 1, name="feature_size")
-        validate_finite(noise_std, name="noise_std")
-        validate_ge(noise_std, 0, name="noise_std")
-        super().__init__(feature_size=int(feature_size), noise_std=float(noise_std))
-
-    @override
-    def _define(self) -> tuple[Mapping[str, object], Sequence[str]]:
-        size = self._args["feature_size"]
-        score = Sum()(Ref(ct.FEATURE) * Ref("weights")) / math.sqrt(size)
-        variables = {
-            "weights": Normal(shape=(size,)),
-            ct.FEATURE: Normal(shape=(size,), axes="row"),
-            ct.TARGET: add_noise(score, self._args["noise_std"]),
-        }
-        return variables, [ct.FEATURE, ct.TARGET, "weights"]
+    validate_int(feature_size, name="feature_size")
+    validate_ge(feature_size, 1, name="feature_size")
+    validate_finite(noise_std, name="noise_std")
+    validate_ge(noise_std, 0, name="noise_std")
+    feature_size = int(feature_size)
+    noise_std = float(noise_std)
+    size = feature_size
+    score = Sum()(Ref(ct.FEATURE) * Ref("weights")) / math.sqrt(size)
+    variables = {
+        "weights": Normal(shape=(size,)),
+        ct.FEATURE: Normal(shape=(size,), axes="row"),
+        ct.TARGET: add_noise(score, noise_std),
+    }
+    return Model(
+        variables,
+        outputs=[ct.FEATURE, ct.TARGET, "weights"],
+        roles={"feature": "input", "target": "target", "weights": "latent"},
+    )
