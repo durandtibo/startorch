@@ -6,6 +6,7 @@ __all__ = [
     "change_points",
     "double_pendulum",
     "inventory",
+    "irregular_series",
     "linear_gaussian_state_space",
     "lorenz",
     "lotka_volterra",
@@ -20,6 +21,7 @@ __all__ = [
 
 from startorch.datasets.timeseries.anomalies import time_series_anomalies
 from startorch.datasets.timeseries.change_points import change_points
+from startorch.datasets.timeseries.irregular import irregular_series
 from startorch.datasets.timeseries.lorenz import lorenz
 from startorch.datasets.timeseries.mackey_glass import mackey_glass
 from startorch.datasets.timeseries.operations import inventory, queue
