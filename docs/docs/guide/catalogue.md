@@ -262,11 +262,11 @@ such as the effect of the treatment for each example.
 is a survival dataset with several causes of event.
 
 ```pycon
->>> from startorch.datasets.events import CompetingRisks, MarkedHawkes
->>> hawkes = MarkedHawkes([1.0, 0.5], [[0.2, 0.4], [0.0, 0.3]])
+>>> from startorch.datasets.events import competing_risks, marked_hawkes
+>>> hawkes = marked_hawkes([1.0, 0.5], [[0.2, 0.4], [0.0, 0.3]])
 >>> sorted(hawkes.sample(2, sizes={"time": 5}, rng=1))
 ['mark', 'time']
->>> sorted(CompetingRisks().sample(4, rng=1))
+>>> sorted(competing_risks().sample(4, rng=1))
 ['event', 'feature', 'time']
 
 ```
