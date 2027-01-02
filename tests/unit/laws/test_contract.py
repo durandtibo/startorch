@@ -65,6 +65,7 @@ LAWS: list[Expr] = [
     laws.Wishart(4.0, torch.eye(3)),
     laws.PlackettLuce(ONES),
     laws.StickBreaking(3),
+    laws.EmpiricalCopula(torch.eye(3), torch.eye(3)),
     laws.Mallows([2, 0, 1]),
 ]
 

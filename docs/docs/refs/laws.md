@@ -101,3 +101,5 @@
 ::: startorch.laws.ranking
 
 ::: startorch.laws.stick_breaking
+
+::: startorch.laws.empirical_copula
