@@ -17,6 +17,7 @@ PACKAGES = [
     "startorch.laws",
     "startorch.processes",
     "startorch.corruptions",
+    "startorch.datasets",
     "startorch.datasets.causal",
     "startorch.datasets.events",
     "startorch.datasets.decision",

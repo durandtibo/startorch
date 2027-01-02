@@ -110,6 +110,29 @@ from the optimal policy (0) to a uniform one (1):
 
 ```
 
+## Catalogue
+
+`catalogue` finds all the datasets, by name. Each entry gives the domain, the arguments that change
+the difficulty, the roles and the dimensions of the variables, a default size of each axis and the
+variables that have no density.
+
+```pycon
+>>> from startorch.datasets import catalogue
+>>> list(catalogue(domain="relational"))
+['user_item_events']
+>>> info = catalogue()["matrix_game"]
+>>> info.difficulty
+('num_actions', 'noise_std')
+>>> model = info.model()
+>>> batch = model.sample(2, sizes=info.sizes(model), rng=1)
+>>> len(batch["payoff"])
+2
+
+```
+
+A new dataset is described in its `recipe`, and is found when it is listed in the `__all__` of its
+package.
+
 ## Reading examples by index
 
 `Dataset` samples examples on demand. An example only depends on the model, the sizes, the

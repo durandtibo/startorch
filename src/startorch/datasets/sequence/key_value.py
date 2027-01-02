@@ -94,7 +94,7 @@ def recall_tokens(
     return torch.stack([tokens, target], dim=-1)
 
 
-@recipe
+@recipe(difficulty=("num_pairs", "num_distractors"), budget_ms=5.0, defaults={"time": 100})
 def key_value_recall(
     *,
     num_pairs: int = 4,

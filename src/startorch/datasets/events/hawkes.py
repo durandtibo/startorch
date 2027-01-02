@@ -74,7 +74,13 @@ class HawkesGaps(Op):
         return Var("float", variables[0].shape)
 
 
-@recipe
+@recipe(
+    difficulty=("branching",),
+    budget_ms=25.0,
+    defaults={"time": 100},
+    example={"baseline": [1.0, 0.5], "branching": [[0.2, 0.1], [0.0, 0.3]]},
+    no_density={"record": "an operation has 2 random inputs"},
+)
 def marked_hawkes(
     baseline: torch.Tensor | Sequence[float],
     branching: torch.Tensor | Sequence[Sequence[float]],

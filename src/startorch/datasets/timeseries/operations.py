@@ -16,7 +16,7 @@ from startorch.ops import Clamp, LessEqual, Select, Stack, Where
 from startorch.processes import Scan, lags, prev
 
 
-@recipe
+@recipe(difficulty=("arrival_rate", "service_rate"), budget_ms=10.0, defaults={"time": 100})
 def queue(*, arrival_rate: float = 0.8, service_rate: float = 1.0) -> Model:
     r"""Implement a queue with one server, first in first out, with
     exponential times between arrivals and service times (M/M/1).
@@ -75,7 +75,12 @@ def queue(*, arrival_rate: float = 0.8, service_rate: float = 1.0) -> Model:
     )
 
 
-@recipe
+@recipe(
+    difficulty=("lead_time",),
+    budget_ms=25.0,
+    defaults={"time": 100},
+    no_density={"demand": "an operation changes the kind of its random input"},
+)
 def inventory(
     *,
     reorder_point: int = 20,

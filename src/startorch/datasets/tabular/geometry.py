@@ -77,7 +77,7 @@ def _define_two_curves(
     )
 
 
-@recipe
+@recipe(difficulty=("noise_std", "factor"), budget_ms=5.0)
 def circles_classification(
     *, noise_std: float = 0.0, factor: float = 0.8, ratio: float = 0.5
 ) -> Model:
@@ -125,7 +125,7 @@ def _make_circle_point(target: Expr, position: Expr, *, factor: float) -> tuple[
     return radius * Cos()(angle), radius * Sin()(angle)
 
 
-@recipe
+@recipe(difficulty=("noise_std",), budget_ms=5.0)
 def moons_classification(*, noise_std: float = 0.0, ratio: float = 0.5) -> Model:
     r"""Implement the classification of two interleaved half circles.
 
@@ -165,7 +165,7 @@ def _make_moon_point(target: Expr, position: Expr) -> tuple[Expr, Expr]:
     return sign * Cos()(angle) + target, sign * Sin()(angle) + 0.5 * target
 
 
-@recipe
+@recipe(difficulty=("noise_std", "num_turns"), budget_ms=5.0)
 def spirals_classification(
     *, noise_std: float = 0.0, num_turns: float = 1.5, ratio: float = 0.5
 ) -> Model:
@@ -212,7 +212,7 @@ def _make_spiral_point(target: Expr, position: Expr, *, num_turns: float) -> tup
     return radius * Cos()(angle), radius * Sin()(angle)
 
 
-@recipe
+@recipe(difficulty=("noise_std",), budget_ms=5.0, no_density={"feature": "a variable is not a law"})
 def s_curve(*, noise_std: float = 0.0) -> Model:
     r"""Implement the S-curve surface, with 3 features.
 
@@ -249,7 +249,7 @@ def s_curve(*, noise_std: float = 0.0) -> Model:
     )
 
 
-@recipe
+@recipe(difficulty=("noise_std",), budget_ms=5.0, no_density={"feature": "a variable is not a law"})
 def swiss_roll(*, noise_std: float = 0.0, spin: float | None = None, hole: bool = False) -> Model:
     r"""Implement the swiss roll surface, with 3 features.
 

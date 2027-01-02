@@ -141,7 +141,7 @@ def swap_states(
     return torch.stack(states, dim=1)
 
 
-@recipe
+@recipe(difficulty=("num_swaps", "num_objects"), budget_ms=5.0, defaults={"time": 100})
 def state_tracking(*, num_objects: int = 5, num_swaps: int = 4, scratchpad: bool = False) -> Model:
     r"""Implement the state tracking task: objects are swapped, then a
     model has to give the object at a position.

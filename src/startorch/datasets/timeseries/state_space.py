@@ -23,7 +23,13 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 
-@recipe
+@recipe(
+    difficulty=("state_noise_std", "observation_noise_std"),
+    budget_ms=25.0,
+    defaults={"time": 100},
+    example={"transition": [[0.5]], "observation": [[1.0], [2.0]]},
+    no_density={"state": "a latent initial state"},
+)
 def linear_gaussian_state_space(
     transition: torch.Tensor | Sequence[Sequence[float]],
     observation: torch.Tensor | Sequence[Sequence[float]],

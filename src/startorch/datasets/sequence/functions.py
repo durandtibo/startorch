@@ -190,7 +190,9 @@ def network_values(
     return (units * weights).sum(dim=-1) / math.sqrt(weights.shape[-1])
 
 
-@recipe
+@recipe(
+    difficulty=("function_class", "feature_size", "noise_std"), budget_ms=5.0, defaults={"row": 100}
+)
 def in_context_function(
     *,
     function_class: str = "linear",

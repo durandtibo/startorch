@@ -71,7 +71,12 @@ def _random_graph(num_nodes: int, edge_prob: float) -> dict[str, Expr]:
     }
 
 
-@recipe
+@recipe(
+    difficulty=("num_nodes", "edge_prob"),
+    budget_ms=50.0,
+    defaults={"time": 100},
+    no_density={"state": "an operation changes the shape of its random input"},
+)
 def network_sir(
     *,
     num_nodes: int = 20,
@@ -150,7 +155,7 @@ def network_sir(
     )
 
 
-@recipe
+@recipe(difficulty=("num_nodes", "noise_std"), budget_ms=25.0, defaults={"time": 100})
 def network_diffusion(
     *,
     num_nodes: int = 20,
@@ -217,7 +222,7 @@ def network_diffusion(
     )
 
 
-@recipe
+@recipe(difficulty=("num_nodes", "edge_prob", "noise_std"), budget_ms=5.0)
 def network_scm(
     *,
     num_nodes: int = 10,

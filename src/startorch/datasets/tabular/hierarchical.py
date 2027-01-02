@@ -16,7 +16,7 @@ from startorch.laws import Integer, Normal
 from startorch.ops import ReadRow, Sum
 
 
-@recipe
+@recipe(difficulty=("num_groups", "noise_std"), budget_ms=5.0)
 def hierarchical(
     *,
     num_groups: int = 10,

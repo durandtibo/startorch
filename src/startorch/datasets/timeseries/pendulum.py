@@ -98,7 +98,7 @@ class DoublePendulumStep(ODEStep):
         return torch.stack([velocity1, velocity2, acceleration1, acceleration2], dim=-1)
 
 
-@recipe
+@recipe(difficulty=("max_angle", "noise_std"), budget_ms=100.0, defaults={"time": 100})
 def double_pendulum(
     *,
     mass1: float = 1.0,

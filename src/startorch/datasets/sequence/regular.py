@@ -78,7 +78,11 @@ def automaton_tokens(
     return torch.stack([symbols + 1, target], dim=-1)
 
 
-@recipe
+@recipe(
+    budget_ms=5.0,
+    defaults={"time": 100},
+    example={"transitions": [[0, 1], [1, 0]], "accepting": [0]},
+)
 def regular_grammar(
     transitions: torch.Tensor | Sequence[Sequence[int]],
     *,

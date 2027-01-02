@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from startorch.core.expr import Expr
 
 
-@recipe
+@recipe(difficulty=("noise_std",), budget_ms=5.0, example={"weights": [1.0, 2.0]})
 def linear_regression(
     *,
     weights: torch.Tensor | Sequence[float],
@@ -177,7 +177,7 @@ def _define_regression(
     )
 
 
-@recipe
+@recipe(difficulty=("noise_std",), budget_ms=5.0)
 def friedman1_regression(*, feature_size: int = 10, noise_std: float = 0.0) -> Model:
     r"""Implement the Friedman #1 regression dataset:
     ``10 sin(pi x0 x1) + 20 (x2 - 0.5)^2 + 10 x3 + 5 x4``, with features
@@ -222,7 +222,7 @@ def _make_friedman1(feature_size: int) -> tuple[Expr, Expr]:
     return Uniform(shape=(feature_size,)), target
 
 
-@recipe
+@recipe(difficulty=("noise_std",), budget_ms=5.0)
 def friedman2_regression(*, feature_size: int = 4, noise_std: float = 0.0) -> Model:
     r"""Implement the Friedman #2 regression dataset:
     ``sqrt(x0^2 + (x1 x2 - 1 / (x1 x3))^2)``.
@@ -266,7 +266,7 @@ def _make_friedman2(feature_size: int) -> tuple[Expr, Expr]:
     return _friedman_features(feature_size), target
 
 
-@recipe
+@recipe(difficulty=("noise_std",), budget_ms=5.0)
 def friedman3_regression(*, feature_size: int = 4, noise_std: float = 0.0) -> Model:
     r"""Implement the Friedman #3 regression dataset:
     ``arctan((x1 x2 - 1 / (x1 x3)) / x0)``.
@@ -311,7 +311,7 @@ def _make_friedman3(feature_size: int) -> tuple[Expr, Expr]:
     return _friedman_features(feature_size), target
 
 
-@recipe
+@recipe(difficulty=("feature_size", "noise_std"), budget_ms=5.0)
 def sparse_uncorrelated(*, feature_size: int = 4, noise_std: float = 0.0) -> Model:
     r"""Implement a regression whose target depends on 4 of the standard
     Normal features: ``x0 + 2 x1 - 2 x2 - 1.5 x3``.

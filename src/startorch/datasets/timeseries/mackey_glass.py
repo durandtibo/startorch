@@ -18,7 +18,7 @@ from startorch.processes import Scan, lags, prev
 from startorch.utils.validation import validate_noise_std
 
 
-@recipe
+@recipe(difficulty=("tau", "noise_std"), budget_ms=100.0, defaults={"time": 100})
 def mackey_glass(
     *,
     beta: float = 0.2,

@@ -99,7 +99,7 @@ class SIRStep(ODEStep):
         return torch.stack([-infections, infections - recoveries, recoveries], dim=-1)
 
 
-@recipe
+@recipe(difficulty=("noise_std",), budget_ms=25.0, defaults={"time": 100})
 def lotka_volterra(
     *,
     alpha: float = 1.1,
@@ -174,7 +174,7 @@ def lotka_volterra(
     return Model(variables, outputs=[ct.VALUE], roles={"value": "target"})
 
 
-@recipe
+@recipe(difficulty=("noise_std",), budget_ms=25.0, defaults={"time": 100})
 def sir(
     *,
     beta: float = 0.3,

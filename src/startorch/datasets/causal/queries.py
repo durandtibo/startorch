@@ -130,7 +130,7 @@ def _entry(values: torch.Tensor, index: torch.Tensor) -> torch.Tensor:
     return values.gather(-1, index.unsqueeze(-1)).squeeze(-1)
 
 
-@recipe
+@recipe(difficulty=("num_nodes", "edge_prob", "noise_std"), budget_ms=5.0)
 def causal_queries(*, num_nodes: int = 5, edge_prob: float = 0.4, noise_std: float = 0.5) -> Model:
     r"""Implement causal queries on a random linear structural causal
     model.

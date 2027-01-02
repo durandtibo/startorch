@@ -122,7 +122,7 @@ def ngram_tokens(
     return torch.stack([tokens[:, :-1], tokens[:, 1:]], dim=-1)
 
 
-@recipe
+@recipe(difficulty=("order",), budget_ms=10.0, defaults={"time": 100})
 def ngram(
     *,
     num_tokens: int = 16,

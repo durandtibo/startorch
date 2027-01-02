@@ -137,7 +137,12 @@ def _example_graph(edges: torch.Tensor, intervened: torch.Tensor) -> torch.Tenso
     return edges.bool().clone()
 
 
-@recipe
+@recipe(
+    difficulty=("num_nodes", "max_lag", "noise_std"),
+    budget_ms=25.0,
+    defaults={"time": 100},
+    no_density={"intervened": "a variable is not a law"},
+)
 def temporal_causal_graph(
     *,
     num_nodes: int = 5,
