@@ -3,11 +3,13 @@ is a pure function of the nodes."""
 
 from __future__ import annotations
 
-__all__ = ["find_foldable", "find_invariant"]
+__all__ = ["find_accumulation", "find_foldable", "find_invariant"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
+from startorch.core.arithmetic import Add, Mul
 from startorch.core.expr import Ref
+from startorch.core.op import Apply
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
@@ -111,3 +113,62 @@ def find_invariant(
             known.add(i)
             found.append(i)
     return found
+
+
+def find_accumulation(
+    nodes: Sequence[Node], *, output: int, previous: int, known: Collection[int]
+) -> tuple[Literal["add", "mul"], list[int]] | None:
+    r"""Find if a variable of a recurrence is its previous value plus, or
+    times, terms that do not depend on the past. All its steps are then a
+    cumulative sum or product.
+
+    The sum can be written with several additions, such as
+    ``prev + a + b``, and the product with several multiplications.
+
+    Args:
+        nodes: The nodes of the plan of the step, each one after the
+            ones that it reads.
+        output: The index of the node of the variable.
+        previous: The index of the input of its previous value.
+        known: The indices of the nodes that do not depend on the past.
+
+    Returns:
+        ``'add'`` or ``'mul'`` and the indices of the terms, or ``None``
+            if the variable is not written like this.
+
+    Example usage:
+
+    ```pycon
+
+    >>> from startorch.core import Ref, Var
+    >>> from startorch.core.optimize import find_accumulation
+    >>> from startorch.core.plan import Plan, assign_paths
+    >>> plan = Plan()
+    >>> x, step = plan.add_input("x", Var("float")), plan.add_input("step", Var("float"))
+    >>> expr, paths = Ref("x") + Ref("step"), {}
+    >>> assign_paths(expr, paths)
+    >>> index = plan.add(expr, inputs={"x": x, "step": step}, paths=paths)
+    >>> find_accumulation(plan.nodes, output=index, previous=x, known=[step])
+    ('add', [1])
+
+    ```
+    """
+    kind = None
+    terms: list[int] = []
+    index = output
+    while index != previous:
+        node = nodes[index]
+        expr = node.expr
+        if not isinstance(expr, Apply) or node.var.axes or node.var.kind == "bool":
+            return None
+        found = "add" if type(expr.op) is Add else "mul" if type(expr.op) is Mul else None
+        if found is None or (kind is not None and found != kind):
+            return None
+        kind = found
+        inputs = list(node.inputs.values())
+        past = [i for i in inputs if i not in known]
+        if len(past) != 1:
+            return None
+        terms.extend(i for i in inputs if i in known)
+        index = past[0]
+    return None if kind is None else (kind, terms)
