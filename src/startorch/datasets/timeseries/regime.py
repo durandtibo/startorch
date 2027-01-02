@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["RegimeSwitching"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from typing_extensions import override
@@ -57,6 +57,8 @@ class RegimeSwitching(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {ct.VALUE: "input", ct.STATE: "target"}
 
     def __init__(
         self,

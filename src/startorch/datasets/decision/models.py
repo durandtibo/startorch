@@ -5,7 +5,7 @@ from __future__ import annotations
 
 __all__ = ["Bandit", "GridWorld", "RandomMDP"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_ge, validate_int, validate_number, validate_range
@@ -120,6 +120,17 @@ class Bandit(DatasetModel):
     ```
     """
 
+    roles: ClassVar[Mapping[str, str]] = {
+        ct.STATE: "input",
+        "action": "input",
+        "reward": "input",
+        "optimal_action": "target",
+        "mean": "latent",
+        "goal": "latent",
+        "transition": "latent",
+        "expected_reward": "latent",
+    }
+
     def __init__(self, *, num_arms: int = 5, noise_std: float = 0.1) -> None:
         super().__init__(
             num_arms=_check_size(num_arms, "num_arms", 2),
@@ -176,6 +187,17 @@ class RandomMDP(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {
+        ct.STATE: "input",
+        "action": "input",
+        "reward": "input",
+        "optimal_action": "target",
+        "mean": "latent",
+        "goal": "latent",
+        "transition": "latent",
+        "expected_reward": "latent",
+    }
 
     def __init__(
         self,
@@ -252,6 +274,17 @@ class GridWorld(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {
+        ct.STATE: "input",
+        "action": "input",
+        "reward": "input",
+        "optimal_action": "target",
+        "mean": "latent",
+        "goal": "latent",
+        "transition": "latent",
+        "expected_reward": "latent",
+    }
 
     def __init__(self, *, size: int = 5, epsilon: float = 1.0) -> None:
         super().__init__(

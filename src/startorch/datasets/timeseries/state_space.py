@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["LinearGaussianStateSpace"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_finite, validate_ge, validate_gt
@@ -62,6 +62,8 @@ class LinearGaussianStateSpace(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {ct.VALUE: "input", ct.STATE: "target"}
 
     def __init__(
         self,

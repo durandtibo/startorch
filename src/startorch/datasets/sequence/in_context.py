@@ -5,7 +5,7 @@ from __future__ import annotations
 __all__ = ["InContextRegression"]
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge, validate_int
 from typing_extensions import override
@@ -51,6 +51,8 @@ class InContextRegression(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {"weights": "latent"}
 
     def __init__(self, *, feature_size: int = 5, noise_std: float = 0.1) -> None:
         validate_int(feature_size, name="feature_size")

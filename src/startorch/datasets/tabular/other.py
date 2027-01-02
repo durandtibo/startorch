@@ -6,7 +6,7 @@ from __future__ import annotations
 __all__ = ["Anomaly", "Interactions", "Ranking", "Survival"]
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import (
     validate_finite,
@@ -64,6 +64,13 @@ class Anomaly(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {
+        ct.USER: "input",
+        ct.ITEM: "input",
+        ct.TIME: "target",
+        ct.EVENT: "target",
+    }
 
     def __init__(
         self,
@@ -125,6 +132,13 @@ class Interactions(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {
+        ct.USER: "input",
+        ct.ITEM: "input",
+        ct.TIME: "target",
+        ct.EVENT: "target",
+    }
 
     def __init__(
         self,
@@ -190,6 +204,13 @@ class Ranking(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {
+        ct.USER: "input",
+        ct.ITEM: "input",
+        ct.TIME: "target",
+        ct.EVENT: "target",
+    }
 
     def __init__(
         self,
@@ -259,6 +280,13 @@ class Survival(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {
+        ct.USER: "input",
+        ct.ITEM: "input",
+        ct.TIME: "target",
+        ct.EVENT: "target",
+    }
 
     def __init__(
         self,

@@ -106,6 +106,8 @@ class MixedTable(DatasetModel):
     ```
     """
 
+    roles: ClassVar[Mapping[str, str]] = {"numerical": "input", "categorical": "input"}
+
     def __init__(
         self,
         *,

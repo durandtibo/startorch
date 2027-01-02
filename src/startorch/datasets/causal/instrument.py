@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["InstrumentalVariable"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from coola.validation import validate_finite, validate_ge
 from typing_extensions import override
@@ -52,6 +52,8 @@ class InstrumentalVariable(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {"instrument": "input", "treatment": "input"}
 
     def __init__(
         self,

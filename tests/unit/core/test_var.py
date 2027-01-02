@@ -112,3 +112,17 @@ def test_var_random_default() -> None:
 
 def test_var_random_is_not_compared() -> None:
     assert Var("float", random=True) == Var("float")
+
+
+@pytest.mark.parametrize("role", ["input", "target", "latent", None])
+def test_var_role(role: str | None) -> None:
+    assert Var("float", role=role).role == role
+
+
+def test_var_role_not_compared() -> None:
+    assert Var("float", role="input") == Var("float", role="target")
+
+
+def test_var_incorrect_role() -> None:
+    with pytest.raises(ValueError, match=r"role"):
+        Var("float", role="output")

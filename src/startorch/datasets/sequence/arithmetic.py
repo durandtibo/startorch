@@ -158,6 +158,8 @@ class Arithmetic(DatasetModel):
     ```
     """
 
+    roles: ClassVar[Mapping[str, str]] = {ct.TIME_MASK: "input"}
+
     def __init__(self, *, min_digits: int | None = None) -> None:
         if min_digits is not None:
             validate_int(min_digits, name="min_digits")

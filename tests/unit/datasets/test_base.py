@@ -6,6 +6,8 @@ import pytest
 
 from startorch.core.expr import Ref
 from startorch.datasets.base import DatasetModel, add_noise
+from startorch.datasets.causal import TreatmentEffect
+from startorch.datasets.tabular import LinearRegression
 from startorch.laws import Normal
 
 if TYPE_CHECKING:
@@ -51,3 +53,16 @@ def test_add_noise_without_noise() -> None:
 def test_add_noise_std() -> None:
     model = add_noise(Normal(std=1e-6, shape=(2,)), 3.0, (2,))
     assert model.sample(20000, rng=1).std().item() == pytest.approx(3.0, abs=0.05)
+
+
+def test_dataset_model_roles_of_the_names() -> None:
+    schema = LinearRegression(weights=[1.0]).graph.schema
+    assert (schema["feature"].role, schema["target"].role) == ("input", "target")
+
+
+def test_dataset_model_roles_of_the_class() -> None:
+    assert TreatmentEffect().graph.schema["effect"].role == "latent"
+
+
+def test_dataset_model_roles_kept_by_do() -> None:
+    assert TreatmentEffect().do(treatment=1).graph.schema["effect"].role == "latent"

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["VectorAutoRegressive"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from coola.validation import validate_finite, validate_ge, validate_int
@@ -66,6 +66,8 @@ class VectorAutoRegressive(DatasetModel):
 
     ```
     """
+
+    roles: ClassVar[Mapping[str, str]] = {ct.VALUE: "target"}
 
     def __init__(
         self,
